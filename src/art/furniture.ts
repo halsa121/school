@@ -33,20 +33,20 @@ export function roomShell(px: Px, w: number, wall: Ramp, floor: Ramp, kind: Floo
     const t = (y - FLOOR_LINE) / (ROOM_H - FLOOR_LINE), side = INSET * (1 - t);
     return [Math.floor(((x - side) / (w - side * 2)) * across), depths.findIndex((d) => y - FLOOR_LINE < d)];
   };
-  if (kind === 'check') px.poly(floorPoly, (x, y) => { const [i, j] = cell(x, y, Math.round(w / 22), [8, 18, 30, 44, 80]); return ((i + j) % 2 ? ditherRamp([floor[2], floor[3]] as Hex[], (y - FLOOR_LINE) / 90, x, y) : ditherRamp([floor[0], floor[1]] as Hex[], (y - FLOOR_LINE) / 80, x, y)) as Hex; });
+  if (kind === 'check') px.poly(floorPoly, (x, y) => { const [i, j] = cell(x, y, Math.round(w / 22), [8, 18, 30, 44, 60, 90]); return ((i + j) % 2 ? ditherRamp([floor[2], floor[3]] as Hex[], (y - FLOOR_LINE) / 90, x, y) : ditherRamp([floor[0], floor[1]] as Hex[], (y - FLOOR_LINE) / 80, x, y)) as Hex; });
   if (kind === 'marble') {
     px.poly(floorPoly, (x, y) => {
-      const [i, j] = cell(x, y, Math.round(w / 38), [13, 31, 80]), slant = x * 0.55 + y * 1.5 + smoothNoise(x / 11, y / 6, 21) * 26 + hash2(i, j, 8) * 90, vein = ((slant % 58) + 58) % 58;
+      const [i, j] = cell(x, y, Math.round(w / 38), [13, 31, 53, 90]), slant = x * 0.55 + y * 1.5 + smoothNoise(x / 11, y / 6, 21) * 26 + hash2(i, j, 8) * 90, vein = ((slant % 58) + 58) % 58;
       // Mặt đá bóng: vệt sáng dọc của đèn trần phản chiếu xuống.
       const shine = Math.abs(((x / w) * 4) % 2 - 1) < 0.22;
       return (vein < 1.1 ? floor[3] : vein < 3 || (vein > 24 && vein < 25) ? floor[2] : shine ? mixHex(floor[0] as Hex, 0xffffff, 0.45) : ditherRamp([floor[0], floor[1]] as Hex[], 0.25 + (y - FLOOR_LINE) / 110, x, y)) as Hex;
     });
-    for (const d of [13, 31]) { const spread = (INSET * d) / (ROOM_H - FLOOR_LINE); for (let x = INSET - spread; x < w - INSET + spread; x++) px.tint(Math.round(x), FLOOR_LINE + d, 0xb0761f, 0.5); }
+    for (const d of [13, 31, 53]) { const spread = (INSET * d) / (ROOM_H - FLOOR_LINE); for (let x = INSET - spread; x < w - INSET + spread; x++) px.tint(Math.round(x), FLOOR_LINE + d, 0xb0761f, 0.5); }
     const cols = Math.round(w / 38);
     for (let i = 1; i < cols; i++) for (let y = FLOOR_LINE; y < ROOM_H; y++) { const side = INSET * (1 - (y - FLOOR_LINE) / (ROOM_H - FLOOR_LINE)); px.tint(Math.round(side + ((w - side * 2) * i) / cols), y, 0xb0761f, 0.4); }
   }
   if (kind === 'tile' || kind === 'wood') {
-    const rows = kind === 'tile' ? [9, 20, 34] : [6, 13, 21, 30, 40, 50];
+    const rows = kind === 'tile' ? [9, 20, 34, 52] : [6, 13, 21, 30, 40, 50, 61];
     for (const d of rows) {
       const spread = (INSET * d) / (ROOM_H - FLOOR_LINE);
       for (let x = INSET - spread; x < w - INSET + spread; x++) px.tint(Math.round(x), FLOOR_LINE + d, seam, 0.55);
@@ -59,7 +59,7 @@ export function roomShell(px: Px, w: number, wall: Ramp, floor: Ramp, kind: Floo
       for (let y = FLOOR_LINE; y < ROOM_H; y++) px.tint(Math.round(top + ((bottom - top) * (y - FLOOR_LINE)) / (ROOM_H - FLOOR_LINE)), y, seam, 0.55);
     }
   } else if (kind === 'wood') {
-    [0, 6, 13, 21, 30, 40, 50].forEach((d, row) => { for (let i = 0; i < w / 40; i++) { const x = Math.round(i * 44 + (row % 2) * 22 + 14); for (let j = 1; j < 7; j++) px.tint(x, FLOOR_LINE + d + j, seam, 0.6); } });
+    [0, 6, 13, 21, 30, 40, 50, 61].forEach((d, row) => { for (let i = 0; i < w / 40; i++) { const x = Math.round(i * 44 + (row % 2) * 22 + 14); for (let j = 1; j < 7; j++) px.tint(x, FLOOR_LINE + d + j, seam, 0.6); } });
   }
   // Chân tường và nếp góc.
   px.rect(INSET, FLOOR_LINE - 5, w - INSET * 2, 5, wall[3] as Hex);
@@ -113,7 +113,7 @@ export function ceiling(px: Px, w: number, glow: Hex | null): void {
 
 /** Thảm trải giữa phòng theo phối cảnh, viền vàng. */
 export function carpet(px: Px, w: number, ramp: Ramp): void {
-  const quad = (pad: number): Pt[] => [[w * 0.24 + pad, 112 + pad * 0.5], [w * 0.76 - pad, 112 + pad * 0.5], [w * 0.84 - pad, 157 - pad * 0.6], [w * 0.16 + pad, 157 - pad * 0.6]];
+  const quad = (pad: number): Pt[] => [[w * 0.24 + pad, FLOOR_LINE + 10 + pad * 0.5], [w * 0.76 - pad, FLOOR_LINE + 10 + pad * 0.5], [w * 0.84 - pad, ROOM_H - 5 - pad * 0.6], [w * 0.16 + pad, ROOM_H - 5 - pad * 0.6]];
   px.poly(quad(0), R.gold[2], INK_SOFT);
   px.poly(quad(3), (x, y) => ((x + y * 2) % 14 < 2 || (x - y * 2 + 400) % 14 < 2 ? ramp[2] : ramp[1]) as Hex);
   px.path(quad(6), R.gold[1], 1, true);
@@ -121,7 +121,7 @@ export function carpet(px: Px, w: number, ramp: Ramp): void {
 
 /** Thảm cao su chống trượt cho phòng ướt. */
 export function mat(px: Px, w: number, ramp: Ramp): void {
-  px.poly([[w * 0.3, 118], [w * 0.7, 118], [w * 0.74, 132], [w * 0.26, 132]], (x, y) => (y % 3 === 0 ? ramp[3] : (x >> 1) % 3 === 0 ? ramp[2] : ramp[1]) as Hex, INK_SOFT);
+  px.poly([[w * 0.3, FLOOR_LINE + 18], [w * 0.7, FLOOR_LINE + 18], [w * 0.74, FLOOR_LINE + 36], [w * 0.26, FLOOR_LINE + 36]], (x, y) => (y % 3 === 0 ? ramp[3] : (x >> 1) % 3 === 0 ? ramp[2] : ramp[1]) as Hex, INK_SOFT);
 }
 
 /** Đèn chùm nhỏ của bậc cao nhất. */

@@ -1,3 +1,4 @@
+import { appealOf } from './region';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { getSchoolLevel } from '../data/schoolLevels';
 import type { ClassId, FeedItem, Room, SchoolState } from '../types';
@@ -35,7 +36,7 @@ export function deadlineCountdown(state: Pick<SchoolState, 'students' | 'rooms' 
 export function openAdmissionIfReady(state: SchoolState): SchoolState {
   const year = Number(state.date.slice(0, 4));
   if (day(state.date) < '07-01' || day(state.date) > S.deadline || state.admission?.year === year || roomNeed(state).missing > 0) return state;
-  return { ...state, admission: { year, seed: (state.seed * 31 + year * 1009) % 900_000 + 100_000, status: 'open', cutoff: null, basis: { level: state.level, reputation: state.reputation, wordOfMouth: state.wordOfMouth }, accepted: [] } };
+  return { ...state, admission: { year, seed: (state.seed * 31 + year * 1009) % 900_000 + 100_000, status: 'open', cutoff: null, basis: { level: state.level, reputation: state.reputation, wordOfMouth: state.wordOfMouth, appeal: appealOf(state).total }, accepted: [] } };
 }
 
 /** 05/08 mà vẫn thiếu phòng: lớp sắp lên khối cao nhất không có chỗ phải chuyển trường, đóng tuyển sinh khối 10. */

@@ -72,10 +72,16 @@ export const MARK_KINDS: readonly { id: MarkKind; name: string; short: string; w
 ];
 
 export const FIELD_LABEL: Record<LearnField, string> = { tu_nhien: 'Tự nhiên', xa_hoi: 'Xã hội', sang_tao: 'Sáng tạo', toan_dien: 'Toàn diện', the_chat: 'Thể chất' };
-export const POTENTIAL_LABEL: Record<1 | 2 | 3 | 4 | 5, string> = { 1: 'Cơ bản', 2: 'Khá', 3: 'Cao', 4: 'Nổi bật', 5: 'Xuất chúng' };
+export const POTENTIAL_LABEL: Record<1 | 2 | 3 | 4 | 5, string> = { 1: 'Bình thường', 2: 'Khá', 3: 'Giỏi', 4: 'Xuất sắc', 5: 'Đặc biệt nổi bật' };
 export const LEANS: readonly PotentialLean[] = ['tu_nhien', 'xa_hoi', 'sang_tao', 'toan_dien'];
 /** Các vị trí trong sổ điểm thuộc một nhóm thiên hướng. */
 export const fieldIndexes = (field: LearnField): number[] => SCORED_SUBJECTS.flatMap((id, i) => (field === 'toan_dien' || getSubject(id).field === field ? [i] : []));
 
+/** Mỗi sáng thi cuối kỳ làm nhiều nhất hai môn; bao nhiêu môn thì thi bấy nhiêu ngày. */
+export const PAPERS_PER_DAY = 2;
+export const FINAL_PAPERS: readonly (readonly ScoredSubjectId[])[] = (() => {
+  const order: readonly ScoredSubjectId[] = ['van', 'su', 'toan', 'dia', 'anh', 'ly', 'hoa', 'ktpl', 'sinh', 'tin', 'cong_nghe'];
+  return Array.from({ length: Math.ceil(order.length / PAPERS_PER_DAY) }, (_, i) => order.slice(i * PAPERS_PER_DAY, (i + 1) * PAPERS_PER_DAY));
+})();
 /** Lịch kiểm tra chung: mỗi ngày trong tuần thi làm bài những môn nào. */
 export const EXAM_TIMETABLE: readonly (readonly ScoredSubjectId[])[] = [['van', 'su'], ['toan', 'dia'], ['anh', 'ly'], ['hoa', 'ktpl'], ['sinh', 'tin', 'cong_nghe']];

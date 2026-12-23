@@ -3,7 +3,7 @@ import type { WornId } from '../art/library/worn';
 import type { AnyHair, Fringe } from './looks';
 import type { Gender } from '../types';
 
-/** Buổi bán: trước giờ vào học, nghỉ trưa, và lúc tan trường. */
+/** Buổi bán: trước giờ vào học, nghỉ trưa, lúc tan trường, và tối có lớp học thêm. */
 export type ShiftId = 'sang' | 'trua' | 'chieu' | 'toi';
 /** Món cầm trên tay sau khi mua. */
 export type SnackId = 'banh_mi' | 'xien' | 'ly' | 'goi' | 'banh' | 'kem' | 'keo_bong' | 'bong_bay' | 'trai_cay' | 'ngo' | 'bim_bim' | 'tui' | 'ca_vang';

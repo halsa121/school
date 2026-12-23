@@ -16,7 +16,7 @@ import { computeIndicators } from '../engine/indicators';
 import { isAbsent } from '../engine/learning';
 import { levelUpStatus } from '../engine/progression';
 import { deadlineCountdown } from '../engine/summer';
-import { isFlagPeriod, lessonsAt, periodAt, phaseAt, phaseLabel, schoolWeek } from '../engine/timetable';
+import { isFlagPeriod, lessonsAt, papersOn, periodAt, phaseAt, phaseLabel, schoolWeek } from '../engine/timetable';
 import { phenomenaAt, skyNow } from '../engine/phenomena';
 import { weatherToday } from '../engine/weather';
 import { openPosts } from '../engine/posts';
@@ -34,6 +34,7 @@ import { BookPanel } from './HocBa';
 import { Logo } from './LogoPicker';
 import { ManagePanel } from './ManagePanel';
 import { MeetingDialog } from './MeetingDialog';
+import { ExamRoomsDialog } from './ExamPanel';
 import { BuildPanel, CalendarPanel, FinancePanel, LevelPanel, Roadmap, SettingsPanel, WhisperPanel } from './Panels';
 import { DayOffPanel } from './DayOffPanel';
 import { autoSpeed } from '../engine/autoSpeed';
@@ -261,6 +262,7 @@ function MomentButton({ school }: { school: SchoolState }) {
   const minute = useGame((s) => Math.floor(s.minute / 5) * 5);
   const period = periodAt(minute, todayKind(school), bellsOf(school));
   if (period === null) return <ListenButton school={school} minute={minute} />;
+  if (papersOn(school.date)) return <button type="button" className="hud-btn moment" onClick={() => game.openPanel('thoi_khoa_bieu')}>Xem lịch thi</button>;
   if (isFlagPeriod(school.date, period)) return <button type="button" className="hud-btn moment" onClick={() => game.openClassTab('thi_dua')}>Xem điểm thi đua</button>;
   const lessons = period >= 5 && school.afternoonMode === 'tu_do' ? [] : lessonsAt(school, school.date, period).filter((l) => l.teacher);
   const lesson = lessons[Math.floor(minute / 30) % Math.max(1, lessons.length)];
@@ -414,15 +416,17 @@ export function SchoolScreen({ school }: { school: SchoolState }) {
   const personId = useGame((s) => s.openPersonId);
   const roomId = useGame((s) => s.openRoomId);
   const slotId = useGame((s) => s.buildSlot);
+  const sightId = useGame((s) => s.openSightId);
   const placing = useGame((s) => s.placing);
   const showReport = useGame((s) => s.showReport);
   useShortcuts();
   const blocked = blockReason(school), countdown = deadlineCountdown(school);
   useEffect(() => { if (blocked === 'admission') game.openPanel('tuyen_sinh'); }, [blocked]);
-  const selected: HitTarget | null = personId ? { type: 'person', id: personId } : roomId ? { type: 'room', id: roomId } : slotId ? { type: 'slot', id: slotId } : null;
+  const selected: HitTarget | null = personId ? { type: 'person', id: personId } : roomId ? { type: 'room', id: roomId } : slotId ? { type: 'slot', id: slotId } : sightId ? { type: 'sight', id: sightId } : null;
   const onPick = (target: HitTarget) => {
     if (target.type === 'person') game.openPerson(target.id);
     else if (target.type === 'room') game.openRoom(target.id);
+    else if (target.type === 'sight') game.openSight(target.id);
     else if (target.type === 'stall') game.openDialogue({ kind: 'hang_quan', vendorId: target.id });
     else if (placing) game.build(placing, target.id);
     else game.selectSlot(target.id);
@@ -440,7 +444,7 @@ export function SchoolScreen({ school }: { school: SchoolState }) {
       <MomentButton school={school} />
       <Toolbar school={school} />
       <PanelWindow school={school} />
-      {blocked === 'game_over' ? <GameOverDialog school={school} /> : showReport ? <ReportDialog school={school} /> : blocked === 'meeting' ? <MeetingDialog school={school} /> : <EventDialog school={school} />}
+      {blocked === 'game_over' ? <GameOverDialog school={school} /> : showReport ? <ReportDialog school={school} /> : blocked === 'meeting' ? <MeetingDialog school={school} /> : blocked === 'exam_rooms' ? <ExamRoomsDialog school={school} /> : <EventDialog school={school} />}
     </main>
   );
 }

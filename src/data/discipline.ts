@@ -27,7 +27,7 @@ export const FIT_EFFECTS: Record<-2 | -1 | 0 | 1 | 2, readonly EventEffect[]> = 
 };
 export const METHODS: readonly { id: MethodId; label: string; extra: readonly EventEffect[]; fair: string; hard: string; soft: string }[] = [
   { id: 'nhac_nho', label: 'Nhắc riêng, khuyên bảo', extra: [], fair: '{hs1} gãi đầu, dạ một tiếng rất nhỏ. Từ hôm sau không thấy tái diễn.', hard: '', soft: '{hs1} dạ rồi ra ngoài cười với bạn. Cả lớp {lop} hiểu là chẳng sao cả.' },
-  { id: 'kiem_diem', label: 'Viết kiểm điểm, lao động công ích', extra: [conduct(2)], fair: 'Bản kiểm điểm dài hai trang, viết tay. Chiều đó {hs1} tưới hết dãy cây trước sân.', hard: '', soft: 'Tờ kiểm điểm chép của anh khóa trên, sai cả tên lớp.' },
+  { id: 'kiem_diem', label: 'Viết kiểm điểm, lao động công ích', extra: [conduct(2), { kind: 'duty', days: 3 }], fair: 'Bản kiểm điểm dài hai trang, viết tay. Chiều đó {hs1} tưới hết dãy cây trước sân.', hard: '', soft: 'Tờ kiểm điểm chép của anh khóa trên, sai cả tên lớp.' },
   { id: 'ha_bac', label: 'Hạ một bậc Hạnh kiểm, trừ điểm thi đua', extra: [{ kind: 'lowerConduct' }, { kind: 'emulation', value: -5 }, { kind: 'record', text: 'Hạ một bậc Hạnh kiểm' }], fair: '{hs1} nhìn sổ, hứa kéo lại trong học kỳ này. Cả tổ nhận kèm em.', hard: '{hs1} ngồi im cả buổi. Các bạn thì thầm: "Có vậy mà cũng hạ bậc?"', soft: 'Vài phụ huynh hỏi thẳng: chuyện như vậy mà chỉ hạ một bậc thôi sao?' },
   { id: 'moi_phu_huynh', label: 'Mời phụ huynh lên làm việc', extra: [{ kind: 'record', text: 'Đã mời phụ huynh làm việc' }], fair: 'Phụ huynh, {gvcn} và {hs1} ngồi lại một tiếng. Lúc về ba đi trước, {hs1} xách cặp theo sau, bắt đầu nói chuyện.', hard: 'Mẹ {hs1} xin nghỉ nửa ngày làm, tới nơi mới biết là chuyện nhỏ xíu.', soft: '' },
   { id: 'phe_binh', label: 'Phê bình trước giờ Chào cờ', extra: [{ kind: 'record', text: 'Phê bình trước toàn trường' }, { kind: 'emulation', value: -4 }], fair: 'Sân trường im phăng phắc. {hs1} đọc lời xin lỗi, giọng run nhưng đọc hết.', hard: '{hs1} đứng trước cả trường, mặt đỏ bừng. Nhiều bạn cúi xuống không dám nhìn.', soft: '' },
@@ -37,7 +37,7 @@ const choicesFor = (severity: Severity): EventChoice[] => METHODS.map((m) => {
   const fit = FIT[severity][m.id];
   return { id: m.id, label: m.label, outcome: fit === 0 ? m.fair : fit > 0 ? m.hard : m.soft, effects: [...m.extra, ...FIT_EFFECTS[fit]] };
 });
-type Case = { id: string; severity: Severity; title: string; description: string; teachers?: 1; pair?: true; when?: Partial<EventTrigger> };
+type Case = { id: string; severity: Severity; title: string; description: string; teachers?: 1; pair?: true; /** Gian lận: chỉ cần không nhắc suông thì bài đó bị điểm 0. */ voids?: true; when?: Partial<EventTrigger> };
 const WEIGHT: Record<Severity, number> = { nhe: 6, trung_binh: 5, nang: 3 }, WAIT: Record<Severity, number> = { nhe: 70, trung_binh: 90, nang: 150 }, LIMIT: Record<Severity, number> = { nhe: 78, trung_binh: 66, nang: 56 };
 const CASES: readonly Case[] = [
   { id: 'vp_di_muon', severity: 'nhe', title: 'Năm phút nữa thôi', description: 'Sáng thứ ba liên tiếp {hs1} tới cổng khi trống đã đánh xong, tay vẫn cầm ổ bánh mì ăn dở. Đội Xung kích đưa sổ cho Hiệu trưởng.' },
@@ -48,7 +48,7 @@ const CASES: readonly Case[] = [
   { id: 'vp_giau_may', severity: 'trung_binh', title: 'Hai chiếc điện thoại', description: 'Hộp gỗ thu máy đủ số. Giữa tiết, một hồi chuông vang lên từ cặp {hs1}: em nộp chiếc máy hỏng, giữ lại chiếc đang dùng.', when: { policy: ['dien_thoai', 'thu'], weight: 9 } },
   { id: 'vp_choi_game', severity: 'trung_binh', title: 'Tra cứu bằng tay cầm ảo', description: '{gv} cho lớp {lop} tra từ mới. Màn hình của {hs1} đang vào trận, đồng đội còn gọi to tên em.', teachers: 1, when: { policy: ['dien_thoai', 'tra_cuu'], weight: 9 } },
   { id: 'vp_tron_tiet', severity: 'trung_binh', title: 'Hàng rào phía sau sân', description: '{hs1} trèo rào ra quán nước đúng giờ lao động của lớp {lop}. Cô bán nước gọi điện vào trường báo.' },
-  { id: 'vp_quay_cop', severity: 'trung_binh', title: 'Tờ giấy trong vỏ bút', description: 'Bài kiểm tra 15 phút, {gv} mở cây bút không ra mực của {hs1} và thấy cả một chương công thức cuộn tròn bên trong.', teachers: 1 },
+  { id: 'vp_quay_cop', severity: 'trung_binh', title: 'Tờ giấy trong vỏ bút', description: 'Bài kiểm tra 15 phút, {gv} mở cây bút không ra mực của {hs1} và thấy cả một chương công thức cuộn tròn bên trong.', teachers: 1, voids: true },
   { id: 'vp_vo_le', severity: 'trung_binh', title: 'Lời nói quá đà', description: 'Bị nhắc giữ trật tự, {hs1} cãi lại {gv} trước cả lớp {lop} rồi quăng vở xuống bàn.', teachers: 1 },
   { id: 'vp_danh_nhau', severity: 'nang', title: 'Sau nhà xe', description: 'Tan học, {hs1} và {hs2} đánh nhau sau nhà xe. Bác bảo vệ can ra, áo một em rách vai, em kia chảy máu mũi.', pair: true, when: { likelyWhen: 'xich_mich' } },
   { id: 'vp_bat_nat', severity: 'nang', title: 'Chiếc cặp dưới hồ cá', description: '{hs1} cùng mấy bạn giấu cặp, đặt tên giễu và chặn đường {hs2} suốt hai tuần. Hôm nay chiếc cặp được vớt lên từ hồ cá.', pair: true },
@@ -58,7 +58,8 @@ const CASES: readonly Case[] = [
 ];
 export const SEVERITY_OF: Readonly<Record<string, Severity>> = Object.fromEntries(CASES.map((c) => [c.id, c.severity]));
 const violations = CASES.map((c): GameEvent => ({
-  id: c.id, title: c.title, description: c.description, involves: { students: c.pair ? 2 : 1, teachers: c.teachers ?? 0 }, choices: choicesFor(c.severity),
+  id: c.id, title: c.title, description: c.description, involves: { students: c.pair ? 2 : 1, teachers: c.teachers ?? 0 }, 
+  choices: choicesFor(c.severity).map((x) => (c.voids && x.id !== 'nhac_nho' ? { ...x, effects: [{ kind: 'mark', which: 'p15', to: 0 }, ...x.effects] } : x)),
   trigger: { months: [], weight: WEIGHT[c.severity], cooldownDays: WAIT[c.severity], likelyWhen: 'hanh_kiem_thap', requiresStudent: { by: 'conduct', max: LIMIT[c.severity] }, ...(c.pair ? { pair: 'xich_mich' as const } : {}), ...c.when },
 }));
 
@@ -74,7 +75,7 @@ const POLICY_EVENTS: readonly GameEvent[] = [
   { id: 'phu_huynh_gop_y_toc', title: 'Phụ huynh góp ý mái tóc', side: true, involves: one, trigger: { months: [], weight: 4, cooldownDays: 110, policy: ['toc', 'coi_mo'] },
     description: 'Một phụ huynh vào tận phòng, chỉ tấm ảnh lớp {lop}: "Tóc em {hs1} che hết mắt, trường mình có quy định gì không?"', choices: [
       { id: 'giai_thich', label: 'Giải thích quan điểm của trường', outcome: 'Phụ huynh nghe hết, gật gù: "Miễn các cháu gọn gàng, chăm học là được."', effects: [fame(1)] },
-      { id: 'nhac_em', label: 'Nhắc {hs1} tỉa bớt tóc mái', outcome: 'Hôm sau cả lớp {lop} mới biết {hs1} có hai con mắt.', effects: [conduct(2), drive(-2), fame(1.5)] },
+      { id: 'nhac_em', label: 'Nhắc {hs1} tỉa bớt tóc mái', outcome: 'Hôm sau cả lớp {lop} mới biết {hs1} có hai con mắt.', effects: [conduct(2), drive(-2), fame(1.5), { kind: 'fringe' }] },
     ] },
   { id: 'va_cham_cong', title: 'Va xe trước cổng', side: true, involves: one, trigger: { months: [], weight: 9, cooldownDays: 60, policy: ['cong_truong', 'long'] },
     description: '{hs1} phóng xe qua cổng không đội mũ, quệt vào xe một phụ huynh. Không ai bị nặng, nhưng cả con đường đứng lại nhìn.', choices: [

@@ -99,6 +99,12 @@ export class Px {
     if (src.x1 >= 0) { this.touch(src.x0 * r, src.y0 * r); this.touch((src.x1 + 1) * r - 1, (src.y1 + 1) * r - 1); }
   }
 
+  /** Khung bao những điểm đã vẽ từ lần xóa gần nhất, theo đơn vị cảnh. */
+  bounds(): { x0: number; y0: number; x1: number; y1: number } | null {
+    return this.x1 < 0 ? null : { x0: this.x0 / this.k, y0: this.y0 / this.k, x1: (this.x1 + 1) / this.k, y1: (this.y1 + 1) / this.k };
+  }
+  clearBounds(): void { this.x0 = this.y0 = Infinity; this.x1 = this.y1 = -1; }
+
   private touch(X: number, Y: number): void {
     if (X < this.x0) this.x0 = X;
     if (X > this.x1) this.x1 = X;

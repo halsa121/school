@@ -16,6 +16,9 @@ export const HAIR: Record<Appearance['hairColor'], Ramp> = {
   diem_bac: [0x17131a, 0x211b22, 0x2c252d, 0x393039, 0x483d47, 0x5a4d57, 0x72636b, 0x8d7d82],
   muoi_tieu: [0x2a282d, 0x3a383e, 0x504e55, 0x6a686f, 0x85838a, 0xa2a1a7, 0xbfbfc4, 0xdcdce0],
   bac_trang: [0x6f7280, 0x8e919e, 0xa9acb8, 0xc0c3cc, 0xd3d6dd, 0xe3e5ea, 0xf0f1f4, 0xfcfcfd],
+  // Hai màu nhuộm theo phong trào.
+  do_ruou: [0x260c14, 0x3a111d, 0x521826, 0x6b2131, 0x842d3f, 0x9d4052, 0xb75e6e, 0xd08893],
+  xanh_reu: [0x141c16, 0x1e2a1f, 0x2a3a2a, 0x384c37, 0x496046, 0x5e7758, 0x7a9372, 0x9cb193],
   xanh_than: [0x141828, 0x1e2438, 0x293149, 0x36405c, 0x455172, 0x586689, 0x7382a3, 0x94a2bd],
 };
 export interface Skin { line: Hex; deep: Hex; shade: Hex; base: Hex; light: Hex; blush: Hex; lid: Hex; mouth: Hex }
@@ -47,6 +50,9 @@ export const weave = (ramp: Ramp, ox: number, oy: number, seed: number, light: (
   const n = ((smoothNoise(u / 1.9, v / 2.6, seed) - 0.5) * 2.1 + (hash2(u, v >> 1, seed + 9) - 0.5) * 0.7) * soft;
   return tone(ramp, Math.max(1, light(x, y) + n));
 };
+
+/** Vải may sẵn, là phẳng: chỉ có mảng sáng tối, không có hạt. */
+export const flat = (ramp: Ramp, light: (x: number, y: number) => number): Fill => (x, y) => tone(ramp, Math.max(1, light(x, y)));
 
 /** Ống vải mềm giữa hai điểm, rộng `w0` ở đầu và `w1` ở cuối. */
 export function tube(p: Px, x0: number, y0: number, w0: number, x1: number, y1: number, w1: number, fill: Fill): void {

@@ -1,10 +1,13 @@
 import type { RoomLevel, RoomTypeId } from '../types';
-import { CLASS_SEATS, DESK_W, SHED_DOOR, SLOT_WIDTH, classroomDesks } from '../engine/worldLayout';
-import * as F from './furniture';
+import { SLOT_WIDTH, SPREAD, shiftOf } from '../engine/worldLayout';
+import { phongHoc } from './classroom';
+import { staffShed, studentShed } from './ground';
+import * as F from './roomKit';
 import { INK, INK_SOFT, R } from './ramps';
 import { soften } from './soften';
 import * as New from './roomsNew';
-import { Px, ditherRamp, finePx, foliage, hash2, mixHex, type Hex, type Pt, type Ramp } from './px';
+import { Layout, RoomPx } from './roomKit';
+import { Px, ditherRamp, finePx, hash2, mixHex, type Hex, type Pt, type Ramp } from './px';
 
 /** Đồ đạc cần xếp lớp trước / sau nhân vật theo `baseline`. */
 export interface Prop {
@@ -19,6 +22,8 @@ export interface Fixture {
   y: number;
 }
 export interface RoomArt {
+  /** Đổi tọa độ khung cũ của phòng (nơi đặt người, hơi nước, khói bếp) sang chỗ thật. */
+  at: (x: number, y: number) => readonly [number, number];
   base: Px;
   props: Prop[];
   fixtures: Fixture[];
@@ -53,11 +58,13 @@ const faded = (ramp: Ramp): Ramp => ramp.map((c) => mixHex(c, 0x9b8a6c, 0.24)) a
  * Vỏ phòng theo bậc: 1 tường nứt sàn xi măng · 2 trát lại, lát gạch · 3 sơn chân tường · 4 ốp gạch, sàn ô cờ ·
  * 6 trần thạch cao · 7 ốp gỗ, sàn gỗ hoặc đá · 8 đèn hắt · 9 giấy dán tường, thảm · 10 sàn đá hoa, viền vàng, đèn chùm.
  */
-export function shell(px: Px, w: number, era: Era, level: RoomLevel, t: Theme): void {
+export const shell = (px: Px, w: number, era: Era, level: RoomLevel, t: Theme): void => F.inPlace(px, () => paintShell(px, w, era, level, t));
+function paintShell(px: Px, w: number, era: Era, level: RoomLevel, t: Theme): void {
+  const FL = F.FLOOR_LINE;
   const wall = t.walls[era - 1] as Ramp, accent = t.accents[era - 1] as Ramp, floor = t.floors[era - 1] as Ramp;
   if (level === 1) F.roomShell(px, w, faded(wall), R.cement, 'cement', 0.8);
   else F.roomShell(px, w, wall, level === 10 ? MARBLE : floor, level === 10 || (era === 3 && t.wet) ? 'marble' : era === 1 ? 'tile' : era === 2 ? 'check' : 'wood');
-  if (level === 2) px.rect(F.INSET + 1, 88, w - F.INSET * 2 - 1, 3, accent[2] as Hex);
+  if (level === 2) px.rect(F.INSET + 1, FL - 16, w - F.INSET * 2 - 1, 3, accent[2] as Hex);
   if (level === 3) F.wainscot(px, w, accent, 'paint');
   if (level >= 4) F.wainscot(px, w, accent, era === 2 || t.wet ? 'tile' : 'panel', era === 2 ? 27 : 33);
   if (level >= 5) {
@@ -68,106 +75,36 @@ export function shell(px: Px, w: number, era: Era, level: RoomLevel, t: Theme): 
   if (level >= 9 && t.wet) F.mat(px, w, accent);
   if (level >= 9) {
     // Giấy dán tường hoa văn chìm.
-    for (let y = 30; y < 60; y++) for (let x = F.INSET + 2; x < w - F.INSET - 1; x++) { const i = x % 16, j = (y + (Math.floor(x / 16) % 2) * 8) % 16; if (Math.abs(i - 8) + Math.abs(j - 8) === 4 || (i === 8 && j === 8)) px.tint(x, y, accent[2] as Hex, 0.45); }
+    for (let y = 34; y < FL - 42; y++) for (let x = F.INSET + 2; x < w - F.INSET - 1; x++) { const i = x % 16, j = (y + (Math.floor(x / 16) % 2) * 8) % 16; if (Math.abs(i - 8) + Math.abs(j - 8) === 4 || (i === 8 && j === 8)) px.tint(x, y, accent[2] as Hex, 0.45); }
     if (!t.wet) F.carpet(px, w, accent === R.woodDark || accent === R.wood ? R.red : accent);
   }
   if (level >= 6) F.ceiling(px, w, level >= 8 ? mixHex(accent[0] as Hex, 0xffe9a8, 0.6) : null);
   else if (level === 1) F.bareBulb(px, Math.round(w * 0.3));
   else { F.tubeLight(px, Math.round(w * 0.2) - 6); F.tubeLight(px, Math.round(w * 0.8) - 28); }
   if (level === 10) {
-    for (const x of [F.INSET + 1, w - F.INSET - 7]) { px.rect(x, 14, 6, 85, (i) => (i === x + 1 ? R.gold[0] : i === x + 5 ? R.gold[3] : R.gold[1])); px.box(x - 1, 14, 8, 5, R.gold[0], R.gold[3]); }
+    for (const x of [F.INSET + 1, w - F.INSET - 7]) { px.rect(x, 14, 6, FL - 19, (i) => (i === x + 1 ? R.gold[0] : i === x + 5 ? R.gold[3] : R.gold[1])); px.box(x - 1, 14, 8, 5, R.gold[0], R.gold[3]); }
     px.rect(F.INSET, 14, w - F.INSET * 2, 2, R.gold[1]); px.rect(F.INSET, 16, w - F.INSET * 2, 1, R.gold[3]);
     F.chandelier(px, Math.round(w * 0.22)); F.chandelier(px, Math.round(w * 0.8));
   }
 }
 const MARBLE: Ramp = [0xfdfaf2, 0xf0ebdf, 0xdfd6c4, 0xc7b99f, 0xa8967a];
 
-const phongHoc: Painter = (px, w, era, art, level) => {
-  shell(px, w, era, level, { walls: [R.wallYellow, R.wallCream, R.wallWhite], accents: [R.wallMint, R.green, R.woodPale], floors: [R.floorTeal, R.floorTan, R.woodPale] });
-  // Bảng: bảng đen cũ, bảng chống lóa, rồi bảng tương tác.
-  if (level === 1) {
-    px.box(89, 38, 130, 31, R.woodDark[2], INK); px.box(92, 41, 124, 25, (i, j) => ditherRamp([0x4a4f52, 0x3a3f43, 0x2e3236], 0.3 + hash2(i >> 2, j >> 1, 5) * 0.5, i, j), INK);
-    for (let r = 0; r < 3; r++) for (let i = 0; i < 124 * (0.42 - (r % 2) * 0.12); i++) if (hash2(i >> 1, r, 11) > 0.4) px.dot(98 + i, 46 + r * 6, 0xc9cbc6);
-    px.rect(180, 45, 26, 15, (i, j) => (hash2(i, j, 4) > 0.6 ? 0x6b7073 : null)); px.box(102, 66, 12, 3, 0xf3f5f7, INK_SOFT);
-  } else F.blackboard(px, 92, 41, 124, 25, level >= 9);
-  if (level >= 2 && level < 9) px.rect(89, 68, 130, 1, R.metal[0]);
-  if (level >= 9) { px.box(216, 46, 6, 16, R.plastic[1], INK); px.box(86, 46, 6, 16, R.plastic[1], INK); px.rect(150, 67, 8, 2, 0x55d06a); }
-  F.poster(px, 50, 36, 22, 30, 'calendar');
-  F.poster(px, 228, 38, 36, 27, 'notice');
-  F.sideWindow(px, w, 'right', 0.12, 0.86, 26, 74, 'tree', level < 4);
-  px.poly(F.wallQuad(w, 'left', 0.2, 0.85, 26, 66), era === 3 ? R.woodPale[1] : R.board[2], INK);
-  px.path(F.wallQuad(w, 'left', 0.2, 0.85, 26, 66), R.wood[2], 2, true);
-  // Quạt trần theo phòng từ đầu tới khi có điều hòa.
-  if (level < 6) art.fixtures.push({ kind: 'fan', x: 236, y: 14 }, ...(level >= 3 ? [{ kind: 'fan' as const, x: 72, y: 14 }] : []));
-  else F.aircon(px, 244, 20, 30);
-  if (level >= 5) art.fixtures.push({ kind: 'wall_fan', x: 40, y: 27 }, ...(level < 8 ? [{ kind: 'wall_fan' as const, x: 268, y: 27 }] : []));
-  if (level >= 3 && level < 8) {
-    // Bình nước uống và tủ thuốc nhỏ.
-    px.box(256, 76, 13, 30, R.white[1], INK); px.part(INK, (p) => p.poly([[257, 76], [268, 76], [267, 63], [258, 63]], R.blue[0])); px.rect(259, 84, 2, 3, 0xdc4a3a); px.rect(264, 84, 2, 3, 0x4077ab);
-  }
-  if (level >= 3) { px.box(30, 70, 15, 15, 0xffffff, INK_SOFT); px.rect(36, 72, 3, 10, 0xdc4a3a); px.rect(33, 75, 9, 3, 0xdc4a3a); }
-  if (level >= 4) {
-    // Tủ sách tự quản và rèm cửa.
-    F.bookcase(px, 222, 105, 32, 34, era === 3 ? R.woodPale : R.wood, 4, 3);
-    const curtain = level === 4 ? R.green : era === 2 ? R.leafCool : level === 10 ? R.gold : R.blue;
-    for (const [u0, u1] of [[0.08, 0.26], [0.74, 0.94]] as const) px.poly(F.wallQuad(w, 'right', u0, u1, 22, 80), (x) => (x % 3 === 0 ? curtain[2] : curtain[1]) as Hex, INK);
-  }
-  if (level === 7 || level === 8) {
-    // Màn chiếu kéo xuống che một phần bảng.
-    px.box(152, 38, 66, 31, 0xffffff, INK); px.rect(152, 38, 66, 3, R.metal[2]);
-    px.rect(156, 43, 58, 23, (x, y) => ditherRamp([R.screen[0], R.screen[1]], (y - 43) / 24, x, y)); px.rect(160, 45, 26, 2, 0x305c89); for (let i = 0; i < 4; i++) { px.rect(160, 49 + i * 4, 20 + ((i * 7) % 12), 1, 0x305c89); px.rect(192 + i * 5, 60 - i * 4, 4, 4 + i * 4, i % 2 ? 0xf9c846 : 0xf07a5c); }
-  }
-  if (level >= 7) { px.box(140, 0, 22, 9, R.white[1], INK_SOFT); px.rect(148, 9, 6, 2, R.screen[0]); if (level < 9) { px.box(108, 11, 60, 4, R.white[2], INK_SOFT); px.rect(137, 15, 2, 5, R.metal[2]); } }
-  if (level >= 8) {
-    // Tủ cá nhân nhiều màu cuối tường.
-    for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { const x = 256 + i * 4, y = 74 + j * 15; px.box(x, y, 5, 15, [R.blue[0], R.gold[1], R.red[0], R.green[1]][(i + j) % 4] as Hex, INK_SOFT); px.dot(x + 3, y + 7, INK); }
-  }
-  if (level >= 5) {
-    // Góc xanh, giấy khen của lớp và tranh các bạn tự vẽ.
-    const pot = level === 10 ? R.gold : level >= 8 ? R.white : R.brick;
-    F.plant(px, 281, 122, 0.95, pot); F.plant(px, 20, 128, 0.9, pot, 5);
-    if (level < 9) { F.poster(px, 34, 17, 26, 16, 'cert'); }
-  }
-  if (level === 10) {
-    px.ellipse(74, 88, 6, 6, (x, y) => (hash2(x >> 1, y >> 1, 3) > 0.5 ? R.leaf[1] : R.blue[1]) as Hex, INK); px.rect(73, 95, 3, 6, R.gold[3]); px.rect(69, 101, 11, 2, R.gold[3]);
-  }
-  // Bàn giáo viên.
-  F.officeChair(px, 52, 104, era === 3 ? R.blue : R.plastic);
-  F.block(px, 34, 112, 46, 20, 9, era === 3 ? R.woodPale : R.wood, 4);
-  px.box(42, 84, 13, 5, 0xf3f5f7, INK_SOFT); px.box(62, 83, 10, 4, 0x9cc6d5, INK_SOFT);
-  if (level >= 7) F.monitor(px, 58, 88, true);
-
-  const ramp = era === 3 ? R.white : level === 1 ? R.woodDark : era === 1 ? R.wood : R.woodPale, seat = era === 3 ? (level === 10 ? R.blue : R.green) : ramp;
-  classroomDesks(CLASS_SEATS).forEach((d, i) => {
-    prop(art, d.x - 6, d.y - 44, DESK_W + 14, 48, d.y - 6, (p) => {
-      F.table(p, d.x, d.y - 3, DESK_W, 20, 9, ramp, 0);
-      if (level === 1 && i % 2 === 0) for (let k = 0; k < 7; k++) p.dot(d.x + 8 + k * 5, d.y - 14 + (k % 3), R.woodDark[4]);
-      const s = hash2(i, 3, 5);
-      p.box(d.x + 6, d.y - 30, 10, 5, 0xfbfaf4, INK_SOFT);
-      if (level >= 9) { p.box(d.x + 31, d.y - 30, 12, 6, R.plastic[1], INK); p.rect(d.x + 32, d.y - 29, 10, 4, R.screen[1]); } else p.box(d.x + 32, d.y - 29, 11, 5, s > 0.5 ? 0x7fb2dc : 0xf6b3bd, INK_SOFT);
-      p.line(d.x + 20, d.y - 25, d.x + 25, d.y - 28, s > 0.4 ? 0xdc4a3a : 0x305c89);
-    });
-    prop(art, d.x, d.y - 28, DESK_W + 4, 30, d.y + 0.6, (p) => {
-      F.chairBack(p, d.x + 5, d.y + 1, 18, seat);
-      F.chairBack(p, d.x + 30, d.y + 1, 18, seat);
-      if (i % 3 === 0) p.part(INK, (q) => q.poly([[d.x + 24, d.y - 9], [d.x + 28, d.y - 9], [d.x + 30, d.y], [d.x + 23, d.y]], [R.navy[1], R.purple[1], R.red[2]][(i / 3) % 3] ?? R.navy[1]));
-    });
-  });
-};
-
 /** Món sắm thêm ở từng bậc của phòng chức năng; phòng học, lán xe và nhà vệ sinh có cách bày riêng. */
 function upgrades(px: Px, w: number, level: RoomLevel, art: RoomArt, type: RoomTypeId): void {
-  const windowed = !['can_tin', 'lab_tin', 'hoi_truong', 'vuon_sinh_hoc', 'nha_the_chat'].includes(type);
+  F.inPlace(px, () => sharedSteps(px, w, level, art, type));
+}
+function sharedSteps(px: Px, w: number, level: RoomLevel, art: RoomArt, type: RoomTypeId): void {
+  const floor = F.FLOOR_LINE + 27, windowed = !['can_tin', 'lab_tin', 'hoi_truong', 'vuon_sinh_hoc', 'nha_the_chat'].includes(type);
   const at = (x: number) => Math.round((x * w) / 300);
   if (level >= 3) {
-    const cx = type === 'hoi_truong' ? 281 : at(262) - 4; px.ellipse(cx, 24, 6, 6, 0xffffff, R.wood[3]); px.line(cx, 24, cx, 20, INK); px.line(cx, 24, cx + 3, 25, INK);
-    F.plant(px, 14, 128, level >= 7 ? 0.95 : 0.7, level >= 7 ? R.white : R.brick, 5);
+    const cx = type === 'hoi_truong' ? 360 : at(262) - 4; px.ellipse(cx, 24, 6, 6, 0xffffff, R.wood[3]); px.line(cx, 24, cx, 20, INK); px.line(cx, 24, cx + 3, 25, INK);
+    F.plant(px, 14, floor, level >= 7 ? 0.95 : 0.7, level >= 7 ? R.white : R.brick, 5);
   }
-  if (level >= 6) F.aircon(px, type === 'phong_hieu_truong' || type === 'hoi_truong' ? (type === 'hoi_truong' ? 2 : 54) : at(222) - 22, 15, w < 250 ? 30 : 40);
+  if (level >= 6) F.aircon(px, type === 'phong_hieu_truong' || type === 'hoi_truong' ? (type === 'hoi_truong' ? 38 : 69) : at(222) - 22, 15, w < 250 ? 30 : 40);
   if (level >= 5) { if (level < 8) art.fixtures.push({ kind: 'wall_fan', x: 40, y: 27 }); if (windowed) F.curtains(px, w, level >= 9 ? R.gold : level >= 7 ? R.red : R.leafCool); }
   if (level >= 6) { px.box(F.INSET + 4, 15, 10, 8, R.white[1], INK_SOFT); px.ellipse(F.INSET + 9, 19, 2, 2, R.metal[2]); }
-  if (level >= 8) { px.poly(F.wallQuad(w, 'left', 0.14, 0.9, 38, 76), R.plastic[2], INK); px.poly(F.wallQuad(w, 'left', 0.2, 0.84, 42, 72), (x, y) => ditherRamp(R.screen, (x + y) / 160, x, y)); }
-  if (level >= 10) F.plant(px, w - 13, 128, 1, R.gold, 8);
+  if (level >= 8) { px.poly(F.wallQuad(w, 'left', 0.14, 0.9, 42, 86), R.plastic[2], INK); px.poly(F.wallQuad(w, 'left', 0.2, 0.84, 46, 82), (x, y) => ditherRamp(R.screen, (x + y) / 160, x, y)); }
+  if (level >= 10) F.plant(px, w - 13, floor, 1, R.gold, 8);
 }
 
 const phongGiaoVien: Painter = (px, w, lv, art, level) => {
@@ -199,14 +136,12 @@ const phongGiaoVien: Painter = (px, w, lv, art, level) => {
   F.officeChair(px, 58, 119, R.steelBlue);
   // Bộ bàn ghế tiếp khách: ghế gỗ, ghế nệm, rồi ghế da.
   const seat = (p: Px, x: number, base: number, dir: 1 | -1) => (lv === 1 ? F.chairSide(p, x, base, dir, R.wood) : F.armchair(p, x, base, dir, lv === 2 ? R.leafCool : R.brick));
-  prop(art, 150, 98, 34, 60, 128, (p) => seat(p, 158, 134, 1));
-  prop(art, 150, 114, 34, 46, 144, (p) => seat(p, 158, 150, 1));
+  prop(art, 156, 114, 34, 46, 144, (p) => seat(p, 164, 150, 1));
   prop(art, 184, 104, 62, 52, 146, (p) => {
     F.table(p, 192, 150, 44, 22, 14, lv === 3 ? R.woodDark : R.wood, 3);
-    p.ellipse(214, 119, 5, 2, R.leaf[1], INK); p.part(INK, (q) => { q.rect(203, 118, 5, 4, 0xffffff); q.rect(222, 121, 5, 4, 0xffffff); q.poly([[210, 118], [218, 118], [216, 110], [212, 110]], R.leafCool[1]); });
+    p.part(INK, (q) => { q.rect(207, 116, 4, 3, 0xffffff); q.rect(225, 116, 4, 3, 0xffffff); q.poly([[214, 118], [222, 118], [220, 110], [216, 110]], R.leafCool[1]); });
   });
-  prop(art, 244, 98, 36, 60, 128, (p) => seat(p, 254, 134, -1));
-  prop(art, 244, 114, 36, 46, 144, (p) => seat(p, 254, 150, -1));
+  prop(art, 232, 114, 36, 46, 144, (p) => seat(p, 242, 150, -1));
 };
 
 /** Bàn lớn quay ra cửa, tủ kính đựng cúp và bộ bàn ghế uống trà tiếp phụ huynh. */
@@ -249,80 +184,16 @@ const phongHieuTruong: Painter = (px, w, lv, art, level) => {
   prop(art, 256, 114, 36, 46, 144, (p) => (lv === 1 ? F.chairSide(p, 266, 150, -1, seat) : F.armchair(p, 264, 150, -1, seat)));
 };
 
-/** Cửa cuốn ở vách sau nhà xe, nhìn ra ngõ có tường gạch và bụi cây. */
-function backDoor(px: Px, level: number, lv: number): void {
-  const { x, w, top, sill } = SHED_DOOR, left = x - w / 2, frame = (lv === 1 ? (level === 1 ? R.brick : R.steelBlue) : lv === 2 ? R.leafCool : R.white) as Ramp;
-  px.box(left - 4, top - 8, w + 8, sill - top + 8, frame[2] as Hex, INK);
-  // Ngõ sau: trời, tường gạch có dây leo, mặt đường.
-  px.rect(left, top, w, sill - top, (i, j) => (j < top + 14 ? ditherRamp([0xcfe8f0, 0xdff0f2, 0xeaf5f2], (j - top) / 14, i, j) : j < sill - 12 ? ((Math.floor(j) % 6 === 0 || (Math.floor(i) + (Math.floor(j / 6) % 2) * 6) % 12 === 0) ? 0xc99a7c : hash2(Math.floor(i / 12), Math.floor(j / 6), 4) > 0.6 ? 0xd9a988 : 0xe2b796) : ditherRamp([0xc9c4ba, 0xb8b2a8, 0xa8a298], (j - sill + 12) / 12, i, j)) as Hex);
-  px.rect(left, top + 13, w, 2, 0xb5735a); px.rect(left, sill - 12, w, 1, 0x8a7f78);
-  foliage(px, [[left + 9, top + 16, 9, 7], [left + w - 8, top + 20, 8, 9]], R.leaf, 12, { line: 0x3f6b45 });
-  px.rect(left, sill - 12, w, 1, 0x8a7f78);
-  // Hộp cửa cuốn và mép cửa đã kéo lên.
-  px.box(left - 4, top - 10, w + 8, 9, frame[1] as Hex, INK);
-  for (let i = 0; i < 3; i++) px.rect(left, top - 1 + i * 2, w, 1, i % 2 ? R.metal[2] : R.metal[1]);
-  for (const side of [left - 4, left + w]) px.box(side, top - 1, 4, sill - top + 1, frame[1] as Hex, INK);
-  px.rect(left, sill, w, 2, R.metal[2]);
-}
-const lanXe: Painter = (px, w, lv, art, level) => {
-  const wall = level === 1 ? faded(R.wallYellow) : lv === 1 ? R.wallYellow : lv === 2 ? R.wallMint : R.wallWhite;
-  F.roomShell(px, w, wall, level >= 9 ? (level === 10 ? R.blue : R.green) : R.cement, 'cement', level === 1 ? 0.8 : 0);
-  if (level >= 3) F.wainscot(px, w, lv === 1 ? R.clay : lv === 2 ? R.steelBlue : R.blue, level >= 7 ? 'tile' : 'paint', 26);
-  // Mái: tôn gỉ, tôn mới, rồi mái kính lấy sáng.
-  if (lv < 3) {
-    const tin: Ramp = level === 1 ? R.brick : level < 6 ? R.steelBlue : R.leafCool;
-    for (let i = 0; i < w; i++) px.rect(i, 0, 1, level >= 6 ? 12 : 9, (_, j) => (level === 1 && hash2(i >> 2, j >> 1, 7) > 0.45 ? R.steelBlue[2 + (i % 2)] : i % 6 < 2 ? tin[3] : i % 6 < 4 ? tin[2] : tin[1]) as Hex);
-    if (level === 1) for (const x of [38, 121, 163]) px.rect(x, 0, 7, 5, 0xd6eaf0);
-    px.rect(0, level >= 6 ? 12 : 9, w, 2, INK);
-  } else {
-    px.rect(0, 0, w, 17, (x, y) => ((x + y * 2) % 34 < 6 ? 0xffffff : ditherRamp([R.glass[0], R.glass[1], R.glass[2]], y / 20, x, y)) as Hex);
-    for (let x = 0; x < w; x += 33) px.rect(x, 0, 3, 17, (i) => (i === x ? R.white[0] : R.steelBlue[2]) as Hex);
-    px.rect(0, 17, w, 3, R.steelBlue[2]); px.rect(0, 20, w, 1, INK);
-    for (let y = 21; y < 100; y++) for (let x = F.INSET; x < w - F.INSET; x++) if ((x + y) % 66 < 26) px.tint(x, y, 0xffffff, 0.2);
-  }
-  // Gạch thông gió, sau thay bằng lam nhôm.
-  if (level < 7) for (const x of [30, 48, 134, 152]) { px.box(x, 34, 18, 14, wall[3] as Hex, INK_SOFT); for (let j = 0; j < 12; j += 4) for (let i = 0; i < 16; i += 4) px.rect(x + 1 + i + ((j / 4) % 2) * 2, 35 + j, 2, 2, R.board[3]); }
-  else for (const x of [30, 136]) for (let k = 0; k < 4; k++) px.box(x, 34 + k * 5, 34, 3, R.metal[k % 2] as Hex, R.metal[3]);
-  backDoor(px, level, lv);
-  // Hàng rào bên phải: lưới mắt cáo gỉ, rồi khung thép, rồi vách kính.
-  px.poly(F.wallQuad(w, 'right', 0.08, 0.9, 20, 78), (x, y) => (level >= 7 ? ((x + y) % 19 < 4 ? 0xffffff : R.glass[1]) : (x + y) % 5 === 0 || (x - y + 500) % 5 === 0 ? (level === 1 ? R.brick[1] : R.metal[1]) : R.leafCool[level >= 4 ? 1 : 3]) as Hex, INK);
-  if (level >= 2) px.path(F.wallQuad(w, 'right', 0.08, 0.9, 20, 78), level >= 7 ? R.white[1] : R.steelBlue[1], 2, true);
-  if (level === 1) F.bareBulb(px, 100, 14); else if (level < 5) F.lamp(px, 100, 12, R.steelBlue); else for (const x of [44, 122]) F.tubeLight(px, x, lv === 3 ? 22 : 15);
-  // Bậc 8: lối dắt xe sơn xanh giữa nền và đèn báo ô trống trên giá xe.
-  if (level === 8) {
-    px.poly([[70, 158], [132, 158], [119, 123], [81, 123]], (x, y) => ((x + y) % 9 < 2 ? 0x8fcfae : 0x79bf9c) as Hex, 0x5a9a7c);
-    px.poly([[96, 150], [101, 140], [106, 150]], 0xffffff);
-    for (const x of [28, 134]) { px.box(x, 98, 38, 5, R.plastic[3], INK_SOFT); for (let i = 0; i < 3; i++) px.rect(x + 4 + i * 12, 99, 5, 3, i === 1 && x > 100 ? 0xdc4a3a : 0x55d06a); }
-  }
-  // Vạch kẻ ô và giá dựng xe.
-  const line: Hex = level === 1 ? 0xb9b2a4 : level >= 9 ? 0xffffff : lv === 1 ? 0xf0ead8 : 0xf9c846;
-  for (let i = 0; i < 9; i++) for (let k = 0; k < (level === 1 ? 1 : 2); k++) { const x0 = 20 + i * 20 + k, x1 = 26 + i * 18.5 + k; if ((level > 1 || i % 3 !== 1) && (i < 3 || i > 5)) px.line(x0, 158, x1, 122, line); }
-  if (level >= 6) for (let i = 0; i < 8; i++) { px.box(29 + i * 19, 150, 9, 7, 0xffffff, INK_SOFT); px.rect(31 + i * 19 + (i % 3), 152, 2, 3, 0x305c89); }
-  // Giá dựng xe hai bên, chừa lối ra cửa sau.
-  const racks = [[20, 48], [w - 68, 48]] as const;
-  if (level < 3) for (const [x, long] of racks) { px.rect(x, 118, long, 2, level === 1 ? R.brick[2] : R.metal[2]); px.rect(x, 120, long, 1, INK); }
-  else for (const x of [26, 38, 50, 138, 150, 162]) { px.path([[x, 121], [x, 108], [x + 6, 108], [x + 6, 121]], lv === 1 ? R.metal[2] : lv === 2 ? R.steelBlue[1] : R.gold[1], 2); }
-  if (level >= 3) for (const [x, long] of racks) { px.rect(x + 2, 119, long - 4, 3, R.metal[1]); px.rect(x + 2, 122, long - 4, 1, INK); }
-  if (level >= 4) for (const x of [33, 151]) { px.box(x, 78, 13, 18, 0xd8332a, INK); px.rect(x + 4, 82, 5, 10, 0xfff0e0); }
-  if (level >= 5) { px.ellipse(170, 32, 8, 8, R.glass[0], 0xf9693a); px.line(165, 35, 172, 27, 0xffffff); }
-  if (level >= 6) { px.box(28, 22, 11, 6, R.white[1], INK); px.ellipse(38, 25, 2, 2, R.plastic[3]); }
-  // Trụ sạc xe điện.
-  if (level >= 7) for (const x of level >= 9 ? [28, 50, 138] : [50, 138]) { px.box(x, 76, 14, 34, R.white[0], INK); px.rect(x + 3, 80, 8, 8, 0x55d06a); px.poly([[x + 8, 80], [x + 4, 85], [x + 7, 85], [x + 5, 88], [x + 10, 83], [x + 7, 83]], 0xffffff); px.path([[x + 13, 92], [x + 18, 96], [x + 17, 106]], INK, 1); }
-  if (level >= 9) F.plant(px, 14, 128, 0.9, R.white, 5);
-  if (level >= 10) { px.rect(F.INSET, 21, w - F.INSET * 2, 2, R.gold[1]); F.plant(px, w - 12, 128, 0.95, R.gold, 8); for (let x = 30; x < w - 30; x++) px.tint(x, 24, 0xa6e3f5, 0.9); }
-  if (level === 5 || level === 6) art.fixtures.push({ kind: 'wall_fan', x: 44, y: 30 });
-};
-
 const nhaVeSinh: Painter = (px, w, lv, art, level) => {
   const wall = level === 1 ? faded(R.wallCream) : lv === 1 ? R.wallCream : lv === 2 ? R.wallBlue : R.wallWhite, accent = lv === 1 ? R.wallMint : lv === 2 ? R.blue : R.leafCool;
   F.roomShell(px, w, wall, level === 1 ? R.cement : level === 10 ? MARBLE : lv === 3 ? R.wallWhite : R.floorGrey, level === 1 ? 'cement' : lv === 3 ? 'marble' : lv === 2 ? 'check' : 'tile', level === 1 ? 0.8 : 0);
   // Gạch men: bậc 1 rụng từng viên, về sau có đường viền màu và ốp cao tới trần.
   const top = level === 1 ? 62 : lv === 1 ? 44 : lv === 2 ? 30 : 16;
-  for (let y = top; y < F.FLOOR_LINE - 5; y++) for (let x = F.INSET + 1; x < w - F.INSET; x++) {
+  F.inPlace(px, () => { for (let y = top; y < F.FLOOR_LINE - 5; y++) for (let x = F.INSET + 1; x < w - F.INSET; x++) {
     if (level === 1 && hash2(Math.floor(x / 9), Math.floor((y - top) / 9), 13) > 0.78) continue;
     const grout = (y - top) % 9 === 0 || x % 9 === 0;
     px.dot(x, y, (grout ? (level === 1 ? 0xa39a86 : 0xbcc6d2) : level >= 3 && Math.floor((y - top) / 9) === 1 ? accent[1 + (Math.floor(x / 9) % 2)] : level === 1 ? (hash2(x >> 2, y >> 2, 5) > 0.75 ? 0xcfc6ac : 0xddd8c6) : lv === 3 ? 0xfafbfb : 0xe9eff2) as Hex);
-  }
+  } });
   if (level >= 6) { F.ceiling(px, w, level >= 8 ? 0xbfe6f4 : null); F.aircon(px, 40, 15, 34); }
   const door = level === 1 ? R.wood : level === 2 ? R.steelBlue : lv === 1 ? R.leafCool : lv === 2 ? R.blue : R.woodPale;
   for (let i = 0; i < 3; i++) {
@@ -342,7 +213,7 @@ const nhaVeSinh: Painter = (px, w, lv, art, level) => {
   if (level >= 5) {
     // Máy sấy tay và hai hàng gạch bông trên cao.
     px.box(170, 54, 11, 16, 0xffffff, INK_SOFT); px.rect(172, 66, 7, 2, 0x68c0e0); px.rect(173, 58, 5, 2, 0x55d06a);
-    if (level < 7) for (let x = F.INSET + 1; x < w - F.INSET; x++) for (let y = 20; y < 29; y++) px.dot(x, y, (x % 9 === 0 || y === 20 || y === 28 ? 0xffffff : Math.abs((x % 9) - 4.5) + Math.abs(y - 24) < 3 ? accent[3] : accent[0]) as Hex);
+    if (level < 7) F.inPlace(px, () => { for (let x = F.INSET + 1; x < w - F.INSET; x++) for (let y = 20; y < 29; y++) px.dot(x, y, (x % 9 === 0 || y === 20 || y === 28 ? 0xffffff : Math.abs((x % 9) - 4.5) + Math.abs(y - 24) < 3 ? accent[3] : accent[0]) as Hex); });
   }
   if (level === 1) F.bareBulb(px, 100, 12); else if (level < 4) F.lamp(px, 100, 10, R.steelBlue); else if (level < 6) { F.tubeLight(px, 40); F.tubeLight(px, 126); }
   // Xô, cây lau nhà, vũng nước ở bậc 1; cây xanh về sau.
@@ -352,7 +223,7 @@ const nhaVeSinh: Painter = (px, w, lv, art, level) => {
   if (level >= 3) F.plant(px, 178, 122, lv === 3 ? 1.1 : 0.8, lv === 3 ? R.white : R.brick, 6);
   if (level >= 7) { F.plant(px, 18, 126, 1, level === 10 ? R.gold : R.white, 3); px.box(84, 22, 36, 9, R.plastic[2], INK); px.rect(87, 25, 30, 3, 0x55d06a); }
   if (level >= 9) for (const x of [119, 141, 165]) { px.rect(x, 73, 3, 5, 0xffffff); px.dot(x, 71, 0xe78c9d); px.dot(x + 2, 70, 0xf6b3bd); px.dot(x + 1, 72, R.leaf[2]); }
-  if (level === 10) { for (const y of [15, 97]) px.rect(F.INSET + 1, y, w - F.INSET * 2 - 1, 2, R.gold[1]); F.chandelier(px, 50); F.chandelier(px, 150); }
+  if (level === 10) { F.inPlace(px, () => { for (const y of [15, F.FLOOR_LINE - 7]) px.rect(F.INSET + 1, y, w - F.INSET * 2 - 1, 2, R.gold[1]); }); F.chandelier(px, 150); }
   if (level === 5) art.fixtures.push({ kind: 'wall_fan', x: 180, y: 28 });
 };
 
@@ -425,7 +296,7 @@ const phongYTe: Painter = (px, w, lv, art, level) => {
     p.poly([[123, 121], [187, 121], [192, 107], [128, 107]], 0xf3f5f7, INK); p.poly([[172, 119], [186, 119], [190, 109], [176, 109]], 0xffffff, INK_SOFT);
     p.poly([[124, 121], [160, 121], [165, 108], [129, 108]], 0x9ccbee, 0x4077ab); p.rect(123, 121, 40, 7, 0x7fb2dc);
   });
-  px.rect(112, 18, 78, 2, R.metal[3]); for (let i = 0; i < 16; i++) px.rect(168 + i, 20, 1, 78, (i % 5 < 2 ? R.wallMint[2] : R.wallMint[0]) as Hex);
+  F.group(px, () => { px.rect(112, 26, 78, 2, R.metal[3]); for (let i = 0; i < 16; i++) px.rect(168 + i, 28, 1, 72, (i % 5 < 2 ? R.wallMint[2] : R.wallMint[0]) as Hex); });
   prop(art, 14, 96, 70, 60, 146, (p) => { F.block(p, 22, 152, 50, 24, 11, R.woodPale, 4); F.monitor(p, 28, 126, true); p.box(56, 119, 10, 5, 0xdc4a3a, INK); p.rect(60, 120, 2, 3, 0xffffff); });
   F.officeChair(px, 44, 122, R.blue);
  
@@ -483,8 +354,8 @@ const labKhtn: Painter = (px, w, lv, art, level) => {
 const phongNgheThuat: Painter = (px, w, lv, art, level) => {
   shell(px, w, lv, level, { walls: [R.wallPeach, R.wallLilac, R.wallLilac], accents: [R.clay, R.purple, R.purple], floors: [R.floorTan, R.floorTan, R.wood] });
   // Khuông nhạc vẽ tường.
-  for (let i = 0; i < 5; i++) for (let x = 34; x < 92; x++) px.dot(x, 22 + i * 3 + Math.sin(x / 9) * 3, 0x7d5f9c);
-  for (const [i, x] of [40, 54, 66, 80].entries()) { const y = 28 + (i % 3) * 3 + Math.sin(x / 9) * 3; px.ellipse(x, y, 2, 1.5, INK); px.rect(x + 2, y - 8, 1, 8, INK); px.rect(x + 3, y - 8, 2, 2, INK); }
+  F.group(px, () => { for (let i = 0; i < 5; i++) for (let x = 34; x < 92; x++) px.dot(x, 26 + i * 3 + Math.sin(x / 9) * 3, 0x7d5f9c); });
+  for (const [i, x] of [40, 54, 66, 80].entries()) { const y = 32 + (i % 3) * 3 + Math.sin(x / 9) * 3; px.ellipse(x, y, 2, 1.5, INK); px.rect(x + 2, y - 8, 1, 8, INK); px.rect(x + 3, y - 8, 2, 2, INK); }
  
   F.poster(px, 98, 38, 24, 20, 'art'); F.poster(px, 32, 48, 34, 26, 'notice');
   F.sideWindow(px, w, 'right', 0.14, 0.84, 30, 78, 'tree');
@@ -559,7 +430,7 @@ const hoiTruong: Painter = (px, w, lv, art, level) => {
     for (let i = 0; i < 9; i++) { const x = 52 + i * 24; F.bush(px, x, 97, 18, 11, 5 + i, true); }
     for (const [x0, x1] of [[74, 118], [226, 182]] as const) px.tintPoly([[x0 - 4, 14], [x0 + 4, 14], [x1 + 16, 88], [x1 - 16, 88]], 0xfff2b0, 0.2);
   }
-  for (const row of [{ y: 124, n: 8, x0: 36, dx: 30 }, { y: 141, n: 8, x0: 30, dx: 32 }, { y: 158, n: 7, x0: 42, dx: 36 }]) prop(art, 0, row.y - 28, w, 32, row.y + 0.6, (p) => {
+  for (const row of [{ y: 124, n: 8, x0: 36, dx: 30 }, { y: 141, n: 8, x0: 30, dx: 32 }, { y: 158, n: 7, x0: 42, dx: 36 }]) prop(art, 0, row.y - 28, 300, 32, row.y + 0.6, (p) => {
     for (let i = 0; i < row.n; i++) { const x = row.x0 + i * row.dx; const c = lv === 1 ? R.blue : lv === 2 ? R.red : R.purple; p.box(x, row.y - 24, 22, 17, (_, j) => (j < row.y - 21 ? c[0] : c[2]), INK); p.box(x - 2, row.y - 11, 26, 6, c[3], INK); p.rect(x + 1, row.y - 5, 3, 5, INK); p.rect(x + 18, row.y - 5, 3, 5, INK); }
   });
 };
@@ -568,7 +439,8 @@ const PAINTERS: Partial<Record<RoomTypeId, Painter>> = {
   phong_hoc: phongHoc,
   phong_giao_vien: phongGiaoVien,
   phong_hieu_truong: phongHieuTruong,
-  lan_xe: lanXe,
+  lan_xe: studentShed,
+  lan_xe_gv: staffShed,
   nha_ve_sinh: nhaVeSinh,
   can_tin: canTin,
   thu_vien: thuVien,
@@ -592,17 +464,35 @@ const PAINTERS: Partial<Record<RoomTypeId, Painter>> = {
   cong_phu: New.congPhu,
 };
 
-const S_ROOMS: readonly RoomTypeId[] = ['cong_phu', 'phong_giao_vu', 'phong_phat_thanh', 'phong_tam_ly', 'lan_xe', 'nha_ve_sinh', 'phong_y_te', 'lab_ly_hoa_sinh', 'phong_nghe_thuat'];
+const S_ROOMS: readonly RoomTypeId[] = ['cong_phu', 'phong_giao_vu', 'phong_phat_thanh', 'phong_tam_ly', 'lan_xe_gv', 'nha_ve_sinh', 'phong_y_te', 'lab_ly_hoa_sinh', 'phong_nghe_thuat'];
 
 /** Phòng tự bày đồ theo từng bậc, không dùng bộ sắm thêm chung. */
-const OWN_STEPS: readonly RoomTypeId[] = ['phong_hoc', 'lan_xe', 'nha_ve_sinh', 'cong_phu'];
+const OWN_STEPS: readonly RoomTypeId[] = ['phong_hoc', 'lan_xe', 'lan_xe_gv', 'nha_ve_sinh', 'cong_phu'];
+/** Phòng vẽ thẳng theo kích thước thật, không cần giãn đồ đạc. */
+const OWN_LAYOUT: readonly RoomTypeId[] = ['phong_hoc', 'lan_xe', 'lan_xe_gv'];
 
 export function paintRoom(type: RoomTypeId, level: RoomLevel): RoomArt {
-  const w = SLOT_WIDTH[S_ROOMS.includes(type) ? 'S' : 'L'];
-  const art: RoomArt = { base: finePx(w, H), props: [], fixtures: [] };
+  const w = SLOT_WIDTH[S_ROOMS.includes(type) ? 'S' : 'L'], own = OWN_LAYOUT.includes(type);
   const [second, third] = type === 'phong_hoc' ? [4, 8] : [4, 7];
-  PAINTERS[type]?.(art.base, w, level >= third ? 3 : level >= second ? 2 : 1, art, level);
-  if (!OWN_STEPS.includes(type)) upgrades(art.base, w, level, art, type);
+  const lay = (base: Px): RoomArt => {
+    const art: RoomArt = { base, props: [], fixtures: [], at: (x, y) => [x, y] };
+    PAINTERS[type]?.(base, w, level >= third ? 3 : level >= second ? 2 : 1, art, level);
+    if (!OWN_STEPS.includes(type)) upgrades(base, w, level, art, type);
+    return art;
+  };
+  let art: RoomArt;
+  if (own) art = lay(finePx(w, H));
+  else {
+    // Lượt nháp để biết từng cụm đồ, lượt sau vẽ thật với chỗ đã giãn ra.
+    const draft = new RoomPx(w, H, null); lay(draft);
+    const layout = new Layout(type, draft.seen), at = (x: number, y: number): readonly [number, number] => { const [dx, dy] = layout.under(x, y); return [x + dx, y + dy]; };
+    const drawn = lay(new RoomPx(w, H, layout));
+    art = {
+      base: drawn.base, at,
+      props: drawn.props.map((p) => { const b = p.sprite.bounds(), [dx, dy] = shiftOf(type, p.x + (b ? (b.x0 + b.x1) / 2 : p.sprite.w / 2), p.baseline); return { ...p, x: p.x + dx, y: p.y + dy, baseline: p.baseline + dy }; }),
+      fixtures: drawn.fixtures.map((f) => { const [x, y] = f.kind === 'fan' ? [f.x + Math.round(f.x * SPREAD), f.y] : at(f.x, f.kind === 'steam' ? f.y + 5 : f.y); return { ...f, x, y: f.kind === 'steam' ? y - 5 : y }; }),
+    };
+  }
   art.props.sort((a, b) => a.baseline - b.baseline);
   soften(art.base, { round: false });
   roomLight(art.base, w);
@@ -651,13 +541,14 @@ export function paintUnfinished(w: number, seed: number, locked: boolean): Px {
     if (y % 7 === 0 || (x + off) % 14 === 0) return R.cement[1];
     return R.brick[1 + Math.floor(hash2(Math.floor((x + off) / 14), row, seed) * 3)] as Hex;
   });
-  px.rect(w / 2 - 34, 34, 68, 44, (x, y) => ditherRamp([0x8fb3c2, 0x7199ab], (y - 34) / 44, x, y)); px.path([[w / 2 - 34, 34], [w / 2 + 33, 34], [w / 2 + 33, 77], [w / 2 - 34, 77]], INK, 1, true);
-  for (let i = 1; i < 4; i++) px.rect(w / 2 - 34 + i * 17, 34, 2, 44, R.wood[2]);
+  px.rect(w / 2 - 40, 42, 80, 52, (x, y) => ditherRamp([0x8fb3c2, 0x7199ab], (y - 42) / 52, x, y)); px.path([[w / 2 - 40, 42], [w / 2 + 39, 42], [w / 2 + 39, 93], [w / 2 - 40, 93]], INK, 1, true);
+  for (let i = 1; i < 4; i++) px.rect(w / 2 - 40 + i * 20, 42, 2, 52, R.wood[2]);
   // Bao xi măng, gạch, thang.
-  for (const [i, [x, y]] of ([[34, 132], [54, 132], [44, 123]] as const).entries()) { px.box(x, y - 9, 21, 10, i === 1 ? 0xd8d2c4 : 0xc9c3b6, INK); px.rect(x + 6, y - 6, 9, 3, 0x4077ab); }
-  for (let r = 0; r < 3; r++) for (let i = 0; i < 4 - r; i++) px.box(w - 82 + i * 13 + r * 6, 136 - r * 7, 13, 7, R.brick[1 + ((i + r) % 2)] as Hex, INK);
-  px.line(w * 0.62, 128, w * 0.7, 40, R.wood[2], 3); px.line(w * 0.62 + 14, 128, w * 0.7 + 12, 40, R.wood[2], 3);
-  for (let i = 0; i < 9; i++) px.line(w * 0.62 + 2 + i * 2.2 * (w / 300), 122 - i * 9, w * 0.62 + 15 + i * 2.2 * (w / 300), 122 - i * 9, R.wood[1], 2);
+  for (const [i, [x, y]] of ([[40, 160], [60, 160], [50, 151]] as const).entries()) { px.box(x, y - 9, 21, 10, i === 1 ? 0xd8d2c4 : 0xc9c3b6, INK); px.rect(x + 6, y - 6, 9, 3, 0x4077ab); }
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 4 - r; i++) px.box(w - 82 + i * 13 + r * 6, 164 - r * 7, 13, 7, R.brick[1 + ((i + r) % 2)] as Hex, INK);
+  const foot = Math.round(w * 0.64), lean = 26, rise = 104;
+  px.line(foot, 154, foot + lean, 154 - rise, R.wood[2], 3); px.line(foot + 14, 154, foot + 12 + lean, 154 - rise, R.wood[2], 3);
+  for (let i = 1; i < 11; i++) px.line(foot + 2 + (i * lean) / 11, 154 - (i * rise) / 11, foot + 14 + (i * lean) / 11, 154 - (i * rise) / 11, R.wood[1], 2);
   soften(px, { round: false, blend: 110 });
   px.tintRect(0, 0, w, H, 0x6a5a72, locked ? 0.44 : 0.14);
   return px;

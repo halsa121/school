@@ -22,15 +22,18 @@ export interface RuleDef {
 /** Ba chính sách chốt một lần cho mỗi học kỳ. */
 export const RULES: readonly RuleDef[] = [
   { id: 'bo_tro_t7', name: 'Học bổ trợ sáng Thứ 7', note: 'Cả trường học thêm sáng Thứ 7, làm bài kiểm tra chắc tay hơn.', level: 2, conduct: 0, happiness: -2, teacher: -2, test: 0.12, reputation: 0, cost: 'Giáo viên tốn thêm Độ bền' },
-  { id: 'quy_vuot_kho', name: 'Quỹ miễn giảm học phí vượt khó', note: 'Giảm 40% học phí cho học sinh có hoàn cảnh khó khăn.', level: 4, conduct: 0, happiness: 1, teacher: 0, test: 0, reputation: 5, cost: 'Trích quỹ mỗi tháng' },
+  { id: 'quy_vuot_kho', name: 'Quỹ miễn giảm học phí vượt khó', note: 'Giảm 40% học phí cho em có hoàn cảnh khó khăn và em tự lập phải ở trọ. Em ở trọ cũng đỡ lo tiền phòng.', level: 4, conduct: 0, happiness: 1, teacher: 0, test: 0, reputation: 5, cost: 'Trích quỹ mỗi tháng' },
   { id: 'phu_cap_gv', name: 'Phụ cấp chấm bài và trà nước', note: 'Mỗi thầy cô 400.000 đồng một tháng, ấm trà lúc nào cũng nóng.', level: 2, conduct: 0, happiness: 0, teacher: 7, test: 0, reputation: 0, cost: '400.000 đ mỗi giáo viên mỗi tháng' },
 ];
 
-/** Nhóm sinh hoạt tự phát buổi chiều, tối đa hai nhóm. */
+/** Nhóm sinh hoạt tự phát buổi chiều. */
 export const CLUBS: readonly { id: ClubId; name: string; note: string; effect: string }[] = [
   { id: 'van_nghe', name: 'Văn nghệ', note: 'Mấy cây đàn, một cái loa kéo và góc sân dưới gốc bàng.', effect: 'Hạnh phúc +1,5, nhóm môn Sáng tạo nhích lên, thêm điểm ngày hội' },
   { id: 'the_thao', name: 'Đá cầu, bóng rổ', note: 'Hết tiết là ra sân, mồ hôi nhễ nhại rồi về nhà ngủ ngon.', effect: 'Hạnh phúc +1, bớt nghỉ ốm 20%, Hạnh kiểm nhích lên' },
   { id: 'doi_ban', name: 'Đôi bạn cùng tiến', note: 'Một bạn học khá kèm một bạn đang yếu, ngồi lại thêm một giờ.', effect: 'Mỗi ngày kéo điểm môn yếu nhất của các em học yếu trong Học bạ' },
+  { id: 'tranh_bien', name: 'Tranh biện', note: 'Hai phe, một cái đồng hồ bấm giờ và quy định không ai được ngắt lời ai.', effect: 'Em nhút nhát quen dần, vài tháng là hết run khi lên bảng; Ngữ văn, Kinh tế và Pháp luật nhích lên' },
+  { id: 'ngoai_ngu', name: 'Ngoại ngữ', note: 'Cả buổi chỉ nói tiếng Anh, ai lỡ miệng nói tiếng Việt thì góp một cái kẹo.', effect: 'Tiếng Anh nhích lên, năng khiếu Ngoại ngữ lộ ra sớm hơn' },
+  { id: 'khoa_hoc', name: 'Khoa học Kỹ thuật', note: 'Mạch điện, chậu cây, mấy cái chai nhựa và một cuốn sổ ghi kết quả.', effect: 'Các môn Lý, Hóa, Sinh, Tin, Công nghệ nhích lên, năng khiếu nhóm Tự nhiên lộ ra sớm hơn' },
 ];
 
 /** Quy mô Ngày hội Mở cửa Tuyển sinh, giá và hiệu quả nằm trong `GAME_CONFIG.openDay`. */

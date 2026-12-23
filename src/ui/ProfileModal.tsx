@@ -4,6 +4,7 @@ import { ethnicityLabel } from '../data/ethnicities';
 import { getFamilyBackground } from '../data/families';
 import { GUIDE, type GuidePage } from '../data/guide';
 import { getSubjectGroup, subjectsOf } from '../data/subjects';
+import { natureText } from '../data/traitFit';
 import { TEACHER_STAT_LABELS } from '../data/traits';
 import {
   assignHomeroom,
@@ -29,12 +30,15 @@ import { postsOf } from '../engine/posts';
 import { CONTRACTS, ageOf, contractName, isStaff } from '../engine/careers';
 import { game, useGame } from '../state/store';
 import { winterLabel } from '../engine/wardrobe';
-import { TRANSPORT_LABEL, transportOf } from '../engine/traffic';
+import { homeText } from '../engine/lodging';
+import { wayText } from '../engine/traffic';
 import { OFFICER_ROLES } from '../data/classLife';
+import { crewName } from '../engine/crew';
+import { WorkerModal } from './WorkerModal';
 import type { ClassId, Person, ProfileNote, SchoolState, Student, Teacher, TeacherStatKey } from '../types';
 import { formatDate } from '../utils/date';
 import { formatVND } from '../utils/format';
-import { potentialText } from './HocBa';
+import { insightText } from '../engine/insight';
 import { Modal, Portrait, StatBar, TraitTag } from './common';
 import { InfoButton } from './Info';
 
@@ -130,7 +134,7 @@ function personGuide(student: Student, school: SchoolState): GuidePage {
 
 function StudentProfile({ student, school }: { student: Student; school: SchoolState }) {
   const family = getFamilyBackground(student.family.backgroundId);
-  const now = standingOf(student), drive = driveDays(student, school.date);
+  const now = standingOf(student), drive = driveDays(student, school.date), talent = insightText(student);
   const encourageWait = cooldownLeft(student.lastEncouragedOn, school.date, GAME_CONFIG.encourage.cooldownDays);
   const remindWait = cooldownLeft(student.lastRemindedOn, school.date, GAME_CONFIG.remind.cooldownDays);
   const officers = student.classId ? school.officers[student.classId] : undefined;
@@ -147,8 +151,10 @@ function StudentProfile({ student, school }: { student: Student; school: SchoolS
             ['Giới tính', genderLabel[student.gender]],
             ['Dân tộc', ethnicityLabel(student.ethnicity)],
             ['Quê quán', student.hometown],
+            ['Tính nết', natureText(student.nature)],
             ['Áo ấm riêng', winterLabel(student)],
-            ['Đến trường', TRANSPORT_LABEL[transportOf(student)]],
+            ['Chỗ ở', homeText(school, student)],
+            ['Đến trường', wayText(student)],
             ['Học phí', `${formatVND(student.monthlyTuition)}/tháng`],
             ['Với chủ nhiệm', `${fondnessLabel(student.fondness)} (${Math.round(student.fondness)}/100)`],
             ...(crush ? [['Tình cảm', <>{ROMANCE_STAGES[romance?.stage ?? 1]}: <button type="button" className="link" onClick={() => game.openPerson(crush.id)}>{crush.fullName}</button></>] as [string, ReactNode]] : []),
@@ -168,7 +174,7 @@ function StudentProfile({ student, school }: { student: Student; school: SchoolS
           </dl>
           <ul className="notes study-notes">
             <li>{now.fromMarks ? 'Điểm tạm tính từ sổ điểm năm nay.' : 'Năm nay chưa có bài kiểm tra nào, đang lấy điểm cũ.'}</li>
-            <li>Tiềm năng: {potentialText(student).toLowerCase()}.</li>
+            <li>Tiềm năng: <b>{talent.label}</b>{talent.best && <>, giỏi nhất môn <b>{talent.best}</b></>}.{talent.line && ` ${talent.line}`}</li>
             {drive !== 0 && <li className={drive > 0 ? 'good-text' : 'note-xau'}>{drive > 0 ? `Đang hăng hái, còn ${drive} ngày.` : `Đang chán nản, còn ${-drive} ngày.`}</li>}
             {student.absences > 0 && <li>Nghỉ học {student.absences} ngày trong năm nay.</li>}
             {student.awards.map((a) => <li key={a.date + a.title} className="good-text">{a.title}</li>)}
@@ -351,6 +357,7 @@ export function ProfileModal() {
   if (school && student) return <Modal label={`Hồ sơ ${student.fullName}`} onClose={close}><StudentProfile key={id} student={student} school={school} /></Modal>;
   const teacher = (school ? school.teachers : candidates).find((t) => t.id === id);
   if (teacher) return <Modal label={`Hồ sơ ${teacher.fullName}`} onClose={close}><TeacherProfile key={id} teacher={teacher} school={school} /></Modal>;
+  if (school && crewName(school, id)) return <WorkerModal key={id} id={id} school={school} onClose={close} />;
   const candidate = school?.teacherMarket.candidates.find((t) => t.id === id);
   return candidate ? <Modal label={`Hồ sơ ${candidate.fullName}`} onClose={close}><CandidateProfile key={id} teacher={candidate} /></Modal> : null;
 }

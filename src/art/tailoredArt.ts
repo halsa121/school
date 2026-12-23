@@ -13,7 +13,7 @@ export function tailoredLook(base: Look, t: Tailored): Look {
   const student = t.group === 'ao_khoac_hoc_sinh', top = dye(t.top);
   return {
     ...base, top, sleeve: t.sleeve === undefined ? top : dye(t.sleeve),
-    ...(student ? {} : { tall: 3, bottom: dye(t.bottom ?? 0x35353b), legs: t.legs ?? 'quan', shoes: t.shoes === 'trang' ? SHOES_WHITE : t.shoes === 'den' ? SHOES_DARK : LEATHER, ...(t.legs === 'vay' ? { tights: cloth(0xd9b59a) } : {}) }),
+    ...(student ? {} : { tall: t.group === 'ky_yeu' ? 0 : 3, bottom: dye(t.bottom ?? 0x35353b), legs: t.legs ?? 'quan', shoes: t.shoes === 'trang' ? SHOES_WHITE : t.shoes === 'den' ? SHOES_DARK : LEATHER, ...(t.legs === 'vay' ? { tights: cloth(0xd9b59a) } : {}) }),
     longSleeve: !t.short, dress: t.dress ?? false, outer: t.outer ?? false, loose: t.loose ?? 0, flare: t.flare ?? (student ? base.flare : 0.7),
     ...(t.hem === undefined ? {} : { hem: t.hem }), ...(t.trims?.includes('soc_tay') ? { stripe: 0xf4f6f8, cuff: 0xf4f6f8 } : {}),
   };
@@ -68,7 +68,8 @@ export function tailoredDetails(px: Px, t: Tailored, at: Torso): void {
   } else if (trims.has('mu_long')) px.rect(hx - 4, neckY - 1, 10, 2, accent);
   if (back) {
     if (trims.has('chu_ngang') || t.group.endsWith('bo_mon')) px.rect(hx - 3, neckY + 4, 7, 1, 0xf4f1ea);
-    if (trims.has('tap_de') || trims.has('soc_tap_de')) { px.rect(x0, hipY - 2, wide, 1, accent); px.path([[hx - 2, neckY], [hx + 3, neckY]], accent); }
+    if (trims.has('phan_quang')) { px.rect(x0, neckY + 1, wide, hipY - neckY, 0xdff04a); for (const y of [neckY + 6, neckY + 10]) px.rect(x0, y, wide, 2, 0xf4f7fa); }
+    if (trims.has('tap_de') || trims.has('soc_tap_de') || trims.has('yem') || trims.has('cao_su')) { px.rect(x0, hipY - 2, wide, 1, accent); px.path([[hx - 2, neckY], [hx + 3, neckY]], accent); }
     return;
   }
   const collar = (color: Hex) => { px.poly([[hx - 1, neckY], [hx + 3, neckY], [hx + 1, neckY + 2.6]], look.skin.shade); px.path([[hx - 2, neckY], [hx + 1, neckY + 3], [hx + 4, neckY]], color); };
@@ -99,10 +100,27 @@ export function tailoredDetails(px: Px, t: Tailored, at: Torso): void {
   if (trims.has('doan')) { px.rect(hx + 3, neckY + 4, 2, 2, 0xf2cf5c); px.dot(hx + 3, neckY + 4, 0xd9483e); for (const x of [hx - 4, hx + 3]) px.rect(x, neckY + 7, 3, 1, light); }
   if (trims.has('huy_hieu')) { px.rect(hx + 4, neckY + 5, 2, 3, 0xe9c46a); px.dot(hx + 4, neckY + 6, 0xb4483e); }
   if (trims.has('tui_duoi')) { px.rect(hx - 4, hipY - 4, 3, 1, dark); px.rect(hx + 4, hipY - 4, 2, 1, dark); }
+  if (trims.has('cau_vai')) { for (const x of [x0, x1 - 2]) { px.rect(x, neckY + 1, 3, 1, 0x26304e); px.dot(x + 1, neckY + 1, 0xf2c95c); } px.rect(hx - 4, neckY + 5, 3, 3, tone(c, 2.8)); px.rect(hx - 4, neckY + 5, 3, 1, light); }
+  if (trims.has('phan_quang')) {
+    // Gi lê lưới vàng chanh, hai dải bạc bắt sáng.
+    px.poly([[x0, neckY + 1], [hx - 1, neckY + 1], [hx, hipY + 1], [x0, hipY + 1]], 0xd8ef3f); px.poly([[x1, neckY + 1], [hx + 3, neckY + 1], [hx + 2, hipY + 1], [x1, hipY + 1]], 0xe6fa5a);
+    for (const y of [neckY + 6, neckY + 10]) { px.rect(x0, y, wide, 2, 0xf4f7fa); px.rect(x0, y + 1, wide, 1, 0xb8c2cc); }
+    px.path([[hx + 1, neckY + 2], [hx + 1, hipY + 1]], 0x8fa02a);
+  }
+  if (trims.has('vien_xanh')) { px.path([[hx - 2, neckY], [hx + 1, neckY + 3], [hx + 4, neckY]], accent); px.rect(x0 + 1, hipY - 2, wide - 2, 2, accent); px.rect(hx - 4, neckY + 6, 3, 1, accent); }
+  if (trims.has('ong_nghe')) { px.path([[hx - 2, neckY], [hx - 1, neckY + 5], [hx + 2, neckY + 7]], 0x3a4450); px.path([[hx + 4, neckY], [hx + 4, neckY + 5], [hx + 2, neckY + 7]], 0x3a4450); px.rect(hx + 1, neckY + 8, 2, 2, 0xc6d0d8); }
   if (trims.has('khuy_go')) for (const y of [4, 8, 12]) { px.rect(hx - 1, neckY + y, 5, 1, 0x5a3a24); px.dot(hx - 1, neckY + y, 0xe9d6a6); px.dot(hx + 3, neckY + y, 0xe9d6a6); }
   if (trims.has('chu_ngang')) { px.rect(hx - 3, neckY + 6, 3, 3, accent); px.dot(hx - 2, neckY + 7, c[3] as Hex); if (t.neck === 'tron') { px.rect(hx + 1, neckY + 6, 2, 3, accent); px.rect(hx + 4, neckY + 6, 1, 3, accent); } else { px.rect(x0, hipY, wide, 1, accent); px.rect(x0, hipY + 1, wide, 1, dark); } }
   if (trims.has('in_hinh')) { px.poly([[hx - 2, neckY + 6], [hx - 2, neckY + 4], [hx, neckY + 6], [hx + 2, neckY + 6], [hx + 4, neckY + 4], [hx + 4, neckY + 9], [hx + 1, neckY + 11], [hx - 2, neckY + 9]], 0xfff6e0); px.dot(hx, neckY + 7, 0x3a2a2a); px.dot(hx + 2, neckY + 7, 0x3a2a2a); px.dot(hx + 1, neckY + 9, 0xd9705f); }
   if (trims.has('khan_lua')) { const s = cloth(accent); px.part(s[0] as Hex, (p) => { p.rect(hx - 3, neckY - 1, 8, 3, (x, y) => tone(s, (x + y) % 3 ? 4.6 : 3)); p.poly([[hx + 1, neckY + 1], [hx + 4, neckY + 7], [hx + 1, neckY + 8]], s[4] as Hex); }); }
+  if (trims.has('yem') || trims.has('cao_su')) {
+    // Yếm liền thân từ ngực xuống gối; loại cao su thì bóng nước.
+    const s = cloth(accent), wet = trims.has('cao_su'), foot = standing ? hipY + 9 : hipY + 1;
+    px.path([[hx - 3, neckY], [hx - 3, neckY + 4]], s[2] as Hex); px.path([[hx + 5, neckY], [hx + 5, neckY + 4]], s[2] as Hex);
+    px.part(s[0] as Hex, (p) => p.poly([[hx - 4, neckY + 4], [hx + 6, neckY + 4], [x1, hipY - 3], [x1 + 0.6, foot], [x0 - 0.6, foot], [x0, hipY - 3]], (x, y) => tone(s, wet && Math.round(x - hx) === 4 ? 6 : 4.4 - (Math.round(x - hx) < -4 ? 1 : 0) - (y > foot - 1 ? 1 : 0))));
+    px.rect(x0, hipY - 3, wide, 1, s[1] as Hex);
+    if (!wet) px.rect(hx - 2, hipY, 6, 1, s[2] as Hex);
+  }
   if (trims.has('tap_de') || trims.has('soc_tap_de')) {
     const s = cloth(trims.has('tap_de') ? accent : 0xf4e9d4), stripes = trims.has('soc_tap_de');
     px.path([[hx - 3, neckY], [hx - 3, neckY + 5]], s[2] as Hex); px.path([[hx + 5, neckY], [hx + 5, neckY + 5]], s[2] as Hex);

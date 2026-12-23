@@ -7,6 +7,7 @@ import { givenName, spend, type ActionResult } from './actions';
 import { bellsOf } from './bells';
 import { SEATS_PER_CLASS, driveDays } from './classLife';
 import { hashId } from './hash';
+import { eyeOf, noticeStudy } from './insight';
 import { isAbsent, lessonGain } from './learning';
 import { entriesOn, weekdayIndex, type Lesson } from './timetable';
 import { BLOCKS, examYear, lightOf } from './wishes';
@@ -34,12 +35,13 @@ export function nightInterest(s: Student, n: Pick<NightClass, 'subject' | 'paid'
   let want = 0.3 + clamp((6.4 - mark) * 0.11, 0, 0.34) + (mark >= 8 ? 0.06 : 0);
   if (n.paid) want += home === 'vuot_kho' ? -0.34 : home === 'tu_lap' ? -0.2 : home === 'tri_thuc' || home === 'kinh_doanh' ? 0.1 : 0;
   else want += home === 'vuot_kho' ? 0.12 : 0.03;
-  if (has('can_cu') || has('cau_toan_so_sai')) want += 0.15;
+  if (has('can_cu') || has('cau_toan_so_sai') || has('ro_muc_tieu')) want += 0.15;
   if (has('hoc_gioi_huong_noi')) want += 0.12;
   if (has('ap_luc_gia_dinh')) want += 0.28;
   if (has('uoc_mo_du_hoc') && n.subject === 'anh') want += 0.4;
   if (has('hoc_lech')) want += mark >= 7.5 ? 0.18 : -0.15;
   if (has('thong_minh_luoi') || has('the_thao') || has('buong_binh')) want -= 0.12;
+  if (s.insight.stage === 2 && s.best === n.subject) want += 0.12;
   if (has('hay_om_vat')) want -= 0.1;
   if (has('nuoc_den_chan')) want += date.slice(5) >= '03-01' && date.slice(5) < '06-01' ? 0.25 : -0.12;
   // Đèn vàng, đèn đỏ ở nguyện vọng có môn này thì sốt ruột hơn.
@@ -53,6 +55,11 @@ export function nightInterest(s: Student, n: Pick<NightClass, 'subject' | 'paid'
 }
 
 const overlaps = (a: NightDays, b: NightDays): boolean => NIGHT_DAYS[a].days.some((d) => NIGHT_DAYS[b].days.includes(d));
+/** Bao nhiêu em sẽ đăng ký nếu mở thêm lớp này. */
+export function nightKeen(state: SchoolState, d: NightDraft): number {
+  const id = 'toi-moi';
+  return enroll({ ...state, nightClasses: [...state.nightClasses, { id: `toi-${Math.max(0, ...state.nightClasses.map((n) => Number(n.id.slice(4)))) + 1}`, ...d, teacherId: id, roomId: id, students: [], sessions: 0 }] }).nightClasses.find((n) => n.teacherId === id)?.students.length ?? 0;
+}
 /** Cho học sinh tự đăng ký: mỗi em nhiều nhất hai lớp, không trùng buổi. */
 export function enroll(state: SchoolState): SchoolState {
   if (state.nightClasses.length === 0) return state;
@@ -78,6 +85,8 @@ export interface NightDraft { subject: ScoredSubjectId; grade: Grade; days: Nigh
 export function nightProblem(state: SchoolState, d: NightDraft): string | null {
   if (!state.students.some((s) => gradeOf(s) === d.grade)) return `Trường chưa có khối ${d.grade}.`;
   if (state.nightClasses.some((n) => n.subject === d.subject && n.grade === d.grade && n.days === d.days)) return 'Lớp này đã mở rồi.';
+  // Mỗi tối một khối chỉ học một môn; lớp mở từ trước ở bản lưu cũ vẫn học tiếp.
+  if (state.nightClasses.some((n) => n.grade === d.grade && overlaps(n.days, d.days))) return `Khối ${d.grade} đã có lớp tối ${NIGHT_DAYS[d.days].name}.`;
   if (!state.teachers.some((t) => t.subjectGroup === getSubject(d.subject).group)) return `Chưa có thầy cô dạy ${getSubject(d.subject).name}.`;
   if (nightTeachers(state, d.subject, d.days).length === 0) return 'Thầy cô môn này đã bận các buổi đó.';
   return freeRoom(state, d.grade, d.days) ? null : 'Hết phòng trống các buổi đó.';
@@ -142,7 +151,7 @@ export function finishNight(input: SchoolState): { state: SchoolState; feed: Fee
     const subject = getSubject(night.subject), index = scoredIndex(night.subject), mates = new Set(students.map((s) => s.id));
     for (const { id } of students) {
       const s = changed.get(id) as Student, gain = lessonGain(s, subject, teacher, room.level, 0, Math.sign(driveDays(s, input.date))) * N.power;
-      changed.set(id, { ...s, mastery: s.mastery.map((m, i) => (i === index ? Math.min(10, m + gain) : m)), friends: s.friends.map((f) => (f.affinity > 4 && mates.has(f.studentId) ? { ...f, affinity: Math.min(100, f.affinity + GAME_CONFIG.relations.night) } : f)) });
+      changed.set(id, noticeStudy({ ...s, mastery: s.mastery.map((m, i) => (i === index ? Math.min(10, m + gain) : m)), friends: s.friends.map((f) => (f.affinity > 4 && mates.has(f.studentId) ? { ...f, affinity: Math.min(100, f.affinity + GAME_CONFIG.relations.night) } : f)) }, index, GAME_CONFIG.insight.nightClass * eyeOf(teacher)));
     }
     if (night.paid) income += students.length * N.fee;
     pay += Math.round((N.pay * (0.6 + teacher.stats.chuyenMon / 125)) / 1000) * 1000;

@@ -3,14 +3,14 @@ import { ceremonyIndoors } from './flagCeremony';
 import { bellsOf } from './bells';
 import { speechAt } from './festive';
 import { isFlagPeriod, type DayKind } from './timetable';
-import { roomRect } from './worldLayout';
+import { moved, roomRect } from './worldLayout';
 
 /** Mã người nói dành cho Hiệu trưởng trong các đoạn hội thoại. */
 export const PRINCIPAL_ID = 'hieu_truong';
 /** Ghế sau bàn làm việc trong phòng Hiệu trưởng. */
-export const PRINCIPAL_SEAT = { x: 84, y: 118 } as const;
+export const PRINCIPAL_SEAT = moved('phong_hieu_truong', { x: 84, y: 118 });
 /** Chỗ đứng dưới cột cờ sáng Thứ 2. */
-const PODIUM = { x: 292, y: 484 } as const;
+const PODIUM = { x: 432, y: 484 } as const;
 
 const LOOKS: Record<Gender, Appearance> = {
   nam: { gender: 'nam', hairStyle: 'nam_chai_lech', fringe: 'mai_nam_cheo', hairColor: 'den', skin: 'vang', outfit: 'gv_vest', outfitColor: 'blue', accessories: ['kinh', 'ca_vat'] },

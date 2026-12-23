@@ -6,12 +6,14 @@ import { academicStartYear } from '../data/calendarVN';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { BLOCK_NAME, getMajor, getUniversity, groupName } from '../data/universities';
 import { ADVICE, LIGHT_LABEL, adviceProblem, adviseWishes, blockTotal, cutoffOf, estimate, examYear, lightOf, overallLight, wishGroup, wishName, type Light } from '../engine/wishes';
-import { CONDUCT_LABEL, RANKS, RANK_LABEL, RANK_NOTE, conductOf, formatMark, mean, overallAverage, potentialKnown, standingOf, subjectResults } from '../engine/grades';
+import { CONDUCT_LABEL, RANKS, RANK_LABEL, RANK_NOTE, conductOf, formatMark, mean, overallAverage, standingOf, subjectResults } from '../engine/grades';
 import { game, useGame } from '../state/store';
 import type { AcademicRank, Alumni, Appearance, Conduct, Grade, Potential, SchoolState, SemesterBook, Student, Wish, YearRecord } from '../types';
 import { formatDate } from '../utils/date';
 import { ClassPicker, useClass } from './ClassPicker';
 import { Logo } from './LogoPicker';
+import { insightText } from '../engine/insight';
+import { homeText } from '../engine/lodging';
 import { Modal, Portrait, TraitTag } from './common';
 import { InfoButton } from './Info';
 
@@ -19,11 +21,6 @@ const lastWord = (name: string) => name.split(' ').slice(-1)[0] ?? name;
 const genderLabel = { nam: 'Nam', nu: 'Nữ' } as const;
 const byName = (a: Student, b: Student) => lastWord(a.fullName).localeCompare(lastWord(b.fullName), 'vi') || a.fullName.localeCompare(b.fullName, 'vi');
 
-/** Câu mô tả tiềm năng đúng với những gì đã lộ ra. */
-export function potentialText(student: Pick<Student, 'potential' | 'tested'>): string {
-  const known = potentialKnown(student), lean = FIELD_LABEL[student.potential.lean];
-  return known === 'an' ? 'Chưa lộ, cần thêm bài kiểm tra' : known === 'thien_huong' ? `Có vẻ thiên về ${lean}` : `${POTENTIAL_LABEL[student.potential.tier]}, thiên hướng ${lean}`;
-}
 export const RankTag = ({ rank, children }: { rank: AcademicRank; children?: ReactNode }) => <span className={`rank rank-${rank}`}>{RANK_LABEL[rank]}{children}</span>;
 
 // ---------------------------------------------------------------------------
@@ -106,7 +103,7 @@ export function BookPanel({ school }: { school: SchoolState }) {
                       <td><button type="button" className="row-name" onClick={(e) => { e.stopPropagation(); game.openBook(s.id); }}><Portrait look={s.appearance} scale={1} crop="head" />{s.fullName}</button></td>
                       <td className="num">{s.code}</td><td className="num">{s.classId}</td>
                       <td className="num">{formatMark(now.average)}{!now.fromMarks && ' *'}</td>
-                      <td><RankTag rank={now.rank} /></td><td>{CONDUCT_LABEL[conductOf(s.conduct)]}</td>{senior && <SeniorCells student={s} year={examYear(school.date)} />}<td>{potentialText(s)}</td>
+                      <td><RankTag rank={now.rank} /></td><td>{CONDUCT_LABEL[conductOf(s.conduct)]}</td>{senior && <SeniorCells student={s} year={examYear(school.date)} />}<td>{insightText(s).short}</td>
                     </tr>
                   );
                 })}
@@ -212,14 +209,14 @@ function ownerOf(school: SchoolState, id: string): Owner | null {
     const { average, fromMarks, rank } = standingOf(s);
     return {
       fullName: s.fullName, code: s.code, gender: s.gender, birthDate: s.birthDate, ethnicity: s.ethnicity, hometown: s.hometown, look: s.appearance, family: s.family, records: s.records,
-      potential: potentialText(s), traits: s.traits, cohort: `${s.cohort}–${s.cohort + 3}`, after: [],
+      potential: '', traits: s.traits, cohort: `${s.cohort}–${s.cohort + 3}`, after: [],
       now: { classId: s.classId ?? '', year: academicStartYear(school.date), books: s.books, average, fromMarks, rank, conduct: conductOf(s.conduct), homeroom: school.teachers.find((t) => t.homeroomClass === s.classId)?.fullName ?? 'Đang thiếu' },
     };
   }
   const a: Alumni | undefined = school.alumni.find((x) => x.studentId === id);
   return a ? {
     fullName: a.fullName, code: a.code, gender: a.gender, birthDate: a.birthDate, ethnicity: a.ethnicity, hometown: a.hometown, look: a.appearance, family: a.family, records: a.records,
-    potential: describePotential(a.potential), traits: [], cohort: `${a.graduationYear - 3}–${a.graduationYear}`, now: null,
+    potential: a.unseen ? 'Chưa bộc lộ' : describePotential(a.potential), traits: [], cohort: `${a.graduationYear - 3}–${a.graduationYear}`, now: null,
     after: [{ label: 'Tốt nghiệp', value: `${a.passed ? 'Đỗ' : 'Chưa đỗ'}, trung bình ${formatMark(a.graduationScore)}` }, { label: 'Đại học', value: a.pending ? 'Chờ kết quả ngày 20/07' : a.admitted ? `Đỗ nguyện vọng ${a.admitted.wish}, ${wishName(a.admitted)}` : a.topUniversity ? `Đỗ ${a.topUniversity}` : a.universityAdmitted ? 'Trúng tuyển' : 'Không theo học' }, { label: 'Hiện nay', value: `${a.career}${a.successful ? ', thành đạt' : ''}` }],
   } : null;
 }
@@ -277,7 +274,7 @@ export function BookModal() {
 
 function Book({ id, owner, school }: { id: string; owner: Owner; school: SchoolState }) {
   const [page, setPage] = useState<Page>('ly_lich');
-  const { now } = owner, person = school.students.find((s) => s.id === id), family = owner.family && getFamilyBackground(owner.family.backgroundId);
+  const { now } = owner, person = school.students.find((s) => s.id === id), talent = person ? insightText(person) : null, family = owner.family && getFamilyBackground(owner.family.backgroundId);
   const pages: { id: Page; label: string }[] = [{ id: 'ly_lich', label: 'Lý lịch' }, ...(now ? [{ id: 'bang_diem' as const, label: 'Bảng điểm năm nay' }] : []), ...([10, 11, 12] as const).map((g) => ({ id: g, label: `Lớp ${g}` })), ...(school.students.find((s) => s.id === id)?.wishes || school.alumni.find((a) => a.studentId === id)?.wishes ? [{ id: 'nguyen_vong' as const, label: 'Thi thử, nguyện vọng' }] : [])];
   const record = typeof page === 'number' ? owner.records.find((r) => r.grade === page) : undefined;
   return (
@@ -299,8 +296,11 @@ function Book({ id, owner, school }: { id: string; owner: Owner; school: SchoolS
                 <div><dt>Giới tính</dt><dd>{genderLabel[owner.gender]}</dd></div>
                 <div><dt>Dân tộc</dt><dd>{ethnicityLabel(owner.ethnicity)}</dd></div>
                 <div><dt>Quê quán</dt><dd>{owner.hometown}</dd></div>
+                {person && <div><dt>Chỗ ở</dt><dd>{homeText(school, person)}</dd></div>}
                 <div><dt>Khóa học</dt><dd>{owner.cohort}{now && `, đang học lớp ${now.classId}`}</dd></div>
-                <div><dt>Tiềm năng</dt><dd>{owner.potential}</dd></div>
+                <div><dt>Tiềm năng</dt><dd>{talent ? <><b>{talent.label}{talent.line && '.'}</b>{talent.line && <span className="light"> {talent.line}</span>}</> : owner.potential}</dd></div>
+                {talent?.best && <div><dt>Môn giỏi nhất</dt><dd>{talent.best}</dd></div>}
+                {talent?.side && <div><dt>Môn phụ trợ</dt><dd>{talent.side}</dd></div>}
                 {person?.unionSince && <div><dt>Đoàn viên</dt><dd>Kết nạp ngày {formatDate(person.unionSince)}</dd></div>}
                 {person?.discipline?.map((d) => <div key={`${d.on}${d.text}`}><dt>Kỷ luật</dt><dd>{d.text}, {formatDate(d.on)}</dd></div>)}
                 <div><dt>Gia cảnh</dt><dd>{family && owner.family ? <><b>{family.label}.</b> <span className="light">{owner.family.detail}.</span></> : 'Không ghi lại'}</dd></div>

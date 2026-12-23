@@ -1,7 +1,7 @@
 import { academicStartYear, buildAcademicCalendar } from '../data/calendarVN';
-import { getSubject, type SubjectDef } from '../data/subjects';
-import type { CalendarEntry, ClassId, ISODate, LessonId, SchoolState, Teacher, TimetableCell } from '../types';
-import { diffDays, parseISO } from '../utils/date';
+import { FINAL_PAPERS, getSubject, type SubjectDef } from '../data/subjects';
+import type { CalendarEntry, ClassId, ISODate, LessonId, SchoolState, ScoredSubjectId, Teacher, TimetableCell } from '../types';
+import { addDays, diffDays, parseISO } from '../utils/date';
 import type { Bells, Span } from './bells';
 
 export type DayKind = 'school' | 'half' | 'ceremony' | 'off' | 'summer';
@@ -15,18 +15,39 @@ export function calendarOf(date: ISODate): CalendarEntry[] {
 }
 export const entriesOn = (date: ISODate): CalendarEntry[] => calendarOf(date).filter((e) => date >= e.start && date <= e.end);
 
+/** Một đợt thi cuối kỳ: ngày nào thi môn gì. */
+export interface FinalExam { entry: CalendarEntry; semester: 0 | 1; days: readonly { date: ISODate; papers: readonly ScoredSubjectId[] }[] }
+const finals = new Map<CalendarEntry, FinalExam>();
+/** Đợt thi cuối kỳ đang diễn ra, hoặc sắp tới trong `ahead` ngày. */
+export function finalExamNear(date: ISODate, ahead = 0): FinalExam | null {
+  const entry = calendarOf(date).find((e) => e.id.startsWith('cuoi_ky') && date <= e.end && addDays(date, ahead) >= e.start);
+  if (!entry) return null;
+  let exam = finals.get(entry);
+  if (!exam) {
+    const days: { date: ISODate; papers: readonly ScoredSubjectId[] }[] = [];
+    for (let d = entry.start; d <= entry.end; d = addDays(d, 1)) { const papers = FINAL_PAPERS[days.length]; if (papers && parseISO(d).getUTCDay() !== 0) days.push({ date: d, papers }); }
+    finals.set(entry, (exam = { entry, semester: entry.id.endsWith('_2') ? 1 : 0, days }));
+  }
+  return exam;
+}
+const EXAM_MONTH = /^\d+-(12|05)-/;
+/** Các môn thi cuối kỳ sáng hôm đó; `null` = không phải ngày thi. */
+export const papersOn = (date: ISODate): readonly ScoredSubjectId[] | null => (EXAM_MONTH.test(date) ? finalExamNear(date)?.days.find((d) => d.date === date)?.papers ?? null : null);
+
 /** Ngày hôm đó trường hoạt động thế nào. Ngày lễ bắt buộc vẫn diễn ra khi trùng cuối tuần. */
 export function dayKindOf(date: ISODate, saturdayMorning: boolean): DayKind {
   const today = entriesOn(date);
   if (today.some((e) => e.kind === 'he')) return 'summer';
   if (today.some((e) => e.kind === 'nghi' || e.id === 'chuan_bi')) return 'off';
   if (today.some((e) => e.kind === 'le' && e.mandatory)) return 'ceremony';
+  // Ngày thi cuối kỳ chỉ có buổi sáng, chiều cả trường nghỉ.
+  if (papersOn(date)) return 'half';
   const weekday = parseISO(date).getUTCDay();
   if (weekday === 0) return today.some((e) => e.id === 'hop_phu_huynh_1') ? 'half' : 'off';
-  if (weekday === 6) return saturdayMorning || today.some((e) => e.kind === 'thi') ? 'half' : 'off';
+  if (weekday === 6) return saturdayMorning ? 'half' : 'off';
   return 'school';
 }
-export const isExamDay = (date: ISODate): boolean => entriesOn(date).some((e) => e.kind === 'thi' && e.schoolOpen);
+export const isExamDay = (date: ISODate): boolean => entriesOn(date).some((e) => e.kind === 'thi' && e.schoolOpen && parseISO(date).getUTCDay() !== 0);
 
 /** Tuần học tính từ ngày khai giảng, dùng cho HUD. */
 export const schoolWeek = (date: ISODate): number => Math.max(1, Math.floor(diffDays(`${academicStartYear(date)}-08-31`, date) / 7) + 1);
@@ -37,7 +58,7 @@ export const weekdayIndex = (date: ISODate): number => parseISO(date).getUTCDay(
 export const slotOf = (weekday: number, period: number): number => weekday * PERIODS_PER_DAY + period;
 /** Tiết 1 Thứ 2 của mọi lớp dành cho chào cờ, không xếp môn nào vào được. */
 export const FLAG_SLOT = 0;
-export const isFlagPeriod = (date: ISODate, period: number): boolean => period === 0 && weekdayIndex(date) === 0;
+export const isFlagPeriod = (date: ISODate, period: number): boolean => period === 0 && weekdayIndex(date) === 0 && !papersOn(date);
 
 /** Tiết cuối cùng của tuần là Sinh hoạt lớp: Thứ 7 nếu trường có học, không thì Thứ 6. */
 export function classHourSlot(state: Pick<SchoolState, 'afternoonMode' | 'saturdayMorningClasses'>): number {
@@ -62,7 +83,7 @@ export interface Lesson {
 /** Tiết học của mọi lớp ở một ngày và một tiết (0–4 sáng, 5–7 chiều), theo đúng thời khóa biểu. Lớp tự học thì không có trong danh sách. */
 export function lessonsAt(state: Pick<SchoolState, 'timetables' | 'teachers' | 'afternoonMode' | 'saturdayMorningClasses'>, date: ISODate, period: number): Lesson[] {
   const weekday = weekdayIndex(date);
-  if (weekday < 0 || isFlagPeriod(date, period)) return [];
+  if (weekday < 0 || isFlagPeriod(date, period) || papersOn(date)) return [];
   if (isClassHour(state, date, period)) return (Object.keys(state.timetables) as ClassId[]).map((classId) => ({ classId, subject: CLASS_HOUR, teacher: state.teachers.find((t) => t.homeroomClass === classId) ?? null, substitute: false }));
   const teachers = teacherIndex(state.teachers);
   const out: Lesson[] = [];
@@ -83,7 +104,7 @@ function teacherIndex(teachers: readonly Teacher[]): Map<string, Teacher> {
 /** Lớp có tiết Giáo dục Thể chất trong ngày: cả lớp mặc đồng phục thể dục. */
 export function hasSportOn(state: Pick<SchoolState, 'timetables'>, classId: ClassId | null, date: ISODate): boolean {
   const weekday = weekdayIndex(date), cells = classId ? state.timetables[classId] : undefined;
-  if (weekday < 0 || !cells) return false;
+  if (weekday < 0 || !cells || papersOn(date)) return false;
   for (let p = 0; p < PERIODS_PER_DAY; p++) if (cells[slotOf(weekday, p)]?.subject === 'the_chat') return true;
   return false;
 }
@@ -116,14 +137,20 @@ export function phaseAt(minute: number, kind: DayKind, freeAfternoon: boolean, b
   if (minute < recess[0]) return 'lesson';
   if (minute < recess[1]) return 'break';
   if (minute < noon) return 'lesson';
-  if (kind === 'half') return 'dismiss';
+  if (kind === 'half') return minute < noon + (bells.linger ?? 0) ? 'break' : 'dismiss';
   if (minute < (afternoon[0]?.[0] ?? noon)) return 'lunch';
   if (minute < leave) return freeAfternoon ? 'free' : 'afternoon';
   return 'dismiss';
 }
 
 export function phaseLabel(minute: number, kind: DayKind, freeAfternoon: boolean, bells: Bells, date?: ISODate): string {
-  const period = periodAt(minute, kind, bells);
+  const period = periodAt(minute, kind, bells), papers = date ? papersOn(date) : null;
+  if (papers) {
+    const phase = phaseAt(minute, kind, freeAfternoon, bells), paper = period === null ? undefined : papers[period];
+    if (paper) return `THI ${getSubject(paper).name.toLocaleUpperCase('vi')}`;
+    if (phase === 'review') return 'VÀO PHÒNG THI';
+    if (phase === 'break') return minute < bells.noon ? 'GIỮA HAI MÔN THI' : 'THI XONG';
+  }
   if (date && kind === 'school' && period === 0 && isFlagPeriod(date, 0)) return 'CHÀO CỜ';
   switch (phaseAt(minute, kind, freeAfternoon, bells)) {
     case 'arrive': return 'ĐẾN TRƯỜNG';

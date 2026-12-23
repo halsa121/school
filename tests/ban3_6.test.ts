@@ -36,7 +36,7 @@ describe('cặp sách', () => {
         if (a.zone === 'away') continue;
         if (m < b.review - 3 && a.route.length > 0 && a.zone === 'walk') { came++; expect(a.bag).toBe(true); }
         if (m > (b.morning[0]?.[0] ?? 0) + 10 && m < b.leave) expect(a.bag, `${m} ${a.zone}`).toBe(false);
-        if (m > b.leave + 1 && a.zone === 'walk') { left++; expect(a.bag).toBe(true); }
+        if (m > b.leave + 1 && a.zone === 'walk') { left++; expect(a.bag, `${m} ${a.task} ${a.route.length} ${a.destination?.zone} ${a.x} ${a.y}`).toBe(true); }
       }
       for (const a of scene.actors) if (a.kind === 'teacher') expect(a.bag).toBe(false);
     });
@@ -57,12 +57,14 @@ describe('áo khoác và hàng rong', () => {
     }
     expect(Math.min(...temps)).toBeLessThan(15);
   });
-  it('trưa ngày học không bán; trên 25°C chiều không có món nóng, dưới 18°C không có món lạnh; tối chỉ một xe khi có lớp', () => {
+  it('trưa ngày học có hàng khác buổi sáng; trên 25°C chiều không có món nóng, dưới 18°C không có món lạnh; tối chỉ một xe khi có lớp', () => {
     let hot = 0, cold = 0;
     for (const provinceId of ['01', '79']) for (let i = 0; i < 240; i++) {
       const s = { ...base, level: 8, date: addDays('2026-09-08', i), place: { provinceId, ward: 0 } }, w = weatherToday(s), b = bellsOf(s), kind = new Date(s.date).getUTCDay();
       if (kind === 0 || kind === 6 || w.kind === 'bao') continue;
-      expect(stallsAt(s, b.noon + 40).filter((x) => x.moving === 0 && b.leave - 15 > b.noon + 40 && bellsOf(s).noon + 45 < b.noon + 40)).toHaveLength(0);
+      const ids = (minute: number) => stallsAt(s, minute).filter((x) => x.moving === 0).map((x) => x.vendor.id), morning = ids(b.review);
+      if (!w.rain && morning.length > 0) { expect(ids(b.noon + 30).length, s.date).toBeGreaterThan(0); expect(ids(b.noon + 30).filter((id) => morning.includes(id)), s.date).toEqual([]); }
+      expect(ids((b.afternoon[0]?.[0] ?? 0) + 5), s.date).toHaveLength(0);
       if (w.rain) continue;
       for (const x of stallsAt(s, b.leave + 10)) { const m = getVendor(x.vendor.id).mood ?? {}; if (w.temp > 25) { hot++; expect(m.cold ?? 1, x.vendor.id).toBeLessThanOrEqual(1); } if (w.temp < 18) { cold++; expect(m.hot ?? 1, x.vendor.id).toBeLessThanOrEqual(1); } }
       expect(stallsAt(s, 1260)).toHaveLength(0);
@@ -77,11 +79,11 @@ describe('áo khoác và hàng rong', () => {
 });
 
 describe('ngày nghỉ', () => {
-  it('ngày nghỉ trống tự x16; mốc quan trọng, ngày học và giờ hoạt động thì theo người chơi', () => {
-    expect(autoSpeed({ ...base, date: '2026-10-11' }, 600)).toMatchObject({ speed: 16, label: 'Nghỉ lễ — Tự động x16' }); expect(autoSpeed({ ...base, date: '2026-10-06' }, 600)).toBeNull(); expect(autoSpeed({ ...base, date: '2026-10-06' }, 1150)?.speed).toBe(16);
+  it('ngày nghỉ trống tự x100; mốc quan trọng, ngày học và giờ hoạt động thì theo người chơi', () => {
+    expect(autoSpeed({ ...base, date: '2026-10-11' }, 600)).toMatchObject({ speed: 100, label: 'Ngày nghỉ — Tự động x100' }); expect(autoSpeed({ ...base, date: '2026-10-06' }, 600)).toBeNull(); expect(autoSpeed({ ...base, date: '2026-10-06' }, 1150)?.speed).toBe(16);
     for (const d of ['2027-08-05', '2027-06-01', '2027-08-31']) { expect(bigDay(d)).toBe(true); expect(autoSpeed({ ...base, date: d }, 600)).toBeNull(); }
-    expect(autoSpeed({ ...base, date: '2027-07-20' }, 600)?.speed).toBe(16);
-    const booked = planTrip({ ...base, date: '2026-10-06', fund: 1e9 }, 'da_ngoai', '2026-10-11').state, day = { ...booked, date: '2026-10-11' }; expect(autoSpeed(day, 600)).toBeNull(); expect(autoSpeed(day, 1010)?.speed).toBe(16);
+    expect(autoSpeed({ ...base, date: '2027-07-20' }, 600)?.speed).toBe(100);
+    const booked = planTrip({ ...base, date: '2026-10-06', fund: 1e9 }, 'da_ngoai', '2026-10-11').state, day = { ...booked, date: '2026-10-11' }; expect(autoSpeed(day, 600)).toBeNull(); expect(autoSpeed(day, 1010)?.speed).toBe(100);
   });
   it('đủ chín hoạt động đúng loại ngày, mỗi ngày một việc, có ngày chờ, hủy được', () => {
     expect(tripsFor('cuoi_tuan').map((t) => t.id)).toEqual(['da_ngoai', 'thien_nguyen', 'lao_dong', 'boi_duong', 'the_thao', 'vuot_kho']); expect(tripsFor('tet').map((t) => t.id)).toEqual(['chuc_tet', 'vuot_kho']); expect(tripsFor('he').map((t) => t.id)).toEqual(expect.arrayContaining(['phu_dao', 'trai_he']));
@@ -126,7 +128,7 @@ describe('lớp học tối', () => {
     const [session] = nightsToday(night), ids = new Set(session!.students.map((s) => s.id)); let worn = 0;
     const scene = run(night, start - 60, start + 12, undefined, (_, sc) => { for (const a of pupil(sc)) if (a.zone === 'walk' && ids.has(a.personId) && a.bag) worn++; }); expect(worn).toBeGreaterThan(0);
     const seated = pupil(scene).filter((a) => a.zone === `room:${session!.room.id}` && a.route.length === 0); expect(seated.length).toBe(ids.size); expect(seated.every((a) => !a.bag)).toBe(true); expect(scene.actors.find((a) => a.personId === session!.teacher.id)?.pose).toBe('teach'); expect(new Set(seated.map((a) => `${a.x}|${a.y}`)).size).toBe(ids.size);
-    run(night, start + 12, 1289, scene); expect(scene.actors.filter((a) => a.zone !== 'away').map((a) => a.zone)).toEqual([]);
+    run(night, start + 12, 1294, scene); expect(scene.actors.filter((a) => a.zone !== 'away').map((a) => a.zone)).toEqual([]);
     const done = finishNight(night).state, i = 0; expect(done.students.filter((s, k) => s.mastery[i]! > night.students[k]!.mastery[i]!).length).toBe(ids.size); expect(done.nightClasses[0]!.sessions).toBe(1);
   });
   it('dạy đủ buổi trong tuần khi chơi thật; đầu tháng đăng ký lại; mất thầy cô thì lớp nghỉ; lưu mở lại nguyên vẹn', () => {

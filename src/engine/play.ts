@@ -3,7 +3,7 @@ import { hashId } from './hash';
 import type { Rng } from './rng';
 
 /** Trò chơi giờ ra chơi. Mỗi trò có đủ người mới bắt đầu, và diễn theo một đồng hồ chung. */
-export type GameKind = 'da_cau' | 'nhay_day' | 'o_an_quan' | 'duoi_bat' | 'da_bong' | 'cau_long' | 'may_bay_giay' | 'keo_co' | 'bong_ro' | 'oan_tu_ti' | 'chay_vong';
+export type GameKind = 'da_cau' | 'nhay_day' | 'o_an_quan' | 'duoi_bat' | 'da_bong' | 'cau_long' | 'may_bay_giay' | 'keo_co' | 'bong_ro' | 'oan_tu_ti' | 'chay_vong' | 'nhay_xa';
 
 export interface GamePlayer {
   /** Vị trí so với tâm trò chơi. */
@@ -28,6 +28,7 @@ export const GAMES: Record<GameKind, GameDef> = {
   bong_ro: { kind: 'bong_ro', players: [{ dx: -12, dy: 4, pose: 'throw', facing: -1 }, { dx: 22, dy: -9, pose: 'throw', facing: -1 }, { dx: 50, dy: 8, pose: 'throw', facing: -1 }] },
   oan_tu_ti: { kind: 'oan_tu_ti', players: [{ dx: -15, dy: 0, pose: 'hold_up', facing: 1 }, { dx: 15, dy: 0, pose: 'hold_up', facing: -1 }] },
   chay_vong: { kind: 'chay_vong', players: [0, 1, 2, 3].map((i) => ({ dx: -84 + i * 16, dy: (i % 2) * 5, pose: 'run' as const, facing: 1 as const })) },
+  nhay_xa: { kind: 'nhay_xa', players: [0, 1, 2].map((i) => ({ dx: -100 - i * 17, dy: i % 2, pose: 'idle' as const, facing: 1 as const })) },
   may_bay_giay: { kind: 'may_bay_giay', players: [{ dx: -132, dy: 0, pose: 'throw', facing: 1 }, { dx: 132, dy: -12, pose: 'throw', facing: -1 }] },
 };
 
@@ -43,7 +44,7 @@ export interface PlayGame {
 }
 
 /** Nhịp chuyền: sau mỗi `PASS` giây quả cầu / bóng / máy bay tới người kế tiếp. */
-export const PASS: Record<GameKind, number> = { da_cau: 0.95, da_bong: 1.05, cau_long: 0.85, may_bay_giay: 2.6, nhay_day: 0.72, duoi_bat: 1, o_an_quan: 1.6, keo_co: 1, bong_ro: 2.4, oan_tu_ti: 2.6, chay_vong: 1 };
+export const PASS: Record<GameKind, number> = { da_cau: 0.95, da_bong: 1.05, cau_long: 0.85, may_bay_giay: 2.6, nhay_day: 0.72, duoi_bat: 1, o_an_quan: 1.6, keo_co: 1, bong_ro: 2.4, oan_tu_ti: 2.6, chay_vong: 1, nhay_xa: 5.2 };
 /** Vành rổ so với tâm trò ném bóng. */
 export const HOOP = { dx: -74, rim: 66 } as const;
 /** Sợi dây kéo co đang lệch về bên nào, tính bằng đơn vị cảnh. */
@@ -117,6 +118,17 @@ export function pose(game: PlayGame, index: number, actor: Mover): void {
       actor.frame = null;
       return;
     }
+    case 'nhay_xa': {
+      // Chạy đà, bật khỏi vạch, rơi xuống hố cát rồi phủi cát đi vòng về cuối hàng.
+      actor.y = game.y + def.dy; actor.facing = 1; actor.frame = null;
+      if (index !== from) { actor.x = game.x + def.dx; actor.pose = 'idle'; return; }
+      const start = def.dx, line = -34, land = 16;
+      if (t < 0.3) { actor.x = game.x + start + (line - start) * (t / 0.3); actor.pose = 'run'; }
+      else if (t < 0.42) { const u = (t - 0.3) / 0.12; actor.x = game.x + line + (land - line) * u; actor.pose = 'jump'; actor.frame = 1 + Math.min(4, Math.floor(u * 5)); }
+      else if (t < 0.6) { actor.x = game.x + land; actor.pose = 'squat'; actor.frame = 0; }
+      else { actor.x = game.x + land + (start - land) * ((t - 0.6) / 0.4); actor.y += 5; actor.facing = -1; actor.pose = 'run'; }
+      return;
+    }
     case 'keo_co':
       actor.x = game.x + def.dx + tugOf(game.clock);
       actor.facing = def.facing;
@@ -148,6 +160,8 @@ export function yardGames(hasCourt: boolean, rng: Rng, stage = false, basket = f
     { kind: 'duoi_bat', x: 360, y: 505 },
     { kind: 'o_an_quan', x: 410, y: 612 },
     { kind: 'oan_tu_ti', x: 556, y: 520 },
+    { kind: 'da_cau', x: 690, y: 604 },
+    { kind: 'nhay_day', x: 730, y: 524 },
   ];
   return rng.shuffle(all);
 }

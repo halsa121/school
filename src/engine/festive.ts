@@ -66,6 +66,15 @@ export function decorOn(state: FestState): { festival: FestivalDate; items: Deco
   return { festival, items: festival.def.decor.filter((d) => d.tier <= tier && (!d.region || d.region === home) && (!d.eve || Math.abs(diffDays(state.date, festival.day)) <= 1)) };
 }
 
+/** Món trống trong đồ trang trí; trống chỉ được khiêng ra khi có người đánh. */
+export const DRUM = 'trong_truong_hoa';
+/** Chỗ đứng của người đánh trống và người chập chũm chọe (chỉ có khi múa lân). */
+export function bandOn(state: FestState): { drum: { x: number; y: number }; cymbal: { x: number; y: number } | null } | null {
+  const today = decorOn(state), drum = today?.items.find((d) => d.art === DRUM);
+  if (!today || !drum) return null;
+  return { drum: { x: drum.x - 41, y: drum.base - 4 }, cymbal: today.festival.def.show === 'mua_lan' ? { x: drum.x - 74, y: drum.base + 2 } : null };
+}
+
 /** Giờ diễn ra hoạt động: ngày lễ thì sau phần nghi thức, ngày học thì sau giờ tan trường. */
 export function showAt(state: Pick<SchoolState, 'seed' | 'place' | 'date' | 'saturdayMorningClasses'>, minute: number): { kind: ShowKind; festival: FestivalDate; from: number } | null {
   const festival = festivalOn(state.date);

@@ -1,4 +1,5 @@
 import { blockReason, advanceTime } from '../src/engine/dayEngine';
+import { closeExamPlan } from '../src/engine/exams';
 import { skipAdmission } from '../src/engine/academicYear';
 import { getConcern } from '../src/data/meeting';
 import { closeMeeting, replyMeeting } from '../src/engine/meeting';
@@ -31,6 +32,7 @@ export function playUntil(start: SchoolState, date: string, chunk = 60): SchoolS
     if (blocked === 'game_over') return s;
     if (blocked === 'event') s = answer(s);
     else if (blocked === 'meeting') s = attendMeeting(s);
+    else if (blocked === 'exam_rooms') s = closeExamPlan(s).state;
     else if (blocked === 'admission') s = skipAdmission(s).state;
     else s = advanceTime(s, chunk).state;
   }

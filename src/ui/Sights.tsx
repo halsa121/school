@@ -1,0 +1,74 @@
+import { useEffect, useRef } from 'react';
+import { paintSight, sightArt } from '../art/sights';
+import { SIGHTS, SIGHT_GROUPS, SIGHT_UPKEEP, getSight, type SightGroup, type SightId } from '../data/sights';
+import { buySight, ownsSight, removeSight, sightJoy, sightProblem } from '../engine/sights';
+import { asset } from '../render/assets';
+import { game, useGame } from '../state/store';
+import type { SchoolState } from '../types';
+import { formatMillions, formatVND } from '../utils/format';
+import { Modal } from './common';
+
+const BOX = { w: 132, h: 92 } as const;
+const joyText = (joy: number): string => `+${String(Math.round(joy * 100) / 100).replace('.', ',')}`;
+
+/** Hình món đồ đặt vừa khung; món dài thì chỉ lấy phần giữa. */
+function SightPicture({ id }: { id: SightId }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const ctx = ref.current?.getContext('2d');
+    if (!ctx) return;
+    const { w, h } = sightArt(id), f = id === 'dong_ho_lon' ? 85 : id === 'den_quan_nuoc' ? 1 : 0, picture = asset(`canh_tri/${id}/${f}`, () => paintSight(id, f));
+    const zoom = Math.min(1.6, (BOX.w - 8) / Math.min(w, 150), (BOX.h - 8) / h), from = id === 'cau_canh' ? 0 : Math.max(0, (w - (BOX.w - 8) / zoom) / 2), cut = Math.min(w, (BOX.w - 8) / zoom);
+    ctx.setTransform(2, 0, 0, 2, 0, 0); ctx.imageSmoothingEnabled = true; ctx.clearRect(0, 0, BOX.w, BOX.h);
+    ctx.drawImage(picture, from * 2, 0, cut * 2, h * 2, (BOX.w - cut * zoom) / 2, BOX.h - 4 - h * zoom, cut * zoom, h * zoom);
+    // Chữ trên cảnh vẽ riêng cho nét, nên ở đây cũng phải viết thêm lên tấm khẩu hiệu.
+    if (id === 'bang_ron_mai') { ctx.font = "15px VT323, monospace"; ctx.textAlign = 'center'; ctx.fillStyle = '#f9e07a'; ctx.fillText('DẠY TỐT, HỌC TỐT', BOX.w / 2, BOX.h + 7 + (-h + 10) * zoom); }
+  }, [id]);
+  return <canvas ref={ref} className="pixel sight-picture" width={BOX.w * 2} height={BOX.h * 2} role="img" aria-label={getSight(id).name} />;
+}
+
+/** Thẻ Cảnh trí trong bảng Xây dựng. */
+export function SightShop({ school }: { school: SchoolState }) {
+  return (
+    <>
+      <p>Đã có {school.sights.length}/{SIGHTS.length} món, Hạnh phúc {joyText(sightJoy(school))}.</p>
+      {(Object.keys(SIGHT_GROUPS) as SightGroup[]).map((group) => (
+        <section key={group}>
+          <h2>{SIGHT_GROUPS[group]}</h2>
+          <div className="build-grid sight-grid">
+            {SIGHTS.filter((s) => s.group === group).map((s) => {
+              const owned = ownsSight(school, s.id), problem = sightProblem(school, s.id);
+              return (
+                <article key={s.id} className={`build-card ${!owned && problem ? 'is-locked' : ''}`}>
+                  <SightPicture id={s.id} />
+                  <div className="build-name"><h3>{s.name}</h3><span className="good-text num">{joyText(s.joy)}</span></div>
+                  {owned ? <button type="button" className="btn btn-small" onClick={() => game.openSight(s.id)}>Đã có, xem</button>
+                    : <button type="button" className="btn btn-small btn-primary" disabled={problem !== null} onClick={() => game.run((st) => buySight(st, s.id))}>{problem ?? `Đặt mua · ${formatMillions(s.cost)}`}</button>}
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      ))}
+    </>
+  );
+}
+
+/** Bấm vào một món trong khuôn viên. */
+export function SightModal() {
+  const id = useGame((s) => s.openSightId), school = useGame((s) => s.school);
+  if (!id || !school || !ownsSight(school, id)) return null;
+  const def = getSight(id), close = () => game.openSight(null);
+  return (
+    <Modal label={def.name} onClose={close} className="sight-modal">
+      <h2>{def.name}</h2>
+      <SightPicture id={id} />
+      <p>{def.about}</p>
+      <dl className="facts">
+        <div><dt>Hạnh phúc</dt><dd>{joyText(def.joy)}</dd></div>
+        <div><dt>Giữ gìn</dt><dd>{formatVND(Math.round((def.cost * SIGHT_UPKEEP) / 1000) * 1000)}/tháng</dd></div>
+      </dl>
+      <div className="button-row"><button type="button" className="btn" onClick={() => { if (game.run((s) => removeSight(s, id))) close(); }}>Dỡ đi</button></div>
+    </Modal>
+  );
+}

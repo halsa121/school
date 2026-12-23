@@ -1,3 +1,4 @@
+import { dormGradeName } from './lodging';
 import type { Room, RoomDef, RoomLevel, RoomLevelDef, RoomTypeId, SlotSize } from '../types';
 import { GAME_CONFIG } from '../config/gameConfig';
 
@@ -141,9 +142,9 @@ export const ROOM_DEFS: Record<RoomTypeId, RoomDef> = {
     effect: (lv) => `Tiếng Anh tiến bộ nhanh hơn ${percent(E.lab, lv)}`,
   }),
   ky_tuc_xa: define('ky_tuc_xa', {
-    name: 'Ký túc xá', sign: 'KÝ TÚC XÁ', size: 'L', functional: true, opens: 15, build: 200, upgrades: 820, upkeep: [3.5, 6, 11], capacity: [16, 30, 60], stages: ['Giường tầng', 'Phòng bốn người', 'Căn hộ học sinh'],
-    description: 'Giường tầng cho học sinh ở xa.',
-    effect: (lv, cap) => `Uy tín lên nhanh hơn, thu ${money(GAME_CONFIG.dormIncomePerBed, lv)} mỗi giường mỗi tháng, ${cap} giường`,
+    name: 'Ký túc xá', sign: 'KÝ TÚC XÁ', size: 'L', functional: true, opens: 12, build: 200, upgrades: 820, upkeep: [3.5, 6, 11], capacity: [16, 30, 60], stages: ['Giường tầng', 'Phòng bốn người', 'Căn hộ học sinh'],
+    description: 'Giường tầng cho học sinh ở xa, 22:00 thầy cô Quản nhiệm đi điểm danh.',
+    effect: (lv, cap) => `Uy tín lên nhanh hơn, ${cap} giường hạng ${dormGradeName(lv)}, thu ${money(GAME_CONFIG.dormIncomePerBed, lv)} mỗi giường mỗi tháng`,
   }),
   hoi_truong: define('hoi_truong', {
     name: 'Hội trường lớn', sign: 'HỘI TRƯỜNG', size: 'L', functional: true, opens: 15, build: 240, upgrades: 940, upkeep: [3.8, 6.6, 12], capacity: [100, 400, 1200], stages: ['Hội trường', 'Nhà hát trường', 'Trung tâm hội nghị'],
@@ -151,9 +152,15 @@ export const ROOM_DEFS: Record<RoomTypeId, RoomDef> = {
     effect: (lv) => `Trời mưa vẫn chào cờ, học thể dục trong nhà; ngày lễ thêm ${percent(E.hall, lv)} Uy tín`,
   }),
   lan_xe: define('lan_xe', {
-    name: 'Lán xe', sign: 'NƠI GỬI XE', size: 'S', functional: false, groundFloorOnly: true, opens: 1, build: 25, upgrades: 170, upkeep: [0.4, 1, 2.4], capacity: [40, 220, 1100], stages: ['Mái tôn', 'Có chỗ xe máy', 'Trạm sạc xe điện'],
+    name: 'Nhà xe học sinh', sign: 'NHÀ XE HỌC SINH', size: 'L', functional: false, groundFloorOnly: true, opens: 1, build: 25, upgrades: 170, upkeep: [0.4, 1, 2.4], capacity: [40, 220, 1100], stages: ['Mái tôn', 'Có chỗ xe máy', 'Trạm sạc xe điện'],
     steps: SHED_STEPS, description: 'Xe đạp xếp hàng ngay ngắn, chiếc nào cũng có một bí mật trong giỏ.',
     effect: (lv) => `Thu ${money(GAME_CONFIG.parkingIncomePerStudent, lv)} mỗi học sinh mỗi ngày tiền gửi xe`,
+    requires: [1, 1, 2, 4, 5, 7, 9, 11, 14, 17],
+  }),
+  lan_xe_gv: define('lan_xe_gv', {
+    name: 'Nhà xe giáo viên', sign: 'NHÀ XE GIÁO VIÊN', size: 'S', functional: false, groundFloorOnly: true, opens: 1, build: 18, upgrades: 110, upkeep: [0.2, 0.6, 1.4], capacity: [16, 40, 90], stages: ['Mái tôn', 'Có tủ mũ bảo hiểm', 'Trạm sạc xe điện'],
+    steps: SHED_STEPS, description: 'Xe của thầy cô để riêng một chỗ, có bóng mát và không ai đụng xước.',
+    effect: (lv, cap) => `Đủ chỗ cho ${cap} xe${lv > 1 ? `, thầy cô giảm Hài lòng chậm hơn ${percent(E.shadeCalm, lv)}` : ''}`,
     requires: [1, 1, 2, 4, 5, 7, 9, 11, 14, 17],
   }),
   phong_doan: define('phong_doan', {
@@ -216,14 +223,14 @@ export const ROOM_DEFS: Record<RoomTypeId, RoomDef> = {
 /** Nhà Thể chất là đời sau của Sân thể dục nên chỗ nào cần Sân thể dục thì nó cũng tính. */
 export const countsAs = (type: RoomTypeId, wanted: RoomTypeId): boolean => type === wanted || (type === 'nha_the_chat' && wanted === 'san_the_duc');
 /** Phòng trong nhà đã có điều hòa chưa. */
-export const cooled = (room: { type: RoomTypeId; level: number }): boolean => ROOM_DEFS[room.type].size !== null && room.type !== 'lan_xe' && room.type !== 'cong_phu' && room.level >= GAME_CONFIG.cooling.from;
+export const cooled = (room: { type: RoomTypeId; level: number }): boolean => ROOM_DEFS[room.type].size !== null && !room.type.startsWith('lan_xe') && room.type !== 'cong_phu' && room.level >= GAME_CONFIG.cooling.from;
 
 export const ROOM_TYPE_IDS = Object.keys(ROOM_DEFS) as RoomTypeId[];
 export const roomLevelDef = (type: RoomTypeId, level: number): RoomLevelDef => ROOM_DEFS[type].levels[Math.max(0, Math.min(MAX_ROOM_LEVEL, level) - 1)] as RoomLevelDef;
 
-/** Năm phòng có sẵn khi mở trường. Tầng 1: phòng Hiệu trưởng, phòng giáo viên, lán xe, nhà vệ sinh. Tầng 2: lớp 10A1. */
+/** Sáu phòng có sẵn khi mở trường. Tầng 1 là sảnh và hai nhà xe; Tầng 2: phòng Hiệu trưởng, phòng giáo viên, nhà vệ sinh; Tầng 3: lớp 10A1. */
 export const STARTING_ROOMS: readonly Room[] = (
-  [['phong_hieu_truong', 't1-1'], ['phong_giao_vien', 't1-2'], ['lan_xe', 't1-3'], ['nha_ve_sinh', 't1-4'], ['phong_hoc', 't2-1']] as const
+  [['phong_hieu_truong', 't2-1'], ['phong_giao_vien', 't2-2'], ['lan_xe', 't1-2'], ['nha_ve_sinh', 't2-3'], ['phong_hoc', 't3-1'], ['lan_xe_gv', 't1-3']] as const
 ).map(([type, slot], i): Room => ({ id: `phong-${i + 1}`, type, level: 1, slot, classId: type === 'phong_hoc' ? GAME_CONFIG.firstClassId : null, builtOn: GAME_CONFIG.startDate }));
 
 /** Chữ trên biển phòng trong khuôn viên. */

@@ -1,14 +1,16 @@
+import { settleHome } from './lodging';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { FAMILY_BACKGROUNDS } from '../data/families';
 import { getSchoolLevel } from '../data/schoolLevels';
 import { SCORED_SUBJECTS, SUBJECT_GROUPS, getSubject } from '../data/subjects';
-import { STUDENT_TRAITS, TEACHER_TRAITS, getTrait } from '../data/traits';
+import { TEACHER_TRAITS, getTrait } from '../data/traits';
 import type { ClassId, Friendship, Gender, HairStyle, Place, Potential, PotentialLean, PotentialTier, Student, SubjectGroup, Teacher, TeacherStatKey, TeacherStats, Trait } from '../types';
 import { clamp } from '../utils/format';
 import { studentAppearance, teacherAppearance } from './appearance';
+import { claimsOf, entryNote } from './entry';
 import { emptyBooks, round1, strongSubjects } from './grades';
-import { hashId } from './hash';
 import { createName } from './naming';
+import { contextOf, pickFitting, rollNature, traitList } from './nature';
 import { DEFAULT_PLACE } from './place';
 import { Rng } from './rng';
 
@@ -28,7 +30,7 @@ function pickTraits(rng: Rng, pool: readonly Trait[], count: number): Trait[] {
   return picked;
 }
 
-function initialDelta(traits: readonly Trait[], key: 'renLuyen' | 'hocLuc' | TeacherStatKey): number {
+function initialDelta(traits: readonly Trait[], key: 'renLuyen' | TeacherStatKey): number {
   return traits.reduce((sum, trait) => sum + (trait.initial[key] ?? 0), 0);
 }
 
@@ -90,11 +92,17 @@ export function generateStudentApplicants(seed: number, options: CohortOptions =
   return Array.from({ length: count }, (_, index): Student => {
     // Xen kẽ để giới tính luôn cân bằng, đủ lựa chọn cho cả hai phía.
     const gender: Gender = (index + (seed % 2)) % 2 === 0 ? 'nam' : 'nu';
-    const traits = pickTraits(rng, STUDENT_TRAITS, rng.chance(0.65) ? 2 : 1);
-    const family = rng.weighted(FAMILY_BACKGROUNDS);
+    // Bước 1: tính cách nền và gia cảnh.
+    const nature = rollNature(rng), background = rng.weighted(FAMILY_BACKGROUNDS), family = { backgroundId: background.id, detail: rng.pick(background.details) };
+    // Bước 2: năng lực ẩn, điểm hồ sơ và nề nếp.
     const potential = rollPotential(rng, quality.fame);
-    const entryAverage = round1(clamp(rng.range(min, max) + quality.boost + initialDelta(traits, 'hocLuc') * 0.5 + (potential.tier - 2) * 0.12, min + quality.boost * 0.8, Math.min(9.9, max + quality.boost)));
+    const entryAverage = round1(clamp(rng.range(min, max) + quality.boost + GAME_CONFIG.natureEntry[nature.order] + (potential.tier - 2) * 0.12, min + quality.boost * 0.8, Math.min(9.9, max + quality.boost)));
     const code = `HS${pad(cohortYear % 100, 2)}-${pad(index + 1, 3)}`, id = `${code}-${seed}`;
+    const mastery = rollMastery(rng, entryAverage, potential, strongSubjects({ id, traits: rng.chance(0.07) ? ['hoc_lech'] : [], potential })), top = mastery.indexOf(Math.max(...mastery));
+    const poise = rng.range(54, 72) + GAME_CONFIG.conduct.order[nature.order];
+    // Bước 3: một, hai cá tính khớp với cả hai bước trên.
+    const early = contextOf({ nature, potential, mastery, conduct: poise, family, entryAverage }, entryAverage >= min + quality.boost + (max - min) * 0.8);
+    const traits = traitList(pickFitting(rng, early, rng.chance(0.65) ? 2 : 1));
     return {
       kind: 'student',
       id,
@@ -104,19 +112,22 @@ export function generateStudentApplicants(seed: number, options: CohortOptions =
       birthDate: randomBirthDate(rng, birthYear, birthYear),
       classId: null,
       cohort: cohortYear,
-      mastery: rollMastery(rng, entryAverage, potential, strongSubjects({ id, traits: traits.map((t) => t.id), potential })),
+      // Môn giỏi nhất nhỉnh hơn hẳn các môn còn lại.
+      mastery: mastery.map((m, i) => (i === top ? Math.min(9.8, m + 0.4) : m)),
+      best: SCORED_SUBJECTS[top] ?? 'toan',
       potential,
-      tested: 0,
-      conduct: clamp(Math.round(rng.range(54, 72) + initialDelta(traits, 'renLuyen')), 25, 95),
+      insight: { points: 0, stage: 0 },
+      conduct: clamp(Math.round(poise + initialDelta(traits, 'renLuyen')), 25, 95),
       books: emptyBooks(),
       absences: 0,
       entryAverage,
       records: [],
       awards: [],
       drive: null,
+      nature,
       traits: traits.map((t) => t.id),
-      family: { backgroundId: family.id, detail: rng.pick(family.details) },
-      monthlyTuition: roundTo(scaleTuition(rng.range(family.tuitionRange.min, family.tuitionRange.max), quality.tuition), 50_000),
+      family,
+      monthlyTuition: roundTo(scaleTuition(rng.range(background.tuitionRange.min, background.tuitionRange.max), quality.tuition), 50_000),
       motto: rng.pick((traits[0] as Trait).mottos),
       appearance: studentAppearance(rng, gender, traits, 'navy', hair),
       friends: [],
@@ -126,14 +137,7 @@ export function generateStudentApplicants(seed: number, options: CohortOptions =
       lastEncouragedOn: null,
       lastRemindedOn: null,
     };
-  });
-}
-
-/** Bài thi tuyển sinh lớp 10: Toán, Ngữ văn, Tiếng Anh, làm tròn tới 0,25 điểm. */
-export function entranceScores(student: Student): { toan: number; van: number; anh: number; average: number } {
-  const score = (index: number, salt: number) => clamp(Math.round(((student.mastery[index] ?? 5) + 0.2 + (hashId(student.id, salt) - 0.5) * 1.7) * 4) / 4, 0, 10);
-  const toan = score(0, 41), van = score(1, 42), anh = score(2, 43);
-  return { toan, van, anh, average: Math.round(((toan + van + anh) / 3) * 100) / 100 };
+  }).map((s) => settleHome(s, place, `${cohortYear}-08-05`));
 }
 
 function rollTeacherStats(rng: Rng, traits: readonly Trait[], bonus: number): TeacherStats {
@@ -212,11 +216,14 @@ export function generateTeacherCandidates(seed: number, tierBonus = 0, place: Pl
 // Gợi ý
 // ---------------------------------------------------------------------------
 
-/** Gợi ý một lớp cân bằng: nửa nam nửa nữ, chỉ nhìn vào học lực trong hồ sơ. */
+/** Gợi ý một lớp cân bằng: em thuộc diện tuyển thẳng trước, rồi nửa nam nửa nữ theo học lực trong hồ sơ. */
 export function suggestStudents(applicants: readonly Student[], target: number = GAME_CONFIG.suggestedStudentCount): string[] {
   const ranked = [...applicants].sort((a, b) => b.entryAverage - a.entryAverage || (a.code < b.code ? -1 : 1));
-  const half = Math.floor(target / 2);
-  const chosen = new Set([...ranked.filter((s) => s.gender === 'nam').slice(0, half), ...ranked.filter((s) => s.gender === 'nu').slice(0, half)]);
+  const chosen = new Set(ranked.filter((s) => claimsOf(s).direct).slice(0, target));
+  for (const gender of ['nam', 'nu'] as const) {
+    const have = [...chosen].filter((s) => s.gender === gender).length, room = Math.min(Math.floor(target / 2) - have, target - chosen.size);
+    for (const s of ranked.filter((x) => x.gender === gender && !chosen.has(x)).slice(0, Math.max(0, room))) chosen.add(s);
+  }
   for (const s of ranked) {
     if (chosen.size >= target) break;
     chosen.add(s);
@@ -291,6 +298,6 @@ export function enrollStudents(applicants: readonly Student[], classId: ClassId,
     ...s,
     classId,
     friends: friendships.get(s.id) ?? [],
-    notes: [{ date, text: `Trúng tuyển vào lớp ${classId}.`, tone: 'tot' as const }],
+    notes: [{ date, text: entryNote(s, classId), tone: 'tot' as const }, ...s.notes],
   }));
 }

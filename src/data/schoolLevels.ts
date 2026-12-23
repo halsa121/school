@@ -14,7 +14,7 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
     name: 'Lớp Học Mái Tôn',
     stage: 1,
     stageName: 'Vạn Sự Khởi Đầu Nan',
-    description: 'Một lớp 10A1 trên Tầng 2, bên dưới là phòng Hiệu trưởng, phòng giáo viên, lán xe, nhà vệ sinh và rất nhiều hy vọng.',
+    description: 'Một lớp 10A1 trên Tầng 3, Tầng 2 là phòng Hiệu trưởng, phòng giáo viên, nhà vệ sinh; bên dưới có sảnh, nhà xe và rất nhiều hy vọng.',
     conditions: [],
     upgradeCost: 0,
     unlocks: [
@@ -23,9 +23,10 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
       { kind: 'room', room: 'phong_giao_vien', label: 'Phòng Giáo viên' },
       { kind: 'room', room: 'phong_hieu_truong', label: 'Phòng Hiệu trưởng' },
       { kind: 'room', room: 'nha_ve_sinh', label: 'Nhà vệ sinh' },
-      { kind: 'room', room: 'lan_xe', label: 'Lán xe' },
+      { kind: 'room', room: 'lan_xe', label: 'Nhà xe học sinh' },
+      { kind: 'room', room: 'lan_xe_gv', label: 'Nhà xe giáo viên' },
     ],
-    caps: { maxFloors: 3, maxColumns: 6, maxTeachers: 7, maxStudentsPerClass: 20, maxClassesPerGrade: 1 },
+    caps: { maxFloors: 4, maxColumns: 6, maxTeachers: 7, maxStudentsPerClass: 20, maxClassesPerGrade: 1 },
     tuition: { min: 3.0 * TR, max: 3.5 * TR },
   },
   {
@@ -43,7 +44,7 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
     ],
     upgradeCost: 13 * TR,
     unlocks: [{ kind: 'room', room: 'can_tin', label: 'Căn tin nhỏ' }, { kind: 'cap', label: 'Tuyển Bảo vệ và Lao công' }],
-    caps: { maxFloors: 3, maxColumns: 6, maxTeachers: 8, maxStudentsPerClass: 20, maxClassesPerGrade: 1 },
+    caps: { maxFloors: 4, maxColumns: 6, maxTeachers: 8, maxStudentsPerClass: 20, maxClassesPerGrade: 1 },
     tuition: { min: 3.0 * TR, max: 3.5 * TR },
   },
   {
@@ -65,7 +66,7 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
       { kind: 'room', room: 'san_the_duc', label: 'Sân thể dục / Bóng rổ' },
       { kind: 'cap', label: 'Học sinh Giỏi cấp Quận, Huyện' },
     ],
-    caps: { maxFloors: 4, maxColumns: 7, maxTeachers: 10, maxStudentsPerClass: 20, maxClassesPerGrade: 2 },
+    caps: { maxFloors: 5, maxColumns: 7, maxTeachers: 10, maxStudentsPerClass: 20, maxClassesPerGrade: 2 },
     tuition: { min: 3.0 * TR, max: 3.5 * TR },
   },
   {
@@ -87,7 +88,7 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
       { kind: 'feature', feature: 'hoc_bong', label: 'Học bổng khuyến học' },
       { kind: 'cap', label: 'Giáo viên phụ trách Đoàn' },
     ],
-    caps: { maxFloors: 4, maxColumns: 8, maxTeachers: 12, maxStudentsPerClass: 20, maxClassesPerGrade: 2 },
+    caps: { maxFloors: 5, maxColumns: 8, maxTeachers: 12, maxStudentsPerClass: 20, maxClassesPerGrade: 2 },
     tuition: { min: 3.6 * TR, max: 4.0 * TR },
   },
   {
@@ -109,7 +110,7 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
     unlocks: [
       { kind: 'room', room: 'thu_vien', label: 'Thư viện cơ bản' },
     ],
-    caps: { maxFloors: 5, maxColumns: 8, maxTeachers: 14, maxStudentsPerClass: 20, maxClassesPerGrade: 3 },
+    caps: { maxFloors: 6, maxColumns: 8, maxTeachers: 14, maxStudentsPerClass: 20, maxClassesPerGrade: 3 },
     tuition: { min: 3.6 * TR, max: 4.0 * TR },
   },
   {
@@ -139,7 +140,7 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
       { kind: 'room', room: 'cong_phu', label: 'Cổng phụ' },
       { kind: 'room', room: 'phong_doan', label: 'Phòng Sinh hoạt Đoàn – Hội & Phong trào' },
     ],
-    caps: { maxFloors: 5, maxColumns: 9, maxTeachers: 16, maxStudentsPerClass: 20, maxClassesPerGrade: 3 },
+    caps: { maxFloors: 6, maxColumns: 9, maxTeachers: 16, maxStudentsPerClass: 20, maxClassesPerGrade: 3 },
     tuition: { min: 4.0 * TR, max: 4.6 * TR },
   },
   {
@@ -164,7 +165,7 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
       { kind: 'cap', label: 'Bốn tổ chuyên môn, Hội giảng 20/11' },
       { kind: 'room', room: 'phong_giao_vu', label: 'Phòng Giáo vụ & In ấn Đề thi' },
     ],
-    caps: { maxFloors: 6, maxColumns: 10, maxTeachers: 20, maxStudentsPerClass: 20, maxClassesPerGrade: 4 },
+    caps: { maxFloors: 7, maxColumns: 10, maxTeachers: 20, maxStudentsPerClass: 20, maxClassesPerGrade: 4 },
     tuition: { min: 4.4 * TR, max: 5.0 * TR },
   },
   {
@@ -191,7 +192,7 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
       { kind: 'cap', label: 'Giao lưu với trường đối thủ' },
       { kind: 'room', room: 'phong_quoc_phong', label: 'Phòng Giáo dục Quốc phòng & An ninh' },
     ],
-    caps: { maxFloors: 7, maxColumns: 11, maxTeachers: 25, maxStudentsPerClass: 22, maxClassesPerGrade: 5 },
+    caps: { maxFloors: 8, maxColumns: 11, maxTeachers: 25, maxStudentsPerClass: 22, maxClassesPerGrade: 5 },
     tuition: { min: 4.8 * TR, max: 5.5 * TR },
   },
   {
@@ -216,7 +217,7 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
       { kind: 'cap', label: 'Lễ Tri ân và kỷ yếu khối 12' },
       { kind: 'room', room: 'phong_phat_thanh', label: 'Phòng Phát thanh Học đường' },
     ],
-    caps: { maxFloors: 7, maxColumns: 11, maxTeachers: 26, maxStudentsPerClass: 22, maxClassesPerGrade: 5 },
+    caps: { maxFloors: 8, maxColumns: 11, maxTeachers: 26, maxStudentsPerClass: 22, maxClassesPerGrade: 5 },
     tuition: { min: 5.2 * TR, max: 6.0 * TR },
   },
   {
@@ -240,7 +241,7 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
       { kind: 'feature', feature: 'tai_tro_thuong_nien', label: 'Tài trợ thường niên' },
       { kind: 'room', room: 'phong_tam_ly', label: 'Phòng Tham vấn Tâm lý Học đường' },
     ],
-    caps: { maxFloors: 8, maxColumns: 12, maxTeachers: 30, maxStudentsPerClass: 22, maxClassesPerGrade: 6 },
+    caps: { maxFloors: 9, maxColumns: 12, maxTeachers: 30, maxStudentsPerClass: 22, maxClassesPerGrade: 6 },
     tuition: { min: 5.6 * TR, max: 6.5 * TR },
   },
   {
@@ -266,7 +267,7 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
       { kind: 'feature', feature: 'quy_cau_lac_bo', label: 'Quỹ câu lạc bộ học thuật' },
       { kind: 'room', room: 'phong_doi_tuyen', label: 'Phòng Ôn luyện Đội tuyển' },
     ],
-    caps: { maxFloors: 9, maxColumns: 13, maxTeachers: 35, maxStudentsPerClass: 22, maxClassesPerGrade: 7 },
+    caps: { maxFloors: 10, maxColumns: 13, maxTeachers: 35, maxStudentsPerClass: 22, maxClassesPerGrade: 7 },
     tuition: { min: 7.0 * TR, max: 7.8 * TR },
   },
   {
@@ -274,7 +275,7 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
     name: 'Trường Cầm Kỳ Thi Họa',
     stage: 3,
     stageName: 'Tiếng Thơm Bay Xa',
-    description: 'Hành lang treo đầy tranh, chiều nào cũng nghe tiếng đàn.',
+    description: 'Hành lang treo đầy tranh, em ở xa sắp có giường trong trường.',
     conditions: [
       { metric: 'fund', min: 7_100 * TR },
       { metric: 'reputation', min: 65 },
@@ -285,8 +286,8 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
       { metric: 'resolvedEvents', min: 110 },
     ],
     upgradeCost: 3_910 * TR,
-    unlocks: [{ kind: 'room', room: 'phong_nghe_thuat', label: 'Phòng Âm nhạc / Mỹ thuật' }, { kind: 'cap', label: 'Hiệu phó Phong trào và Cơ sở vật chất' }, { kind: 'room', room: 'xuong_cong_nghe', label: 'Xưởng Thực hành Công nghệ & Sáng tạo' }],
-    caps: { maxFloors: 9, maxColumns: 14, maxTeachers: 39, maxStudentsPerClass: 22, maxClassesPerGrade: 8 },
+    unlocks: [{ kind: 'room', room: 'ky_tuc_xa', label: 'Ký túc xá' }, { kind: 'room', room: 'phong_nghe_thuat', label: 'Phòng Âm nhạc / Mỹ thuật' }, { kind: 'cap', label: 'Hiệu phó Phong trào và Cơ sở vật chất' }, { kind: 'room', room: 'xuong_cong_nghe', label: 'Xưởng Thực hành Công nghệ & Sáng tạo' }],
+    caps: { maxFloors: 10, maxColumns: 14, maxTeachers: 39, maxStudentsPerClass: 22, maxClassesPerGrade: 8 },
     tuition: { min: 7.5 * TR, max: 8.4 * TR },
   },
   {
@@ -313,7 +314,7 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
       { kind: 'cap', label: 'Kỳ thi cụm chuyên theo vùng' },
       { kind: 'room', room: 'vuon_sinh_hoc', label: 'Vườn Sinh học Sân thượng' },
     ],
-    caps: { maxFloors: 10, maxColumns: 14, maxTeachers: 44, maxStudentsPerClass: 22, maxClassesPerGrade: 9 },
+    caps: { maxFloors: 11, maxColumns: 14, maxTeachers: 44, maxStudentsPerClass: 22, maxClassesPerGrade: 9 },
     tuition: { min: 8.2 * TR, max: 9.0 * TR },
   },
   {
@@ -337,7 +338,7 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
       { kind: 'feature', feature: 'tai_tro_doanh_nghiep', label: 'Tài trợ doanh nghiệp' },
       { kind: 'room', room: 'phong_truyen_thong', label: 'Phòng Truyền thống & Trưng bày Thành tích' },
     ],
-    caps: { maxFloors: 11, maxColumns: 15, maxTeachers: 49, maxStudentsPerClass: 22, maxClassesPerGrade: 10 },
+    caps: { maxFloors: 12, maxColumns: 15, maxTeachers: 49, maxStudentsPerClass: 22, maxClassesPerGrade: 10 },
     tuition: { min: 8.8 * TR, max: 9.6 * TR },
   },
   {
@@ -345,7 +346,7 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
     name: 'Đất Học Trăm Miền',
     stage: 3,
     stageName: 'Tiếng Thơm Bay Xa',
-    description: 'Học sinh tỉnh bạn khăn gói đến học, trường cần cả ký túc xá.',
+    description: 'Học sinh tỉnh bạn khăn gói đến học, lễ khai giảng phải kê thêm ghế.',
     conditions: [
       { metric: 'fund', min: 10_150 * TR },
       { metric: 'reputation', min: 79 },
@@ -358,10 +359,9 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
     ],
     upgradeCost: 5_580 * TR,
     unlocks: [
-      { kind: 'room', room: 'ky_tuc_xa', label: 'Ký túc xá' },
       { kind: 'room', room: 'hoi_truong', label: 'Hội trường lớn' },
     ],
-    caps: { maxFloors: 11, maxColumns: 16, maxTeachers: 54, maxStudentsPerClass: 22, maxClassesPerGrade: 11 },
+    caps: { maxFloors: 12, maxColumns: 16, maxTeachers: 54, maxStudentsPerClass: 22, maxClassesPerGrade: 11 },
     tuition: { min: 9.2 * TR, max: 10.0 * TR },
   },
   {
@@ -382,7 +382,7 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
     ],
     upgradeCost: 6_580 * TR,
     unlocks: [{ kind: 'cap', label: 'Học sinh Giỏi Quốc gia, Olympic Quốc tế' }, { kind: 'room', room: 'nha_the_chat', label: 'Nhà Thể chất Đa năng' }],
-    caps: { maxFloors: 12, maxColumns: 17, maxTeachers: 59, maxStudentsPerClass: 24, maxClassesPerGrade: 12 },
+    caps: { maxFloors: 13, maxColumns: 17, maxTeachers: 59, maxStudentsPerClass: 24, maxClassesPerGrade: 12 },
     tuition: { min: 11.0 * TR, max: 12.0 * TR },
   },
   {
@@ -407,7 +407,7 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
       { kind: 'feature', feature: 'bo_loc_uu_tu', label: 'Bộ lọc tuyển sinh / tuyển giáo viên ưu tú' },
       { kind: 'feature', feature: 'tai_tro_tang_manh', label: 'Tăng mạnh tiền tài trợ' },
     ],
-    caps: { maxFloors: 13, maxColumns: 18, maxTeachers: 63, maxStudentsPerClass: 24, maxClassesPerGrade: 13 },
+    caps: { maxFloors: 14, maxColumns: 18, maxTeachers: 63, maxStudentsPerClass: 24, maxClassesPerGrade: 13 },
     tuition: { min: 12.0 * TR, max: 13.2 * TR },
   },
   {
@@ -428,7 +428,7 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
     ],
     upgradeCost: 16_500 * TR,
     unlocks: [{ kind: 'feature', feature: 'doi_ten', label: 'Trường Liên cấp: được đổi tên trường' }, { kind: 'feature', feature: 'cong_vom_hoang_kim', label: 'Kiến trúc cổng vòm hoàng kim' }],
-    caps: { maxFloors: 14, maxColumns: 19, maxTeachers: 68, maxStudentsPerClass: 24, maxClassesPerGrade: 14 },
+    caps: { maxFloors: 15, maxColumns: 19, maxTeachers: 68, maxStudentsPerClass: 24, maxClassesPerGrade: 14 },
     tuition: { min: 13.0 * TR, max: 14.2 * TR },
   },
   {
@@ -453,7 +453,7 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
       { kind: 'feature', feature: 'hoc_phi_toi_da', label: 'Mức học phí tối đa' },
       { kind: 'feature', feature: 'truong_trong_mo', label: 'Danh hiệu "Trường trong mơ"' },
     ],
-    caps: { maxFloors: 14, maxColumns: 19, maxTeachers: 69, maxStudentsPerClass: 24, maxClassesPerGrade: 14 },
+    caps: { maxFloors: 15, maxColumns: 19, maxTeachers: 69, maxStudentsPerClass: 24, maxClassesPerGrade: 14 },
     tuition: { min: 14.5 * TR, max: 16.0 * TR },
   },
   {
@@ -478,7 +478,7 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
       { kind: 'feature', feature: 'man_hinh_vinh_danh', label: 'Màn hình Vinh danh' },
       { kind: 'feature', feature: 'choi_tiep', label: 'Chơi tiếp không giới hạn' },
     ],
-    caps: { maxFloors: 15, maxColumns: 20, maxTeachers: 74, maxStudentsPerClass: 24, maxClassesPerGrade: 15 },
+    caps: { maxFloors: 16, maxColumns: 20, maxTeachers: 74, maxStudentsPerClass: 24, maxClassesPerGrade: 15 },
     tuition: { min: 14.5 * TR, max: 16.0 * TR },
   },
 ];

@@ -80,7 +80,7 @@ export const VIOLATION_EVENTS: readonly GameEvent[] = [
     trigger: { months: [], weight: 5, cooldownDays: 240, minLevel: 2, requiresTeacher: { stat: 'truyenCamHung', op: '<=', value: 72 } },
     description: 'Ba phụ huynh cùng gửi thư: con họ không học thêm lớp tối của {gv} nên bài nào cũng bị chấm chặt hơn bạn.',
     choices: [
-      suspend('Bài được chấm lại, mấy em được trả đúng điểm của mình.', [{ kind: 'reputation', value: 3 }, { kind: 'happiness', value: 1.5 }]),
+      suspend('Bài được chấm lại, mấy em được trả đúng điểm của mình.', [{ kind: 'reputation', value: 3 }, { kind: 'happiness', value: 1.5 }, { kind: 'mark', which: 'p15', who: 'cham_lai', add: 1 }]),
       fire('Phụ huynh hài lòng, còn thời khóa biểu thì thủng một lỗ.', [{ kind: 'reputation', value: 3 }, mood(-5)]),
       warn('Gặp riêng nhắc nhở', '{gv} hứa sẽ sửa. Phụ huynh vẫn đang chờ xem.', [mood(2, 'involved'), exposed(0.55)]),
     ],
@@ -91,7 +91,7 @@ export const VIOLATION_EVENTS: readonly GameEvent[] = [
     description: '{hs1} làm sai bài, {gv} mắng em trước lớp bằng những lời rất nặng rồi bắt đứng ngoài nắng cả tiết. Em về nhà không chịu ăn cơm.',
     choices: [
       suspend('{gv} xin lỗi {hs1} trước lớp. Nói ra được rồi, cả hai đều nhẹ người.', [{ kind: 'drive', target: 'involved', days: 5 }, { kind: 'reputation', value: 3 }]),
-      warn('Nhắc nhở riêng, khuyên {gv} nghỉ ngơi', '{gv} im lặng gật đầu. {hs1} thì chuyển xuống ngồi bàn cuối.', [{ kind: 'drive', target: 'involved', days: -6 }, exposed(0.6)]),
+      warn('Nhắc nhở riêng, khuyên {gv} nghỉ ngơi', '{gv} im lặng gật đầu. {hs1} thì chuyển xuống ngồi bàn cuối.', [{ kind: 'drive', target: 'involved', days: -6 }, exposed(0.6), { kind: 'seat', to: 'cuoi_lop' }]),
       fire('Nhà trường nói rõ: không ai được xúc phạm học trò.', [{ kind: 'reputation', value: 4 }, { kind: 'happiness', value: 1 }, mood(-6)]),
     ],
   },

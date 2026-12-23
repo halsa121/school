@@ -2,7 +2,7 @@
 
 Webgame quản lý và nhập vai một trường THPT tư thục ở Việt Nam, nhìn cắt lớp từ bên hông như nhà búp bê. Vite + React + TypeScript, cảnh vẽ bằng Canvas 2D. Chạy hoàn toàn trên trình duyệt, không cần mạng.
 
-Bắt đầu ngày 01/09/2026 với 180 triệu đồng, một dãy nhà hai tầng: Tầng 1 có phòng Hiệu trưởng, phòng giáo viên, lán xe và nhà vệ sinh; Tầng 2 có lớp 10A1. Đích đến là Cấp 20: tòa nhà 15 tầng × 20 ô, mỗi khối tới 15 lớp.
+Bắt đầu ngày 01/09/2026 với 180 triệu đồng, một dãy nhà ba tầng: Tầng 1 có sảnh và hai nhà xe; Tầng 2 có phòng Hiệu trưởng, phòng giáo viên và nhà vệ sinh; Tầng 3 có lớp 10A1. Đích đến là Cấp 20: tòa nhà 15 tầng × 20 ô, mỗi khối tới 15 lớp.
 
 ## Lối chơi
 
@@ -11,8 +11,8 @@ Bắt đầu ngày 01/09/2026 với 180 triệu đồng, một dãy nhà hai t�
 3. **Thời tiết** theo ba miền ảnh hưởng tới chào cờ, sân chơi, sức học buổi chiều và số em nghỉ ốm. Hôm nào dưới 20°C cả trường mặc đồng phục mùa đông.
 4. **Mùa hè:** phải có đủ phòng học trước 05/08. Kịp thì mở tuyển sinh khối 10; trễ thì lớp không có phòng phải chuyển trường và năm đó không có khối 10. Từ Cấp 6 trường tổ chức thi tuyển.
 5. **Học bạ** ba năm được giữ cả sau khi học sinh ra trường.
-6. **Lớp học:** ba chức cán sự; từ Cấp 2 chốt nội quy đầu mỗi học kỳ; từ Cấp 3 mở tối đa hai nhóm sinh hoạt chiều; sơ đồ quan hệ lớp, hội bạn thân. Họp phụ huynh ngày 28/12 và 30/05, Hiệu trưởng chọn câu trả lời. Từ Cấp 5 có ngày hội tuyển sinh.
-7. **Hội thoại:** thầy cô giảng bài và học sinh trò chuyện bằng bong bóng chữ trên cảnh. Bấm Dự giờ để nghe trọn tiết, Nghe trò chuyện vào giờ nghỉ, hoặc mời một em lên phòng Hiệu trưởng. Lời thoại nằm ở `data/lectures.ts`, `data/dialogues.ts` và `data/meeting.ts`.
+6. **Lớp học:** ba chức cán sự; từ Cấp 2 chốt nội quy đầu mỗi học kỳ; từ Cấp 3 mở hai nhóm sinh hoạt chiều, thêm một nhóm ở Cấp 7 và Cấp 12; sơ đồ quan hệ lớp, hội bạn thân. Họp phụ huynh ngày 28/12 và 30/05, Hiệu trưởng chọn câu trả lời. Từ Cấp 5 có ngày hội tuyển sinh.
+7. **Hội thoại:** thầy cô giảng bài và học sinh trò chuyện bằng bong bóng chữ trên cảnh. Bấm Dự giờ để nghe trọn tiết, Nghe trò chuyện vào giờ nghỉ, hoặc mời một em lên phòng Hiệu trưởng. Lời giảng ở `data/lectures.ts`, `lecturesMore.ts`, `lessonTalk.ts` (theo môn); chuyện trò ở `dialogues.ts`, `placeChats.ts` (theo nơi chốn, giờ giấc, môn vừa học), `examChats.ts`; họp phụ huynh ở `meeting.ts`.
 8. **Xây dựng:** lán xe và Cổng phụ chỉ đặt được ở Tầng 1, Vườn sinh học ở tầng trên cùng, các phòng khác đặt tầng nào cũng được. Cứ thêm 5 ô về bên phải thì phải xây một cầu thang rồi mới mở rộng tiếp. Mỗi phòng có 10 bậc, mỗi bậc đổi hình; vết nứt chỉ có ở Bậc 1.
 
 ## Uy tín, thành tích, truyền miệng
@@ -76,7 +76,7 @@ public/sprites/          sprite thay thế
 - Thêm họ, đệm, tên: sửa danh sách trong `src/data/namesVN.ts`. Người Kinh có bốn dạng tên (họ + đệm + tên, họ + họ + đệm + tên, họ + đệm + đệm + tên, họ + tên); các dân tộc khác chỉ có họ + đệm + tên hoặc họ + tên.
 - Thêm kiểu tóc: khai báo một dòng trong `HAIR_STYLES` (`src/data/looks.ts`) và một dòng hình dáng trong `CUTS` (`src/art/hair.ts`).
 - Ba bộ đồng phục (chính khóa, thể dục, mùa đông) do người chơi chọn riêng áo, quần nam, quần hoặc váy nữ và màu; danh mục ở `src/data/uniforms.ts`, cách vẽ ở `src/art/outfits.ts`. Đổi được vào mỗi dịp hè trong Trường, thẻ Thông tin.
-- Sáng Thứ 2 nữ mặc áo dài trắng nếu chọn, ngày có Thể dục mặc đồ thể dục, Thứ 6 áo lớp, Thứ 6 đầu tháng và tuần 26/3 áo xanh thanh niên, dưới 20°C mặc bộ mùa đông. Quy tắc nằm ở `src/engine/wardrobe.ts`.
+- Sáng Thứ 2 nữ mặc áo dài nếu chọn (chín màu, đổi lúc nào cũng được), ngày có Thể dục mặc đồ thể dục, Thứ 6 áo lớp, Thứ 6 đầu tháng và tuần 26/3 áo xanh thanh niên, dưới 20°C mặc bộ mùa đông. Quy tắc nằm ở `src/engine/wardrobe.ts`.
 
 ## Tổ bộ môn
 
@@ -88,12 +88,51 @@ Bảy tổ: Toán, Khoa học tự nhiên, Ngữ văn, Khoa học xã hội, Ngo
 
 Xe đạp, xe máy vào nhà gửi xe bằng cửa sau (`SHED_DOOR` ở `src/engine/worldLayout.ts`), tan học ra lại lối đó, không chạy qua sân hay vỉa hè.
 
+## Luật chơi và dữ liệu thực tế
+
+| Phần | Nội dung | Tệp chính |
+|---|---|---|
+| Ở trọ | Em ở tỉnh khác hoặc xã xa trên 35 km thuê trọ gần trường, tốn tiền phòng, dễ muộn học hơn; có Ký túc xá (Cấp 12) thì xếp giường theo năm hạng | `data/lodging.ts`, `engine/lodging.ts` |
+| Cá tính | Sinh theo ba bước: tính cách nền và gia cảnh, năng lực và điểm, rồi chọn trong 38 cá tính hợp với cả hai. Mỗi tháng xét lại một lần, đổi chậm | `data/traitFit.ts`, `engine/nature.ts` |
+| Tiềm năng | Chưa bộc lộ → có dấu hiệu nổi trội → lộ rõ môn giỏi nhất, bậc và định hướng. Ngưỡng nằm ở `GAME_CONFIG.insight` | `data/insight.ts`, `engine/insight.ts` |
+| Điểm thi lớp 10 | Toán + Ngữ văn + Ngoại ngữ + điểm ưu tiên (2 hoặc 1) + điểm khuyến khích (không quá 1,5). Năm diện tuyển thẳng được xếp chỗ trước. Điểm sàn tính trên thang 30, bản lưu cũ thang 10 tự đổi. Tỉ lệ gặp từng diện ở `GAME_CONFIG.entrance.claims` | `data/entry.ts`, `engine/entry.ts` |
+| Trường cạnh tranh | Mỗi tỉnh có tổng số trường, số đối thủ trực tiếp và cơ cấu Chuyên, tốp đầu, đại trà, tư thục riêng. Con số là ước lượng, sửa ở `PROVINCE_SCALE` | `data/provinceScale.ts`, `engine/localSchools.ts`, `engine/region.ts` |
+
+Tầng 1 có hành lang như các tầng trên: nền nhà ở `WORLD.baseY`, mép ngoài hành lang trùng đường rào cổng `WORLD.groundY`, lan can nối vào trụ cuối hàng rào và chỉ chừa lối ở cổng phụ. Mọi người ra vào trường đều qua cổng. Lịch tối mỗi khối một lớp mỗi buổi.
+
+Bản lưu cũ tự nâng cấp khi mở: em ở xa chuyển sang ở trọ, cá tính trái hẳn được thay, tiềm năng chỉ giữ cho em từng có giải hoặc học nổi bật lâu dài, bảng xếp hạng tính lại trên toàn tỉnh.
+
+## Bản 5
+
+| Phần | Tệp |
+| --- | --- |
+| Mặt bằng mới: Tầng 1 chỉ còn sảnh và hai nhà xe, phòng rộng 256 và 384, chuyển bản lưu cũ | `src/engine/worldLayout.ts`, `src/engine/storage.ts` |
+| Chi tiết trong lớp; ba lô, cặp, túi treo nghiêng ở hông bàn (24 món trong kho, cách đeo và độ nghiêng ở `BAG_SPECS`) | `src/art/classroom.ts`, `src/art/stowed.ts`, `src/art/bags.ts`, `src/art/library/bags.ts` |
+| 27 món cảnh trí mua cho trường | `src/data/sights.ts`, `src/art/sights.ts` |
+| Đồ và nghề của bảo vệ, căng tin, lao công, y tế | `src/engine/crew.ts`, `src/art/staffGear.ts` |
+| 49 cảnh sinh hoạt của học sinh, khai báo bằng dữ liệu | `src/data/moments.ts`, `src/engine/moments.ts`, `src/art/props.ts` |
+| Bóng lá, bụi nắng, sân ngập soi bóng, nước chảy trên kính, mối cánh | `src/render/airEffects.ts` |
+| Album kỷ yếu, 14 kiểu ảnh lớp | `src/data/yearbook.ts`, `src/engine/yearbook.ts`, `src/art/yearbook.ts` |
+
+Ảnh kỷ yếu không nằm trong bản lưu: kiểu ảnh suy ra từ khóa và tên lớp, người trong ảnh lấy từ Sổ Cựu học sinh, cả tấm được vẽ khi mở album.
+
+## Bản 4
+
+| Phần | Tệp trong `src/engine` |
+| --- | --- |
+| Lịch thi cuối kỳ (sáng thi tối đa 2 môn, chiều nghỉ), chia phòng thi | `exams.ts`, `bells.ts` |
+| Hậu quả thật của lựa chọn sự kiện: sửa điểm, cho nghỉ, đổi chỗ, cấm bóng | `consequences.ts`, `lasting.ts` |
+| Sổ đầu bài, lịch trực nhật, đổi phòng cho lớp: mở khi bấm vào phòng học | `classBook.ts`, `activities.ts`, `building.ts` |
+| Đội hình theo lớp dưới sân, biển lớp, ghế nhựa | `lineup.ts`, `festivalScene.ts` |
+| Hành lang và lan can trước các phòng | `worldLayout.ts` (`WALKWAY`, `hallLine`) |
+| Ngày nghỉ trống tự chạy x100 | `autoSpeed.ts` |
+
 ## Bản 3
 
 | Phần | Tệp trong `src/engine` |
 | --- | --- |
 | Giờ học theo tỉnh và mùa | `bells.ts` |
-| Thi lớp 10, trường đối thủ, xếp hạng khu vực | `academicYear.ts`, `region.ts` |
+| Thi lớp 10, trường đối thủ, xếp hạng toàn tỉnh | `academicYear.ts`, `localSchools.ts`, `region.ts` |
 | Tổ hợp môn, thi thử, ba nguyện vọng lớp 12, Bảng Vàng | `wishes.ts`, `fame.ts` |
 | Đoàn trường, lao động, Sổ đầu bài, nội quy, kỷ luật | `union.ts`, `classBook.ts`, `policies.ts` |
 | Giao lưu liên trường, lộ trình Học sinh Giỏi | `friendly.ts`, `contests.ts` |
@@ -108,11 +147,11 @@ Xe đạp, xe máy vào nhà gửi xe bằng cửa sau (`SHED_DOOR` ở `src/eng
 
 ## Hiện tượng thời tiết
 
-`src/engine/phenomena.ts` suy ra 14 hiện tượng (sương mù, cầu vồng, vũng nước, sấm sét, mưa đá, trời nồm, gió Lào, ráng chiều…) từ thời tiết trong ngày, không lưu vào bản lưu và không cộng trừ chỉ số. Tên, ghi chú và câu buột miệng nằm ở `src/data/phenomena.ts`, phần vẽ ở `src/render/weatherEffects.ts`. Ô vẽ ở `src/art/umbrella.ts`, tách mặt trong và mặt ngoài để đầu người nằm giữa; tư thế cầm ô là `umbrella`, `umbrella_walk`.
+`src/engine/phenomena.ts` suy ra 19 hiện tượng (sương mù, cầu vồng, sân ngập, chuồn chuồn báo mưa, vũng nước, sấm sét, mưa đá, trời nồm, gió Lào, ráng chiều…) từ thời tiết trong ngày, không lưu vào bản lưu và không cộng trừ chỉ số. Tên, ghi chú và câu buột miệng nằm ở `src/data/phenomena.ts`, phần vẽ ở `src/render/weatherEffects.ts` và `src/render/airEffects.ts`. Ô vẽ ở `src/art/umbrella.ts`, tách mặt trong và mặt ngoài để đầu người nằm giữa; tư thế cầm ô là `umbrella`, `umbrella_walk`.
 
 ## Phông chữ
 
-Tiêu đề, nút và con số dùng VT323; chữ thường dùng Geologica ExtraLight 200, chỗ nhấn dùng nét 400. Khai báo ở đầu `src/styles.css` và `src/main.tsx`.
+Tiêu đề, nút và con số dùng VT323; chữ thường dùng Space Mono, chỗ nhấn dùng nét đậm 700. Khai báo ở đầu `src/styles.css`.
 
 Biển phòng, biển tầng, tên trường ở cổng và băng chữ đỏ vẽ bằng VT323 theo độ nét của màn hình (`src/render/signs.ts`). Mỗi phòng học treo một câu tục ngữ, nhà gửi xe treo lời nhắc; sửa câu chữ ở `src/data/proverbs.ts`.
 
@@ -122,13 +161,13 @@ Tên và ranh giới 3.321 phường, xã, đặc khu lấy từ [thanglequoc/vi
 
 ## Huy hiệu trường
 
-Mười hai mẫu, chọn ở màn hình mở đầu, đổi được trong Trường, thẻ Thông tin. Thêm mẫu mới: khai báo tên trong `src/data/logos.ts` và hình vẽ 32×32 trong `src/art/logo.ts`.
+Hai mươi bốn mẫu, chọn ở màn hình mở đầu, đổi được trong Trường, thẻ Thông tin. Thêm mẫu mới: khai báo tên trong `src/data/logos.ts` và hình vẽ 32×32 trong `src/art/logo.ts`.
 
 ## Độ mịn của hình
 
 Phòng, tòa nhà, cảnh vật và xe vẽ ở lưới mịn: mỗi đơn vị cảnh có 2 × 2 điểm ảnh (`DETAIL` và `finePx` trong `src/art/px.ts`). Tọa độ khi vẽ vẫn tính bằng đơn vị cảnh. Nhân vật vẽ ở lưới thường rồi làm mịn bằng `smoothDouble`.
 
-Hai cây trên sân và cây vỉa hè nằm ở `src/art/trees.ts`: `limb` vẽ thân, cành, rễ theo đường cong, `crown` ghép tán từ nhiều chùm lá. Cây và cột cờ đứng ở hàng `BACK_ROW` trong `schoolRenderer.ts`, sát hàng rào cuối sân.
+Hai cây trên sân và cây vỉa hè nằm ở `src/art/trees.ts`: `limb` vẽ thân, cành, rễ theo đường cong, `crown` ghép tán từ nhiều chùm lá. Cây và cột cờ đứng ở hàng `BACK_ROW` trong `schoolRenderer.ts`, sát hàng rào cuối sân, cân giữa sân nhờ `BACK_LEFT`. Hàng rào mặt tiền chạy từ cổng tới sát tường tòa nhà (`paintGate`).
 
 Tên và mô tả 20 cấp trường nằm ở `src/data/schoolLevels.ts`, tục ngữ treo ở lớp học nằm ở `src/data/proverbs.ts`.
 
@@ -136,9 +175,9 @@ Tên và mô tả 20 cấp trường nằm ở `src/data/schoolLevels.ts`, tục
 
 23 hàng quán thay nhau bán ở ba khoảng vỉa hè trước hàng rào (trường dưới Cấp 4 thì hai). Danh sách, thực đơn và lời rao nằm ở `src/data/vendors.ts`; `src/engine/vendors.ts` chọn ai bán hôm nào từ ngày và thời tiết nên không phải lưu vào bản lưu.
 
-- Bán trước giờ vào học, lúc tan trường và buổi tối có lớp học thêm, giờ dọn hàng theo mùa. Có Cổng phụ thì quầy chia bớt sang đó. Ngày bão không có ai bán.
+- Bán trước giờ vào học, nghỉ trưa, lúc tan trường và buổi tối có lớp học thêm, giờ dọn hàng theo mùa. Có Cổng phụ thì quầy chia bớt sang đó. Hàng đã bán buổi sáng thì trưa và chiều nhường chỗ cho hàng khác (`sold` trong `postsOf`). Ngày bão không có ai bán.
 - Trời nóng nhiều nước mía, kem, chè; trời lạnh nhiều khoai nướng, bánh bao; mưa thì có áo mưa và người bán khoác áo mưa; ngày lễ có bóng bay, kẹo bông.
-- Học sinh đi bộ hoặc được bố mẹ thả sớm ghé mua, cầm quà trên tay, vẫn kịp giờ vào lớp.
+- Học sinh đi bộ hoặc được bố mẹ thả sớm ghé mua, cầm quà trên tay, vẫn kịp giờ vào lớp. Nghỉ trưa thì ra cổng mua rồi quay vào.
 - Trường ở miền Bắc thì người bán nói giọng Bắc.
 - Bấm vào quầy để hỏi thăm và mời một lớp ăn quà: trừ tiền quỹ theo số em có mặt, thêm chút hạnh phúc, mỗi lớp cách 14 ngày.
 

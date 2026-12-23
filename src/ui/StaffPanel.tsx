@@ -22,7 +22,7 @@ const TEACHER_TABS: readonly { id: StaffTab; label: string }[] = [{ id: 'gv', la
 /** Nhãn cần để ý nhất của một thầy cô: sắp rời trường, đình chỉ, sắp nghỉ hưu, sắp hết hạn. */
 function statusOf(t: Teacher, school: SchoolState): { text: string; bad: boolean } | null {
   if (t.leaving) return { text: `Nghỉ từ ${formatDate(t.leaving.on)}`, bad: true };
-  if (t.suspended) return { text: `Đình chỉ tới ${formatDate(t.suspended.until)}`, bad: true };
+  if (t.suspended) return { text: `${t.suspended.ill ? 'Nghỉ ốm' : 'Đình chỉ'} tới ${formatDate(t.suspended.until)}`, bad: true };
   if (retiringSoon(t, school.date)) return { text: 'Sắp nghỉ hưu cuối năm nay', bad: false };
   return t.contract.until ? { text: `Tới ${formatDate(t.contract.until)}`, bad: false } : null;
 }

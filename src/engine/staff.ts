@@ -98,13 +98,14 @@ export function makePermanent(state: SchoolState, id: string): ActionResult {
 }
 
 /** Tạm đình chỉ: lớp được giao lại, trường thuê ngay một người cùng tổ dạy thay tới khi hết hạn. */
-export function suspendTeacher(state: SchoolState, id: string, days: number): SchoolState {
+/** Tạm rời lớp: bị đình chỉ, hoặc nghỉ ốm (`ill`). Cả hai đều có người dạy thay. */
+export function suspendTeacher(state: SchoolState, id: string, days: number, ill = false): SchoolState {
   const teacher = state.teachers.find((t) => t.id === id);
   if (!teacher || teacher.suspended) return state;
   const until = addDays(state.date, days);
   const cover = generateTeacherCandidates(state.seed + Number(state.date.replaceAll('-', '')), teacherTierBonus(state.level) * 0.5, state.place).find((t) => t.subjectGroup === teacher.subjectGroup);
-  const temp: Teacher[] = cover ? [{ ...cover, id: `${cover.id}-thay`, assignedClasses: teacher.assignedClasses, contract: { kind: 'hoc_ky', until, coverFor: id }, joinedOn: state.date, notes: [{ date: state.date, text: `Dạy thay ${teacher.fullName} một tháng.`, tone: 'trung_tinh' }] }] : [];
-  const next = edit(state, id, (t) => ({ ...t, suspended: { until, classes: t.assignedClasses, homeroom: t.homeroomClass }, assignedClasses: [], homeroomClass: null, notes: noted(t, state.date, `Bị cảnh cáo, tạm đình chỉ tới ${formatDate(until)}.`, 'xau') }));
+  const temp: Teacher[] = cover ? [{ ...cover, id: `${cover.id}-thay`, assignedClasses: teacher.assignedClasses, contract: { kind: 'hoc_ky', until, coverFor: id }, joinedOn: state.date, notes: [{ date: state.date, text: `Dạy thay ${teacher.fullName} tới ${formatDate(until)}.`, tone: 'trung_tinh' }] }] : [];
+  const next = edit(state, id, (t) => ({ ...t, suspended: { until, classes: t.assignedClasses, homeroom: t.homeroomClass, ...(ill ? { ill: true as const } : {}) }, assignedClasses: [], homeroomClass: null, notes: noted(t, state.date, ill ? `Nghỉ ốm tới ${formatDate(until)}.` : `Bị cảnh cáo, tạm đình chỉ tới ${formatDate(until)}.`, ill ? 'trung_tinh' : 'xau') }));
   return repairTimetables(ensureHomerooms({ ...next, teachers: [...next.teachers, ...temp] }));
 }
 function reinstate(state: SchoolState, id: string): SchoolState {
@@ -113,7 +114,7 @@ function reinstate(state: SchoolState, id: string): SchoolState {
     if (!t.suspended) return t;
     const back = t.suspended.classes.filter((c) => classes.includes(c)), { homeroom } = t.suspended;
     const open = homeroom && classes.includes(homeroom) && !state.teachers.some((o) => o.homeroomClass === homeroom);
-    return { ...t, suspended: null, assignedClasses: back.length > 0 ? back : classes, homeroomClass: open ? homeroom : null, stats: { ...t.stats, doBen: clamp(t.stats.doBen + 20, 0, 100) }, notes: noted(t, state.date, 'Hết hạn đình chỉ, đi dạy lại.', 'trung_tinh') };
+    return { ...t, suspended: null, assignedClasses: back.length > 0 ? back : classes, homeroomClass: open ? homeroom : null, stats: { ...t.stats, doBen: clamp(t.stats.doBen + 20, 0, 100) }, notes: noted(t, state.date, t.suspended.ill ? 'Khỏe lại, đi dạy bình thường.' : 'Hết hạn đình chỉ, đi dạy lại.', 'trung_tinh') };
   });
   return next;
 }

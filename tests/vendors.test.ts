@@ -1,3 +1,4 @@
+import { papersOn } from '../src/engine/timetable';
 import { describe, expect, it } from 'vitest';
 import { GAME_CONFIG } from '../src/config/gameConfig';
 import { SNACK_GRIP, paintSnack } from '../src/art/snacks';
@@ -44,7 +45,7 @@ describe('hàng rong trước cổng', () => {
         expect(new Set(still.map((x) => x.x)).size).toBe(still.length);
         for (const x of still) { expect(STALL_SPOTS).toContain(x.x); seen.add(x.vendor.id); }
       }
-      expect(names(s, 560), date).toHaveLength(0);
+      if (!papersOn(date)) expect(names(s, 560), date).toHaveLength(0);
       expect(names(s, 1200), date).toHaveLength(0);
     }
     // Cả năm học thì gặp gần đủ mọi gương mặt.
@@ -102,7 +103,7 @@ describe('hàng rong trước cổng', () => {
   it('học sinh ghé mua, cầm quà đi rồi vẫn vào lớp đúng giờ; tan học đứng ăn rồi mới về, chiều về hết', () => {
     const shoppers = new Set<string>(), carriers = new Set<string>(), eaters = new Set<string>();
     let cries = 0;
-    for (const date of ['2026-09-08', '2026-09-09', '2026-09-10']) {
+    for (const date of ['2026-09-08', '2026-09-09', '2026-09-10', '2026-09-14', '2026-09-15', '2026-09-16', '2026-09-17', '2026-09-18']) {
     const s = on(date), system = new ActorSystem();
     for (let minute = GAME_CONFIG.dayStartMinute; minute < 1200; minute += 0.5) {
       system.sync(s, minute);

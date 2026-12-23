@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { SchoolOutfit } from '../data/looks';
-import { BOTTOM_COLORS, BOY_BOTTOMS, GIRL_BOTTOMS, MAIN_TOPS, SPORT_BOTTOMS, SPORT_COLORS, SPORT_TOPS, TIE_COLORS, TOP_COLORS, UNIFORM_COLORS, WINTER_BOY_BOTTOMS, WINTER_COLORS, WINTER_TOPS } from '../data/uniforms';
+import { AO_DAI_COLORS, BOTTOM_COLORS, BOY_BOTTOMS, GIRL_BOTTOMS, MAIN_TOPS, SPORT_BOTTOMS, SPORT_COLORS, SPORT_TOPS, TIE_COLORS, TOP_COLORS, UNIFORM_COLORS, WINTER_BOY_BOTTOMS, WINTER_COLORS, WINTER_TOPS } from '../data/uniforms';
 import type { Appearance, UniformColor, UniformConfig } from '../types';
 import { Portrait } from './common';
 
@@ -78,7 +78,8 @@ export function UniformDesigner({ value, onChange, only, disabled = false }: { v
             <Stepper label="Quần, váy nữ" options={GIRL_BOTTOMS} value={main.girl} disabled={disabled} onPick={(girl) => setMain({ girl })} />
             <Swatches label="Màu quần, váy" name="main-bottom" colors={BOTTOM_COLORS} value={main.bottom} disabled={disabled} onPick={(bottom) => setMain({ bottom })} />
             <Swatches label="Phù hiệu" name="main-badge" colors={TIE_COLORS} value={main.badge} disabled={disabled} onPick={(badge) => setMain({ badge })} />
-            <label className="check"><input type="checkbox" checked={main.aoDaiMonday} disabled={disabled} onChange={(e) => setMain({ aoDaiMonday: e.target.checked })} /><span>Nữ mặc áo dài trắng sáng Thứ 2</span></label>
+            <label className="check"><input type="checkbox" checked={main.aoDaiMonday} onChange={(e) => setMain({ aoDaiMonday: e.target.checked })} /><span>Nữ mặc áo dài sáng Thứ 2</span></label>
+            {main.aoDaiMonday && <Swatches label="Màu áo dài" name="main-ao-dai" colors={AO_DAI_COLORS} value={main.aoDai} disabled={false} onPick={(aoDai) => setMain({ aoDai })} />}
           </>}
           {part === 'sport' && <>
             <Stepper label="Áo" options={SPORT_TOPS} value={sport.top} disabled={disabled} onPick={(top) => setSport({ top })} />

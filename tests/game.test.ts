@@ -81,10 +81,10 @@ describe('dữ liệu', () => {
   });
 
   it('cấp nào cũng đủ ô cho mọi phòng đã mở và số lớp tối đa', () => {
-    expect(SLOTS).toHaveLength(300);
+    expect(SLOTS).toHaveLength(320);
     for (const { level, caps } of SCHOOL_LEVELS) {
-      const open = ROOM_TYPE_IDS.filter((id) => id !== 'phong_hoc' && ROOM_DEFS[id].size && ROOM_DEFS[id].levels[0]!.requiredSchoolLevel <= level);
-      const have = (size: 'L' | 'S') => COLUMN_SIZES.slice(0, caps.maxColumns).filter((x) => x === size).length * Math.min(MAX_FLOORS, caps.maxFloors);
+      const open = ROOM_TYPE_IDS.filter((id) => id !== 'phong_hoc' && ROOM_DEFS[id].size && !ROOM_DEFS[id].groundFloorOnly && ROOM_DEFS[id].levels[0]!.requiredSchoolLevel <= level);
+      const have = (size: 'L' | 'S') => COLUMN_SIZES.slice(0, caps.maxColumns).filter((x) => x === size).length * (Math.min(MAX_FLOORS, caps.maxFloors) - 1);
       expect(open.filter((id) => ROOM_DEFS[id].size === 'L').length + caps.maxClassesPerGrade * 3, `Cấp ${level}`).toBeLessThanOrEqual(have('L'));
       expect(open.filter((id) => ROOM_DEFS[id].size === 'S').length, `Cấp ${level}`).toBeLessThanOrEqual(have('S'));
     }
@@ -117,7 +117,7 @@ describe('dữ liệu', () => {
   });
 
   it('đủ số trait, mỗi trait có tác động định lượng', () => {
-    expect(STUDENT_TRAITS).toHaveLength(24);
+    expect(STUDENT_TRAITS).toHaveLength(38);
     expect(TEACHER_TRAITS).toHaveLength(12);
     for (const trait of ALL_TRAITS) {
       expect(trait.effects.length).toBeGreaterThan(0);
@@ -324,7 +324,7 @@ describe('vòng lặp, NPC, camera, ánh sáng', () => {
 
   it('không có lán xe thì không ai gửi xe, mọi người vẫn tới trường', () => {
     const base = makeSchool();
-    const school = { ...base, date: '2026-09-08', rooms: base.rooms.filter((r) => r.type !== 'lan_xe') };
+    const school = { ...base, date: '2026-09-08', rooms: base.rooms.filter((r) => !r.type.startsWith('lan_xe')) };
     const system = play(school, GAME_CONFIG.dayStartMinute, 445, () => undefined);
     expect(system.parked.size).toBe(0);
     expect(system.actors.filter((a) => a.zone === 'away').length).toBe(school.students.filter((s) => isAbsent(school, s)).length);

@@ -1,4 +1,5 @@
 import type { LessonId } from '../types';
+import { MORE_LECTURES } from './lecturesMore';
 
 /**
  * Một đoạn giảng bài ngắn: thầy cô giảng, đặt câu hỏi, rồi chốt lại. Viết theo lời nói trên lớp, không viết như sách.
@@ -15,7 +16,7 @@ export interface Lecture {
   close: string;
 }
 
-export const LECTURES: Record<LessonId, readonly Lecture[]> = {
+const FIRST_LECTURES: Record<LessonId, readonly Lecture[]> = {
   sinh_hoat: [
     { title: 'Tổng kết tuần', grade: 10, explain: ['Hết tuần rồi, lớp trưởng đọc {thay} nghe Sổ đầu bài tuần này nào.', 'Tổ nào còn thiếu trực nhật thì tuần sau làm bù, khỏi cãi nhau nhé.', 'Còn chuyện đi muộn, {thay} chỉ nhắc một câu thôi: ngủ sớm lên các em ơi.'], ask: 'Tuần sau lớp mình đặt mục tiêu gì, {em}?', right: 'Dạ, cả tuần không ai bị ghi tên ạ.', wrong: 'Dạ... được về sớm ạ.', close: 'Ghi lên góc bảng đi, tuần sau giở ra đối chiếu.' },
     { title: 'Bàn việc của lớp', grade: 11, explain: ['Hôm nay {thay} không mắng ai cả, mình ngồi bàn việc lớp thôi.', 'Quỹ lớp còn bao nhiêu, bạn nào khó khăn thì cả lớp cùng tính.', 'Ai có gì ấm ức thì nói luôn ở đây, ra khỏi cửa là hết giận.'], ask: '{em} thấy lớp mình cần sửa điều gì nhất?', right: 'Dạ, tụi em nên bớt nói chuyện trong giờ tự học ạ.', wrong: 'Dạ, em thấy lớp mình hoàn hảo rồi ạ.', close: 'Nghe chưa, nói ra được là sửa được.' },
@@ -96,3 +97,6 @@ export const LECTURES: Record<LessonId, readonly Lecture[]> = {
     { title: 'Chọn ngành sau lớp 12', grade: 12, explain: ['Các em lấy giấy ra vẽ ba vòng tròn: mình thích gì, mình làm tốt cái gì, và ngoài kia đang cần gì.', 'Chỗ nào ba vòng chạm nhau thì mình tìm hiểu từ đó trước.', 'Chưa biết cũng không sao, {thay} hồi bằng tuổi các em cũng đổi ý mấy lần.'], ask: 'Nếu bố mẹ muốn em học một ngành mà em lại thích ngành khác thì sao?', right: 'Dạ em tìm hiểu kỹ trước, rồi chọn lúc cả nhà vui thì ngồi nói chuyện ạ.', wrong: 'Dạ em cứ nói vâng rồi đăng ký ngành em thích ạ.', close: 'Giấu thì sớm muộn bố mẹ cũng biết. Cứ chuẩn bị cho kỹ, ngành này học gì, ra làm gì, bố mẹ thấy mình nghiêm túc sẽ dễ nghe hơn.' },
   ],
 };
+
+/** Cả hai đợt bài giảng gộp lại; mỗi môn mỗi khối đều có từ hai bài trở lên. */
+export const LECTURES: Readonly<Record<LessonId, readonly Lecture[]>> = Object.assign({}, FIRST_LECTURES, ...(Object.keys(FIRST_LECTURES) as LessonId[]).map((id) => ({ [id]: [...FIRST_LECTURES[id], ...MORE_LECTURES[id]] })));

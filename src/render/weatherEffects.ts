@@ -1,6 +1,6 @@
 import { LA_XOAY } from '../art/library/weather';
 import { finePx, hash2, mixHex, smoothNoise, type Hex } from '../art/px';
-import { WORLD } from '../engine/worldLayout';
+import { FLOOR_STRIDE, WORLD } from '../engine/worldLayout';
 import type { Phenomena } from '../engine/phenomena';
 import { isRaining, type Weather } from '../engine/weather';
 import { asset, stamp, widthOf } from './assets';
@@ -168,7 +168,7 @@ function rainfall(ctx: CanvasRenderingContext2D, weather: Weather, sunny: boolea
 function hail(ctx: CanvasRenderingContext2D, strength: number, falling: boolean, time: number, view: Scene): void {
   const { x, y, w, h, building: b } = view;
   const stone = (sx: number, sy: number, r: number) => { ctx.fillStyle = 'rgba(120,146,166,.7)'; ctx.fillRect(sx - r, sy - r + 0.5, r * 2 + 0.5, r * 2); ctx.fillStyle = '#fbfeff'; ctx.fillRect(sx - r, sy - r, r * 2, r * 2 - 0.5); };
-  for (let i = 0; i < 170 * strength; i++) stone(Math.round(hash2(i, 41) * 1150 - 20) + (i > 85 ? 600 : 0), i > 85 ? 712 + Math.round(hash2(i, 43) * 26) : 480 + Math.round(hash2(i, 43) * 210), i % 3 ? 1 : 1.5);
+  for (let i = 0; i < 170 * strength; i++) stone(Math.round(hash2(i, 41) * 1150 - 20) + (i > 85 ? 860 : 0), i > 85 ? 712 + Math.round(hash2(i, 43) * 26) : 480 + Math.round(hash2(i, 43) * 210), i % 3 ? 1 : 1.5);
   if (!falling) return;
   for (let i = 0; i < 90; i++) {
     const t = frac(time * 0.95 + i * 0.217), n = Math.floor(time * 0.95 + i * 0.217), sx = x + hash2(i, n) * w;
@@ -180,9 +180,11 @@ function hail(ctx: CanvasRenderingContext2D, strength: number, falling: boolean,
 /** Hiệu ứng trời phủ lên cảnh. Vẽ theo tọa độ thế giới để không trôi khi kéo camera. */
 export function drawWeather(ctx: CanvasRenderingContext2D, weather: Weather, now: Phenomena, minute: number, time: number, month: number, view: Scene): void {
   const { x, y, w, h, building: b } = view, on = (id: Parameters<Phenomena['get']>[0]): number => now.get(id) ?? 0, raining = isRaining(weather, minute);
+  /** Gió và lá chỉ bay ngoài trời, không lọt vào các phòng đang mở vách. */
+  const outside = (draw: () => void): void => { ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.rect(b.x, b.y, b.w, b.h); ctx.clip('evenodd'); draw(); ctx.restore(); };
   if (raining) rainfall(ctx, weather, on('mua_bong_may') > 0, time, view);
   if (on('mua_da') > 0) hail(ctx, on('mua_da'), raining && on('mua_da') > 0.55, time, view);
-  if (on('gio_bao') > 0) { streaks(ctx, 22, 0.9, '#eef4f8', view, time); flyingLeaves(ctx, 30, 0.55, 0.5, ['#5f8a4a', '#8a9a4a', '#7a5a3a', '#4d7340'], view, time); }
+  if (on('gio_bao') > 0) outside(() => { streaks(ctx, 22, 0.9, '#eef4f8', view, time); flyingLeaves(ctx, 30, 0.55, 0.5, ['#5f8a4a', '#8a9a4a', '#7a5a3a', '#4d7340'], view, time); });
   if (on('sam_set') > 0) { const { power } = flashAt(time); if (power > 0.05) { ctx.fillStyle = `rgba(240,244,255,${0.24 * power * on('sam_set')})`; ctx.fillRect(x, y, w, h); } }
   const fog = on('suong_mu');
   if (fog > 0) {
@@ -193,8 +195,8 @@ export function drawWeather(ctx: CanvasRenderingContext2D, weather: Weather, now
     ctx.restore();
     ctx.save(); ctx.beginPath(); ctx.rect(b.x, b.y, b.w, b.h); ctx.clip(); fogBank(ctx, 1, 618, time * 6, 0.3 * fog, view); ctx.restore();
   }
-  if (on('gio_mua') > 0) { streaks(ctx, 13, 0.32, '#f4f9fc', view, time); flyingLeaves(ctx, 7, 0.16, 0.35, ['#b08a5a', '#8a6a48'], view, time); }
-  if (on('gio_lao') > 0) { ctx.fillStyle = `rgba(238,186,110,${0.1 * on('gio_lao')})`; ctx.fillRect(x, y, w, h); streaks(ctx, 11, 0.26, '#f0cf98', view, time); }
+  if (on('gio_mua') > 0) outside(() => { streaks(ctx, 13, 0.32, '#f4f9fc', view, time); flyingLeaves(ctx, 7, 0.16, 0.35, ['#b08a5a', '#8a6a48'], view, time); });
+  if (on('gio_lao') > 0) { ctx.fillStyle = `rgba(238,186,110,${0.1 * on('gio_lao')})`; ctx.fillRect(x, y, w, h); outside(() => streaks(ctx, 11, 0.26, '#f0cf98', view, time)); }
   if (on('nang_nong') > 0) {
     // Hơi nóng lượn sóng trên mặt sân và mặt đường.
     ctx.strokeStyle = `rgba(255,252,238,${0.4 * on('nang_nong')})`; ctx.lineWidth = 1;
@@ -209,7 +211,7 @@ export function drawWeather(ctx: CanvasRenderingContext2D, weather: Weather, now
   if (on('nom_am') > 0) {
     ctx.fillStyle = 'rgba(224,236,230,.13)'; ctx.fillRect(x, y, w, h);
     // Sàn các tầng loáng nước, tường đọng giọt chảy xuống.
-    for (let floor = WORLD.groundY; floor > b.y; floor -= 170) for (let i = Math.floor(Math.max(x, b.x) / 26); i * 26 < Math.min(x + w, b.x + b.w); i++) {
+    for (let floor = WORLD.baseY; floor > b.y; floor -= FLOOR_STRIDE) for (let i = Math.floor(Math.max(x, b.x) / 26); i * 26 < Math.min(x + w, b.x + b.w); i++) {
       const u = i * 26 + hash2(i, floor) * 18;
       ctx.fillStyle = `rgba(255,255,255,${0.4 + 0.35 * Math.sin(time * 1.4 + i)})`; ctx.fillRect(Math.round(u), floor - 4 - Math.round(hash2(i, 3) * 26), 5 + (i % 4) * 3, 0.75);
       const drip = frac(time * 0.07 + hash2(i, floor + 1)); if (i % 2) { ctx.fillStyle = 'rgba(244,251,255,.75)'; const v = floor - 146 + drip * 70; ctx.fillRect(Math.round(u * 2) / 2, v, 1, 2); ctx.fillStyle = 'rgba(244,251,255,.3)'; ctx.fillRect(Math.round(u * 2) / 2 + 0.25, v - 12 * drip, 0.5, 12 * drip); }
@@ -219,7 +221,7 @@ export function drawWeather(ctx: CanvasRenderingContext2D, weather: Weather, now
   if (month >= 9 && month <= 11) for (let i = 0; i < 16; i++) {
     const t = frac(time * (0.05 + (i % 4) * 0.014) + i * 0.131);
     ctx.fillStyle = ['#d98a3a', '#c4622f', '#e3b04b'][i % 3] ?? '#d98a3a';
-    ctx.fillRect(Math.round(60 + ((i * 67) % 480) + Math.sin(time * 1.6 + i) * 12 + t * 50), Math.round(410 + t * 280), 3, i % 2 ? 2 : 1);
+    ctx.fillRect(Math.round(150 + ((i * 67) % 560) + Math.sin(time * 1.6 + i) * 12 + t * 50), Math.round(410 + t * 280), 3, i % 2 ? 2 : 1);
   }
   if ((weather.kind === 'nang_diu' || weather.kind === 'nang_gat') && fog < 0.3 && minute > 390 && minute < 1010) {
     // Vệt nắng xiên qua sân, đậm hơn vào hôm nắng gắt.
@@ -232,7 +234,7 @@ export function drawWeather(ctx: CanvasRenderingContext2D, weather: Weather, now
 /** Cột lá xoáy lang thang giữa sân. Xếp chung lớp với người và cây, nên nằm sau cổng và hàng rào. */
 export function leafWhirl(ctx: CanvasRenderingContext2D, power: number, time: number): { baseline: number; draw: () => void }[] {
   if (power <= 0) return [];
-  const x = 280 + Math.sin(time * 0.21) * 170, y = 530 + Math.sin(time * 0.33) * 30, f = Math.floor(time * LA_XOAY.fps) % LA_XOAY.frames;
+  const x = 400 + Math.sin(time * 0.21) * 210, y = 530 + Math.sin(time * 0.33) * 30, f = Math.floor(time * LA_XOAY.fps) % LA_XOAY.frames;
   return [{ baseline: y, draw: () => { ctx.globalAlpha = power; stamp(ctx, asset(`troi/la_xoay_${f}`, () => LA_XOAY.paint(f)), Math.round((x - 52) * 2) / 2, Math.round((y - 67) * 2) / 2); ctx.globalAlpha = 1; } }];
 }
 

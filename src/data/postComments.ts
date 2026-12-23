@@ -1,12 +1,13 @@
 /** Chủ đề của một bài đăng; bình luận chỉ lấy trong đúng chủ đề đó. */
-export type Topic = 'co_so' | 'thoi_tiet' | 'noi_quy' | 'so_dau_bai' | 'ky_luat' | 'nhan_vien' | 'cong_truong' | 'tinh_ban' | 'tinh_cam' | 'le_hoi' | 'hoc_tap' | 'thay_co' | 'chung';
+export type Topic = 'co_so' | 'thoi_tiet' | 'noi_quy' | 'so_dau_bai' | 'ky_luat' | 'nhan_vien' | 'cong_truong' | 'tinh_ban' | 'tinh_cam' | 'le_hoi' | 'hoc_tap' | 'thay_co' | 'o_tro' | 'chung';
 
 export const TOPIC_OF: Readonly<Record<string, Topic>> = {
   doi_gio_dong: 'thoi_tiet', doi_gio_he: 'thoi_tiet', tri_an_nghi_huu: 'thay_co', cam_ao_khoac: 'noi_quy', toc_nghiem: 'noi_quy', o_lai_trua: 'noi_quy', tra_cuu: 'noi_quy', thu_dien_thoai: 'noi_quy', hoc_thu_bay: 'hoc_tap',
   ket_nap_doan: 'le_hoi', bao_tuong: 'le_hoi', tro_choi_dan_gian: 'le_hoi', ky_yeu: 'le_hoi', sap_20_11: 'le_hoi', sap_tet: 'le_hoi', sap_trai: 'le_hoi', dat_chuan: 'le_hoi', phat_qua_tay: 'ky_luat', nghi_bao_che: 'ky_luat', bao_che: 'ky_luat',
   so_dau_bai: 'so_dau_bai', xung_kich: 'so_dau_bai', nong_nuc: 'thoi_tiet', ret_run: 'thoi_tiet', mua_to: 'thoi_tiet', gian_nhau: 'tinh_ban', ban_than: 'tinh_ban', sap_kiem_tra: 'hoc_tap', vui_ve: 'chung', xuong_tinh_than: 'chung', thieu_can_tin: 'co_so', co_can_tin: 'co_so', thieu_wc: 'co_so', thieu_san: 'co_so',
   gv_tam_ly: 'thay_co', gv_hai_huoc: 'thay_co', gv_nghiem: 'thay_co', gv_ca_phe: 'thay_co', gv_met: 'thay_co', sap_thi_gk1: 'hoc_tap', sap_thi_ck1: 'hoc_tap', sap_thi_ck2: 'hoc_tap', diem_tut: 'hoc_tap', diem_cao: 'hoc_tap', lich_day: 'hoc_tap', cam_nang: 'tinh_cam', doi_ban: 'tinh_cam', tri_an: 'thay_co', nhom_chieu: 'le_hoi', quy_am: 'co_so',
-  don_cong: 'cong_truong', cong_phu: 'cong_truong', phong_doan: 'co_so', phat_thanh: 'co_so', tham_van: 'co_so', doi_tuyen: 'hoc_tap', xuong: 'co_so', vuon: 'co_so', truyen_thong: 'co_so', nha_the_chat: 'co_so', hoc_toi: 'hoc_tap',
+  o_tro: 'o_tro', o_tro_tien_dien: 'o_tro', o_tro_mong_ky_tuc: 'o_tro', vao_ky_tuc: 'o_tro', o_ky_tuc: 'o_tro',
+  don_cong: 'cong_truong', cong_phu: 'cong_truong', phong_doan: 'co_so', phat_thanh: 'co_so', tham_van: 'co_so', doi_tuyen: 'hoc_tap', lo_nang_khieu: 'hoc_tap', xuong: 'co_so', vuon: 'co_so', truyen_thong: 'co_so', nha_the_chat: 'co_so', hoc_toi: 'hoc_tap',
 };
 export const topicOf = (templateId: string): Topic => TOPIC_OF[templateId] ?? (templateId.startsWith('nv_') ? 'nhan_vien' : 'chung');
 /** Chủ đề tế nhị: người bình luận hay giấu tên. */
@@ -15,6 +16,7 @@ export const SENSITIVE: ReadonlySet<Topic> = new Set(['tinh_cam', 'ky_luat']);
 /** `{b}` là tên người được nhắc trong bài, `{lop}` là lớp của người bình luận. */
 export const COMMENTS: Record<Topic, readonly string[]> = {
   co_so: ['Lớp {lop} ký tên ủng hộ ý kiến này.', 'Mong trường sửa sớm, tụi em chờ từ đầu năm rồi.', 'Đúng luôn, hôm qua mình cũng gặp y vậy.', 'Thấy trường đang xây dần rồi, chịu khó xíu nha.', 'Ai có ảnh trước với sau thì đăng lên so thử.', 'Mình để dành góp mười nghìn được không?', 'Có còn hơn không, hồi trước còn chưa có gì hết.', 'Nói nhỏ thôi, lỡ thầy Hiệu trưởng đọc được… thì càng tốt.'],
+  o_tro: ['Xa nhà mới biết tiếng mẹ gọi dậy buổi sáng quý cỡ nào.', 'Chủ nhật qua nhà mình ăn cơm đi, mẹ mình nấu dư hoài.', 'Có nồi cơm điện nhỏ là sống được hết, mình thử rồi.', 'Mỗi tối gọi về nhà một cuộc là ngủ ngon liền.', 'Lớp {lop} có mấy bạn cũng ở xa, lập nhóm nấu ăn chung không?', 'Tháng đầu mình cũng khóc, tháng thứ ba thì biết kho thịt rồi.', 'Nhớ ăn sáng nha, đừng nhịn rồi vào tiết 1 xỉu.'],
   thoi_tiet: ['Lớp {lop} ngồi gần cửa sổ, hiểu cảm giác này.', 'Mai mang thêm cái khăn là ổn.', 'Trời kiểu này mà có tô cháo nóng thì hết ý.', 'Dự báo nói tới cuối tuần lận.', 'Ai có ô cho mình đi ké ra nhà xe với.', 'Thời tiết đổi nhanh hơn tâm trạng của mình nữa.', 'Nhớ giữ sức khỏe nha mọi người, sắp có bài kiểm tra.'],
   noi_quy: ['Khó chịu xíu mà thấy lớp cũng yên hơn.', 'Lớp {lop} họp rồi, đang viết thư góp ý.', 'Ủa mình thấy vậy cũng hợp lý mà.', 'Ước gì được bàn trước rồi hãy áp dụng.', 'Tuần đầu than, tuần sau quen, tuần thứ ba quên luôn.', 'Trường bên cạnh còn gắt hơn, mình hỏi rồi.', 'Mình ủng hộ, mà nới tay một chút thì càng thương.', 'Bạn nào có ý hay thì ghi ra đây, mình gom gửi lớp trưởng.'],
   so_dau_bai: ['Lớp {lop} tuần này sạch trơn, xin một tràng pháo tay.', 'Nhìn chữ C mà tim đập như đi thi.', 'Ai bị ghi tên thì bao cả tổ chè nha.', 'Đội Xung kích dạo này đứng ở cổng sớm hơn cả bác bảo vệ.', 'Phù hiệu của mình nằm trong máy giặt, xin đừng ghi.', 'Lớp trưởng giữ sổ như giữ vàng.', 'Tiết cuối cố thêm xíu là tròn tuần đẹp.'],
@@ -41,6 +43,12 @@ export const TRAIT_COMMENTS_POST: Readonly<Record<string, { text: string; topics
   truong_thanh_som: { text: 'Ai cũng có cái khó riêng, mình nghe nhau một chút là ổn.', topics: ['ky_luat', 'tinh_ban', 'nhan_vien', 'noi_quy', 'hoc_tap'] }, ap_luc_gia_dinh: { text: 'Mình chỉ mong về nhà không ai hỏi điểm.', topics: ['hoc_tap'] },
   da_tai_nghe_thuat: { text: 'Để mình vẽ minh họa cho bài này.' }, vung_tam_ly: { text: 'Hít sâu ba cái, vào phòng là nhớ hết.', topics: ['hoc_tap'] }, cau_toan_so_sai: { text: 'Mình đọc lại bình luận này năm lần mới dám gửi.' },
   dau_tau_phong_trao: { text: 'Ai rảnh chiều nay ở lại phụ mình một tay nha!', topics: ['le_hoi', 'nhan_vien', 'co_so', 'chung'] }, uoc_mo_du_hoc: { text: 'Để mình dịch bài này sang tiếng Anh luyện viết luôn.' },
+  chep_bai_dep: { text: 'Ai cần vở chép đủ thì qua mình mượn, nhớ đừng làm quăn góc.', topics: ['hoc_tap', 'chung'] }, dung_gio: { text: 'Đăng lúc mười hai giờ đêm thì sáng mai dậy sao nổi?', topics: ['chung', 'hoc_tap', 'tinh_ban'] },
+  ro_muc_tieu: { text: 'Mình ghi tên trường muốn đỗ ra giấy dán tường, nhìn là hết lười.', topics: ['hoc_tap'] }, cang_vap: { text: 'Mình từng được ba điểm, giờ cũng ổn rồi. Làm lại thôi bạn.', topics: ['hoc_tap', 'tinh_ban'] },
+  thuc_hanh: { text: 'Cái gì hỏng thì đưa đây mình tháo ra xem thử.', topics: ['co_so', 'chung'] }, hay_quen: { text: 'Định bình luận gì đó mà quên mất rồi.' }, nong_ret: { text: 'Trời thế này thì mình chịu, đầu óc đi vắng rồi.', topics: ['thoi_tiet', 'hoc_tap'] },
+  giup_ban: { text: 'Chưa hiểu bài nào thì nhắn mình, tối mình chỉ cho.', topics: ['hoc_tap'] }, kheo_ngoai_giao: { text: 'Hai bên bình tĩnh, mai ra ghế đá mình nói chuyện cho rõ.', topics: ['tinh_ban', 'noi_quy', 'ky_luat', 'chung'] },
+  rieng_tu: { text: 'Thôi để bạn ấy yên một chút đi mọi người.', topics: ['tinh_ban', 'tinh_cam', 'ky_luat'] }, so_len_bang: { text: 'Đọc thôi cũng thấy run giùm.', topics: ['hoc_tap', 'chung'] }, sach_se: { text: 'Miễn mọi người dọn rác sau khi xong là được.', topics: ['co_so', 'le_hoi', 'chung'] },
+  lach_noi_quy: { text: 'Mình biết một cách, nhưng nói ở đây thì lộ mất.', topics: ['noi_quy', 'chung'] }, hay_tui_than: { text: 'Đọc xong tự nhiên thấy giống mình quá.', topics: ['tinh_ban', 'tinh_cam', 'hoc_tap'] },
 };
 /** Bạn thân của người được nhắc tên. */
 export const FRIEND_COMMENTS: readonly string[] = ['{b} ơi vào đây xem này!', 'Có mình đứng cạnh {b} rồi, yên tâm.', '{b} chối nữa đi, cả tổ biết hết rồi.', 'Chiều nay {b} đợi mình ở cổng, kể rõ nghe chưa.'];

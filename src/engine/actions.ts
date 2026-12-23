@@ -159,7 +159,7 @@ export function assignHomeroom(state: SchoolState, teacherId: string, classId: C
   const teacher = state.teachers.find((t) => t.id === teacherId);
   if (!teacher) return fail(state, 'Không tìm thấy giáo viên.');
   if (teacher.contract.kind !== 'co_huu') return fail(state, 'Chỉ giáo viên cơ hữu mới làm chủ nhiệm.');
-  if (teacher.suspended) return fail(state, `${teacher.fullName} đang bị tạm đình chỉ.`);
+  if (teacher.suspended) return fail(state, `${teacher.fullName} ${teacher.suspended.ill ? 'đang nghỉ ốm' : 'đang bị tạm đình chỉ'}.`);
   if (teacher.homeroomClass === classId) return fail(state, `${teacher.fullName} đang là chủ nhiệm ${classId}.`);
   if (teacher.homeroomClass) return fail(state, `${teacher.fullName} đang chủ nhiệm ${teacher.homeroomClass}, cần bàn giao lớp đó trước.`);
   const previous = state.teachers.find((t) => t.homeroomClass === classId);
@@ -191,7 +191,7 @@ export function assignHomeroom(state: SchoolState, teacherId: string, classId: C
 export function toggleAssignedClass(state: SchoolState, teacherId: string, classId: ClassId): ActionResult {
   const teacher = state.teachers.find((t) => t.id === teacherId);
   if (!teacher) return fail(state, 'Không tìm thấy giáo viên.');
-  if (teacher.suspended) return fail(state, `${teacher.fullName} đang bị tạm đình chỉ.`);
+  if (teacher.suspended) return fail(state, `${teacher.fullName} ${teacher.suspended.ill ? 'đang nghỉ ốm' : 'đang bị tạm đình chỉ'}.`);
   const assigned = teacher.assignedClasses.includes(classId);
   if (assigned && teacher.homeroomClass === classId)
     return fail(state, `${teacher.fullName} đang chủ nhiệm ${classId}, không thể rút khỏi lớp.`);

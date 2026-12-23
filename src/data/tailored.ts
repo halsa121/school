@@ -4,7 +4,7 @@
  */
 export type Print = 'hoa' | 'sen' | 'gam' | 'chuyen_sac' | 'nhung' | 'soc' | 'caro' | 'da' | 'tran_bong' | 'tran_ngang' | 'long_cuu' | 'gan' | 'van_len';
 export type Neck = 'ao_dai' | 'so_mi' | 'ca_vat' | 'no' | 'vest' | 'tim' | 'co_lo' | 'tron' | 'khoa' | 'polo' | 'mu' | 'cai_giua' | 'ba_ba';
-export type Trim = 'that_lung' | 'khan_lua' | 'xoe_eo' | 'quan_ham' | 'tap_de' | 'huy_hieu' | 'doan' | 'khuy_go' | 'mu_long' | 'soc_tay' | 'tui_duoi' | 'phoi_vai' | 'chu_ngang' | 'in_hinh' | 'soc_tap_de';
+export type Trim = 'that_lung' | 'khan_lua' | 'xoe_eo' | 'quan_ham' | 'tap_de' | 'huy_hieu' | 'doan' | 'khuy_go' | 'mu_long' | 'soc_tay' | 'tui_duoi' | 'phoi_vai' | 'chu_ngang' | 'in_hinh' | 'soc_tap_de' | 'yem' | 'cao_su' | 'phan_quang' | 'cau_vai' | 'vien_xanh' | 'ong_nghe';
 export interface Tailored {
   label: string; gender: 'nam' | 'nu' | 'ca_hai'; group: string;
   top: number; sleeve?: number; short?: true; bottom?: number;
@@ -18,6 +18,8 @@ const make = (group: string, gender: Tailored['gender']) => (label: string, top:
 const cN = make('co_hang_ngay', 'nu'), cD = make('co_thu_dong', 'nu'), cB = make('co_bo_mon', 'nu');
 const tN = make('thay_hang_ngay', 'nam'), tL = make('thay_le_nghi', 'nam'), tD = make('thay_thu_dong', 'nam'), tB = make('thay_bo_mon', 'nam');
 const ao = make('ao_khoac_hoc_sinh', 'ca_hai');
+const ky = make('ky_yeu', 'ca_hai');
+const vB = make('nv_bao_ve', 'ca_hai'), vC = make('nv_can_tin', 'ca_hai'), vL = make('nv_lao_cong', 'ca_hai'), vY = make('nv_y_te', 'ca_hai');
 const DEN = 0x35353b, THAN = 0x33466f, TRANG = 0xfcfcfb, KEM = 0xf0e4cc, NAU = 0x7a5a40, OLIU = 0x7c8852, DOAN = 0x3a6cc0;
 const dai = { dress: true as const };
 
@@ -108,6 +110,22 @@ export const TAILORED = {
   ak_da_khuy_go: ao('Áo dạ khuy gỗ có mũ', 0xb98a55, 'mu', undefined, { outer: true, loose: 0.8, coat: 5, trims: ['khuy_go'] }),
   ak_nhung_tam: ao('Áo khoác nhung tăm', 0x8a5a3a, 'so_mi', undefined, { outer: true, loose: 0.8, print: 'gan', trims: ['tui_duoi'] }),
   ak_mu_long: ao('Áo khoác chống nước mũ viền lông', 0x5a6350, 'mu', undefined, { outer: true, loose: 1.4, coat: 4, trims: ['mu_long', 'tui_duoi'], accent: 0xe6d3b0 }),
+  // --- Đồ chụp ảnh kỷ yếu ---------------------------------------------------------------
+  ky_dai_trang: ky('Áo dài trắng nữ sinh', TRANG, 'ao_dai', TRANG, { ...dai, shoes: 'trang' }),
+  ky_vet_den: ky('Vét đen, cà vạt đỏ', 0x2d2d33, 'vest', 0x2d2d33, { outer: true, accent: 0xc0392f, shoes: 'den' }),
+  ky_cu_nhan: ky('Áo cử nhân', 0x24365e, 'vest', 0x24365e, { outer: true, loose: 1.4, coat: 13, trims: ['khan_lua'], accent: 0xf2c24a, shoes: 'den' }),
+  ky_xua_hoa: ky('Sơ mi hoa, quần ống loe', 0xe8b04c, 'so_mi', 0x7a4a34, { flare: 3, print: 'hoa', ink: 0xc8463f, shoes: 'nau' }),
+  ky_xua_caro: ky('Sơ mi ca rô, quần bò ống loe', 0xe9dcc0, 'so_mi', 0x4f6f94, { flare: 3, print: 'caro', ink: 0xa8522f, shoes: 'nau' }),
+  ky_viet_do: ky('Áo gấm đỏ', 0xb8352f, 'ao_dai', TRANG, { ...dai, print: 'gam', ink: 0xf2c95c }),
+  ky_viet_xanh: ky('Áo gấm xanh', 0x24507a, 'ao_dai', TRANG, { ...dai, print: 'gam', ink: 0x8fc0e6 }),
+  ky_viet_tim: ky('Áo gấm tím Huế', 0x7a4f9a, 'ao_dai', TRANG, { ...dai, print: 'gam', ink: 0xd9b8ee }),
+  ky_ba_ba_nau: ky('Áo bà ba nâu', 0x8a5f44, 'ba_ba', DEN, { outer: true, loose: 0.6, flare: 1.4, shoes: 'nau' }),
+  ky_ba_ba_tim: ky('Áo bà ba tím', 0xa67ac0, 'ba_ba', DEN, { outer: true, loose: 0.6, flare: 1.4, shoes: 'nau' }),
+  ky_ba_ba_hong: ky('Áo bà ba hồng', 0xe89ab0, 'ba_ba', DEN, { outer: true, loose: 0.6, flare: 1.4, shoes: 'nau' }),
+  ky_phim_da: ky('Áo khoác da, áo thun trắng', 0x35282a, 'cai_giua', 0x42566e, { outer: true, loose: 0.8, shoes: 'nau' }),
+  ky_phim_vet: ky('Vét rộng vai màu kem', 0xe6d2a8, 'vest', 0xe6d2a8, { outer: true, loose: 1.2, under: 0x8f2f3a, shoes: 'nau' }),
+  ky_phim_do: ky('Đầm đỏ tay dài', 0xb52f3c, 'tron', 0xb52f3c, { legs: 'vay', hem: 6, shoes: 'den' }),
+  ky_thun_trang: ky('Áo thun trắng, quần bò', TRANG, 'tron', 0x5b7189, { short: true, outer: true, loose: 0.8, shoes: 'trang' }),
   // --- Người bán hàng rong ----------------------------------------------------------------
   bh_ao_chong_nang: make('ban_hang', 'nu')('Cô bán hàng mặc áo chống nắng', 0xe9a7b8, 'mu', 0x4a4458, { outer: true, loose: 0.8, print: 'hoa', ink: 0xffffff }),
   bh_polo_tap_de: make('ban_hang', 'nam')('Chú bán hàng đeo tạp dề kẻ', 0x6f8fb0, 'polo', 0x4a4e58, { short: true, trims: ['soc_tap_de'], accent: 0xd9584a }),
@@ -115,6 +133,32 @@ export const TAILORED = {
   bh_tap_de_den: make('ban_hang', 'nam')('Anh bán trà tạp dề đen', 0xf3efe6, 'tron', 0x42566e, { short: true, trims: ['tap_de'], accent: 0x3a3a42 }),
   bh_ban_bong: make('ban_hang', 'nam')('Chú bán bóng bay', 0xc9a25a, 'so_mi', 0x6a5a48, { short: true, outer: true, loose: 0.8, print: 'caro', ink: 0x8a5a3a }),
   bh_ao_mua: make('ban_hang', 'ca_hai')('Người bán hàng khoác áo mưa', 0xf2cf4a, 'mu', 0x4a4e58, { outer: true, loose: 2.4, coat: 11 }),
+  // --- Bảo vệ, trông xe ---------------------------------------------------------------------
+  bv_xanh_nhat: vB('Áo xanh nhạt, quần xanh than', 0x8fbce4, 'so_mi', 0x2f3f66, { short: true, trims: ['cau_vai', 'that_lung', 'huy_hieu'], ink: 0x27262c, shoes: 'den' }),
+  bv_trang_ca_vat: vB('Áo trắng đeo cà vạt, quần xanh than', TRANG, 'ca_vat', 0x2f3f66, { trims: ['cau_vai', 'that_lung'], ink: 0x27262c, accent: 0x2f3f66, shoes: 'den' }),
+  bv_khoac_dong: vB('Áo khoác xanh than mùa đông', 0x2f3b5c, 'khoa', 0x2a3350, { outer: true, loose: 1, trims: ['cau_vai', 'huy_hieu', 'tui_duoi'], shoes: 'den' }),
+  bv_phan_quang: vB('Áo gi lê phản quang ngoài đồng phục', 0x8fbce4, 'so_mi', 0x2f3f66, { short: true, outer: true, loose: 0.6, trims: ['phan_quang'], shoes: 'den' }),
+  bv_trong_xe: vB('Áo cổ bẻ của người trông xe', 0xe0913c, 'polo', 0x4a4e58, { short: true, outer: true, loose: 0.6, trims: ['huy_hieu'], shoes: 'trang' }),
+  bv_ao_mua: vB('Áo mưa trùm ngoài đồng phục', 0x3f6f8f, 'mu', 0x2f3f66, { outer: true, loose: 2.4, coat: 11, shoes: 'den' }),
+  // --- Căn tin, bếp nội trú ------------------------------------------------------------------
+  ct_hoa_yem: vC('Áo hoa, tạp dề yếm kẻ sọc', 0xe9a0ac, 'tron', 0x4a4458, { short: true, outer: true, print: 'hoa', ink: 0xffffff, trims: ['soc_tap_de'], accent: 0xd9584a, shoes: 'nau' }),
+  ct_polo_tap_de: vC('Áo cổ bẻ, tạp dề ngang hông', 0x4f9f7a, 'polo', 0x42465a, { short: true, trims: ['tap_de'], accent: 0x3a3a42, shoes: 'trang' }),
+  ct_ao_bep: vC('Áo bếp trắng cài chéo', TRANG, 'cai_giua', 0x4a4e58, { outer: true, loose: 0.6, under: TRANG, trims: ['tap_de'], accent: 0xf4f1ea, shoes: 'den' }),
+  ct_yem_cao_su: vC('Yếm cao su, đi ủng', 0x7fb0c8, 'tron', 0x2f5f6f, { outer: true, trims: ['cao_su'], accent: 0x2f6f86, shoes: 'den' }),
+  ct_chia_com: vC('Đồ chia cơm nội trú, đeo khẩu trang', 0xcfe6dc, 'tron', 0x5f8f80, { short: true, outer: true, trims: ['yem'], accent: 0xfcfcfb, shoes: 'trang' }),
+  ct_ni_dong: vC('Áo nỉ mùa đông khoác tạp dề', 0x9a5560, 'khoa', 0x42465a, { outer: true, loose: 1.2, print: 'long_cuu', trims: ['tap_de'], accent: 0xe9c98f, shoes: 'nau' }),
+  // --- Lao công, bảo trì, làm vườn -------------------------------------------------------------
+  lc_bo_xanh: vL('Bộ đồ xanh ngắn tay', 0x4f86c0, 'cai_giua', 0x3f6ea6, { short: true, outer: true, loose: 0.6, under: 0x4f86c0, trims: ['tui_duoi'], shoes: 'trang' }),
+  lc_bo_xam: vL('Áo dài tay và quần xám than', 0x5a5f6a, 'cai_giua', 0x4a4e58, { outer: true, loose: 0.6, coat: 4, under: 0xe4e7eb, trims: ['tui_duoi'], shoes: 'den' }),
+  lc_bo_la: vL('Bộ xanh lá, tạp dề chống nước', 0x5f9f62, 'tron', 0x4a7f52, { short: true, outer: true, trims: ['cao_su'], accent: 0x3f7f8f, shoes: 'den' }),
+  lc_ao_thuong: vL('Áo thường, tạp dề và nón lá', 0xd9b48a, 'ba_ba', 0x5a4a58, { outer: true, loose: 0.6, print: 'hoa', ink: 0xfff3d6, trims: ['tap_de'], accent: 0x7f9fb8, shoes: 'nau' }),
+  lc_ka_ki: vL('Đồ liền thân ka ki xanh của thợ', 0x3f6090, 'khoa', 0x3f6090, { outer: true, loose: 0.8, trims: ['tui_duoi', 'that_lung'], ink: 0x6d4a30, shoes: 'nau' }),
+  lc_lam_vuon: vL('Áo làm vườn, nón lá', 0x8a9a5a, 'so_mi', 0x6a5a48, { outer: true, loose: 0.8, print: 'caro', ink: 0x4f6a3a, shoes: 'nau' }),
+  // --- Y tế ---------------------------------------------------------------------------------------
+  yt_ngan_tay: vY('Áo trắng ngắn tay', TRANG, 'cai_giua', TRANG, { short: true, outer: true, under: TRANG, trims: ['tui_duoi'], shoes: 'trang' }),
+  yt_blu_dai: vY('Áo blu dài tay ngoài đồ công sở', TRANG, 'vest', 0x4a5a7a, { outer: true, coat: 9, under: 0xa9cdee, trims: ['tui_duoi', 'ong_nghe'], shoes: 'den' }),
+  yt_xanh: vY('Bộ đồ y tế xanh nhạt', 0x8fcfd8, 'tim', 0x86c4ce, { short: true, outer: true, loose: 0.6, under: 0xe9b48e, accent: 0x6fb0bc, trims: ['tui_duoi'], shoes: 'trang' }),
+  yt_vay: vY('Váy y tá trắng viền xanh', TRANG, 'so_mi', TRANG, { legs: 'vay', hem: 5, short: true, outer: true, trims: ['vien_xanh'], accent: 0x4f8fc8, shoes: 'trang' }),
 } as const satisfies Record<string, Tailored>;
 export type TailoredId = keyof typeof TAILORED;
 export const tailoredOf = (id: string): Tailored | null => (Object.hasOwn(TAILORED, id) ? TAILORED[id as TailoredId] : null);

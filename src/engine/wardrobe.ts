@@ -1,3 +1,4 @@
+import { UNIFORM_COLORS } from '../data/uniforms';
 import { GAME_CONFIG } from '../config/gameConfig';
 import type { Costume } from '../art/outfits';
 import { WINTER_OUTFITS, type Accessory, type WinterOutfit } from '../data/looks';
@@ -32,7 +33,7 @@ type WearState = Pick<SchoolState, 'seed' | 'place' | 'date' | 'uniforms' | 'tim
 export function dressLabel(state: WearState): string {
   if (isCold(weatherToday(state))) return 'đồng phục mùa đông vì trời dưới 20°C';
   switch (dressCode(state.date)) {
-    case 'chao_co': return state.uniforms.main.aoDaiMonday ? 'nữ áo dài trắng, nam đồng phục chính khóa để chào cờ' : 'đồng phục chính khóa để chào cờ';
+    case 'chao_co': return state.uniforms.main.aoDaiMonday ? `nữ áo dài ${UNIFORM_COLORS[state.uniforms.main.aoDai].label.toLowerCase()}, nam đồng phục chính khóa để chào cờ` : 'đồng phục chính khóa để chào cờ';
     case 'ao_doan': return 'áo xanh thanh niên';
     case 'ao_lop': return 'áo lớp';
     case 'chinh_khoa': return 'đồng phục chính khóa; lớp có tiết Thể dục mặc đồ thể dục';

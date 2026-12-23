@@ -1,14 +1,15 @@
 import { GAME_CONFIG } from '../config/gameConfig';
 import { ROOM_DEFS, getRoomTitle } from '../data/rooms';
 import { SCHOOL_LEVELS, getSchoolLevel } from '../data/schoolLevels';
-import type { Room, RoomTypeId, SchoolState } from '../types';
+import type { ClassId, Room, RoomTypeId, SchoolState } from '../types';
 import { formatVND } from '../utils/format';
 import { hasProvinceAward } from './contests';
 import { spend, type ActionResult } from './actions';
 import { gatesOf } from './gates';
 import { activeGrades } from './progression';
 import { openAdmissionIfReady } from './summer';
-import { COLUMNS_PER_STAIRS, MAX_COLUMNS, MAX_FLOORS, SLOTS, YARD_SLOT, getSlot, inFrame, stairsOf, type Slot } from './worldLayout';
+import { papersOn } from './timetable';
+import { COLUMNS_PER_STAIRS, LOBBY_SLOT, MAX_COLUMNS, MAX_FLOORS, SLOTS, YARD_SLOT, getSlot, inFrame, stairsOf, type Slot } from './worldLayout';
 
 type BuildState = Pick<SchoolState, 'level' | 'rooms' | 'grounds' | 'reputation' | 'accreditation' | 'students' | 'alumni' | 'place' | 'counters'>;
 
@@ -64,6 +65,8 @@ export function placementProblem(state: BuildState, type: RoomTypeId, slot: Slot
   const def = ROOM_DEFS[type];
   if ((def.size === null) !== (slot.id === YARD_SLOT.id)) return def.size === null ? `${def.name} nằm ngoài sân trường.` : 'Khoảng sân này chỉ dành cho Sân thể dục.';
   if (roomInSlot(state, slot.id)) return 'Ô này đã có phòng.';
+  if (slot.id === LOBBY_SLOT) return 'Đây là sảnh chính của trường.';
+  if (slot.id !== YARD_SLOT.id && slot.floor === 1 && !def.groundFloorOnly) return 'Tầng 1 chỉ có sảnh, hành lang, nhà xe và cổng phụ. Hãy chọn từ Tầng 2.';
   if (def.size !== null && def.size !== slot.size) return `${def.name} cần ô ${def.size === 'L' ? 'rộng' : 'hẹp'}.`;
   if (type === 'vuon_sinh_hoc' && slot.floor !== state.grounds.floors) return `${def.name} chỉ đặt được ở tầng cao nhất.`;
   if (def.groundFloorOnly && slot.floor !== 1) return `${def.name} chỉ đặt được ở Tầng 1.`;
@@ -78,7 +81,7 @@ export function slotProblem(state: Pick<SchoolState, 'grounds'>, slot: Slot): st
 /** Ô đang hiện trên cảnh và có thể chọn để xây. */
 export function openSlots(state: Pick<SchoolState, 'rooms' | 'grounds'>): Slot[] {
   const taken = new Set(state.rooms.map((r) => r.slot));
-  return SLOTS.filter((slot) => inFrame(slot, state.grounds) && !taken.has(slot.id));
+  return SLOTS.filter((slot) => inFrame(slot, state.grounds) && slot.floor > 1 && !taken.has(slot.id));
 }
 
 // ---------------------------------------------------------------------------
@@ -89,7 +92,9 @@ export type Expansion = 'floor' | 'column' | 'stairs';
 /** Giá đổ khung: càng cao, càng dài càng tốn. */
 export function expansionCost(grounds: SchoolState['grounds'], kind: Expansion): number {
   const { floorCost, columnCost, stairsCost } = GAME_CONFIG.grounds;
-  const raw = kind === 'floor' ? floorCost * (1 + 0.25 * (grounds.floors - 2)) * (grounds.columns / 5) : kind === 'column' ? columnCost * (1 + 0.15 * (grounds.columns - 5)) * (grounds.floors / 2) : stairsCost * (grounds.floors / 2);
+  // Tầng 1 không có phòng nên không tính vào số tầng phải đổ khung.
+  const storeys = grounds.floors - 1;
+  const raw = kind === 'floor' ? floorCost * (1 + 0.25 * (storeys - 2)) * (grounds.columns / 5) : kind === 'column' ? columnCost * (1 + 0.15 * (grounds.columns - 5)) * (storeys / 2) : stairsCost * (storeys / 2);
   return Math.round(raw / 500_000) * 500_000;
 }
 /** Dãy nhà đã đủ năm ô kể từ cầu thang gần nhất: phải xây cầu thang rồi mới nối dài tiếp được. */
@@ -167,6 +172,25 @@ export function upgradeAll(state: SchoolState, type: RoomTypeId): ActionResult {
     if (result.ok) { next = result.state; count++; }
   }
   return count > 0 ? { state: next, ok: true, message: `Đã nâng một bậc cho ${count} phòng, chi ${formatVND(state.fund - next.fund)}.` } : { state, ok: false, message: 'Chưa có phòng nào đủ điều kiện nâng.' };
+}
+
+/** Vì sao chưa đổi được lớp dùng phòng này; `null` nếu đổi được. */
+export function roomClassProblem(state: SchoolState, roomId: string, classId: ClassId): string | null {
+  const room = state.rooms.find((r) => r.id === roomId), other = state.rooms.find((r) => r.classId === classId);
+  if (!room || room.type !== 'phong_hoc') return 'Đây không phải phòng học.';
+  if (papersOn(state.date)) return 'Đang có kỳ thi, thi xong mới đổi phòng.';
+  const seats = (r: Room) => ROOM_DEFS.phong_hoc.levels[r.level - 1]?.capacity ?? 0, size = (id: ClassId | null) => (id ? state.students.filter((s) => s.classId === id).length : 0);
+  if (size(classId) > seats(room)) return `Phòng chỉ có ${seats(room)} chỗ, lớp ${classId} có ${size(classId)} em.`;
+  if (other && size(room.classId) > seats(other)) return `Phòng của lớp ${classId} chỉ có ${seats(other)} chỗ, không đủ cho lớp ${room.classId}.`;
+  return null;
+}
+/** Giao phòng này cho lớp khác; lớp đang ở đây chuyển sang phòng cũ của lớp kia. */
+export function setRoomClass(state: SchoolState, roomId: string, classId: ClassId): ActionResult {
+  const room = state.rooms.find((r) => r.id === roomId), problem = roomClassProblem(state, roomId, classId);
+  if (!room || problem) return { state, ok: false, message: problem ?? '' };
+  if (room.classId === classId) return { state, ok: false, message: `Lớp ${classId} đang học ở đây rồi.` };
+  const moved = room.classId, rooms = state.rooms.map((r) => (r.id === roomId ? { ...r, classId } : r.classId === classId ? { ...r, classId: moved } : r));
+  return { state: { ...state, rooms }, ok: true, message: moved ? `Lớp ${classId} và lớp ${moved} đổi phòng cho nhau.` : `Lớp ${classId} chuyển sang phòng này.` };
 }
 
 export function demolishProblem(state: SchoolState, room: Room): string | null {

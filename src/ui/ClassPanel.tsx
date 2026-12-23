@@ -3,25 +3,19 @@ import { createPortal } from 'react-dom';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { CLUBS, OFFICER_ROLES, RULES, SPEECH_TOPICS } from '../data/classLife';
 import { getConcern } from '../data/meeting';
-import { appointOfficer, arrangeSeats, chooseSpeech, activeSpeech, classmates, clubMembers, electOfficers, fitLabel, FRONT_SEATS, inConflict, officerFit, rulesProblem, setRules, swapSeats, toggleClub } from '../engine/classLife';
+import { appointOfficer, arrangeSeats, chooseSpeech, activeSpeech, classmates, clubMembers, clubSlots, electOfficers, fitLabel, FRONT_SEATS, inConflict, officerFit, rulesProblem, setRules, swapSeats, toggleClub } from '../engine/classLife';
 import { mondayOf, weekOf, weekPoints } from '../engine/classBook';
-import { RANK_LABEL, formatMark, standingOf } from '../engine/grades';
+import { formatMark, standingOf } from '../engine/grades';
 import { concernsOf, fillMeeting, speakerText } from '../engine/meeting';
 import { game, useGame, type ClassTab } from '../state/store';
 import type { ClassId, RuleId, SchoolState, Student } from '../types';
 import { formatDate } from '../utils/date';
-import { ClassBook } from './ClassBook';
-import { ClassPicker, useClass } from './ClassPicker';
+import { useClass } from './ClassPicker';
 import { PolicyList } from './PolicyList';
 import { UnionPanel } from './UnionPanel';
 import { Portrait } from './common';
-import { RelationMap } from './RelationMap';
 
 const TABS: readonly { id: ClassTab; label: string }[] = [
-  { id: 'cho_ngoi', label: 'Chỗ ngồi' },
-  { id: 'can_su', label: 'Cán sự' },
-  { id: 'quan_he', label: 'Quan hệ' },
-  { id: 'so_dau_bai', label: 'Sổ đầu bài' },
   { id: 'thi_dua', label: 'Thi đua' },
   { id: 'doan', label: 'Đoàn, lao động' },
   { id: 'phu_huynh', label: 'Phụ huynh' },
@@ -35,7 +29,7 @@ const PER_ROW = 8;
 // Sơ đồ chỗ ngồi
 // ---------------------------------------------------------------------------
 
-function SeatingPlan({ school, classId, classes }: { school: SchoolState; classId: ClassId; classes: ClassId[] }) {
+export function SeatingPlan({ school, classId, classes }: { school: SchoolState; classId: ClassId; classes: ClassId[] }) {
   const mates = classmates(school, classId), byId = new Map(mates.map((s) => [s.id, s]));
   const seats = school.seating[classId] ?? [];
   const [picked, setPicked] = useState<number | null>(null);
@@ -119,7 +113,7 @@ function SeatingPlan({ school, classId, classes }: { school: SchoolState; classI
 // Ban cán sự
 // ---------------------------------------------------------------------------
 
-function OfficersPanel({ school, classId, classes }: { school: SchoolState; classId: ClassId; classes: ClassId[] }) {
+export function OfficersPanel({ school, classId, classes }: { school: SchoolState; classId: ClassId; classes: ClassId[] }) {
   const mates = classmates(school, classId), officers = school.officers[classId] ?? {};
   return (
     <>
@@ -266,7 +260,7 @@ function RulesPanel({ school }: { school: SchoolState }) {
 }
 
 function ClubsPanel({ school }: { school: SchoolState }) {
-  const { max, minLevel } = GAME_CONFIG.clubs, locked = school.level < minLevel;
+  const { minLevel } = GAME_CONFIG.clubs, max = clubSlots(school.level), locked = school.level < minLevel;
   return (
     <>
       <p>{locked ? `Mở khóa ở Cấp ${minLevel}` : `Đang mở ${school.clubs.length}/${max} nhóm`}</p>
@@ -288,29 +282,21 @@ function ClubsPanel({ school }: { school: SchoolState }) {
 
 export function ClassPanel({ school }: { school: SchoolState }) {
   const tab = useGame((s) => s.classTab);
-  const { classId, classes } = useClass(school);
-  if (!classId) return <p className="panel-intro">Trường chưa có lớp nào đang học.</p>;
-  const mates = classmates(school, classId), best = [...mates].sort((a, b) => standingOf(b).average - standingOf(a).average)[0];
-  const perClass = tab === 'cho_ngoi' || tab === 'can_su' || tab === 'quan_he' || tab === 'so_dau_bai';
+  const { classes } = useClass(school);
+  if (classes.length === 0) return <p className="panel-intro">Trường chưa có lớp nào đang học.</p>;
   return (
     <>
       <div className="class-bar">
         <div className="segmented subtabs" role="tablist">
           {TABS.map((t) => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} aria-pressed={tab === t.id} onClick={() => game.openClassTab(t.id)}>{t.label}</button>)}
         </div>
-        {perClass && <ClassPicker school={school} />}
       </div>
-      <section key={`${tab}-${classId}`} className="stack">
-        {perClass && <h2>Lớp {classId}{best && tab === 'cho_ngoi' && <span className="muted"> dẫn đầu là {best.fullName} ({RANK_LABEL[standingOf(best).rank]} {formatMark(standingOf(best).average)})</span>}</h2>}
-        {tab === 'cho_ngoi' && <SeatingPlan school={school} classId={classId} classes={classes} />}
-        {tab === 'can_su' && <OfficersPanel school={school} classId={classId} classes={classes} />}
-        {tab === 'so_dau_bai' && <ClassBook school={school} classId={classId} />}
+      <section key={tab} className="stack">
         {tab === 'doan' && <UnionPanel school={school} classes={classes} />}
         {tab === 'thi_dua' && <EmulationPanel school={school} classes={classes} />}
         {tab === 'phu_huynh' && <MeetingPanel school={school} />}
         {tab === 'noi_quy' && <RulesPanel key={school.rulesTerm ?? ''} school={school} />}
         {tab === 'nhom' && <ClubsPanel school={school} />}
-        {tab === 'quan_he' && <RelationMap school={school} classId={classId} />}
       </section>
     </>
   );

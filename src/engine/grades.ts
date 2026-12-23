@@ -116,10 +116,5 @@ export function strongSubjects(student: Pick<Student, 'id' | 'traits' | 'potenti
   return [...pool].sort((a, b) => hashId(student.id, 500 + a) - hashId(student.id, 500 + b)).slice(0, 2);
 }
 
-/** Tiềm năng đã lộ tới đâu sau số bài kiểm tra đã làm. */
-export function potentialKnown(student: Pick<Student, 'tested'>): 'an' | 'thien_huong' | 'day_du' {
-  const { revealLean, revealTier } = GAME_CONFIG.potential;
-  return student.tested >= revealTier ? 'day_du' : student.tested >= revealLean ? 'thien_huong' : 'an';
-}
 /** `7,3` */
 export const formatMark = (n: number | null): string => (n === null ? '–' : n.toFixed(1).replace('.', ','));

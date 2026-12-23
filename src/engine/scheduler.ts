@@ -1,6 +1,7 @@
 import { GAME_CONFIG } from '../config/gameConfig';
 import { COMBOS, getCombo, planOf } from '../data/combos';
-import { getSubject, isNearGroup, type SubjectDef } from '../data/subjects';
+import { fieldIndexes, getSubject, isNearGroup, type SubjectDef } from '../data/subjects';
+import { mean } from './grades';
 import type { AfternoonMode, ClassId, ComboId, SchoolState, Student, SubjectId, Teacher, TimetableCell } from '../types';
 import type { ActionResult } from './actions';
 import { groupByClass } from './classLife';
@@ -234,9 +235,9 @@ export function setCombo(state: SchoolState, classId: ClassId, combo: ComboId): 
   const next = { ...state, combos: { ...state.combos, [classId]: combo }, timetables: { ...state.timetables, ...(cells.length === CELLS ? { [classId]: cells } : {}) } };
   return { state: repairTimetables(next), ok: true, message: `Lớp ${classId} học ${getCombo(combo).name}.` };
 }
-/** Tổ hợp hợp với đa số thiên hướng của lớp. */
+/** Tổ hợp hợp với lớp: em đã lộ tiềm năng thì tính theo tiềm năng, chưa lộ thì chỉ biết nhóm môn đang học khá hơn. */
 export function suitedCombo(mates: readonly Student[]): ComboId {
-  const votes = COMBOS.map((c) => ({ id: c.id, n: mates.reduce((sum, s) => sum + (s.potential.lean === c.field ? s.potential.tier : 0), 0) }));
+  const votes = COMBOS.map((c) => ({ id: c.id, n: mates.reduce((sum, s) => sum + (s.insight.stage === 2 ? (s.potential.lean === c.field ? s.potential.tier : 0) : mean(fieldIndexes(c.field).map((i) => s.mastery[i] ?? 0)) - mean(s.mastery)), 0) }));
   return (votes.sort((a, b) => b.n - a.n)[0]?.id ?? 'tu_nhien');
 }
 /** Từ Cấp 7 lớp nào chưa chọn thì được gán tổ hợp hợp nhất; chỉ dùng lúc mở lớp mới và mở bản lưu cũ. */

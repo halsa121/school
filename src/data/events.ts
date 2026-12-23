@@ -23,12 +23,12 @@ const later = (eventId: string, afterDays: number, chance: number): EventEffect 
 export const MAIN_EVENTS: readonly GameEvent[] = [
   {
     id: 'quay_cop_giua_ky', title: 'Phao thi dưới ngăn bàn',
-    description: 'Giờ kiểm tra chung, {gv} phát hiện {hs1} giấu tờ phao gấp nhỏ xíu dưới ngăn bàn. Cả lớp {lop} nín thở chờ xem Hiệu trưởng xử lý.',
+    description: 'Giờ kiểm tra chung môn {mon}, {gv} phát hiện {hs1} giấu tờ phao gấp nhỏ xíu dưới ngăn bàn. Cả lớp {lop} nín thở chờ xem Hiệu trưởng xử lý.',
     involves: { students: 1, teachers: 1 },
     trigger: { months: [], weight: 14, cooldownDays: 90, duringExam: true, requiresStudent: { by: 'conduct', max: 66 } },
     choices: [
-      choice('huy_bai', 'Hủy bài, cho điểm 0', 'Quy chế được giữ nghiêm. {hs1} cúi mặt suốt buổi chiều.', drive(-11), conduct(4, 'class'), later('phu_huynh_khieu_nai', 3, 0.6)),
-      choice('thi_lai', 'Cho thi lại đề khác, viết kiểm điểm', '{hs1} thi lại một mình ở phòng giáo viên, mồ hôi ướt áo nhưng tự làm hết bài.', drive(-2), conduct(6), staff('doBen', -3), later('tu_lam_bai', 9, 0.6)),
+      choice('huy_bai', 'Hủy bài, cho điểm 0', 'Quy chế được giữ nghiêm. {hs1} cúi mặt suốt buổi chiều.', drive(-11), conduct(4, 'class'), later('phu_huynh_khieu_nai', 3, 0.6), { kind: 'mark', which: 'thi', to: 0 }, { kind: 'record', text: 'Bị hủy bài thi vì dùng phao' }),
+      choice('thi_lai', 'Cho thi lại đề khác, viết kiểm điểm', '{hs1} thi lại một mình ở phòng giáo viên, mồ hôi ướt áo nhưng tự làm hết bài.', drive(-2), conduct(6), staff('doBen', -3), later('tu_lam_bai', 9, 0.6), { kind: 'mark', which: 'thi', redo: -0.6 }),
       choice('bo_qua', 'Nhắc riêng rồi bỏ qua', 'Chuyện êm xuôi, nhưng vài bạn thì thầm rằng "phao cũng có sao đâu".', drive(2), conduct(-5, 'class'), fame(-1), later('phao_lan_rong', 6, 0.6)),
     ],
   },
@@ -48,8 +48,9 @@ export const MAIN_EVENTS: readonly GameEvent[] = [
     description: '{hs1} đến lớp với mái tóc nhuộm hạt dẻ và đôi tất hai màu. Cổng trường xôn xao, {gvcn} thì nhìn Hiệu trưởng chờ ý kiến.',
     involves: { students: 1, teachers: 0 },
     trigger: { months: [9, 10, 1, 2, 3, 4], weight: 10, cooldownDays: 70, likelyWhen: 'hanh_kiem_thap', requiresStudent: { by: 'conduct', max: 72 } },
+    start: [{ kind: 'hair', color: 'hat_de' }],
     choices: [
-      choice('nhuom_lai', 'Yêu cầu nhuộm lại trước thứ Hai', 'Thứ Hai, tóc {hs1} đen nhánh, còn hơi có mùi thuốc nhuộm.', conduct(5), drive(-5), conduct(2, 'class')),
+      choice('nhuom_lai', 'Yêu cầu nhuộm lại trước thứ Hai', 'Thứ Hai, tóc {hs1} đen nhánh, còn hơi có mùi thuốc nhuộm.', conduct(5), drive(-5), conduct(2, 'class'), { kind: 'hair', color: 'den' }),
       choice('hoi_ly_do', 'Hỏi em vì sao lại nhuộm', '{hs1} kể em muốn được chú ý một lần. Hai người thỏa thuận: cuối tháng tóc sẽ đen trở lại.', drive(6), conduct(1), later('giu_loi_hua_toc', 8, 0.7)),
       choice('khong_sao', 'Cứ để vậy, miễn học tốt', '{hs1} cười rất tươi. Giờ ra chơi có ba bạn hỏi địa chỉ tiệm.', drive(5), joy(1.5), conduct(-3, 'class'), later('phong_trao_nhuom_toc', 7, 0.65)),
     ],
@@ -78,7 +79,7 @@ export const MAIN_EVENTS: readonly GameEvent[] = [
   },
   {
     id: 'ap_luc_diem_so', title: 'Áp lực gia đình sau bài kiểm tra',
-    description: 'Mẹ của {hs1} ngồi chờ từ sớm, tay cầm bài kiểm tra 8 điểm, yêu cầu nhà trường "siết" con mình hơn nữa. {hs1} đứng ngoài hành lang, mắt đỏ hoe.',
+    description: 'Mẹ của {hs1} ngồi chờ từ sớm, tay cầm bài kiểm tra {diem} điểm, yêu cầu nhà trường "siết" con mình hơn nữa. {hs1} đứng ngoài hành lang, mắt đỏ hoe.',
     involves: { students: 1, teachers: 0 },
     trigger: { months: [], weight: 10, cooldownDays: 60, requiresStudent: { by: 'average', min: 7, max: 8.9 } },
     choices: [
@@ -104,19 +105,19 @@ export const MAIN_EVENTS: readonly GameEvent[] = [
     trigger: { months: [], weight: 11, cooldownDays: 45, pair: 'xich_mich', likelyWhen: 'xich_mich' },
     choices: [
       choice('hoa_giai', 'Mời hai em uống nước, nghe từng bên', 'Sau hai ly nước mía, hai bạn nhận ra mình đọc nhầm bảng phân công.', bond(18), drive(5)),
-      choice('truc_nhat_chung', 'Hai em trực nhật chung một tuần', 'Ngày đầu mỗi người một góc. Ngày thứ năm đã cùng nhau trốn lau bảng.', bond(8), drive(-2), conduct(5), later('ban_truc_nhat', 7, 0.7)),
-      choice('tach_cho', 'Tách chỗ ngồi, không nhắc lại', 'Lớp yên trở lại, nhưng hai bạn đi ngang nhau không ai nói gì.', bond(-10), joy(-0.5), later('chia_phe', 8, 0.5)),
+      choice('truc_nhat_chung', 'Hai em trực nhật chung một tuần', 'Ngày đầu mỗi người một góc. Ngày thứ năm đã cùng nhau trốn lau bảng.', bond(8), drive(-2), conduct(5), later('ban_truc_nhat', 7, 0.7), { kind: 'duty', days: 7 }),
+      choice('tach_cho', 'Tách chỗ ngồi, không nhắc lại', 'Lớp yên trở lại, nhưng hai bạn đi ngang nhau không ai nói gì.', bond(-10), joy(-0.5), later('chia_phe', 8, 0.5), { kind: 'seat', to: 'xa_nhau' }),
     ],
   },
   {
     id: 'so_tra_bai_mieng', title: 'Đứng dậy là quên hết chữ',
     description: '{hs1} viết bài rất tốt, nhưng cứ gọi lên trả bài là tái mặt, nói không thành tiếng. {gvcn} hỏi Hiệu trưởng nên cho điểm thế nào.',
     involves: { students: 1, teachers: 0 },
-    trigger: { months: [], weight: 10, cooldownDays: 70, requiresStudent: { by: 'trait', ids: ['hoc_gioi_huong_noi', 'tram_lang', 'cau_toan_so_sai'] } },
+    trigger: { months: [], weight: 10, cooldownDays: 70, requiresStudent: { by: 'trait', ids: ['so_len_bang', 'hay_tui_than', 'hoc_gioi_huong_noi', 'tram_lang', 'cau_toan_so_sai'] } },
     choices: [
-      choice('tra_bai_rieng', 'Cho em trả bài riêng với thầy cô trước', 'Giờ ra chơi, trong phòng giáo viên, {hs1} đọc trôi chảy cả bài thơ dài.', drive(9), later('gio_tay_phat_bieu', 8, 0.75)),
-      choice('viet_ra_giay', 'Cho viết ra giấy thay vì nói', 'Em nhẹ nhõm hẳn. Vài bạn thắc mắc vì sao mình không được viết.', drive(5), conduct(-1, 'class')),
-      choice('nhu_moi_nguoi', 'Phải trả bài như mọi bạn', '{hs1} đứng yên một phút, cả lớp cũng im. Điểm miệng hôm đó là 4.', drive(-9), conduct(1), later('nghi_hoc_vi_buon', 4, 0.45)),
+      choice('tra_bai_rieng', 'Cho em trả bài riêng với thầy cô trước', 'Giờ ra chơi, trong phòng giáo viên, {hs1} đọc trôi chảy cả bài thơ dài.', drive(9), later('gio_tay_phat_bieu', 8, 0.75), { kind: 'mark', which: 'mieng', redo: 0.8 }),
+      choice('viet_ra_giay', 'Cho viết ra giấy thay vì nói', 'Em nhẹ nhõm hẳn. Vài bạn thắc mắc vì sao mình không được viết.', drive(5), conduct(-1, 'class'), { kind: 'mark', which: 'mieng', redo: 0.2 }),
+      choice('nhu_moi_nguoi', 'Phải trả bài như mọi bạn', '{hs1} đứng yên một phút, cả lớp cũng im. Điểm miệng hôm đó là 4.', drive(-9), conduct(1), later('nghi_hoc_vi_buon', 4, 0.45), { kind: 'mark', which: 'mieng', to: 4 }),
     ],
   },
   {
@@ -147,7 +148,7 @@ export const MAIN_EVENTS: readonly GameEvent[] = [
     involves: { students: 0, teachers: 1 },
     trigger: { months: [], weight: 12, cooldownDays: 60, likelyWhen: 'giao_vien_met', requiresTeacher: { stat: 'doBen', op: '<=', value: 45 } },
     choices: [
-      choice('nghi_co_luong', 'Cho nghỉ 3 ngày, thuê người dạy thay', '{gv} trở lại với giọng nói mới và một túi cam cho cả phòng.', fund(-2), staff('doBen', 25), staff('haiLong', 10), later('thiep_chuc_khoe', 3, 0.6)),
+      choice('nghi_co_luong', 'Cho nghỉ 3 ngày, thuê người dạy thay', '{gv} trở lại với giọng nói mới và một túi cam cho cả phòng.', fund(-2), staff('doBen', 25), staff('haiLong', 10), later('thiep_chuc_khoe', 3, 0.6), { kind: 'restTeacher', days: 3 }),
       choice('co_gang', 'Mong thầy cô cố thêm ít hôm', '{gv} gật đầu. Tiếng ho vọng ra tận sân trường.', staff('haiLong', -12), staff('doBen', -8), joy(-1), later('giao_vien_nhap_vien', 5, 0.7)),
     ],
   },
@@ -193,11 +194,11 @@ const about = (students: 0 | 1 | 2, teachers: 0 | 1 | 2 = 0) => ({ involves: { s
 export const FOLLOW_UP_EVENTS: readonly GameEvent[] = [
   { id: 'phu_huynh_khieu_nai', title: 'Phụ huynh khiếu nại điểm 0', description: 'Ba của {hs1} đến trường, cho rằng hình phạt quá nặng và đòi gặp Hiệu trưởng.', ...about(1), choices: [
     choice('giu_quyet_dinh', 'Giữ quyết định, giải thích quy chế', 'Căng thẳng một lúc, nhưng quy chế vẫn là quy chế.', fame(1), drive(-2)),
-    choice('cho_go_diem', 'Cho em một bài gỡ điểm', '{hs1} được thêm một cơ hội và lần này không mang theo tờ giấy nào.', drive(5), conduct(-1, 'class')),
+    choice('cho_go_diem', 'Cho em một bài gỡ điểm', '{hs1} được thêm một cơ hội và lần này không mang theo tờ giấy nào.', drive(5), conduct(-1, 'class'), { kind: 'mark', which: 'khong', redo: -0.5, cap: 6 }),
   ] },
   { id: 'tu_lam_bai', title: 'Bài làm không có phao', description: '{hs1} mang bài kiểm tra miệng 7 điểm lên khoe: "Em tự học đó thầy cô, không tin thì hỏi lại em đi."', ...about(1), choices: [
-    choice('khen_truoc_lop', 'Khen em trước lớp', 'Cả lớp vỗ tay. {hs1} giả vờ buộc dây giày cho đỡ ngượng.', drive(9), conduct(4)),
-    choice('hoi_lai', 'Hỏi lại một câu cho chắc', '{hs1} trả lời trôi chảy, rồi hỏi ngược lại một câu khó hơn.', drive(5), conduct(2), joy(0.5)),
+    choice('khen_truoc_lop', 'Khen em trước lớp', 'Cả lớp vỗ tay. {hs1} giả vờ buộc dây giày cho đỡ ngượng.', drive(9), conduct(4), { kind: 'mark', which: 'mieng', to: 7 }),
+    choice('hoi_lai', 'Hỏi lại một câu cho chắc', '{hs1} trả lời trôi chảy, rồi hỏi ngược lại một câu khó hơn.', drive(5), conduct(2), joy(0.5), { kind: 'mark', which: 'mieng', to: 7 }),
   ] },
   { id: 'phao_lan_rong', title: 'Phao mọc như nấm', description: 'Sau chuyện của {hs1}, lớp {lop} có hẳn một dịch vụ chép phao, giá hai cây kẹo một tờ.', ...about(1), choices: [
     choice('kiem_tra_ngan_ban', 'Kiểm tra ngăn bàn cả lớp', 'Thu được mười bốn tờ phao, chữ đẹp đến mức {gvcn} giữ lại một tờ làm mẫu.', conduct(4, 'class'), joy(-1.5)),
@@ -207,22 +208,22 @@ export const FOLLOW_UP_EVENTS: readonly GameEvent[] = [
     choice('mot_giac_trua', 'Mở giờ ngủ trưa mười lăm phút cho cả lớp', 'Mười lăm phút im phăng phắc. Chỉ có tiếng ngáy của một người, chưa rõ là ai.', joy(2.5), drive(2, 'class')),
     choice('chi_ai_om', 'Chỉ nhận em nào có giấy của phòng y tế', 'Bốn em bỗng khỏe lại rất nhanh.', conduct(3, 'class')),
   ] },
-  { id: 'giu_loi_hua_toc', title: 'Lời hứa của {hs1}', description: 'Chưa tới cuối tháng, {hs1} đã đến lớp với mái tóc đen. Em đặt lên bàn Hiệu trưởng một gói kẹo.', ...about(1), choices: [
+  { id: 'giu_loi_hua_toc', title: 'Lời hứa của {hs1}', description: 'Chưa tới cuối tháng, {hs1} đã đến lớp với mái tóc đen. Em đặt lên bàn Hiệu trưởng một gói kẹo.', ...about(1), start: [{ kind: 'hair', color: 'den' }], choices: [
     choice('nhan_keo', 'Nhận kẹo và cảm ơn em giữ lời', '{hs1} đi ra cửa, quay lại nói nhỏ: "Em sẽ không cúp tiết nữa đâu."', conduct(8), drive(6)),
     choice('nho_lam_gi', 'Nhờ em vẽ bảng tin tháng này', 'Bảng tin tháng này rực rỡ nhất từ trước tới giờ.', conduct(5), joy(1.5), { kind: 'mastery', target: 'involved', field: 'sang_tao', value: 0.1 }),
   ] },
-  { id: 'phong_trao_nhuom_toc', title: 'Lớp học bảy sắc cầu vồng', description: 'Sau {hs1}, lớp {lop} có thêm một mái tóc đỏ rượu, một mái xanh rêu và một phụ huynh đang rất giận ở phòng chờ.', ...about(1), choices: [
-    choice('thong_nhat_quy_dinh', 'Cho học sinh cùng viết quy định về tóc', 'Bản quy định do chính các em viết nghiêm hơn cả bản cũ.', conduct(5, 'class'), joy(1), fame(0.5)),
-    choice('cam_han', 'Cấm nhuộm tóc từ hôm nay', 'Tiệm tóc gần trường kín khách nhuộm đen suốt cuối tuần.', conduct(4, 'class'), joy(-2.5)),
+  { id: 'phong_trao_nhuom_toc', title: 'Lớp học bảy sắc cầu vồng', description: 'Sau {hs1}, lớp {lop} có thêm một mái tóc đỏ rượu, một mái xanh rêu và một phụ huynh đang rất giận ở phòng chờ.', ...about(1), start: [{ kind: 'hair', color: 'do_ruou', who: 'lan_ra' }], choices: [
+    choice('thong_nhat_quy_dinh', 'Cho học sinh cùng viết quy định về tóc', 'Bản quy định do chính các em viết nghiêm hơn cả bản cũ.', conduct(5, 'class'), joy(1), fame(0.5), { kind: 'hair', color: 'den', who: 'ca_lop' }),
+    choice('cam_han', 'Cấm nhuộm tóc từ hôm nay', 'Tiệm tóc gần trường kín khách nhuộm đen suốt cuối tuần.', conduct(4, 'class'), joy(-2.5), { kind: 'hair', color: 'den', who: 'ca_lop' }),
   ] },
   { id: 'loi_xin_loi_bang_banh', title: 'Lời xin lỗi bằng bánh tráng trộn', description: '{hs2} đặt lên bàn {hs1} một bịch bánh tráng trộn và tờ giấy: "Nhóm mới, có cậu, cậu làm trưởng nhóm nha."', ...about(2), choices: [
     choice('mim_cuoi', 'Đi ngang, mỉm cười, không nói gì', 'Hai em chụm đầu ăn chung. Bịch bánh hết trong hai phút.', bond(14), joy(1.5)),
     choice('moi_ca_lop', 'Mời cả lớp thêm mười bịch nữa', 'Lớp {lop} hôm đó thơm mùi tắc và rau răm.', bond(10), joy(3), fund(-0.3)),
   ] },
-  { id: 'nghi_hoc_vi_buon', title: '{hs1} không muốn đến lớp', description: 'Hai ngày nay {hs1} không ra khỏi phòng. Mẹ em gọi đến, giọng run: "Cháu bảo ở lớp không ai cần cháu."', ...about(1), choices: [
+  { id: 'nghi_hoc_vi_buon', title: '{hs1} không muốn đến lớp', description: 'Hai ngày nay {hs1} không ra khỏi phòng. Mẹ em gọi đến, giọng run: "Cháu bảo ở lớp không ai cần cháu."', ...about(1), start: [{ kind: 'restStudent', days: 1 }], choices: [
     choice('den_nha', 'Cùng {gvcn} đến nhà thăm em', 'Ba người ngồi ăn mì gói với nhau. Hôm sau {hs1} đến lớp, có bạn đứng chờ sẵn ở cổng.', drive(10), fame(2)),
     choice('nhan_ban_goi', 'Nhờ vài bạn trong lớp gọi cho em', 'Cuộc gọi kéo dài hai tiếng, nửa đầu im lặng, nửa sau toàn cười.', drive(5), joy(1)),
-    choice('cho_nghi', 'Cho em nghỉ thêm tới khi nguôi', 'Chỗ ngồi trống thêm một tuần. Khu phố bắt đầu hỏi thăm.', drive(-6), fame(-1.5)),
+    choice('cho_nghi', 'Cho em nghỉ thêm tới khi nguôi', 'Chỗ ngồi trống thêm một tuần. Khu phố bắt đầu hỏi thăm.', drive(-6), fame(-1.5), { kind: 'restStudent', days: 7 }),
   ] },
   { id: 'du_an_doat_giai', title: 'Robot tưới cây có giải', description: 'Ban tổ chức gọi điện: robot của nhóm {hs1} đoạt giải Ba cuộc thi sáng tạo của tỉnh. {hs1} chạy một vòng quanh sân trường.', ...about(1), choices: [
     choice('trung_bay', 'Trưng bày robot trước cổng trường', 'Người đi chợ dừng xem robot tưới bồn hoa, đôi khi tưới cả người xem.', fame(4.5), drive(6)),
@@ -245,7 +246,7 @@ export const FOLLOW_UP_EVENTS: readonly GameEvent[] = [
     choice('nhac_giu_chung_muc', 'Khen, và dặn việc học đi trước', '"Dạ, tụi em biết mà." Hai em nói cùng lúc rồi cùng bật cười.', bond(4), drive(5), conduct(4)),
   ] },
   { id: 'ban_truc_nhat', title: 'Tổ trực nhật kiểu mẫu', description: '{hs1} và {hs2} xin... trực nhật thêm một tuần nữa. Hóa ra hai em vừa lau bảng vừa thi hát.', ...about(2), choices: [
-    choice('dong_y', 'Đồng ý, tặng hai em cái khăn mới', 'Bảng lớp {lop} sáng đến mức soi gương được.', bond(16), conduct(4), joy(1)),
+    choice('dong_y', 'Đồng ý, tặng hai em cái khăn mới', 'Bảng lớp {lop} sáng đến mức soi gương được.', bond(16), conduct(4), joy(1), { kind: 'duty', days: 7 }),
     choice('chia_viec', 'Để hai em dạy lại cách trực cho cả lớp', 'Từ đó lớp {lop} không ai cãi nhau vì cái giẻ lau nữa.', bond(8), conduct(3, 'class')),
   ] },
   { id: 'chia_phe', title: 'Lớp {lop} chia đôi sân', description: 'Vì chuyện của {hs1} và {hs2}, giờ ra chơi lớp {lop} đá cầu thành hai sân, không ai sang sân ai.', ...about(2), choices: [
@@ -277,8 +278,8 @@ export const FOLLOW_UP_EVENTS: readonly GameEvent[] = [
     choice('giam_tiet', 'Xếp lại lịch cho {gv} dạy ít hơn', '{gv} cảm ơn, và hứa sẽ uống nước ấm.', staff('doBen', 12), staff('haiLong', 4)),
   ] },
   { id: 'giao_vien_nhap_vien', title: '{gv} vào viện', description: 'Sáng nay {gv} ngất trong phòng giáo viên. Bác sĩ bảo phải nghỉ, học sinh hỏi thăm suốt buổi.', ...about(0, 1), choices: [
-    choice('lo_vien_phi', 'Trường lo viện phí, cả phòng thay nhau vào thăm', '{gv} nắm tay Hiệu trưởng: "Tôi khỏe là tôi về lớp ngay."', fund(-5), staff('doBen', 40), staff('haiLong', 14), fame(0.5)),
-    choice('cho_nghi_khong_luong', 'Cho nghỉ không lương tới khi khỏe', 'Đơn nghỉ được ký. Phòng giáo viên im ắng hẳn.', staff('doBen', 35), staff('haiLong', -15), staff('haiLong', -4, 'all')),
+    choice('lo_vien_phi', 'Trường lo viện phí, cả phòng thay nhau vào thăm', '{gv} nắm tay Hiệu trưởng: "Tôi khỏe là tôi về lớp ngay."', fund(-5), staff('doBen', 40), staff('haiLong', 14), fame(0.5), { kind: 'restTeacher', days: 7 }),
+    choice('cho_nghi_khong_luong', 'Cho nghỉ không lương tới khi khỏe', 'Đơn nghỉ được ký. Phòng giáo viên im ắng hẳn.', staff('doBen', 35), staff('haiLong', -15), staff('haiLong', -4, 'all'), { kind: 'restTeacher', days: 10 }),
   ] },
   { id: 'mon_moi_can_tin', title: 'Món mới của căn tin', description: 'Cô căn tin mời Hiệu trưởng nếm thử hai món mới và nhờ chọn một món để bán lâu dài.', ...about(0), choices: [
     choice('bun_ngheu', 'Bún nghêu ít cay', 'Hàng xếp tới tận nhà xe. Nhà bếp gọi thêm hai ký bún.', joy(2.5), fund(1)),
@@ -286,11 +287,11 @@ export const FOLLOW_UP_EVENTS: readonly GameEvent[] = [
   ] },
   { id: 'thanh_tra_an_toan', title: 'Đoàn kiểm tra an toàn thực phẩm', description: 'Đoàn kiểm tra đến bất ngờ và đi thẳng vào căn tin.', ...about(0), choices: [
     choice('nop_phat', 'Nhận lỗi, nộp phạt và sửa ngay', 'Biên bản dày ba trang, căn tin được tổng vệ sinh từ trần xuống sàn.', fund(-10), fame(-2.5)),
-    choice('tam_dong', 'Tạm đóng căn tin để cải tổ', 'Một tuần ăn cơm nhà, đổi lại căn tin sạch bong.', fund(-4), joy(-1.5), fame(1)),
+    choice('tam_dong', 'Tạm đóng căn tin để cải tổ', 'Một tuần ăn cơm nhà, đổi lại căn tin sạch bong.', fund(-4), joy(-1.5), fame(1), { kind: 'lasting', id: 'dong_can_tin', days: 7 }),
   ] },
   { id: 'doi_uu_ai', title: 'Hóa đơn của hai chiếc điều hòa', description: 'Ba của {hs1} gọi điện: "Bài vừa rồi cháu được có 6. Tôi tưởng mình đã nói chuyện rồi?" {hs1} đứng ngoài cửa nghe hết.', ...about(1), choices: [
-    choice('giu_diem', 'Giữ nguyên điểm, sẵn sàng trả lại điều hòa', 'Đầu dây im lặng. Hôm sau {hs1} xin lỗi thay ba và xin được học kèm.', fame(3), drive(6), conduct(5), fund(-4)),
-    choice('sua_diem', 'Nâng điểm cho êm chuyện', 'Con số 6 thành số 8. Cả lớp {lop} đều biết.', fame(-6.5), conduct(-6, 'class'), joy(-2)),
+    choice('giu_diem', 'Giữ nguyên điểm, sẵn sàng trả lại điều hòa', 'Đầu dây im lặng. Hôm sau {hs1} xin lỗi thay ba và xin được học kèm.', fame(3), drive(6), conduct(5), fund(-4), { kind: 'mark', which: 'p15', to: 6 }),
+    choice('sua_diem', 'Nâng điểm cho êm chuyện', 'Con số 6 thành số 8. Cả lớp {lop} đều biết.', fame(-6.5), conduct(-6, 'class'), joy(-2), { kind: 'mark', which: 'p15', to: 8 }),
   ] },
   { id: 'tin_don_lan_rong', title: 'Tin đồn vào tới chợ', description: 'Giờ thì cả chợ đều "biết" {truong} sắp tăng học phí, có người còn bảo trường sắp bán. {doi_thu} mở thêm quầy tư vấn.', ...about(0), choices: [
     choice('mo_cua_truong', 'Mở cửa trường một buổi, mời hỏi thẳng', 'Hơn trăm người tới, hỏi đủ thứ, về tay ai cũng cầm tờ học phí thật.', fund(-3), fame(5)),

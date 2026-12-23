@@ -1,6 +1,7 @@
+import { SIGHTS } from '../src/data/sights';
 import { describe, expect, it } from 'vitest';
 import { TOOLS } from '../src/art/tools';
-import { PARENT_CHATS, REMIND_CHATS, TASKS, type TaskId } from '../src/data/activities';
+import { CORE_TASKS, PARENT_CHATS, REMIND_CHATS, TASKS, type TaskId } from '../src/data/activities';
 import { ActorSystem, type Actor } from '../src/engine/actors';
 import { GUEST_ID, dutyPair, gateTeacher, isDrillDay, parentScript, parentVisit, remindScript, taskScript } from '../src/engine/activities';
 import { slipOf } from '../src/engine/classLife';
@@ -18,7 +19,7 @@ const base = makeSchool(4242);
 function on(date: string, patch: Partial<SchoolState> = {}): SchoolState {
   // Người cuối danh sách dạy Khoa học tự nhiên, để phòng thí nghiệm có người dùng.
   const teachers = base.teachers.map((t, i) => (i === base.teachers.length - 1 ? { ...t, subjectGroup: 'khtn' as const } : t));
-  const s = { ...base, teachers, rooms: [...base.rooms, room('can_tin', 't1-5'), room('lab_ly_hoa_sinh', 't2-3')], dayOpened: true, date, ...patch };
+  const s = { ...base, teachers, rooms: [...base.rooms, room('can_tin', 't2-5'), room('lab_ly_hoa_sinh', 't3-3')], dayOpened: true, date, ...patch };
   for (let seed = 1; seed < 80; seed++) if (weatherToday({ ...s, seed }).rain === null) return { ...s, seed };
   throw new Error('không tìm được ngày nắng');
 }
@@ -35,15 +36,25 @@ describe('sinh hoạt trong ngày', () => {
     const seen = new Set<TaskId>(), games = new Set<string>();
     for (const date of days) {
       const s = on(date);
-      for (const minute of [390, 425, 460, 510, 540, 620, 660, 700, 820, 880, 945]) {
+      for (const minute of [390, 425, 460, 510, 540, 570, 620, 660, 700, 820, 880, 945]) {
         const scene = new ActorSystem();
         scene.sync(s, minute);
         for (const a of scene.actors) if (a.task) seen.add(a.task);
         for (const g of scene.games) games.add(g.kind);
       }
     }
+    // Giờ quốc phòng của lớp này rơi vào sáng Thứ 2.
+    for (let i = 0; i < 6; i++) { const scene = new ActorSystem(); scene.sync(on(addDays('2026-10-05', i * 7)), 570); for (const a of scene.actors) if (a.task) seen.add(a.task); }
+    // Trường thử chỉ có 18 em, nên nhân đôi số em và xét từng món cảnh trí một: món nào có chỗ dùng thì sớm muộn cũng có em tới.
+    for (const sight of SIGHTS.filter((x) => x.spots.length > 0)) for (const date of days) {
+      const scene = new ActorSystem(), want = sight.spots.map((p) => p.task);
+      scene.sync({ ...on(date), students: [...base.students, ...base.students.map((x) => ({ ...x, id: `${x.id}_b` }))], sights: [sight.id] }, 540);
+      for (const a of scene.actors) if (a.task) seen.add(a.task);
+      if (want.every((t) => seen.has(t))) break;
+    }
     // Ngồi quán cần có quầy đồ ăn trước cổng; xem riêng ở bài kiểm thử giờ trưa.
-    expect([...seen, 'ngoi_quan'].filter((v, i, all) => all.indexOf(v) === i).sort()).toEqual(Object.keys(TASKS).sort());
+    // Các cảnh nhỏ (mượn bút, so đáp án...) xét riêng ở `ban5_4.test.ts`.
+    expect([...seen, 'ngoi_quan', 'coi_thi'].filter((v, i, all) => all.indexOf(v) === i && v in CORE_TASKS).sort()).toEqual(Object.keys(CORE_TASKS).sort());
     for (const kind of ['bong_ro', 'oan_tu_ti', 'chay_vong']) expect(games, kind).toContain(kind);
   }, 60_000);
   it('cùng một ngày thì trực nhật và trực cổng không đổi người, sang ngày khác thì đổi', () => {
@@ -98,7 +109,7 @@ describe('sinh hoạt trong ngày', () => {
 });
 
 describe('lời thoại khi sinh hoạt', () => {
-  const clean = (text: string) => { expect(text).not.toMatch(/[{}]|undefined/); expect(text).toMatch(/^[A-ZÀ-ỸĐ]/); expect(text.length).toBeLessThan(110); };
+  const clean = (text: string) => { expect(text).not.toMatch(/[{}]|undefined/); expect(text).toMatch(/^"?[A-ZÀ-ỸĐ]/); expect(text.length).toBeLessThan(110); };
   it('câu nào cũng điền đủ tên, bắt đầu bằng chữ hoa', () => {
     const s = on('2026-10-07'), [a, b] = s.students as [SchoolState['students'][0], SchoolState['students'][0]], [t, u] = s.teachers as [SchoolState['teachers'][0], SchoolState['teachers'][0]];
     for (const task of Object.keys(TASKS) as TaskId[]) for (const pair of [[a, b], [t, u]] as const) for (let turn = 0; turn < 8; turn++) for (const line of taskScript(s, task, pair[0], pair[1], turn)) { clean(line.text); expect(pair.map((p) => p.id)).toContain(line.speakerId); }

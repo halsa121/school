@@ -14,7 +14,7 @@ export const GAME_CONFIG = {
   startingHappiness: 56,
   startingWordOfMouth: 0,
   /** Khung nhà có sẵn: hai tầng, năm ô ngang. */
-  startingGrounds: { floors: 2, columns: 5 },
+  startingGrounds: { floors: 3, columns: 5 },
   startingLevel: 1,
   firstClassId: '10A1',
 
@@ -39,6 +39,9 @@ export const GAME_CONFIG = {
     pace: [0.8, 0.95, 1.1, 1.25, 1.42],
     leanCeiling: 0.45,
     leanPace: 0.15,
+    /** Môn giỏi nhất của mỗi em: trần cao hơn và học vào nhanh hơn. */
+    bestCeiling: 0.5,
+    bestPace: 1.12,
     /** Giáo viên giỏi và phòng tốt nâng trần thêm tối đa chừng này. */
     supportCeiling: 0.5,
     /** Khoảng cách tới trần mà từ đó tiến bộ chậm dần. */
@@ -52,16 +55,22 @@ export const GAME_CONFIG = {
     /** Tỉ lệ 5 bậc ở khóa đầu và khi trường danh tiếng nhất. */
     start: [34, 40, 20, 5, 1],
     best: [6, 21, 37, 26, 10],
-    /** Số bài kiểm tra để lộ thiên hướng, rồi lộ cả bậc tiềm năng. */
-    revealLean: 12,
-    revealTier: 26,
+  },
+  /**
+   * Dấu hiệu năng khiếu: điểm từ `high`, hoặc từ `floor` và cao hơn sức chung `surprise`, thì cộng `mark`. Đủ `hint` thì có dấu hiệu, đủ `full` và cách lần trước `gap` ngày thì lộ rõ.
+   */
+  insight: {
+    mark: { mieng: 3, p15: 2.5, p45: 5, cuoi_ky: 7 }, high: 8, floor: 6.5, surprise: 1, hard: 3, sameField: 0.4, combo: 1.25, workshop: 1.2,
+    clubDay: 0.25, nightClass: 1.2, prize: 45, hint: 16, full: 60, gap: 45, postShare: 0.6, coach: 0.18,
   },
   marks: { spread: { mieng: 0.95, p15: 0.8, p45: 0.6, cuoi_ky: 0.45 }, drive: 0.3, hotAfternoon: -0.4, frontRow: 0.3, conflictPair: -0.6, strongPair: 0.12, review: 0.22, together: 0.12 },
-  conduct: { base: 49, homeroom: 0.24, spread: 17, drift: 0.05, tot: 65, kha: 50, trungBinh: 35 },
+  conduct: { base: 49, homeroom: 0.24, spread: 17, drift: 0.05, tot: 65, kha: 50, trungBinh: 35, order: { chin_chu: 4, binh_thuong: 0, phong_khoang: -4 } },
+  /** Điểm hồ sơ lệch theo ý thức kỷ luật. */
+  natureEntry: { chin_chu: 0.2, binh_thuong: 0, phong_khoang: -0.2 },
   absence: { daily: 0.006, sickSeason: 2.2, clinicMinimum: 0.35 },
   /** Tác dụng của phòng ở bậc 1, 5 và 10. */
   roomEffects: {
-    classroom: [0, 14, 34], classroomStamina: [0, 10, 25], staffRecover: [8, 12, 17], staffCalm: [0, 22, 45], canteenJoy: [1.5, 3, 5], courtJoy: [1.5, 3, 5], courtHealth: [8, 18, 30],
+    classroom: [0, 14, 34], classroomStamina: [0, 10, 25], staffRecover: [8, 12, 17], staffCalm: [0, 22, 45], shadeCalm: [0, 8, 18], canteenJoy: [1.5, 3, 5], courtJoy: [1.5, 3, 5], courtHealth: [8, 18, 30],
     library: [10, 20, 32], libraryJoy: [0.5, 1.2, 2.2], clinic: [35, 55, 80], lab: [15, 25, 42], science: [10, 20, 32], artJoy: [0.4, 1, 1.8], dormFame: [2, 3, 5], hall: [20, 35, 50], officeTalk: [1, 2, 4], officeMeeting: [0, 15, 35],
     unionLift: [12, 25, 45], unionJoy: [0.3, 0.7, 1.3], examMarks: [0.03, 0.07, 0.14], paperEase: [6, 12, 20], defence: [12, 22, 36], defenceConduct: [0.6, 1.4, 2.6], radioJoy: [0.6, 1.4, 2.4],
     counsel: [15, 30, 50], counselJoy: [0.3, 0.8, 1.4], coach: [0.08, 0.18, 0.34], workshop: [10, 18, 30], garden: [8, 15, 25], gardenJoy: [0.4, 0.9, 1.6], heritage: [0.8, 1.8, 3.4], heritageGift: [10, 25, 50],
@@ -80,7 +89,7 @@ export const GAME_CONFIG = {
   // --- Thời gian ---
   /** Mở cổng 6:15 để kịp thấy học sinh tới trường trước giờ truy bài. Giờ từng tiết nằm ở `engine/bells.ts`. */
   /** Hàng rong trước cổng: từ cấp nào có quầy thứ ba, mời một lớp thì bao lâu sau mới mời lại, được thêm bao nhiêu hạnh phúc nếu mời cả trường. */
-  vendors: { thirdSpotLevel: 4, treatCooldownDays: 14, treatHappiness: 0.8, snackJoy: 0.25 },
+  vendors: { thirdSpotLevel: 4, treatCooldownDays: 14, treatHappiness: 0.8, snackJoy: 0.175 },
   /** Lớp tối: ít nhất mấy em thì mở, học phí mỗi em mỗi buổi, thù lao mỗi buổi, một buổi bằng mấy tiết. */
   night: { minStudents: 5, fee: 35_000, pay: 320_000, power: 1.9, stamina: 5 },
   /** Chuẩn bị lễ hội theo ba mức: tiền cố định, tiền mỗi học sinh, hạnh phúc và uy tín thêm sau ngày lễ. */
@@ -124,9 +133,20 @@ export const GAME_CONFIG = {
   combos: { minLevel: 7, lift: 4, leanLift: 5 },
   /** Nguyện vọng lớp 12: chênh bao nhiêu điểm (thang 30) thì đèn xanh, đèn vàng; bao nhiêu em mơ quá sức. */
   wishes: { mockLevel: 8, mockDates: ['03-16', '05-11'], mockLift: 0.03, safe: 1.2, risky: 1.2, yearSwing: 0.8, dreamers: 0.28, dreamDrive: 14, resultDate: '07-20', yearbookLevel: 9, success: { top: 0.45, kha: 0.3, vung: 0.2, cao_dang: 0.14 } },
-  region: { date: '06-20', first: 10, up: 5, down: -3 },
+  /**
+   * Bảng xếp hạng toàn tỉnh: lên, xuống ít nhất `step` tổng số trường thì Uy tín mới đổi.
+   * Các dãy bốn số ứng với đô thị đặc biệt, tỉnh đông dân, tỉnh vừa, tỉnh miền núi: mặt bằng, mức lên xuống mỗi năm, điểm sàn, mức phụ huynh đòi hỏi, sức hút cần có để nhận được em khá.
+   */
+  region: {
+    date: '06-20', first: 10, up: 5, down: -3, step: 0.02,
+    lift: [0.04, 0.02, 0, -0.06], swing: [0.22, 0.14, 0.12, 0.1], cutoffLift: [0.35, 0.1, 0, -0.75], demand: [-6, -3, 0, 6], needAppeal: [8, 5, 3, 1],
+    appeal: { club: 1.5, cooling: 5, teaching: 0.25, dorm: 4, boost: 0.025 },
+  },
   /** Kỳ thi tuyển sinh lớp 10: em giỏi có thể chọn trường bạn nếu trường đó nổi tiếng hơn. */
-  entrance: { crowd: 1.35, stealSpan: 90, stealMax: 0.62, pull: { hoc_bong: 8, tu_van: 6 }, cost: { hoc_bong: 30_000_000, tu_van: 12_000_000 }, talkCount: 0.2, scholarFrom: 8, scholarKeep: 0.35, prestige: 6 },
+  entrance: { crowd: 1.35, stealSpan: 90, stealMax: [0.72, 0.64, 0.56, 0.32], pull: { hoc_bong: 8, tu_van: 6 }, cost: { hoc_bong: 30_000_000, tu_van: 12_000_000 }, talkCount: 0.2, scholarFrom: 24, scholarKeep: 0.35, prestige: 6,
+    /** Tỉ lệ gặp từng diện trong hồ sơ: theo bậc tiềm năng 1–5 hoặc theo bốn nhóm tỉnh. */
+    claims: { nation: [0, 0.001, 0.004, 0.015, 0.05], world: 0.02, boarding: 0.07, disabled: 0.006, hardship: [0, 0.08, 0.15, 0.6], mixed: [0.01, 0.015, 0.03, 0.14], prize: [0.015, 0.025, 0.05, 0.12, 0.22], sporty: 0.08 },
+  },
   /** Nhân viên trường học: dưới `poor` bị than phiền, từ `good` trở lên được khen. */
   workers: { poor: 50, good: 75, missingJoy: -3, poorJoy: -1.5, goodJoy: 1.4, goodFame: 1, monthlyGrowth: 0.5 },
   exam: { luck: 0.5, graduatePass: 5, university: 7, topUniversity: 8.5 },
@@ -153,7 +173,10 @@ export const GAME_CONFIG = {
   /** Đoàn và lao động. */
   union: { patrol: 6, untidy: 0.004, memberConduct: 1.5, labourConduct: 0.8, saving: 0.012, savingMax: 0.1 },
   rules: { minLevel: 2, hardshipShare: 0.4, teacherAllowance: 400_000 },
-  clubs: { minLevel: 3, max: 2 },
+  /** `max` nhóm lúc đầu, thêm một nhóm ở mỗi cấp trong `more`. */
+  clubs: { minLevel: 3, max: 2, more: [7, 12] },
+  /** Cá tính đổi theo thời gian: hai môn cao vượt `skew` điểm là học lệch; mỗi em nghỉ `rest` ngày giữa hai lần đổi; còn lại là khả năng mỗi tháng. */
+  traits: { skew: 1.15, rest: 120, debate: 0.3, mentor: 0.12, closeFrom: 68, inspireFrom: 62, replace: 0.35, open: 0.05, fall: 1.2 },
   contest: { minimum: 7.6, prizes: [9.35, 8.95, 8.6, 8.25] },
   /** Giao hữu với trường đối thủ. */
   friendly: { winJoy: 3, loseJoy: 0.8, winFame: 4, loseFame: 0.5, bond: 0.8 },

@@ -1,3 +1,4 @@
+import { PROPS } from './props';
 import type { ToolId } from '../data/activities';
 import { caption } from './library/glyphs';
 import { INK, INK_SOFT, R, clip, down, dyeRamp, object, shadow, still, type LibraryItem } from './library/kit';
@@ -7,6 +8,7 @@ import { hash2, type Hex, type Px } from './px';
 const moving = (id: string, label: string, w: number, h: number, frames: number, fps: number, draw: (p: Px, f: number) => void): LibraryItem => clip(id, label, frames, fps, (f) => object(w, h, (p) => draw(p, f), { line: 0.6 }));
 
 export const TOOLS: Readonly<Record<ToolId, LibraryItem>> = {
+  ...PROPS,
   // Nhịp chổi trùng với nhịp tay của dáng quét.
   choi: moving('choi', 'Chổi đót', 38, 44, 4, 4, (p, f) => {
     const s = [0, 2, 4, 2][f] ?? 0;
@@ -34,12 +36,12 @@ export const TOOLS: Readonly<Record<ToolId, LibraryItem>> = {
     p.part(INK, (q) => { q.poly([[8, 8], [24, 8], [27, 20], [5, 20]], ramp[2] as Hex); q.poly([[12, 13], [20, 13], [21, 20], [11, 20]], ramp[4] as Hex); q.rect(7, 5, 18, 4, ramp[0] as Hex); });
     p.poly([[32, 11], [38, 11], [37, 20], [33, 20]], 0xc98f4a, INK_SOFT); p.rect(33, 12, 4, 2, 0xf4f9fb); p.line(36, 11, 38, 6, 0x4f9ad0, 1);
   }, { line: 0.6 })),
-  bai_cham: moving('bai_cham', 'Tập bài thi và bút đỏ', 34, 22, 4, 3, (p, f) => {
-    for (let i = 0; i < 6; i++) p.rect(20 + (i % 2), 17 - i * 2, 12, 2, i % 2 ? 0xfdfbf4 : 0xd9cdb8);
-    p.poly([[4, 13], [15, 13], [17, 20], [3, 20]], 0xfdfbf4, 0xb8a890);
-    for (const y of [15, 17]) p.rect(6, y, 7, 0.5, 0x8fa3b0);
-    p.path([[11, 16], [12, 18], [15, 14]], 0xe0382f);
-    p.line(7 + (f % 2) * 2, 16, 11 + (f % 2) * 2, 7, 0xd8342c, 1.6);
+  // Tờ bài nằm ngay dưới tay cầm bút, chồng bài đã chấm xếp phía trong bàn.
+  bai_cham: moving('bai_cham', 'Tập bài thi đang chấm', 26, 18, 4, 3, (p, f) => {
+    for (let i = 0; i < 5; i++) p.rect(15 + (i % 2), 10 - i * 1.5, 9, 1.5, i % 2 ? 0xfdfbf4 : 0xd9cdb8);
+    p.poly([[4, 9], [14, 9], [12, 16], [1, 16]], 0xfdfbf4, 0xb8a890);
+    for (const y of [10.5, 12, 13.5]) p.rect(5 - (y - 10) * 0.4, y, 6, 0.5, 0x8fa3b0);
+    if (f > 1) p.path([[8, 11], [9, 13], [12, 10]], 0xe0382f);
   }),
   // Ấm chén đã có sẵn trên bàn, đây chỉ là hơi nóng bốc lên.
   hoi_tra: clip('hoi_tra', 'Hơi trà nóng', 6, 4, (f) => object(16, 24, (p) => {
@@ -47,13 +49,72 @@ export const TOOLS: Readonly<Record<ToolId, LibraryItem>> = {
   }, { line: 0 })),
   giao_an: still('giao_an', 'Cặp giáo án', () => object(16, 20, (p) => { p.box(1, 4, 13, 15, 0x3f6fb0, INK); p.rect(4, 7, 7, 4, 0xfdfbf4); p.box(2, 1, 12, 3, 0xe9c46a, INK); }, { line: 0.6 })),
   dong_ho: moving('dong_ho', 'Đồng hồ bấm giờ', 12, 14, 8, 6, (p, f) => { p.rect(5, 0, 2, 2, 0xd9483e); p.ellipse(6, 7.5, 4.6, 4.6, 0xfdfaf0, INK); const a = f * 0.785; p.line(6, 7.5, 6 + Math.cos(a) * 3, 7.5 + Math.sin(a) * 3, 0xd9483e); }),
+  binh_tuoi: moving('binh_tuoi', 'Bình tưới cây', 34, 30, 4, 5, (p, f) => {
+    p.part(INK, (q) => { q.rect(4, 8, 11, 10, down(dyeRamp(0x4fa07a), 8, 10)); q.poly([[15, 14], [24, 8], [25, 10], [15, 17]], 0x3f8a68); q.poly([[23, 6], [27, 9], [25, 12], [22, 9]], 0x63b890); });
+    p.path([[5, 8], [8, 3], [13, 4], [14, 8]], 0x2f6d52, 1.4);
+    for (let i = 0; i < 12; i++) { const t = (i / 12 + f / 4) % 1; p.speck(26 + t * 5 + (i % 3), 11 + t * t * 17, i % 2 ? 0x9fd6ee : 0xe4f6fd); }
+  }),
+  vun_banh: moving('vun_banh', 'Vụn bánh thả cho cá', 20, 40, 4, 4, (p, f) => {
+    p.box(1, 3, 5, 4, 0xe0b070, 0x8a5a2c); for (let i = 0; i < 7; i++) { const t = (i / 7 + f / 4) % 1; p.rect(5 + t * 11, 5 + t * t * 32, 1, 1, i % 2 ? 0xf0cf94 : 0xc98f4a); }
+  }),
+  // --- Đồ nghề của nhân viên ---
+  choi_tre: moving('choi_tre', 'Chổi tre quét sân', 46, 50, 4, 4, (p, f) => {
+    const s = [0, 2, 4, 2][f] ?? 0, x = 18 + s * 1.7;
+    p.line(6 + s, 1, x, 30, 0x8a6a34, 2.4); p.line(6.5 + s, 1, x + 0.5, 30, 0xc9a45c, 1.2);
+    for (let i = 0; i < 15; i++) { const u = i / 14 - 0.4; p.line(x + 1, 29, x + 3 + u * 17 + s * 0.3, 41 + (i % 3) - Math.abs(u) * 3, i % 3 ? 0xa8843f : 0x6f5426, 1); }
+    p.rect(x - 1, 28, 5, 1.5, 0xb8463c);
+    for (let i = 0; i < 6; i++) p.poly([[31 + s + hash2(i, 1) * 9, 42 + hash2(i, 2) * 5], [33 + s + hash2(i, 1) * 9, 41 + hash2(i, 2) * 5], [34 + s + hash2(i, 1) * 9, 43 + hash2(i, 2) * 5]], ([0xd98a3a, 0x8fae4a, 0xc0653a][i % 3]) as Hex);
+  }),
+  cay_lau: moving('cay_lau', 'Cây lau nhà và xô nước', 58, 48, 4, 4, (p, f) => {
+    const s = [0, 2, 4, 2][f] ?? 0, x = 18 + s * 1.7;
+    p.line(6 + s, 1, x, 32, 0x5f7f9c, 2); p.line(6.4 + s, 1, x + 0.4, 32, 0xa9c4d8, 0.8);
+    for (let i = 0; i < 9; i++) p.line(x + 1, 31, x - 5 + i * 1.8 + s * 0.4, 41 + (i % 2), i % 2 ? 0xf4f1ea : 0xc9d2d8, 1.6);
+    p.rect(x - 2, 30, 6, 2, 0xe0594a);
+    for (let i = 0; i < 5; i++) p.veil(x - 8 + i * 5, 43 + (i % 2), 0xdff2fa, 0.6);
+    shadow(p, 47, 44, 10, 2);
+    p.part(INK, (q) => q.poly([[39, 28], [55, 28], [52, 44], [42, 44]], (u) => (u < 43 ? 0x7fb6e0 : u > 50 ? 0x3f7cb0 : 0x5f9ed0))); p.ellipse(47, 28.5, 7, 1.8, 0xbfe2f2, INK_SOFT);
+    p.path([[40, 28], [42, 21], [52, 21], [54, 28]], 0x8e959e, 1);
+  }),
+  chum_chia_khoa: moving('chum_chia_khoa', 'Chùm chìa khóa đồng', 16, 18, 4, 5, (p, f) => {
+    const s = [-1, 0, 1, 0][f] ?? 0;
+    p.path([[5, 4], [6, 1.5], [8, 0.8], [10, 1.5], [11, 4], [10, 6.5], [8, 7.2], [6, 6.5], [5, 4]], 0xd8a53c, 1.2);
+    for (const [k, c] of [[-3.4, 0xc9963a], [0, 0xe9c05a], [3.4, 0xb8b8c0]] as const) { const x = 8 + k + s; p.line(8 + k * 0.4, 7, x, 15, c as Hex, 1.6); p.rect(x, 12.5, 2, 1, c as Hex); p.rect(x, 14.5, 2, 1, c as Hex); }
+  }),
+  gay_chi_duong: moving('gay_chi_duong', 'Gậy chỉ đường phát sáng', 18, 34, 4, 3, (p, f) => {
+    const on = f % 2 === 0;
+    if (on) for (let j = 0; j < 22; j += 0.5) for (let i = 2; i < 16; i += 0.5) { const d = Math.abs(i - 9) / 6; if (d < 1) p.veil(i, j + 1, 0xff8a5a, 0.35 * (1 - d)); }
+    p.part(0x7a2320, (q) => q.rect(7, 2, 4, 19, (_, y) => (y % 5 < 1 ? 0xfdf1dc : on ? 0xff6a4a : 0xc8402f))); p.box(7, 21, 4, 10, 0x2c2c36, INK);
+  }),
+  khay_com: moving('khay_com', 'Khay inox và kẹp gắp bánh', 32, 26, 4, 2, (p, f) => {
+    p.part(INK, (q) => q.poly([[2, 14], [27, 14], [24, 20], [5, 20]], (_, y) => (y < 15.5 ? 0xf2f6f8 : y < 18 ? 0xc3ccd3 : 0x98a3ad)));
+    for (const [x, c] of [[6, 0xd9964a], [13, 0xe8b05e], [20, 0xd18a40]] as const) { p.ellipse(x + 1, 11.5, 4, 2.6, c as Hex, 0x7a4a20); p.line(x - 1, 10.5, x + 2, 10, 0xf9dca0, 0.6); }
+    const k = f === 1 ? 1 : 0; p.line(27, 2 + k, 21, 9, 0xd5dde0, 1.2); p.line(30, 4 + k, 23, 10, 0x9aa4ae, 1.2);
+    for (let i = 0; i < 8; i++) p.veil(9 + i * 1.6, 7 - ((f + i) % 4) * 1.6, 0xffffff, 0.45);
+  }),
+  hop_cuu_thuong: still('hop_cuu_thuong', 'Hộp cứu thương', () => object(24, 20, (p) => {
+    p.path([[8, 5], [9, 1.5], [15, 1.5], [16, 5]], 0x8a2f2a, 1.6); p.box(2, 5, 20, 13, down([0xffffff, 0xf4f4f2, 0xe2e4e6, 0xc9ced4], 5, 13), INK);
+    p.rect(2.5, 10.5, 19, 0.5, 0xb4bcc4); p.rect(10.5, 7.5, 3, 8, 0xe0382f); p.rect(8, 10, 8, 3, 0xe0382f);
+  }, { line: 0.6 })),
+  con_dau: moving('con_dau', 'Đóng dấu sách thư viện', 30, 26, 4, 2.4, (p, f) => {
+    const y = [0, 4, 7, 3][f] ?? 0;
+    p.part(INK, (q) => q.poly([[3, 18], [26, 18], [24, 24], [1, 24]], 0xb8544a)); p.poly([[4, 16.5], [14, 17.5], [13, 22.5], [2, 22]], 0xfdf8ea, INK_SOFT); p.poly([[14, 17.5], [25, 16.5], [23.5, 22], [13, 22.5]], 0xf4eeda, INK_SOFT);
+    if (f > 1) p.ellipse(19, 19.5, 2.6, 1.4, 0xd9685c);
+    p.rect(17, 2 + y, 4, 5, 0x9a6234); p.ellipse(19, 2 + y, 2.6, 2, 0xb87a44, INK_SOFT); p.box(15.5, 7 + y, 7, 3, 0x5a3a24, INK); p.rect(16, 10 + y, 6, 0.8, 0xc8402f);
+  }),
+  hop_do_nghe: moving('hop_do_nghe', 'Hộp đồ nghề và cờ lê', 50, 44, 4, 4, (p, f) => {
+    const a = -0.5 + ([0, 0.25, 0.5, 0.25][f] ?? 0), x = 10, y = 10, dx = Math.cos(a) * 11, dy = Math.sin(a) * 11;
+    p.line(x, y, x + dx, y + dy, 0x5a626c, 3); p.line(x, y, x + dx, y + dy, 0xc6d0d8, 1.6); p.ellipse(x + dx, y + dy, 3, 3, 0xaeb8c2, 0x5a626c); p.rect(x + dx, y + dy - 1, 3, 2, 0x5a626c);
+    shadow(p, 36, 41, 13, 2);
+    p.path([[30, 27], [32, 22], [41, 22], [43, 27]], 0x3a3a42, 1.6); p.box(24, 27, 25, 14, down([0xf07a5a, 0xe0553f, 0xc8402f, 0xa03024], 27, 14), INK); p.rect(24.5, 32, 24, 1, 0x7a2320); p.box(34, 31, 5, 4, 0xe9c46a, INK_SOFT);
+  }),
+  coc_nuoc: still('coc_nuoc', 'Cốc nước', () => object(9, 11, (p) => { p.poly([[1, 1], [7, 1], [6, 9], [2, 9]], 0xd8f0f8, INK_SOFT); p.rect(2, 4, 4, 4, 0x8fd0ea); p.rect(2.5, 2, 1, 6, 0xffffff); }, { line: 0.6 })),
   ong_nghiem: moving('ong_nghiem', 'Ống nghiệm đổi màu', 12, 22, 4, 3, (p, f) => {
     p.poly([[3, 3], [8, 3], [8, 16], [5.5, 19], [3, 16]], (_, y) => (y < 9 ? 0xeaf6fa : ([0x8fd070, 0x9ad478, 0xa8d880, 0x9ad478][f] ?? 0x8fd070)) as Hex, INK_SOFT);
     for (let i = 0; i < 3; i++) p.speck(4 + i * 1.4, 15 - ((f * 1.6 + i * 2) % 6), 0xffffff);
   }),
 };
 /** Phần chìm xuống dưới người: ghế vẽ trước, người ngồi lên trên. */
-export const UNDER: ReadonlySet<ToolId> = new Set(['ghe_nhua']);
+export const UNDER: ReadonlySet<ToolId> = new Set(['ghe_nhua', 'bai_cham', 'sap_truyen']);
 
 /** Bảng tin có mái ngói cạnh cột cờ. */
 export const paintNoticeBoard = (): Px => object(76, 92, (p) => {
@@ -95,3 +156,38 @@ export const paintHandSign = (kind: number): Px => object(20, 20, (p) => {
   else if (kind === 1) { p.box(6, 7, 8, 7, skin, line); for (let i = 0; i < 4; i++) p.box(6 + i * 2.1, 3, 1.6, 5, skin, line); }
   else { p.line(9, 9, 6, 3, line, 3); p.line(11, 9, 14, 3, line, 3); p.line(9, 9, 6, 3, skin, 1.6); p.line(11, 9, 14, 3, skin, 1.6); p.ellipse(10, 11, 4, 3, skin, line); }
 }, { line: 0.6 });
+
+/** Ghế nhựa của trường: mỗi lớp một màu cho khỏi lẫn. */
+export const STOOL_COLORS: readonly Hex[] = [0x4a8fd6, 0xe0594a, 0x46a874, 0xe9a93c];
+export const STOOL = { w: 20, h: 18, seat: 13 } as const;
+function stoolAt(p: Px, cx: number, base: number, color: Hex): void {
+  const ramp = dyeRamp(color), top = base - STOOL.seat;
+  // Bốn chân choãi, ở giữa khoét rỗng; mặt ghế bo tròn có lỗ thoát nước.
+  p.part(INK, (q) => { q.poly([[cx - 6, top + 2], [cx + 6, top + 2], [cx + 8, base], [cx + 4, base], [cx + 3, top + 7], [cx - 3, top + 7], [cx - 4, base], [cx - 8, base]], (x) => (x < cx - 3 ? ramp[1] : x > cx + 3 ? ramp[3] : ramp[2]) as Hex); });
+  p.part(INK, (q) => q.poly([[cx - 7, top], [cx - 5, top - 2], [cx + 5, top - 2], [cx + 7, top], [cx + 7, top + 2], [cx - 7, top + 2]], (_, y) => (y < top + 0.6 ? ramp[0] : ramp[1]) as Hex));
+  p.rect(cx - 2, top - 1, 4, 1, ramp[2] as Hex); p.rect(cx - 6, top + 1.5, 12, 0.5, ramp[3] as Hex);
+}
+export const paintStool = (color: number): Px => object(STOOL.w, STOOL.h, (p) => { shadow(p, 10, 16, 9, 1.5); stoolAt(p, 10, 16, STOOL_COLORS[color] ?? 0x4a8fd6); }, { line: 0.6 });
+/** Chồng ghế úp vào nhau ở cuối lớp. */
+export const STACK_MAX = 12;
+export const paintStoolStack = (color: number, count: number): Px => object(STOOL.w, STOOL.h + STACK_MAX * 3, (p) => {
+  const base = STOOL.h + STACK_MAX * 3 - 2; shadow(p, 10, base, 9, 1.5);
+  for (let i = 0; i < count; i++) stoolAt(p, 10, base - i * 3, STOOL_COLORS[color] ?? 0x4a8fd6);
+}, { line: 0.6 });
+/** Biển lớp: tấm gỗ viền đỏ gắn trên cán tre, chữ viết sau bằng phông VT323. */
+export const CLASS_SIGN = { w: 32, h: 66, board: 17 } as const;
+export const paintClassSign = (): Px => object(CLASS_SIGN.w, CLASS_SIGN.h, (p) => {
+  p.box(15, 16, 2, 49, 0xc69a5c, INK_SOFT); for (const y of [28, 40, 52]) p.rect(15, y, 2, 1, 0x9a7340);
+  p.box(1, 1, 29, CLASS_SIGN.board, (_, y) => (y < 3 ? 0xe2574a : 0xc8402f) as Hex, INK); p.rect(3, 3, 25, CLASS_SIGN.board - 4, (x, y) => (x + y > 38 ? 0xfaf0d6 : 0xfffaea) as Hex);
+}, { line: 0.6 });
+/** Trống báo giờ của trường: tang gỗ mít sơn đỏ đã bạc màu, mặt da quay về phía người đánh. */
+export const paintSchoolDrum = (): Px => object(66, 62, (p) => {
+  const r = dyeRamp(0xa8402f);
+  shadow(p, 35, 57, 24, 3);
+  for (const x of [22, 50]) { p.path([[x - 6, 57], [x + 4, 40]], 0x6a4a2e, 3); p.path([[x + 6, 57], [x - 4, 40]], 0x7a5a36, 3); }
+  p.path([[18, 52], [54, 52]], 0x6a4a2e, 2);
+  p.part(INK, (q) => q.poly([[12, 9], [34, 5], [57, 9], [60, 26], [57, 43], [34, 47], [12, 43]], (x, y) => { const v = (y - 26) / 21; return (Math.abs(x - 12) % 7 === 0 ? r[3] : hash2(Math.round(x), Math.round(y / 2)) > 0.93 ? 0xc99a6a : v < -0.45 ? r[0] : v < 0.25 ? r[1] : r[2]) as Hex; }));
+  p.ellipse(12, 26, 6, 17, 0xf6e6c2, INK); p.ellipse(12, 26, 3, 8, 0xdcc08a);
+  for (let i = 0; i < 9; i++) { const v = -0.92 + i * 0.23; p.dot(18.5 + (1 - v * v) * 1.5, 26 + v * 18, 0xe0b84a); p.dot(55 + (1 - v * v) * 2, 26 + v * 18, 0xe0b84a); }
+  p.ellipse(38, 24, 3, 4, 0x3a3a42, INK_SOFT); p.ellipse(38, 24, 1.4, 2.4, r[1] as Hex);
+});

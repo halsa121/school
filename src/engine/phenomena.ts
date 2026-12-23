@@ -31,13 +31,18 @@ export function phenomenaOn(seed: number, region: Region, date: ISODate, minute:
   if (!w.rain && !found.has('suong_mu') && (region === 'nam' ? month === 12 || month <= 3 : month >= 9 && month <= 12) && roll(26) < 0.45) add('loc_la', Math.max(swell(minute, 527, 552, 3, 3), swell(minute, 700, 745, 3, 3), swell(minute, 960, 990, 3, 3)));
   if (w.kind === 'bao') add('gio_bao', 1);
   if ((!w.rain || end < 990) && w.kind !== 'bao' && roll(27) < 0.4) add('rang_chieu', swell(minute, 990, 1110, 30, 30));
+  if (w.rain && w.heavy) add('san_ngap', wet ? Math.min(1, (minute - start - 25) / 25) : minute >= end ? Math.min(1, (end - start - 25) / 25) * (1 - (minute - end) / 50) : 0);
+  if (!w.rain && (month === 3 || month === 4) && w.kind !== 'ret' && roll(28) < 0.35) add('bong_gon', swell(minute, 430, 1030, 40, 40));
+  if (w.rain && start > 440 && month >= 4 && month <= 10 && roll(29) < 0.7) add('chuon_chuon', swell(minute, start - 90, start, 20, 6));
+  if (w.kind === 'nang_gat' && !found.has('loc_la') && roll(30) < 0.5) add('bui_cuon', Math.max(swell(minute, 532, 556, 3, 3), swell(minute, 715, 740, 3, 3), swell(minute, 880, 905, 3, 3)));
+  if (w.rain && end > 700 && end < 1080 && month >= 4 && month <= 7 && w.temp >= 24) add('moi_canh', swell(minute, 1075, 1180, 15, 25));
   if (w.temp <= 14 && !wet) add('ret_buot', minute < 500 ? 1 : 0);
   return found;
 }
 export const phenomenaAt = (state: Pick<SchoolState, 'seed' | 'place' | 'date'>, minute: number): Phenomena => phenomenaOn(state.seed, placeInfo(state.place).region, state.date, minute);
 
 /** Hiện tượng đáng nói nhất lúc này, theo thứ tự ưu tiên. */
-const LEAD: readonly PhenomenonId[] = ['cau_vong', 'mua_da', 'mua_bong_may', 'gio_bao', 'sam_set', 'suong_mu', 'loc_la', 'rang_chieu', 'gio_lao', 'nang_nong', 'nom_am', 'ret_buot', 'vung_nuoc', 'gio_mua'];
+const LEAD: readonly PhenomenonId[] = ['cau_vong', 'mua_da', 'mua_bong_may', 'gio_bao', 'san_ngap', 'sam_set', 'suong_mu', 'loc_la', 'bui_cuon', 'chuon_chuon', 'bong_gon', 'moi_canh', 'rang_chieu', 'gio_lao', 'nang_nong', 'nom_am', 'ret_buot', 'vung_nuoc', 'gio_mua'];
 export const leading = (now: Phenomena): PhenomenonId | null => LEAD.find((id) => (now.get(id) ?? 0) > 0.25) ?? null;
 
 /** Biểu tượng và tên thời tiết trên thanh trên cùng, có tính cả hiện tượng đang diễn ra. */

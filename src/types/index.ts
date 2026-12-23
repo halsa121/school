@@ -1,3 +1,4 @@
+import type { SightId } from '../data/sights';
 import type { AdultHairColor } from '../data/looksAdult';
 import type { TripId } from '../data/dayOff';
 import type { LogoId } from '../data/logos';
@@ -76,7 +77,7 @@ export interface YearRecord {
 
 import type { Accessory, DailyOutfit, Fringe, HairStyle, AnyHair } from '../data/looks';
 export type { Accessory, Fringe, HairStyle };
-export type HairColor = 'den' | 'nau_dam' | 'nau_sang' | 'xanh_than' | AdultHairColor;
+export type HairColor = 'den' | 'nau_dam' | 'nau_sang' | 'xanh_than' | 'do_ruou' | 'xanh_reu' | AdultHairColor;
 export type SkinTone = 'sang' | 'vang' | 'ngam';
 /** Đồng phục học sinh hoặc trang phục giáo viên. */
 export type Outfit = DailyOutfit | 'gv_so_mi' | 'gv_ao_dai' | 'gv_vest' | 'gv_the_thao';
@@ -104,7 +105,10 @@ export interface Appearance {
   uniform?: UniformConfig;
   /** Cặp sách cố định của em học sinh và đang đeo hay đã cất. Chỉ gắn vào lúc vẽ. */
   bag?: { code: number; worn: boolean };
+  /** Mũ nón, thẻ, khẩu trang của nhân viên. Chỉ gắn vào lúc vẽ. */
+  gear?: readonly StaffGear[];
 }
+export type StaffGear = 'mu_ke_pi' | 'mu_luoi_trai' | 'luoi_trum_toc' | 'mu_y_ta' | 'non_la' | 'khau_trang' | 'the_ten' | 'gang_vang' | 'gang_trong' | 'ung' | 'kinh_lao' | 'coi' | 'mu_cu_nhan' | 'khan_dong' | 'kinh_ram';
 
 export type EmoteKind = 'cham_than' | 'not_nhac' | 'ngu' | 'buc' | 'tim' | 'hoi';
 
@@ -133,6 +137,8 @@ export type TraitEffect =
   | { kind: 'absence'; percent: number }
   /** Khả năng ngủ gật, đi muộn mỗi ngày. */
   | { kind: 'slip'; what: 'ngu_gat' | 'di_muon'; percent: number }
+  /** Nhân tốc độ tiến bộ những ngày nóng gắt hoặc rét đậm. */
+  | { kind: 'weather'; percent: number }
   /** Nhân hiệu quả của nút Trò chuyện, động viên. */
   | { kind: 'encouragePower'; percent: number }
   /** Nhân số ngày xuống tinh thần khi bị nhắc nhở. */
@@ -171,8 +177,8 @@ export interface Trait {
   name: string;
   tone: TraitTone;
   description: string;
-  /** Lệch điểm rèn luyện, học lực (0–10) hoặc chỉ số giáo viên khi sinh hồ sơ. */
-  initial: Partial<Record<'renLuyen' | 'hocLuc' | TeacherStatKey, number>>;
+  /** Lệch điểm rèn luyện hoặc chỉ số giáo viên khi sinh hồ sơ. */
+  initial: Partial<Record<'renLuyen' | TeacherStatKey, number>>;
   effects: TraitEffect[];
   /** Có năng khiếu nổi bật, dễ thành đạt về sau. */
   talent?: boolean;
@@ -191,6 +197,8 @@ export interface FamilyBackground {
   id: FamilyBackgroundId;
   label: string;
   details: string[];
+  /** Hoàn cảnh của em xa nhà, đang ở trọ hoặc Ký túc xá. */
+  away: string[];
   tuitionRange: { min: number; max: number };
   weight: number;
 }
@@ -205,6 +213,24 @@ export interface Friendship {
   studentId: string;
   /** Thiện cảm 0–100. */
   affinity: number;
+}
+
+/** Chỗ ở của học sinh xa nhà. `priority`: giường Ký túc xá suất ưu tiên, đóng nửa phí. */
+export interface Lodging { kind: 'o_tro' | 'ky_tuc'; since: ISODate; priority?: true }
+
+/** Dấu hiệu năng khiếu gom được và mức đã lộ: 0 chưa bộc lộ, 1 có dấu hiệu, 2 lộ rõ. */
+export interface Insight {
+  points: number;
+  stage: 0 | 1 | 2;
+  on?: ISODate;
+  /** Môn phụ trợ, chốt lúc lộ rõ. */
+  side?: ScoredSubjectId;
+}
+
+/** Tính cách nền của học sinh: gần như không đổi, làm gốc để chọn cá tính. */
+export interface Nature {
+  open: 'noi' | 'can_bang' | 'ngoai';
+  order: 'chin_chu' | 'binh_thuong' | 'phong_khoang';
 }
 
 export interface Student {
@@ -223,8 +249,8 @@ export interface Student {
   /** Sức học thật từng môn (0–10) theo thứ tự `SCORED_SUBJECTS`. Không hiện lên giao diện; điểm kiểm tra dao động quanh số này. */
   mastery: number[];
   potential: Potential;
-  /** Số bài đã kiểm tra; đủ nhiều thì tiềm năng lộ ra. */
-  tested: number;
+  /** Tiềm năng đã lộ tới đâu qua bài làm, thầy cô và môi trường học. */
+  insight: Insight;
   /** Điểm rèn luyện 0–100, chỉ dùng để xếp loại Hạnh kiểm. */
   conduct: number;
   /** Sổ điểm năm học hiện tại: [Học kỳ I, Học kỳ II]. */
@@ -237,7 +263,10 @@ export interface Student {
   awards: Award[];
   /** Tinh thần học tập tạm thời: 1 = hăng hái, -1 = chán nản, tới hết ngày `until`. */
   drive: { value: 1 | -1; until: ISODate } | null;
+  nature: Nature;
   traits: string[];
+  /** Lần gần nhất cá tính của em thay đổi. */
+  traitsOn?: ISODate;
   family: { backgroundId: FamilyBackgroundId; detail: string };
   monthlyTuition: number;
   motto: string;
@@ -259,6 +288,14 @@ export interface Student {
   discipline?: { on: ISODate; text: string }[];
   /** Đang bị đình chỉ, đi học lại từ ngày này. */
   suspendedUntil?: ISODate;
+  /** Xin nghỉ ở nhà, đi học lại từ ngày này. */
+  restUntil?: ISODate;
+  /** Đang nhuộm tóc. */
+  dyed?: boolean;
+  /** Nhà xa: ở trọ quanh trường hoặc Ký túc xá. Nhà gần thì không có mục này. */
+  lodging?: Lodging;
+  /** Môn giỏi nhất: học vào nhanh hơn, điểm tối đa cũng cao hơn. */
+  best?: SubjectId;
 }
 
 /** Một nguyện vọng: mã trường và mã ngành trong `data/universities.ts`. */
@@ -298,7 +335,7 @@ export interface Teacher {
   /** Số ngày học liền Hài lòng dưới mức chịu đựng. */
   unhappyDays: number;
   /** Đang tạm đình chỉ: hết hạn ngày nào, nhận lại những lớp nào. */
-  suspended: { until: ISODate; classes: ClassId[]; homeroom: ClassId | null } | null;
+  suspended: { until: ISODate; classes: ClassId[]; homeroom: ClassId | null; ill?: true } | null;
   /** Mùa hè gần nhất đi tập huấn. */
   trainedIn?: number;
 }
@@ -355,6 +392,7 @@ export type RoomTypeId =
   | 'ky_tuc_xa'
   | 'hoi_truong'
   | 'lan_xe'
+  | 'lan_xe_gv'
   | 'phong_hieu_truong'
   | 'phong_doan'
   | 'phong_giao_vu'
@@ -514,6 +552,8 @@ export type EventEffect =
   | { kind: 'conduct'; target: EventTarget; value: number }
   /** Sức học một nhóm môn, thang 10. */
   | { kind: 'mastery'; target: EventTarget; field: PotentialLean; value: number }
+  /** Dấu hiệu năng khiếu của em trong cuộc. */
+  | { kind: 'insight'; value: number }
   /** Số ngày hăng hái (dương) hoặc chán nản (âm). */
   | { kind: 'drive'; target: EventTarget; days: number }
   | { kind: 'teacherStat'; target: 'all' | 'involved'; stat: TeacherStatKey; value: number }
@@ -552,7 +592,37 @@ export type EventEffect =
   | { kind: 'record'; text: string }
   | { kind: 'suspendStudent'; days: number }
   /** Thi đấu giao hữu với trường đối thủ. */
-  | { kind: 'match'; game: MatchKind };
+  | { kind: 'match'; game: MatchKind }
+  | MarkEffect
+  | StudentEffect
+  /** Thầy cô nghỉ ốm, có người dạy thay. */
+  | { kind: 'restTeacher'; days: number };
+
+/** Sửa điểm thật trong sổ điểm. */
+export interface MarkEffect {
+  kind: 'mark';
+  /** `thi`: bài vừa thu hôm nay; `khong`: bài đang bị điểm 0; còn lại là cột 15 phút hoặc miệng. */
+  which: 'thi' | 'p15' | 'mieng' | 'khong';
+  /** `cham_lai`: ba em bất kỳ học người dạy liên quan. Để trống là em trong cuộc. */
+  who?: 'all' | 'cham_lai';
+  /** Ghi đúng số này. */
+  to?: number;
+  /** Cộng thêm vào điểm cũ. */
+  add?: number;
+  /** Làm lại bài theo sức học, cộng thêm bấy nhiêu. */
+  redo?: number;
+  cap?: number;
+}
+/** Quyết định còn hiệu lực nhiều ngày của Hiệu trưởng. */
+export type LastingId = 'cam_bong' | 'may_phat' | 'dong_can_tin' | 've_som' | 'ngoai_san';
+/** Hệ quả thấy ngay trên cảnh và trong sổ sách: mái tóc, chỗ ngồi, phiên trực, chỗ trống trong lớp. */
+export type StudentEffect =
+  | { kind: 'hair'; color: HairColor; who?: 'ca_lop' | 'lan_ra' }
+  | { kind: 'fringe' }
+  | { kind: 'seat'; to: 'xa_nhau' | 'cuoi_lop' }
+  | { kind: 'duty'; days: number }
+  | { kind: 'restStudent'; days: number }
+  | { kind: 'lasting'; id: LastingId; days: number };
 
 export interface EventChoice {
   id: string;
@@ -564,6 +634,8 @@ export interface EventChoice {
 /** Điều kiện chọn học sinh cho một sự kiện. */
 export type StudentTest =
   | { by: 'conduct'; max: number }
+  /** Có năng khiếu thật mà chưa ai nhận ra. */
+  | { by: 'hidden_talent' }
   | { by: 'average'; min?: number; max?: number }
   | { by: 'trait'; ids: string[] }
   | { by: 'family'; ids: FamilyBackgroundId[] };
@@ -585,6 +657,8 @@ export interface EventTrigger {
   /** Giáo viên liên quan phải đang dạy lớp học thêm buổi tối. */
   nightTeacher?: true;
   duringExam?: boolean;
+  /** Chỉ xảy ra trong giờ học buổi chiều. */
+  afternoon?: true;
   /** Chỉ xảy ra hôm mưa lớn. */
   rainy?: true;
   /** Chỉ xảy ra khi trường đang áp dụng mức nội quy này. */
@@ -610,6 +684,8 @@ export interface GameEvent {
   description: string;
   involves: { students: 0 | 1 | 2; teachers: 0 | 1 | 2 };
   trigger: EventTrigger;
+  /** Chuyện đã xảy ra rồi mới tới tai Hiệu trưởng. */
+  start?: EventEffect[];
   choices: EventChoice[];
 }
 
@@ -647,6 +723,8 @@ export type ConfessionCondition =
   /** Có em vừa bị điểm dưới 5 hoặc trung bình dưới 5. */
   | { kind: 'lowMarks' }
   | { kind: 'highMarks' }
+  /** Có em đang ở trọ hoặc ở Ký túc xá. */
+  | { kind: 'lodging'; where: 'o_tro' | 'ky_tuc'; noDorm?: true; hot?: true }
   /** Lớp có từ hai môn kiểm tra trong tuần này trở lên. */
   | { kind: 'examNow' }
   | { kind: 'romance'; stage: number }
@@ -719,6 +797,8 @@ export interface Alumni {
   hometown: string;
   family: Student['family'] | null;
   potential: Potential | null;
+  /** Ra trường mà tiềm năng vẫn chưa lộ rõ. */
+  unseen?: true;
   /** Điểm thi tốt nghiệp từng môn. */
   examMarks?: number[];
   wishes?: Wish[];
@@ -750,6 +830,17 @@ export interface CohortResult {
 // Lịch
 // ---------------------------------------------------------------------------
 
+/** Chia phòng thi của một khối: giữ nguyên lớp, đánh số báo danh theo tên, hay ngồi xen kẽ các lớp. */
+export type ExamMode = 'theo_lop' | 'theo_ten' | 'xen_lop';
+export interface ExamPlan {
+  /** Đợt thi, ví dụ `cuoi_ky_1|2026-12-18`. */
+  key: string;
+  modes: Partial<Record<Grade, ExamMode>>;
+  /** Phòng → người coi thi do Hiệu trưởng chọn; phòng không có tên thì trường tự xếp. */
+  proctors: Readonly<Record<string, string>>;
+  /** `false`: đang chờ Hiệu trưởng chốt phòng thi. */
+  done: boolean;
+}
 export type CalendarKind = 'le' | 'thi' | 'nghi' | 'su_kien' | 'hoc_ky' | 'he';
 
 export interface CalendarEntry {
@@ -811,16 +902,21 @@ export type ComboId = 'tu_nhien' | 'xa_hoi' | 'sang_tao';
 /** Chức vụ do Hiệu trưởng bổ nhiệm. */
 export type PostId = 'hieu_pho_cm' | 'hieu_pho_pt' | 'doan' | 'to_toan_tin' | 'to_van_xh' | 'to_khtn' | 'to_nn_tc';
 /** Một dòng trong Bảng xếp hạng Giáo dục khu vực. */
+/** Loại hình trường THPT: Chuyên, công lập tốp đầu, công lập đại trà, tư thục. */
+export type SchoolKind = 'chuyen' | 'top' | 'cong_lap' | 'tu_thuc';
 export interface RankingRow {
   name: string;
   mine: boolean;
+  kind?: SchoolKind;
+  /** Hạng trên toàn tỉnh. */
+  place?: number;
   average: number;
   prizes: number;
   /** Tỉ lệ đỗ tốt nghiệp; `null` = năm đó chưa có khối 12. */
   graduation: number | null;
   score: number;
 }
-export interface Ranking { year: number; rows: RankingRow[] }
+export interface Ranking { year: number; rows: RankingRow[]; /** Tổng số trường của cả tỉnh. */ total?: number }
 /** Chiến dịch hút học sinh giỏi trong mùa hè. */
 export type CampaignId = 'hoc_bong' | 'tu_van';
 
@@ -830,16 +926,18 @@ export interface Admission {
   seed: number;
   /** `closed`: quá hạn 05/08 mà chưa đủ phòng nên không được tuyển. */
   status: 'open' | 'done' | 'skipped' | 'closed';
-  /** Điểm sàn kỳ thi tuyển sinh (từ Cấp 6), thang 10; `null` = chưa thi. */
+  /** Điểm sàn kỳ thi tuyển sinh (từ Cấp 6), tính trên tổng ba bài thi 30 điểm; `null` = chưa thi. */
   cutoff: number | null;
   /** Danh tiếng lúc mở đợt, giữ cố định để danh sách hồ sơ không đổi giữa chừng. */
-  basis?: { level: number; reputation: number; wordOfMouth: number };
+  basis?: { level: number; reputation: number; wordOfMouth: number; appeal?: number };
   /** Quy mô Ngày hội Mở cửa Tuyển sinh đã tổ chức hè này. */
   openDay?: OpenDayScale;
   /** Số em định tuyển, không quá số chỗ; bỏ trống = tuyển hết chỗ. */
   quota?: number;
   /** Điểm sàn công bố lần đầu, trước khi xét bổ sung. */
   announced?: number;
+  /** Thang của điểm sàn; bản lưu cũ không ghi thì còn ở thang 10. */
+  outOf?: 30;
   campaigns?: CampaignId[];
   accepted: Student[];
 }
@@ -893,13 +991,17 @@ export interface BookLine {
   nx: number;
   /** Học sinh bị ghi tên. */
   ten?: [string, OffenceId][];
+  /** Điểm kiểm tra miệng trong tiết. */
+  mieng?: [string, number][];
+  /** Cả lớp làm bài 15 phút. */
+  p15?: true;
 }
 export interface BookWeek { monday: ISODate; lines: BookLine[] }
 /** Nhóm sinh hoạt tự phát buổi chiều. */
-export type ClubId = 'van_nghe' | 'the_thao' | 'doi_ban';
+export type ClubId = 'van_nghe' | 'the_thao' | 'doi_ban' | 'tranh_bien' | 'ngoai_ngu' | 'khoa_hoc';
 export type OpenDayScale = 'nho' | 'vua' | 'lon';
 
-export type ConcernId = 'diem_tut' | 'mon_yeu' | 'hoc_tot' | 'hanh_kiem' | 'ap_luc' | 'hoc_phi' | 'ban_ron' | 'nghi_nhieu' | 'tien_bo';
+export type ConcernId = 'diem_tut' | 'mon_yeu' | 'hoc_tot' | 'hanh_kiem' | 'ap_luc' | 'hoc_phi' | 'ban_ron' | 'nghi_nhieu' | 'tien_bo' | 'xa_nha';
 export interface MeetingSpeaker { studentId: string; concern: ConcernId; /** Câu trả lời đã chọn, `null` khi chưa tới lượt. */ replyId: string | null }
 /** Phiên họp phụ huynh cuối học kỳ; đang mở thì đồng hồ dừng. */
 export interface ParentMeeting {
@@ -956,7 +1058,7 @@ export type SportBottom = 'quan_soc' | 'quan_tron' | 'quan_lung';
 /** Mỗi bộ chọn riêng áo, quần nam và quần hoặc váy nữ. */
 export interface UniformConfig {
   /** Đồng phục chính khóa. */
-  main: { top: MainTop; color: UniformColor; tie: UniformColor; boy: BoyBottom; girl: GirlBottom; bottom: UniformColor; badge: UniformColor; aoDaiMonday: boolean };
+  main: { top: MainTop; color: UniformColor; tie: UniformColor; boy: BoyBottom; girl: GirlBottom; bottom: UniformColor; badge: UniformColor; aoDaiMonday: boolean; /** Màu áo dài nữ sinh mặc sáng Thứ 2. */ aoDai: UniformColor };
   /** Đồng phục thể dục. */
   sport: { top: SportTop; color: UniformColor; boy: SportBottom; girl: SportBottom; bottom: UniformColor };
   /** Đồng phục mùa đông. */
@@ -985,6 +1087,8 @@ export interface SchoolState {
   uniforms: UniformConfig;
   /** Trường từ bản lưu cũ chưa tự chọn đồng phục lần nào. */
   uniformsUnset?: true;
+  /** Cách bố trí tòa nhà: 2 là Tầng 1 để trống làm sảnh và nhà xe. Bản lưu cũ chưa có thì được dời tầng một lần. */
+  layout: 2;
   /** Khung nhà đã dựng: số tầng và số ô ngang. */
   grounds: { floors: number; columns: number; /** Số cầu thang phụ đã xây; bản lưu cũ chưa có thì tính theo số ô. */ stairs?: number };
   /** 48 ô mỗi lớp: thứ (0 = Thứ 2 … 5 = Thứ 7) × 8 + tiết (0–4 sáng, 5–7 chiều). */
@@ -1034,7 +1138,7 @@ export interface SchoolState {
   classSplit: 'deu' | 'lop_chon';
   /** Bảng xếp hạng các năm, mới nhất đứng đầu. */
   rankings: Ranking[];
-  lastCutoff: { year: number; value: number } | null;
+  lastCutoff: { year: number; value: number; outOf?: 30 } | null;
   yearbooks: Yearbook[];
   policies: Policies;
   /** Ngày đổi gần nhất của từng nội quy. */
@@ -1051,12 +1155,20 @@ export interface SchoolState {
   gateModes: Readonly<Record<string, GateMode>>;
   /** Buổi sáng gần nhất cổng trường bị ùn; `null` = đang thông thoáng. */
   gateJam: { date: ISODate; late: number; jam: number } | null;
+  /** Cách chia phòng của đợt thi cuối kỳ gần nhất. */
+  examPlan: ExamPlan | null;
+  /** Quyết định còn hiệu lực: ngày cuối, kèm ghi chú sau dấu gạch đứng. */
+  lasting: Partial<Record<LastingId, string>>;
+  /** Phiên trực nhật riêng do Hiệu trưởng giao. */
+  duty: Partial<Record<ClassId, { ids: string[]; until: ISODate }>>;
   /** Đoàn Thẩm định: chưa mời, đã hẹn ngày, đạt chuẩn hoặc chưa đạt. */
   accreditation: { status: 'chua' | 'hen' | 'dat' | 'truot'; on: ISODate | null };
   /** Hoạt động ngày nghỉ đã xếp hoặc đã qua. */
   trips: { id: TripId; date: ISODate }[];
   /** Các lớp học thêm buổi tối. */
   nightClasses: NightClass[];
+  /** Cảnh trí đã mua: tượng, hồ cá, bảng vàng, giỏ hoa… */
+  sights: SightId[];
   lastReport: DailyReport | null;
   /** Mốc đầu ngày để tính chênh lệch cho báo cáo. */
   dayStart: { happiness: number; knowledge: number; conduct: number; reputation: number; wordOfMouth: number };

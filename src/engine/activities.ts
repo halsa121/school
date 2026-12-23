@@ -1,6 +1,7 @@
 import { PARENT_CHATS, REMIND_CHATS, TASKS, type TaskId } from '../data/activities';
 import { SCORED_SUBJECTS, getSubject } from '../data/subjects';
 import type { Appearance, ClassId, SchoolState, Student, Teacher } from '../types';
+import { addDays } from '../utils/date';
 import { fillText, givenName, politeName } from '../utils/names';
 import { slipOf } from './classLife';
 import type { Line } from './dialogue';
@@ -15,9 +16,17 @@ export const GUEST_ID = 'khach_phu_huynh';
 /** Chừng này em là vừa sân cho một buổi thể dục giữa giờ. */
 export const DRILL_MAX = 112;
 
-type Today = Pick<SchoolState, 'date'>;
-/** Hai bạn trực nhật của lớp trong ngày; đổi người mỗi ngày. */
-export const dutyPair = (state: Today, mates: readonly Student[]): Student[] => [...mates].sort((a, b) => hashId(a.id + state.date, 101) - hashId(b.id + state.date, 101)).slice(0, 2);
+type Today = Pick<SchoolState, 'date'> & Partial<Pick<SchoolState, 'duty'>>;
+/**
+ * Hai bạn trực nhật của lớp trong ngày: bạn đầu quét lớp, bạn sau lau bảng. Cả lớp lần lượt tới phiên;
+ * ai nghỉ học thì bạn kế tiếp làm thay. Hiệu trưởng giao riêng cho ai thì người đó làm tới hết hạn.
+ */
+export function dutyPair(state: Today, mates: readonly Student[], here: (s: Student) => boolean = () => true): Student[] {
+  const classId = mates[0]?.classId, order = state.duty?.[classId ?? '10A1'], given = order && order.until >= state.date ? mates.filter((s) => order.ids.includes(s.id)) : [];
+  const turns = [...mates].sort((a, b) => hashId(a.id, 101) - hashId(b.id, 101)), monday = addDays(state.date, -((weekdayIndex(state.date) + 7) % 7));
+  const day = Math.round(Date.parse(monday) / 604_800_000) * 6 + Math.max(0, weekdayIndex(state.date)), from = turns.length ? (day * 2) % turns.length : 0;
+  return [...new Set([...given, ...turns.slice(from), ...turns.slice(0, from)])].filter(here).slice(0, 2);
+}
 
 /** Thứ 3 và Thứ 5 cả trường tập thể dục giữa giờ. */
 export const isDrillDay = (date: string): boolean => weekdayIndex(date) === 1 || weekdayIndex(date) === 3;
@@ -45,7 +54,8 @@ export function parentVisit(state: SchoolState, period: number, present: readonl
   if (period !== (hashId(state.date, 104) < 0.5 ? 3 : 4) || hashId(state.date, 105) > 0.55) return null;
   const hosts = state.teachers.filter((t) => t.homeroomClass && !teaching.has(t.id)), teacher = hosts[Math.floor(hashId(state.date, 106) * hosts.length)];
   if (!teacher) return null;
-  const mates = present.filter((s) => s.classId === teacher.homeroomClass);
+  // Phụ huynh ở tỉnh xa không ghé ngày thường được.
+  const mates = present.filter((s) => s.classId === teacher.homeroomClass && !s.lodging);
   const topicOf = (s: Student): ParentVisit['topic'] => (slipOf(state, s) ? 'muon' : extremes(s).lowMark < 5.5 || standingOf(s).average < 6 ? 'yeu' : 'kha');
   // Nhà nào có chuyện cần nói thì tới trước.
   const urgent = mates.filter((s) => topicOf(s) !== 'kha'), pool = urgent.length > 0 && hashId(state.date, 107) < 0.7 ? urgent : mates;
@@ -71,6 +81,7 @@ export function taskScript(state: Today, task: TaskId, me: Student | Teacher, ot
   const call = (listener: Student | Teacher | null) => (listener?.gender === 'nam' ? 'anh' : 'chị');
   return chat.map((text, i) => {
     const speaker = i % 2 === 0 || !other ? me : other;
+    if (text.includes('{')) return { speakerId: speaker.id, text: fillText(text, { thay: me.gender === 'nam' ? 'thầy' : 'cô' }) };
     return { speakerId: speaker.id, text: me.kind === 'teacher' ? text.replace(/(?<![\p{L}])chị(?![\p{L}])/gu, call(speaker === me ? other : me)) : text };
   });
 }

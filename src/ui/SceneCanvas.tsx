@@ -1,3 +1,4 @@
+import { getSight } from '../data/sights';
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { getRoomTitle } from '../data/rooms';
 import type { ActorSystem } from '../engine/actors';
@@ -6,6 +7,7 @@ import { visitStall } from '../engine/vendors';
 import { WORLD } from '../engine/worldLayout';
 import { clearTextCache } from '../render/assets';
 import { ZOOM_STEPS } from '../render/camera';
+import { crewName } from '../engine/crew';
 import { SchoolRenderer, type HitTarget } from '../render/schoolRenderer';
 import type { RoomTypeId, SchoolState } from '../types';
 
@@ -50,7 +52,7 @@ export function SceneCanvas({ actors, read, speed, onTick, interactive = false, 
     renderer.camera.x = renderer.camera.viewWidth >= 1150 ? 0 : interactive ? WORLD.corridorX : 90;
     renderer.camera.clampToWorld();
     // Khung vẽ không tự gọi phông chữ như trang web nên phải tải trước rồi vẽ lại các biển tên.
-    void Promise.all(['400 16px VT323', '200 14px Geologica', '400 14px Geologica'].map((font) => document.fonts.load(font, 'Trường học ế 1'))).catch(() => []).then(() => { clearTextCache(); renderer.fontsReady = true; });
+    void Promise.all(['400 16px VT323', '400 14px "Space Mono"'].map((font) => document.fonts.load(font, 'Trường học ế 1'))).catch(() => []).then(() => { clearTextCache(); renderer.fontsReady = true; });
 
     let pending = 0;
     /** Máy vẽ không kịp thì giãn nhịp vẽ, mô phỏng vẫn chạy đủ. */
@@ -121,8 +123,9 @@ export function SceneCanvas({ actors, read, speed, onTick, interactive = false, 
   };
 
   const describe = (target: HitTarget, state: SchoolState): string => {
-    if (target.type === 'person') return [...state.students, ...state.teachers].find((p) => p.id === target.id)?.fullName ?? '';
+    if (target.type === 'person') return [...state.students, ...state.teachers].find((p) => p.id === target.id)?.fullName ?? crewName(state, target.id);
     if (target.type === 'stall') return visitStall(state, target.id).name;
+    if (target.type === 'sight') return getSight(target.id).name;
     if (target.type === 'slot') return placing ? 'Xây ở đây' : 'Ô trống, bấm để xây';
     const room = state.rooms.find((r) => r.id === target.id);
     return room ? `${getRoomTitle(room)}, bậc ${room.level}` : '';

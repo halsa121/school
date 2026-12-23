@@ -1,3 +1,7 @@
+import { settleHome } from './lodging';
+import { NO_INSIGHT, insightFrom } from './insight';
+import { upgradeRanking } from './region';
+import { repairTraits } from './nature';
 import { compressToUTF16, decompressFromUTF16 } from 'lz-string';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { CLUBS, OFFICER_ROLES, RULES } from '../data/classLife';
@@ -11,7 +15,7 @@ import { SCHOOL_LEVELS } from '../data/schoolLevels';
 import { PASS_SUBJECTS, SCORED_SUBJECTS } from '../data/subjects';
 import { LEGACY_TRAITS, STUDENT_TRAITS, TEACHER_TRAITS, modernTraits } from '../data/traits';
 import { cleanUniforms } from '../data/uniforms';
-import type { Alumni, PotentialLean, PotentialTier, Room, RoomLevel, SaveData, SchoolState, SemesterBook, Student, SubjectGroup, SubjectMarks, Teacher, YearRecord } from '../types';
+import type { Admission, Alumni, PotentialLean, PotentialTier, Room, RoomLevel, SaveData, SchoolState, SemesterBook, Student, SubjectGroup, SubjectMarks, Teacher, YearRecord } from '../types';
 import { clamp } from '../utils/format';
 import { modernize } from './appearance';
 import { ensureSeating } from './classLife';
@@ -136,14 +140,22 @@ export function parseSave(text: string): ParseResult {
 // Nâng cấp bản lưu cũ
 // ---------------------------------------------------------------------------
 
-type OldStudent = Student & { stats?: Record<string, number>; examHistory?: unknown[] };
+type OldStudent = Student & { tested?: number; stats?: Record<string, number>; examHistory?: unknown[] };
 /** Chỉ số 0–100 cũ quy về sức học thang 10: 33 thành 5,5; 60 thành 7,1; 85 thành 8,6. */
+/** Điểm sàn trước đây ghi theo trung bình ba môn, nay theo tổng ba môn. */
+const toThirty = ({ cutoff = null, announced, outOf }: Admission): Partial<Admission> & Pick<Admission, 'cutoff'> => {
+  const up = (value: number) => (outOf ? value : value * 3);
+  return cutoff === null ? { cutoff } : { cutoff: up(cutoff), announced: up(announced ?? cutoff), outOf: 30 };
+};
 const toTen = (value: number) => clamp(3.5 + value * 0.06, 1, 9.9);
 
+/** Bản lưu cũ chưa ghi môn giỏi nhất: lấy môn đang học khá nhất. */
+const topSubject = (mastery: readonly number[]) => SCORED_SUBJECTS[mastery.indexOf(Math.max(...mastery))] ?? 'toan';
+
 function upgradeStudent(raw: OldStudent, date: string, enrolled: boolean): Student {
-  const { stats, examHistory, ...rest } = raw;
+  const { stats, examHistory, tested, ...rest } = raw;
   const base = { ...rest, appearance: modernize(raw.appearance as unknown as Json), ethnicity: isText(raw.ethnicity) ? raw.ethnicity : 'kinh', fondness: number(raw.fondness, 45 + Math.round(hashId(raw.id, 303) * 20)), traits: modernTraits(raw.traits), family: { ...raw.family, backgroundId: LEGACY_FAMILY[raw.family.backgroundId] ?? raw.family.backgroundId } };
-  if (!stats) return { ...base, books: raw.books.map(unpackBook) as Student['books'], records: unpackRecords(raw.records) };
+  if (!stats) return insightFrom({ ...base, best: base.best ?? topSubject(base.mastery), books: raw.books.map(unpackBook) as Student['books'], records: unpackRecords(raw.records) }, number(tested, 0), date);
   // Bản cũ: chia ba chỉ số học thuật về từng nhóm môn, lệch nhẹ theo từng em cho tự nhiên.
   const source: Record<string, number> = { toan: stats.tuDuy ?? 40, ly: stats.tuDuy ?? 40, hoa: stats.tuDuy ?? 40, sinh: stats.tuDuy ?? 40, tin: stats.sangTao ?? 40, cong_nghe: stats.sangTao ?? 40 };
   const mastery = SCORED_SUBJECTS.map((id, i) => clamp(toTen(source[id] ?? stats.ngonNgu ?? 40) + (hashId(raw.id, 200 + i) - 0.5) * 0.8, 1, 9.9));
@@ -151,7 +163,7 @@ function upgradeStudent(raw: OldStudent, date: string, enrolled: boolean): Stude
   const lean: PotentialLean = roll < 0.18 ? 'toan_dien' : best === stats.tuDuy ? 'tu_nhien' : best === stats.ngonNgu ? 'xa_hoi' : 'sang_tao';
   const tier = clamp(1 + Math.floor(hashId(raw.id, 301) * 2.6 + Math.max(0, best - 45) / 22), 1, 5) as PotentialTier;
   const student: Student = {
-    ...base, mastery, potential: { tier, lean }, tested: (examHistory?.length ?? 0) * SCORED_SUBJECTS.length, conduct: clamp(stats.kyLuat ?? 60, 0, 100), books: emptyBooks(), absences: 0,
+    ...base, mastery, best: topSubject(mastery), potential: { tier, lean }, insight: NO_INSIGHT, conduct: clamp(stats.kyLuat ?? 60, 0, 100), books: emptyBooks(), absences: 0,
     entryAverage: Math.round(clamp(mean(mastery) - 0.2, 4.5, 9.5) * 10) / 10, records: [], awards: [], drive: null,
   };
   return enrolled ? backfillBooks(student, date, new Rng(Math.floor(hashId(raw.id, 302) * 1e9))) : student;
@@ -189,9 +201,27 @@ const validMeeting = (raw: unknown): boolean => isObject(raw) && isList(raw.spea
 function withOffice(rooms: Room[], grounds: SchoolState['grounds'], date: string): Room[] {
   if (rooms.some((r) => r.type === 'phong_hieu_truong')) return rooms;
   const taken = new Set(rooms.map((r) => r.slot));
-  const free = SLOTS.filter((s) => s.size === 'L' && inFrame(s, grounds) && !taken.has(s.id)).sort((a, b) => a.floor - b.floor || a.column - b.column)[0];
+  const free = SLOTS.filter((s) => s.size === 'L' && s.floor > 1 && inFrame(s, grounds) && !taken.has(s.id)).sort((a, b) => a.floor - b.floor || a.column - b.column)[0];
   const number = Math.max(0, ...rooms.map((r) => Number(r.id.split('-')[1]) || 0)) + 1;
   return free ? [...rooms, { id: `phong-${number}`, type: 'phong_hieu_truong', level: 1, slot: free.id, classId: null, builtOn: date }] : rooms;
+}
+
+type Building = { grounds: SchoolState['grounds']; rooms: Room[] };
+/**
+ * Bản cũ có phòng ở Tầng 1. Nay tầng trệt để làm sảnh và nhà xe: cả tòa nhà kê lên một tầng, phòng nào vẫn nằm đúng cột
+ * và cạnh đúng những phòng cũ. Nhà xe học sinh cần ô rộng nên về chỗ mới, thêm nhà xe giáo viên; Cổng phụ ở lại Tầng 1.
+ */
+export function raiseBuilding({ grounds, rooms }: Building, date: string): Building {
+  const taken = new Set(['t1-2', 't1-3']), narrow = SLOTS.filter((s) => s.floor === 1 && s.size === 'S' && s.column < grounds.columns);
+  const gateSlot = (slot: string): string => { const at = taken.has(slot) ? narrow.find((s) => !taken.has(s.id))?.id ?? slot : slot; taken.add(at); return at; };
+  const up = rooms.map((r): Room => {
+    if (r.slot === YARD_SLOT.id) return r;
+    if (r.type === 'lan_xe') return { ...r, slot: 't1-2' };
+    if (r.type === 'cong_phu') return { ...r, slot: gateSlot(r.slot) };
+    return { ...r, slot: r.slot.replace(/^t(\d+)/, (_, f: string) => `t${Number(f) + 1}`) };
+  });
+  const shed = up.find((r) => r.type === 'lan_xe'), number = Math.max(0, ...rooms.map((r) => Number(r.id.split('-')[1]) || 0)) + 2;
+  return { grounds: { ...grounds, floors: grounds.floors + 1 }, rooms: shed ? [...up, { id: `phong-${number}`, type: 'lan_xe_gv', level: shed.level, slot: 't1-3', classId: null, builtOn: date }] : up };
 }
 
 /** Bản cũ gộp Toán với Tự nhiên, Văn với Xã hội. */
@@ -237,6 +267,8 @@ function upgrade(data: SaveData): SaveData {
   const moods = school.students.flatMap((s) => (s.stats ? [((s.stats.tinhThan ?? 60) + 100 - (s.stats.stress ?? 30)) / 2] : []));
   const rooms = old ? school.rooms.map((r) => ({ ...r, level: ([1, 4, 7][r.level - 1] ?? r.level) as RoomLevel })) : school.rooms;
   const used = rooms.filter((r) => r.slot !== YARD_SLOT.id).map((r) => getSlot(r.slot));
+  const frame: SchoolState['grounds'] = isObject(school.grounds) ? school.grounds : { floors: Math.max(2, ...used.map((s) => s.floor)), columns: Math.max(GAME_CONFIG.startingGrounds.columns, ...used.map((s) => s.column + 1)) };
+  const raised = school.layout === 2 ? { grounds: frame, rooms } : raiseBuilding({ grounds: frame, rooms }, school.date), building = { ...raised, rooms: withOffice(raised.rooms, raised.grounds, school.date) };
   const place = isObject(school.place) && PROVINCES_34.some((p) => p.id === school.place.provinceId) && isNumber(school.place.ward) ? { provinceId: school.place.provinceId, ward: getWard(school.place).index } : DEFAULT_PLACE;
   const counters = school.counters;
   const fame = school.termAverage === undefined ? modernFame(school) : { reputation: school.reputation, wordOfMouth: school.wordOfMouth, termAverage: school.termAverage };
@@ -246,17 +278,20 @@ function upgrade(data: SaveData): SaveData {
     policies: { ...DEFAULT_POLICIES, ...(Array.isArray(school.rules) && ['thu_dien_thoai', 'khoa_dien_thoai'].some((id) => (school.rules as string[]).includes(id)) ? { dien_thoai: 'thu' as const } : {}), ...record(school.policies, {}) },
     logo: isLogo(school.logo) ? school.logo : DEFAULT_LOGO,
     place,
+    // Bảng cũ chỉ vài trường: xếp lại trên quy mô thật của tỉnh.
+    rankings: Array.isArray(school.rankings) ? school.rankings.map((r) => upgradeRanking({ place, seed: school.seed }, r)) : [],
+    lastCutoff: school.lastCutoff ? { year: school.lastCutoff.year, value: school.lastCutoff.outOf ? school.lastCutoff.value : school.lastCutoff.value * 3, outOf: 30 } : null,
     uniforms: cleanUniforms(school.uniforms),
     ...(school.uniforms === undefined || school.uniformsUnset ? { uniformsUnset: true as const } : {}),
     happiness: number(school.happiness, moods.length ? clamp(mean(moods) * 0.75 + mean(school.teachers.map((t) => t.stats.haiLong)) * 0.25, 0, 100) : GAME_CONFIG.startingHappiness),
     ...fame,
-    grounds: isObject(school.grounds) ? school.grounds : { floors: Math.max(GAME_CONFIG.startingGrounds.floors, ...used.map((s) => s.floor)), columns: Math.max(GAME_CONFIG.startingGrounds.columns, ...used.map((s) => s.column + 1)) },
-    rooms: withOffice(rooms, isObject(school.grounds) ? school.grounds : { floors: Math.max(GAME_CONFIG.startingGrounds.floors, ...used.map((s) => s.floor)), columns: Math.max(GAME_CONFIG.startingGrounds.columns, ...used.map((s) => s.column + 1)) }, school.date),
-    students: school.students.map((s) => friendly(upgradeStudent(s, school.date, true))),
+    ...building,
+    layout: 2,
+    students: school.students.map((s) => repairTraits(settleHome(friendly(upgradeStudent(s, school.date, true)), place, school.date), school.date)),
     teachers: school.teachers.map(teacher),
     alumni: school.alumni.map(upgradeAlumni),
     teacherMarket: { ...school.teacherMarket, candidates: school.teacherMarket.candidates.map(teacher) },
-    admission: school.admission && { ...school.admission, ...(school.admission.basis ? { basis: { ...school.admission.basis, reputation: fame.reputation, wordOfMouth: fame.wordOfMouth } } : {}), cutoff: school.admission.cutoff ?? null, accepted: school.admission.accepted.map((s) => upgradeStudent(s, school.date, false)) },
+    admission: school.admission && { ...school.admission, ...(school.admission.basis ? { basis: { ...school.admission.basis, reputation: fame.reputation, wordOfMouth: fame.wordOfMouth } } : {}), ...toThirty(school.admission), accepted: school.admission.accepted.map((s) => repairTraits(settleHome(upgradeStudent(s, school.date, false), place, school.date), school.date)) },
     counters: { ...counters, cohorts: counters.cohorts.map((c) => (c.averageScore > 10 ? { ...c, averageScore: toTen(c.averageScore) } : c)) },
     timetables: record(school.timetables, {}), seating: record(school.seating, {}), officers: officersOf(record(school.officers, {})), clubs: Array.isArray(school.clubs) ? school.clubs.filter((id) => CLUBS.some((c) => c.id === id)) : [],
     meeting: validMeeting(school.meeting) ? school.meeting : null, romances: Array.isArray(school.romances) ? school.romances.filter((r) => isObject(r) && isText(r.a) && isText(r.b) && [1, 2, 3, 4].includes(r.stage)) : [],

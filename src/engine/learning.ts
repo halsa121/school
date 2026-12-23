@@ -1,3 +1,5 @@
+import { LODGING } from '../data/lodging';
+import { rents } from './lodging';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { academicStartYear, semesterIndex } from '../data/calendarVN';
 import { countsAs, scaled } from '../data/rooms';
@@ -9,9 +11,12 @@ import { clamp } from '../utils/format';
 import { FRONT_SEATS, activeSpeech, classmates, driveDays, groupByClass, inConflict, officerPower, ruleTotal, seatMap, slipOf } from './classLife';
 import { formatMark, round1, schoolTermAverage, strongSubjects } from './grades';
 import { hashId } from './hash';
+import { eyeOf, noticeMark, setting } from './insight';
 import { sweethearts } from './relations';
 import { newRng, type Rng } from './rng';
-import { calendarOf, dayKindOf, lessonsAt, subjectOfLesson, type Lesson } from './timetable';
+import { calendarOf, dayKindOf, lessonsAt, subjectOfLesson, type Lesson, finalExamNear, papersOn } from './timetable';
+import { lasts } from './lasting';
+import { examLift } from './exams';
 import { isCold, isHot, isRaining, weatherToday } from './weather';
 import { bellsOf } from './bells';
 import { teachingLift } from './posts';
@@ -25,7 +30,7 @@ const M = GAME_CONFIG.marks;
 const E = GAME_CONFIG.roomEffects;
 const C = GAME_CONFIG.cooling;
 
-export const bestRoom = (state: Pick<SchoolState, 'rooms'>, type: RoomTypeId): number => state.rooms.reduce((best, r) => (countsAs(r.type, type) && r.level > best ? r.level : best), 0);
+export const bestRoom = (state: Pick<SchoolState, 'rooms'> & Partial<Pick<SchoolState, 'date' | 'lasting'>>, type: RoomTypeId): number => type === 'can_tin' && state.date && lasts({ date: state.date, ...(state.lasting ? { lasting: state.lasting } : {}) }, 'dong_can_tin') ? 0 : state.rooms.reduce((best, r) => (countsAs(r.type, type) && r.level > best ? r.level : best), 0);
 const roomEffect = (state: Pick<SchoolState, 'rooms'>, type: RoomTypeId, values: readonly number[]): number => scaled(values, bestRoom(state, type));
 
 // ---------------------------------------------------------------------------
@@ -34,7 +39,7 @@ const roomEffect = (state: Pick<SchoolState, 'rooms'>, type: RoomTypeId, values:
 
 /** Hôm nay em có nghỉ học không. Trời rét, mưa dễ ốm hơn; tủ thuốc trong lớp, Phòng Y tế và sân thể dục giúp đỡ ốm. */
 export function isAbsent(state: SchoolState, student: Student): boolean {
-  if (student.suspendedUntil && student.suspendedUntil > state.date) return true;
+  if ((student.suspendedUntil && student.suspendedUntil > state.date) || (student.restUntil && student.restUntil > state.date)) return true;
   const roll = hashId(student.id + state.date, 91);
   if (roll > 0.12) return false;
   const w = weatherToday(state);
@@ -43,7 +48,7 @@ export function isAbsent(state: SchoolState, student: Student): boolean {
   const care = 1 - Math.max(roomEffect(state, 'phong_y_te', E.clinic) / 100, 0) * (0.5 + 0.6 * service(state, 'y_te'));
   const season = coldSick(state, w.temp) * (isCold(w) || w.rain !== null ? GAME_CONFIG.absence.sickSeason : 1);
   const fit = 1 - roomEffect(state, 'san_the_duc', E.courtHealth) / 100;
-  return roll < GAME_CONFIG.absence.daily * Math.max(0.2, 1 + sumTraitPercent(student.traits, 'absence') / 100) * season * cupboard * care * fit * (state.clubs.includes('the_thao') ? 0.8 : 1);
+  return roll < GAME_CONFIG.absence.daily * Math.max(0.2, 1 + sumTraitPercent(student.traits, 'absence') / 100) * season * cupboard * care * fit * (rents(student) ? LODGING.absence : 1) * (state.clubs.includes('the_thao') ? 0.8 : 1);
 }
 
 // ---------------------------------------------------------------------------
@@ -58,12 +63,12 @@ export function teachingFactor(teacher: Teacher | null, subject: SubjectDef): nu
   return (0.5 + s.chuyenMon / 100) * (0.92 + s.truyenCamHung / 700) * (1 + sumTraitPercent(teacher.traits, 'teachingPower') / 100) * (s.doBen < 25 ? 0.8 : 1) * fit;
 }
 
-export function ceilingOf(student: Pick<Student, 'id' | 'traits' | 'potential'>, subject: SubjectDef, teacher: Teacher | null, classroomLevel: number): number {
+export function ceilingOf(student: Pick<Student, 'id' | 'traits' | 'potential' | 'best'>, subject: SubjectDef, teacher: Teacher | null, classroomLevel: number): number {
   const { tier, lean } = student.potential;
   const leaning = lean === 'toan_dien' ? L.leanCeiling * 0.45 : lean === subject.field ? L.leanCeiling : 0;
   const support = (clamp(((teacher?.stats.chuyenMon ?? 40) - 50) / 45, 0, 1) + (classroomLevel - 1) / 9) / 2;
-  const strong = strongSubjects(student), tilt = strong.length === 0 ? 0 : sumEffect(student.traits, 'lopsided', (e) => (strong.includes(scoredIndex(subject.id)) ? e.strong : e.weak));
-  return Math.min(10, (L.ceiling[tier - 1] ?? 7) + leaning + tilt + support * L.supportCeiling);
+  const best = student.best === subject.id ? L.bestCeiling : 0, strong = strongSubjects(student), tilt = strong.length === 0 ? 0 : sumEffect(student.traits, 'lopsided', (e) => (strong.includes(scoredIndex(subject.id)) ? e.strong : e.weak));
+  return Math.min(10, (L.ceiling[tier - 1] ?? 7) + leaning + tilt + best + support * L.supportCeiling);
 }
 
 /** Sức học tăng sau một tiết: người dạy, phòng học, tiềm năng, tinh thần và khoảng cách còn lại tới trần. */
@@ -71,7 +76,7 @@ export function lessonGain(student: Student, subject: SubjectDef, teacher: Teach
   const index = scoredIndex(subject.id), now = student.mastery[index] ?? 0;
   const room = 1 + scaled(E.classroom, classroomLevel) / 100;
   const { tier, lean } = student.potential;
-  const talent = (L.pace[tier - 1] ?? 1) * (1 + (lean === subject.field ? L.leanPace : lean === 'toan_dien' ? L.leanPace * 0.4 : 0)) * (1 + sumEffect(student.traits, 'learn', (e) => (e.field === subject.field || e.field === 'toan_dien' ? e.percent : 0)) / 100 + sumEffect(student.traits, 'learnSubject', (e) => (e.subject === subject.id ? e.percent : 0)) / 100);
+  const talent = (L.pace[tier - 1] ?? 1) * (student.best === subject.id ? L.bestPace : 1) * (1 + (lean === subject.field ? L.leanPace : lean === 'toan_dien' ? L.leanPace * 0.4 : 0)) * (1 + sumEffect(student.traits, 'learn', (e) => (e.field === subject.field || e.field === 'toan_dien' ? e.percent : 0)) / 100 + sumEffect(student.traits, 'learnSubject', (e) => (e.subject === subject.id ? e.percent : 0)) / 100);
   const space = clamp((ceilingOf(student, subject, teacher, classroomLevel) - now) / L.easing, 0, 1);
   const lessons = (subject.weekly[0] + subject.weekly[1]) * L.schoolWeeks;
   return (L.perYear / lessons) * teachingFactor(teacher, subject) * room * talent * (1 + driving * L.driveBonus) * (1 + extraPercent / 100) * space;
@@ -126,7 +131,7 @@ const withMark = (book: SemesterBook, index: number, kind: MarkKind, mark: numbe
 });
 const withBook = (student: Student, semester: 0 | 1, book: SemesterBook): Student => ({ ...student, books: semester === 0 ? [book, student.books[1]] : [student.books[0], book] });
 export function recordMark(student: Student, semester: 0 | 1, index: number, kind: MarkKind, mark: number): Student {
-  return { ...withBook(student, semester, withMark(student.books[semester], index, kind, mark)), tested: student.tested + 1 };
+  return withBook(student, semester, withMark(student.books[semester], index, kind, mark));
 }
 
 /** Ngày bắt đầu và số ngày dạy học trước tuần thi cuối kỳ. */
@@ -164,7 +169,7 @@ export function runPeriod(state: SchoolState, period: number, power: number): Pe
   if (lessons.length === 0) return { state, feed: [] };
   const feed: FeedItem[] = [];
   const rng = newRng(state, 40 + period);
-  const byClass = new Map(lessons.map((l) => [l.classId, l]));
+  const byClass = new Map(lessons.map((l) => [l.classId, l])), weather = weatherToday(state);
   const mates = groupByClass(state.students);
   const rooms = new Map(state.rooms.flatMap((r) => (r.classId ? [[r.classId, r.level] as const] : [])));
   const seats = seatMap(state.seating), sweet = sweethearts(state), drilled = ruleTotal(state, 'test') + policyTotal(state, 'test'), lines: [ClassId, BookLine][] = [];
@@ -185,29 +190,32 @@ export function runPeriod(state: SchoolState, period: number, power: number): Pe
     const helpers = list.reduce((sum, s) => sum + sumTraitPercent(s.traits, 'mateLearn'), 0);
     const extra = schoolwide + functionRoomPercent(state, subject, afternoon) + Math.min(6, helpers) + officerPower(state, classId, 'lop_pho_hoc_tap', list) * 2 + teachingLift(state, subject.group) + (combo && combo.field === subject.field ? GAME_CONFIG.combos.lift : 0) + (state.policies.dien_thoai === 'tra_cuu' && LOOKUP.includes(subject.id) ? 8 : 0);
     const present = list.filter((s) => !isAbsent(state, s)), strict = lesson.teacher ? sumEffect(lesson.teacher.traits, 'marks', (e) => e.value) : 0, calm = officerPower(state, classId, 'lop_truong', list);
-    lines.push([classId, writeLine(state, { classId, subject: subject.id, teacher: lesson.teacher, period, mates: list, present, calm, hot, sleepy: (s) => slipOf(state, s) === 'ngu_gat' })]);
+    const line = writeLine(state, { classId, subject: subject.id, teacher: lesson.teacher, period, mates: list, present, calm, hot, sleepy: (s) => slipOf(state, s) === 'ngu_gat' }), oral: [string, number][] = [];
     const quiz = quizDue(state, classId, subject) && !list.some((s) => s.books[semester].marks[index]?.[1] !== null);
     // Mỗi tiết gọi vài em chưa có điểm miệng lên bảng.
     const weekly = Math.max(1, subject.weekly[0]);
     const quota = quiz ? 0 : Math.min(4, Math.max(1, Math.ceil(list.length / (weekly * 11))));
     const called = new Set(present.filter((s) => s.books[semester].marks[index]?.[0] === null).sort((a, b) => hashId(a.id + subject.id, 3) - hashId(b.id + subject.id, 3)).slice(0, quota).map((s) => s.id));
+    const eye = eyeOf(lesson.teacher) * setting(state, classId, index);
+    const rough = isHot(weather) || isCold(weather);
     for (const s of present) {
       const seat = seats.get(s.id), mate = seat?.mateId ? people.get(seat.mateId) : undefined;
       const driving = Math.sign(driveDays(s, state.date));
       const pair = mate && (mate.mastery[index] ?? 0) - (s.mastery[index] ?? 0) >= 1 ? M.strongPair * 100 : 0;
       const conflict = mate !== undefined && inConflict(s, mate);
-      const gain = lessonGain(s, subject, lesson.teacher, level, extra + pair + (conflict ? -8 : 0) + (combo && combo.field === subject.field && s.potential.lean === combo.field ? GAME_CONFIG.combos.leanLift : 0), driving) * (subject.group === 'the_chat' ? outside : 1) * power;
+      const gain = lessonGain(s, subject, lesson.teacher, level, extra + pair + (rough ? sumEffect(s.traits, 'weather', (e) => e.percent) : 0) + (conflict ? -8 : 0) + (combo && combo.field === subject.field && s.potential.lean === combo.field ? GAME_CONFIG.combos.leanLift : 0), driving) * (subject.group === 'the_chat' ? outside : 1) * power;
       let next: Student = { ...s, mastery: s.mastery.map((m, i) => (i === index ? Math.min(10, m + gain) : m)) };
       const kind: MarkKind | null = quiz ? 'p15' : called.has(s.id) ? 'mieng' : null;
       if (kind) {
         const mark = rollMark(next, index, kind, { rng, hot, driving, front: (seat?.seat ?? 99) < FRONT_SEATS, conflict, extra: strict + drilled + (sweet.has(s.id) ? M.together : 0) });
-        next = recordMark(next, semester, index, kind, mark);
+        next = noticeMark(recordMark(next, semester, index, kind, mark), index, kind, mark, eye);
         if (mark >= 9) points[classId] = (points[classId] ?? 0) + 2;
         else if (mark < 4) points[classId] = (points[classId] ?? 0) - 1;
-        if (kind === 'mieng' && rng.chance(0.3 / lessons.length)) feed.push({ icon: 'thi', text: `${s.fullName.split(' ').slice(-2).join(' ')} (${classId}) lên bảng môn ${subject.name}: ${formatMark(mark)} điểm`, tone: mark >= 8 ? 'tot' : mark < 5 ? 'xau' : 'trung_tinh' });
+        if (kind === 'mieng') oral.push([s.id, mark]);
       }
       changed.set(s.id, next);
     }
+    lines.push([classId, { ...line, ...(oral.length ? { mieng: oral } : {}), ...(quiz ? { p15: true as const } : {}) }]);
     if (quiz && (lessons.length < 4 || rng.chance(2 / lessons.length))) feed.push({ icon: 'thi', text: `Lớp ${classId} kiểm tra 15 phút môn ${subject.name}`, tone: 'trung_tinh' });
   }
   return {
@@ -241,6 +249,8 @@ function tire(state: SchoolState, lessons: readonly Lesson[], rooms: ReadonlyMap
 export function commonTestToday(state: Pick<SchoolState, 'date' | 'saturdayMorningClasses'>): { kind: 'p45' | 'cuoi_ky'; subjects: number[]; last: boolean; name: string; semester: 0 | 1 } | null {
   const entry = calendarOf(state.date).find((e) => e.kind === 'thi' && e.schoolOpen && state.date >= e.start && state.date <= e.end);
   if (!entry) return null;
+  const papers = papersOn(state.date), final = papers && finalExamNear(state.date);
+  if (final) return { kind: 'cuoi_ky', subjects: papers.map(scoredIndex), last: state.date === entry.end, name: entry.name, semester: final.semester };
   const days: string[] = [];
   for (let d = entry.start; d <= entry.end; d = addDays(d, 1)) if (['school', 'half'].includes(dayKindOf(d, state.saturdayMorningClasses))) days.push(d);
   // Đợt thi dài hơn lịch thi thì các ngày dư là ngày học thường.
@@ -250,7 +260,7 @@ export function commonTestToday(state: Pick<SchoolState, 'date' | 'saturdayMorni
   const last = at === days.length - 1;
   const subjects = last ? SCORED_SUBJECTS.map((_, i) => i).filter((i) => i >= 0 && !EXAM_TIMETABLE.slice(0, at).some((day) => day.includes(SCORED_SUBJECTS[i] as never))) : (EXAM_TIMETABLE[at] ?? []).map((id) => scoredIndex(id));
   if (subjects.length === 0) return null;
-  return { kind: entry.id.startsWith('giua_ky') ? 'p45' : 'cuoi_ky', subjects, last, name: entry.name, semester: entry.id.endsWith('_2') ? 1 : 0 };
+  return { kind: 'p45', subjects, last, name: entry.name, semester: entry.id.endsWith('_2') ? 1 : 0 };
 }
 
 const markContext = (state: SchoolState, student: Student, rng: Rng, people: ReadonlyMap<string, Student>, extra: number): MarkContext => {
@@ -258,25 +268,34 @@ const markContext = (state: SchoolState, student: Student, rng: Rng, people: Rea
   return { rng, hot: false, driving: Math.sign(driveDays(student, state.date)), front: (seat?.seat ?? 99) < FRONT_SEATS, conflict: mate !== undefined && inConflict(student, mate), extra };
 };
 
-/** Cả trường làm bài cùng một giờ. Ngày thi cuối cùng của học kỳ chốt luôn những đầu điểm còn thiếu. */
-export function runCommonTest(state: SchoolState): PeriodResult {
-  const test = commonTestToday(state);
-  if (!test) return { state, feed: [] };
-  const rng = newRng(state, 11), people = new Map(state.students.map((s) => [s.id, s]));
+/** Cả trường làm bài cùng một giờ; thi cuối kỳ thì chấm từng môn (`paper`). Môn cuối cùng của học kỳ chốt luôn những đầu điểm còn thiếu. */
+export function runCommonTest(state: SchoolState, paper?: number): PeriodResult {
+  const today = commonTestToday(state);
+  if (!today) return { state, feed: [] };
+  const test = paper === undefined ? today : { ...today, subjects: today.subjects.slice(paper, paper + 1), last: today.last && paper === today.subjects.length - 1 };
+  const rng = newRng(state, paper === undefined ? 11 : 48 + paper), room = paper === undefined ? null : examLift(state), people = new Map(state.students.map((s) => [s.id, s]));
   // Lớp phó học tập mở buổi ôn trước kỳ thi; đôi bạn cùng tiến kèm nhau cũng nhỉnh hơn chút.
   const review = new Map([...groupByClass(state.students)].map(([id, mates]) => [id, officerPower(state, id, 'lop_pho_hoc_tap', mates) * M.review]));
   const sweet = sweethearts(state), drilled = ruleTotal(state, 'test') + policyTotal(state, 'test') + roomEffect(state, 'phong_giao_vu', E.examMarks);
+  const sight = new Map<string, number>(), eyes = (classId: ClassId, i: number): number => {
+    const key = `${classId}|${i}`, group = getSubject(SCORED_SUBJECTS[i] ?? 'toan').group, known = sight.get(key);
+    if (known !== undefined) return known;
+    const found = eyeOf(state.teachers.find((t) => t.subjectGroup === group && t.assignedClasses.includes(classId))) * setting(state, classId, i);
+    sight.set(key, found);
+    return found;
+  };
   const students = state.students.map((s) => {
     if (!s.classId) return s;
-    const ctx = markContext(state, s, rng, people, (review.get(s.classId) ?? 0) + drilled + (sweet.has(s.id) ? M.together : 0));
+    const ctx = markContext(state, s, rng, people, (review.get(s.classId) ?? 0) + drilled + (sweet.has(s.id) ? M.together : 0) + (room?.(s) ?? 0));
     const marks = s.books[test.semester].marks.map((row, i): SubjectMarks => {
       if (!test.subjects.includes(i)) return row;
       const next: SubjectMarks = [...row];
       next[KIND_INDEX[test.kind]] = rollMark(s, i, test.kind, ctx);
       return next;
     });
-    const done = withBook({ ...s, tested: s.tested + test.subjects.length }, test.semester, { ...s.books[test.semester], marks });
-    return test.kind === 'cuoi_ky' && test.last ? completeBook(done, test.semester, ctx) : done;
+    const done = withBook(s, test.semester, { ...s.books[test.semester], marks });
+    const classId = s.classId, seen = test.subjects.reduce((x, i) => noticeMark(x, i, test.kind, done.books[test.semester].marks[i]?.[KIND_INDEX[test.kind]] ?? 0, eyes(classId, i)), done);
+    return test.kind === 'cuoi_ky' && test.last ? completeBook(seen, test.semester, ctx) : seen;
   });
   const names = test.subjects.map((i) => getSubject(SCORED_SUBJECTS[i] as (typeof SCORED_SUBJECTS)[number]).name).join(', ');
   const feed: FeedItem[] = state.students.length === 0 ? [] : [{ icon: 'thi', text: `Cả trường ${test.kind === 'p45' ? 'kiểm tra 45 phút' : 'thi cuối học kỳ'}: ${names}`, tone: 'trung_tinh' }];
@@ -289,15 +308,14 @@ export function runCommonTest(state: SchoolState): PeriodResult {
 /** Kiểm tra bù mọi đầu điểm còn trống và đánh giá ba môn Đạt / Chưa đạt. */
 export function completeBook(student: Student, semester: 0 | 1, ctx: MarkContext, kinds: readonly MarkKind[] = ['mieng', 'p15', 'p45', 'cuoi_ky']): Student {
   const book = student.books[semester];
-  let added = 0;
   const marks = book.marks.map((row, i): SubjectMarks => {
     const next: SubjectMarks = [...row];
-    for (const kind of kinds) if (next[KIND_INDEX[kind]] === null) { next[KIND_INDEX[kind]] = rollMark(student, i, kind, ctx); added++; }
+    for (const kind of kinds) if (next[KIND_INDEX[kind]] === null) { next[KIND_INDEX[kind]] = rollMark(student, i, kind, ctx); }
     return next;
   });
   const sporty = sumEffect(student.traits, 'learn', (e) => (e.field === 'the_chat' ? e.percent : 0));
   const passed = !kinds.includes('cuoi_ky') ? book.passed : book.passed.map((p, i) => p ?? !ctx.rng.chance(clamp(0.012 - sporty * 0.0004 + (i === 1 && student.conduct < 40 ? 0.08 : 0) + (student.absences > 20 ? 0.05 : 0), 0.001, 0.2)));
-  return withBook({ ...student, tested: student.tested + added }, semester, { marks, passed });
+  return withBook(student, semester, { marks, passed });
 }
 /** Bộ sổ điểm khớp với thời điểm trong năm, dùng khi nâng cấp bản lưu cũ. */
 export function backfillBooks(student: Student, date: string, rng: Rng): Student {

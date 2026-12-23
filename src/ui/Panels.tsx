@@ -23,6 +23,8 @@ import { saveTextFile } from '../utils/saveFile';
 import { Icon } from './common';
 import { InfoButton } from './Info';
 import { RoomPreview } from './RoomModal';
+import { SightShop } from './Sights';
+import { RoomUpgrades } from './RoomUpgrades';
 
 const Progress = ({ value, max }: { value: number; max: number }) => (
   <span className="progress" aria-hidden="true"><span style={{ width: `${Math.max(0, Math.min(100, (value / Math.max(1, max)) * 100))}%` }} /></span>
@@ -74,6 +76,17 @@ function Expansions({ school }: { school: SchoolState }) {
 }
 
 export function BuildPanel({ school }: { school: SchoolState }) {
+  const tab = useGame((s) => s.buildTab);
+  return (
+    <>
+      <div className="segmented subtabs" role="tablist">
+        {([['xay', 'Xây mới'], ['nang', 'Nâng cấp phòng'], ['canh', 'Cảnh trí']] as const).map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} aria-pressed={tab === id} onClick={() => game.openBuildTab(id)}>{label}</button>)}
+      </div>
+      {tab === 'xay' ? <NewRooms school={school} /> : tab === 'nang' ? <RoomUpgrades school={school} /> : <SightShop school={school} />}
+    </>
+  );
+}
+function NewRooms({ school }: { school: SchoolState }) {
   const slotId = useGame((s) => s.buildSlot);
   const slot = slotId ? getSlot(slotId) : null;
   const free = openSlots(school);
