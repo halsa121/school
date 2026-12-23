@@ -168,7 +168,7 @@ export function runPeriod(state: SchoolState, period: number, power: number): Pe
   if (lessons.length === 0) return { state, feed: [] };
   const feed: FeedItem[] = [];
   const rng = newRng(state, 40 + period);
-  const byClass = new Map(lessons.map((l) => [l.classId, l]));
+  const byClass = new Map(lessons.map((l) => [l.classId, l])), weather = weatherToday(state);
   const mates = groupByClass(state.students);
   const rooms = new Map(state.rooms.flatMap((r) => (r.classId ? [[r.classId, r.level] as const] : [])));
   const seats = seatMap(state.seating), sweet = sweethearts(state), drilled = ruleTotal(state, 'test') + policyTotal(state, 'test'), lines: [ClassId, BookLine][] = [];
@@ -195,12 +195,13 @@ export function runPeriod(state: SchoolState, period: number, power: number): Pe
     const weekly = Math.max(1, subject.weekly[0]);
     const quota = quiz ? 0 : Math.min(4, Math.max(1, Math.ceil(list.length / (weekly * 11))));
     const called = new Set(present.filter((s) => s.books[semester].marks[index]?.[0] === null).sort((a, b) => hashId(a.id + subject.id, 3) - hashId(b.id + subject.id, 3)).slice(0, quota).map((s) => s.id));
+    const rough = isHot(weather) || isCold(weather);
     for (const s of present) {
       const seat = seats.get(s.id), mate = seat?.mateId ? people.get(seat.mateId) : undefined;
       const driving = Math.sign(driveDays(s, state.date));
       const pair = mate && (mate.mastery[index] ?? 0) - (s.mastery[index] ?? 0) >= 1 ? M.strongPair * 100 : 0;
       const conflict = mate !== undefined && inConflict(s, mate);
-      const gain = lessonGain(s, subject, lesson.teacher, level, extra + pair + (conflict ? -8 : 0) + (combo && combo.field === subject.field && s.potential.lean === combo.field ? GAME_CONFIG.combos.leanLift : 0), driving) * (subject.group === 'the_chat' ? outside : 1) * power;
+      const gain = lessonGain(s, subject, lesson.teacher, level, extra + pair + (rough ? sumEffect(s.traits, 'weather', (e) => e.percent) : 0) + (conflict ? -8 : 0) + (combo && combo.field === subject.field && s.potential.lean === combo.field ? GAME_CONFIG.combos.leanLift : 0), driving) * (subject.group === 'the_chat' ? outside : 1) * power;
       let next: Student = { ...s, mastery: s.mastery.map((m, i) => (i === index ? Math.min(10, m + gain) : m)) };
       const kind: MarkKind | null = quiz ? 'p15' : called.has(s.id) ? 'mieng' : null;
       if (kind) {

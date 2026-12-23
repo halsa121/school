@@ -1125,6 +1125,8 @@ export class ActorSystem {
       return { ...seat, x: rect.x + seat.x, y: rect.y + seat.y, zone: `room:${room.id}` };
     };
     if (state.clubs.includes('doi_ban')) for (const [i, s] of clubMembers(state, 'doi_ban').entries()) { const seat = free(s) ? seatOf(s) : null; if (seat) plan.set(s.id, { ...seat, pose: 'sit_chat', facing: i % 2 ? -1 : 1 }); }
+    // Ba nhóm học thuật ngồi lại lớp mình bàn bài.
+    for (const club of state.clubs) if (['tranh_bien', 'ngoai_ngu', 'khoa_hoc'].includes(club)) clubMembers(state, club).filter(free).forEach((s, i) => { const seat = seatOf(s); if (seat) plan.set(s.id, { ...seat, pose: 'sit_chat', facing: i % 2 ? -1 : 1 }); });
     // Mưa thì cả nhóm ngồi lại trong lớp, tạnh lại ra sân.
     if (wet) { for (const club of state.clubs) clubMembers(state, club).filter(free).forEach((s, i) => { const seat = seatOf(s); if (seat) plan.set(s.id, { ...seat, pose: 'sit_chat', facing: i % 2 ? -1 : 1 }); }); return; }
     if (state.clubs.includes('van_nghe')) clubMembers(state, 'van_nghe').filter(free).slice(0, 8).forEach((s, i) => plan.set(s.id, { x: 366 + (i % 4) * 27, y: 582 + Math.floor(i / 4) * 17, zone: 'yard', pose: i === 0 ? 'wave' : i % 3 === 1 ? 'cheer' : 'talk', facing: i % 4 < 2 ? 1 : -1 }));

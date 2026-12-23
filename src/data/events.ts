@@ -113,7 +113,7 @@ export const MAIN_EVENTS: readonly GameEvent[] = [
     id: 'so_tra_bai_mieng', title: 'Đứng dậy là quên hết chữ',
     description: '{hs1} viết bài rất tốt, nhưng cứ gọi lên trả bài là tái mặt, nói không thành tiếng. {gvcn} hỏi Hiệu trưởng nên cho điểm thế nào.',
     involves: { students: 1, teachers: 0 },
-    trigger: { months: [], weight: 10, cooldownDays: 70, requiresStudent: { by: 'trait', ids: ['hoc_gioi_huong_noi', 'tram_lang', 'cau_toan_so_sai'] } },
+    trigger: { months: [], weight: 10, cooldownDays: 70, requiresStudent: { by: 'trait', ids: ['so_len_bang', 'hay_tui_than', 'hoc_gioi_huong_noi', 'tram_lang', 'cau_toan_so_sai'] } },
     choices: [
       choice('tra_bai_rieng', 'Cho em trả bài riêng với thầy cô trước', 'Giờ ra chơi, trong phòng giáo viên, {hs1} đọc trôi chảy cả bài thơ dài.', drive(9), later('gio_tay_phat_bieu', 8, 0.75), { kind: 'mark', which: 'mieng', redo: 0.8 }),
       choice('viet_ra_giay', 'Cho viết ra giấy thay vì nói', 'Em nhẹ nhõm hẳn. Vài bạn thắc mắc vì sao mình không được viết.', drive(5), conduct(-1, 'class'), { kind: 'mark', which: 'mieng', redo: 0.2 }),

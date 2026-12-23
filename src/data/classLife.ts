@@ -26,11 +26,14 @@ export const RULES: readonly RuleDef[] = [
   { id: 'phu_cap_gv', name: 'Phụ cấp chấm bài và trà nước', note: 'Mỗi thầy cô 400.000 đồng một tháng, ấm trà lúc nào cũng nóng.', level: 2, conduct: 0, happiness: 0, teacher: 7, test: 0, reputation: 0, cost: '400.000 đ mỗi giáo viên mỗi tháng' },
 ];
 
-/** Nhóm sinh hoạt tự phát buổi chiều, tối đa hai nhóm. */
+/** Nhóm sinh hoạt tự phát buổi chiều. */
 export const CLUBS: readonly { id: ClubId; name: string; note: string; effect: string }[] = [
   { id: 'van_nghe', name: 'Văn nghệ', note: 'Mấy cây đàn, một cái loa kéo và góc sân dưới gốc bàng.', effect: 'Hạnh phúc +1,5, nhóm môn Sáng tạo nhích lên, thêm điểm ngày hội' },
   { id: 'the_thao', name: 'Đá cầu, bóng rổ', note: 'Hết tiết là ra sân, mồ hôi nhễ nhại rồi về nhà ngủ ngon.', effect: 'Hạnh phúc +1, bớt nghỉ ốm 20%, Hạnh kiểm nhích lên' },
   { id: 'doi_ban', name: 'Đôi bạn cùng tiến', note: 'Một bạn học khá kèm một bạn đang yếu, ngồi lại thêm một giờ.', effect: 'Mỗi ngày kéo điểm môn yếu nhất của các em học yếu trong Học bạ' },
+  { id: 'tranh_bien', name: 'Tranh biện', note: 'Hai phe, một cái đồng hồ bấm giờ và quy định không ai được ngắt lời ai.', effect: 'Em nhút nhát quen dần, vài tháng là hết run khi lên bảng; Ngữ văn, Kinh tế và Pháp luật nhích lên' },
+  { id: 'ngoai_ngu', name: 'Ngoại ngữ', note: 'Cả buổi chỉ nói tiếng Anh, ai lỡ miệng nói tiếng Việt thì góp một cái kẹo.', effect: 'Tiếng Anh nhích lên, năng khiếu Ngoại ngữ lộ ra sớm hơn' },
+  { id: 'khoa_hoc', name: 'Khoa học Kỹ thuật', note: 'Mạch điện, chậu cây, mấy cái chai nhựa và một cuốn sổ ghi kết quả.', effect: 'Các môn Lý, Hóa, Sinh, Tin, Công nghệ nhích lên, năng khiếu nhóm Tự nhiên lộ ra sớm hơn' },
 ];
 
 /** Quy mô Ngày hội Mở cửa Tuyển sinh, giá và hiệu quả nằm trong `GAME_CONFIG.openDay`. */

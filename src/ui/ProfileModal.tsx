@@ -5,6 +5,7 @@ import { getFamilyBackground } from '../data/families';
 import { getSubject } from '../data/subjects';
 import { GUIDE, type GuidePage } from '../data/guide';
 import { getSubjectGroup, subjectsOf } from '../data/subjects';
+import { natureText } from '../data/traitFit';
 import { TEACHER_STAT_LABELS } from '../data/traits';
 import {
   assignHomeroom,
@@ -151,6 +152,7 @@ function StudentProfile({ student, school }: { student: Student; school: SchoolS
             ['Giới tính', genderLabel[student.gender]],
             ['Dân tộc', ethnicityLabel(student.ethnicity)],
             ['Quê quán', student.hometown],
+            ['Tính nết', natureText(student.nature)],
             ['Áo ấm riêng', winterLabel(student)],
             ['Chỗ ở', homeText(school, student)],
             ['Đến trường', wayText(student)],

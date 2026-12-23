@@ -29,8 +29,8 @@ const school = makeSchool();
 const clean = (text: string) => expect(text, text).not.toMatch(/[{}]|undefined|NaN/);
 
 describe('cá tính', () => {
-  it('đúng 24 cá tính học sinh, 12 cá tính giáo viên, mỗi cái đều có tác dụng', () => {
-    expect(STUDENT_TRAITS).toHaveLength(24);
+  it('đúng 38 cá tính học sinh, 12 cá tính giáo viên, mỗi cái đều có tác dụng', () => {
+    expect(STUDENT_TRAITS).toHaveLength(38);
     expect(TEACHER_TRAITS).toHaveLength(12);
     for (const t of [...STUDENT_TRAITS, ...TEACHER_TRAITS]) expect(t.effects.length, t.name).toBeGreaterThan(0);
   });

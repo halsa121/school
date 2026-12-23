@@ -1,4 +1,5 @@
 import { settleHome } from './lodging';
+import { repairTraits } from './nature';
 import { compressToUTF16, decompressFromUTF16 } from 'lz-string';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { CLUBS, OFFICER_ROLES, RULES } from '../data/classLife';
@@ -276,11 +277,11 @@ function upgrade(data: SaveData): SaveData {
     ...fame,
     ...building,
     layout: 2,
-    students: school.students.map((s) => settleHome(friendly(upgradeStudent(s, school.date, true)), place, school.date)),
+    students: school.students.map((s) => repairTraits(settleHome(friendly(upgradeStudent(s, school.date, true)), place, school.date), school.date)),
     teachers: school.teachers.map(teacher),
     alumni: school.alumni.map(upgradeAlumni),
     teacherMarket: { ...school.teacherMarket, candidates: school.teacherMarket.candidates.map(teacher) },
-    admission: school.admission && { ...school.admission, ...(school.admission.basis ? { basis: { ...school.admission.basis, reputation: fame.reputation, wordOfMouth: fame.wordOfMouth } } : {}), cutoff: school.admission.cutoff ?? null, accepted: school.admission.accepted.map((s) => settleHome(upgradeStudent(s, school.date, false), place, school.date)) },
+    admission: school.admission && { ...school.admission, ...(school.admission.basis ? { basis: { ...school.admission.basis, reputation: fame.reputation, wordOfMouth: fame.wordOfMouth } } : {}), cutoff: school.admission.cutoff ?? null, accepted: school.admission.accepted.map((s) => repairTraits(settleHome(upgradeStudent(s, school.date, false), place, school.date), school.date)) },
     counters: { ...counters, cohorts: counters.cohorts.map((c) => (c.averageScore > 10 ? { ...c, averageScore: toTen(c.averageScore) } : c)) },
     timetables: record(school.timetables, {}), seating: record(school.seating, {}), officers: officersOf(record(school.officers, {})), clubs: Array.isArray(school.clubs) ? school.clubs.filter((id) => CLUBS.some((c) => c.id === id)) : [],
     meeting: validMeeting(school.meeting) ? school.meeting : null, romances: Array.isArray(school.romances) ? school.romances.filter((r) => isObject(r) && isText(r.a) && isText(r.b) && [1, 2, 3, 4].includes(r.stage)) : [],

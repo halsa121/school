@@ -60,7 +60,9 @@ export const GAME_CONFIG = {
     revealTier: 26,
   },
   marks: { spread: { mieng: 0.95, p15: 0.8, p45: 0.6, cuoi_ky: 0.45 }, drive: 0.3, hotAfternoon: -0.4, frontRow: 0.3, conflictPair: -0.6, strongPair: 0.12, review: 0.22, together: 0.12 },
-  conduct: { base: 49, homeroom: 0.24, spread: 17, drift: 0.05, tot: 65, kha: 50, trungBinh: 35 },
+  conduct: { base: 49, homeroom: 0.24, spread: 17, drift: 0.05, tot: 65, kha: 50, trungBinh: 35, order: { chin_chu: 4, binh_thuong: 0, phong_khoang: -4 } },
+  /** Điểm hồ sơ lệch theo ý thức kỷ luật. */
+  natureEntry: { chin_chu: 0.2, binh_thuong: 0, phong_khoang: -0.2 },
   absence: { daily: 0.006, sickSeason: 2.2, clinicMinimum: 0.35 },
   /** Tác dụng của phòng ở bậc 1, 5 và 10. */
   roomEffects: {
@@ -156,7 +158,10 @@ export const GAME_CONFIG = {
   /** Đoàn và lao động. */
   union: { patrol: 6, untidy: 0.004, memberConduct: 1.5, labourConduct: 0.8, saving: 0.012, savingMax: 0.1 },
   rules: { minLevel: 2, hardshipShare: 0.4, teacherAllowance: 400_000 },
-  clubs: { minLevel: 3, max: 2 },
+  /** `max` nhóm lúc đầu, thêm một nhóm ở mỗi cấp trong `more`. */
+  clubs: { minLevel: 3, max: 2, more: [7, 12] },
+  /** Cá tính đổi theo thời gian: hai môn cao vượt `skew` điểm là học lệch; mỗi em nghỉ `rest` ngày giữa hai lần đổi; còn lại là khả năng mỗi tháng. */
+  traits: { skew: 1.15, rest: 120, debate: 0.3, mentor: 0.12, closeFrom: 68, inspireFrom: 62, replace: 0.35, open: 0.05, fall: 1.2 },
   contest: { minimum: 7.6, prizes: [9.35, 8.95, 8.6, 8.25] },
   /** Giao hữu với trường đối thủ. */
   friendly: { winJoy: 3, loseJoy: 0.8, winFame: 4, loseFame: 0.5, bond: 0.8 },

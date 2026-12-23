@@ -131,6 +131,7 @@ function RoomDetails({ room, school }: { room: Room; school: SchoolState }) {
   if (!current) return null;
   const usage = room.type === 'nha_ve_sinh' || room.type === 'lan_xe' ? `${school.students.length}/${current.capacity} học sinh sử dụng`
     : room.type === 'phong_giao_vien' || room.type === 'lan_xe_gv' ? `${school.teachers.length}/${current.capacity} giáo viên`
+      : room.type === 'ky_tuc_xa' ? `${dormOf(school)?.residents.length ?? 0} em đang ở`
       : room.type === 'phong_hieu_truong' ? `Tiếp được ${current.capacity} khách` : room.type === 'cong_phu' ? `Đón ${current.capacity} em mỗi sáng` : `Sức chứa ${current.capacity}`;
   const classes = activeClasses(school), inClass = room.type === 'phong_hoc' && classId !== null;
   return (

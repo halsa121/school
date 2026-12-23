@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { CLUBS, OFFICER_ROLES, RULES, SPEECH_TOPICS } from '../data/classLife';
 import { getConcern } from '../data/meeting';
-import { appointOfficer, arrangeSeats, chooseSpeech, activeSpeech, classmates, clubMembers, electOfficers, fitLabel, FRONT_SEATS, inConflict, officerFit, rulesProblem, setRules, swapSeats, toggleClub } from '../engine/classLife';
+import { appointOfficer, arrangeSeats, chooseSpeech, activeSpeech, classmates, clubMembers, clubSlots, electOfficers, fitLabel, FRONT_SEATS, inConflict, officerFit, rulesProblem, setRules, swapSeats, toggleClub } from '../engine/classLife';
 import { mondayOf, weekOf, weekPoints } from '../engine/classBook';
 import { formatMark, standingOf } from '../engine/grades';
 import { concernsOf, fillMeeting, speakerText } from '../engine/meeting';
@@ -260,7 +260,7 @@ function RulesPanel({ school }: { school: SchoolState }) {
 }
 
 function ClubsPanel({ school }: { school: SchoolState }) {
-  const { max, minLevel } = GAME_CONFIG.clubs, locked = school.level < minLevel;
+  const { minLevel } = GAME_CONFIG.clubs, max = clubSlots(school.level), locked = school.level < minLevel;
   return (
     <>
       <p>{locked ? `Mở khóa ở Cấp ${minLevel}` : `Đang mở ${school.clubs.length}/${max} nhóm`}</p>

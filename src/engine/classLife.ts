@@ -127,7 +127,7 @@ export function arrangeSeats(state: SchoolState, classIds: readonly ClassId[]): 
 export function officerFit(student: Student, role: OfficerRole): number {
   const has = (...ids: string[]) => ids.some((id) => student.traits.includes(id));
   const average = standingOf(student).average;
-  const raw = role === 'lop_truong' ? (student.conduct - 45) / 50 + (has('lop_truong_guong_mau') ? 0.35 : 0) + (has('truong_thanh_som', 'hoa_dong') ? 0.12 : 0) - (has('tram_lang') ? 0.2 : 0)
+  const raw = role === 'lop_truong' ? (student.conduct - 45) / 50 + (has('lop_truong_guong_mau') ? 0.35 : 0) + (has('truong_thanh_som', 'hoa_dong', 'dung_gio', 'kheo_ngoai_giao') ? 0.12 : 0) - (has('tram_lang') ? 0.2 : 0)
     : role === 'bi_thu' ? (student.conduct - 55) / 70 + (has('dau_tau_phong_trao') ? 0.35 : 0) + (has('hoa_dong', 'truong_thanh_som', 'lop_truong_guong_mau') ? 0.2 : 0) - (has('tram_lang') ? 0.2 : 0)
     : role === 'lop_pho_hoc_tap' ? (average - 5.5) / 3.5 + (has('hoa_dong') ? 0.2 : 0) + (has('can_cu', 'hoc_gioi_huong_noi') ? 0.15 : 0) - (has('thong_minh_luoi') ? 0.25 : 0)
     : 0.35 + Math.min(0.3, student.friends.filter((f) => f.affinity >= 30).length * 0.08) + (has('dau_tau_phong_trao', 'da_tai_nghe_thuat') ? 0.4 : 0) + (has('cay_hai_cua_lop', 'the_thao') ? 0.2 : 0) - (has('tram_lang') ? 0.25 : 0);
@@ -205,8 +205,10 @@ export const ruleTotal = (state: Pick<SchoolState, 'rules'>, key: { [K in keyof 
 // Nhóm sinh hoạt buổi chiều
 // ---------------------------------------------------------------------------
 
+/** Số nhóm được mở cùng lúc ở cấp trường này. */
+export const clubSlots = (level: number): number => GAME_CONFIG.clubs.max + GAME_CONFIG.clubs.more.filter((l) => level >= l).length;
 export function toggleClub(state: SchoolState, club: ClubId): ActionResult {
-  const { minLevel, max } = GAME_CONFIG.clubs, name = CLUBS.find((c) => c.id === club)?.name ?? '';
+  const { minLevel } = GAME_CONFIG.clubs, max = clubSlots(state.level), name = CLUBS.find((c) => c.id === club)?.name ?? '';
   if (state.clubs.includes(club)) return { state: { ...state, clubs: state.clubs.filter((c) => c !== club) }, ok: true, message: `Nhóm ${name} tạm nghỉ.` };
   if (state.level < minLevel) return { state, ok: false, message: `Mở khóa ở Cấp ${minLevel}.` };
   if (state.clubs.length >= max) return { state, ok: false, message: `Trường chỉ đủ chỗ cho ${max} nhóm mỗi chiều.` };
@@ -217,6 +219,11 @@ export function toggleClub(state: SchoolState, club: ClubId): ActionResult {
 /** 45 phút sau tan học, ai có việc thì còn nán lại trường. */
 export const stayTime = (state: Pick<SchoolState, 'seed' | 'place' | 'date' | 'saturdayMorningClasses'>, minute: number): boolean => minute >= bellsOf(state).leave && minute < bellsOf(state).leave + 45 && dayKindOf(state.date, state.saturdayMorningClasses) === 'school';
 export const clubTime = (state: Pick<SchoolState, 'seed' | 'place' | 'date' | 'saturdayMorningClasses' | 'clubs'>, minute: number): boolean => state.clubs.length > 0 && stayTime(state, minute);
+const CLUB_KEEN: Readonly<Record<Exclude<ClubId, 'doi_ban'>, { traits: readonly string[]; salt: number; lean?: Student['potential']['lean'] }>> = {
+  van_nghe: { traits: ['da_tai_nghe_thuat', 'dau_tau_phong_trao'], salt: 61 }, the_thao: { traits: ['the_thao'], salt: 62 },
+  // Nhóm Tranh biện nhận cả em nói giỏi lẫn em muốn hết run.
+  tranh_bien: { traits: ['so_len_bang', 'hay_tui_than', 'kheo_ngoai_giao'], salt: 179 }, ngoai_ngu: { traits: ['uoc_mo_du_hoc'], salt: 180, lean: 'xa_hoi' }, khoa_hoc: { traits: ['thuc_hanh'], salt: 181, lean: 'tu_nhien' },
+};
 export function clubMembers(state: Pick<SchoolState, 'students'>, club: ClubId): Student[] {
   const out: Student[] = [];
   for (const mates of groupByClass(state.students).values()) {
@@ -224,8 +231,9 @@ export function clubMembers(state: Pick<SchoolState, 'students'>, club: ClubId):
       const ranked = [...mates].sort((a, b) => standingOf(b).average - standingOf(a).average || (a.id < b.id ? -1 : 1)), pairs = Math.floor(mates.length / 4);
       for (let i = 0; i < pairs; i++) out.push(ranked[i] as Student, ranked[ranked.length - 1 - i] as Student);
     } else {
-      const keen = club === 'van_nghe' ? ['da_tai_nghe_thuat', 'dau_tau_phong_trao'] : ['the_thao'];
-      out.push(...mates.filter((s) => s.traits.some((t) => keen.includes(t)) || hashId(s.id, club === 'van_nghe' ? 61 : 62) < 0.2).slice(0, 8));
+      const { traits, salt, lean } = CLUB_KEEN[club], keen = (s: Student) => s.traits.some((t) => traits.includes(t));
+      // Em mê thật được vào trước, còn chỗ mới tới em đi theo bạn.
+      out.push(...[...mates.filter(keen), ...mates.filter((s) => !keen(s) && hashId(s.id, salt) < (lean && s.potential.lean === lean ? 0.35 : 0.2))].slice(0, 8));
     }
   }
   return out;

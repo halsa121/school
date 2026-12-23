@@ -128,7 +128,7 @@ describe('lớp học tối', () => {
     const [session] = nightsToday(night), ids = new Set(session!.students.map((s) => s.id)); let worn = 0;
     const scene = run(night, start - 60, start + 12, undefined, (_, sc) => { for (const a of pupil(sc)) if (a.zone === 'walk' && ids.has(a.personId) && a.bag) worn++; }); expect(worn).toBeGreaterThan(0);
     const seated = pupil(scene).filter((a) => a.zone === `room:${session!.room.id}` && a.route.length === 0); expect(seated.length).toBe(ids.size); expect(seated.every((a) => !a.bag)).toBe(true); expect(scene.actors.find((a) => a.personId === session!.teacher.id)?.pose).toBe('teach'); expect(new Set(seated.map((a) => `${a.x}|${a.y}`)).size).toBe(ids.size);
-    run(night, start + 12, 1289, scene); expect(scene.actors.filter((a) => a.zone !== 'away').map((a) => a.zone)).toEqual([]);
+    run(night, start + 12, 1294, scene); expect(scene.actors.filter((a) => a.zone !== 'away').map((a) => a.zone)).toEqual([]);
     const done = finishNight(night).state, i = 0; expect(done.students.filter((s, k) => s.mastery[i]! > night.students[k]!.mastery[i]!).length).toBe(ids.size); expect(done.nightClasses[0]!.sessions).toBe(1);
   });
   it('dạy đủ buổi trong tuần khi chơi thật; đầu tháng đăng ký lại; mất thầy cô thì lớp nghỉ; lưu mở lại nguyên vẹn', () => {

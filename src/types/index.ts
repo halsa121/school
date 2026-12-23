@@ -137,6 +137,8 @@ export type TraitEffect =
   | { kind: 'absence'; percent: number }
   /** Khả năng ngủ gật, đi muộn mỗi ngày. */
   | { kind: 'slip'; what: 'ngu_gat' | 'di_muon'; percent: number }
+  /** Nhân tốc độ tiến bộ những ngày nóng gắt hoặc rét đậm. */
+  | { kind: 'weather'; percent: number }
   /** Nhân hiệu quả của nút Trò chuyện, động viên. */
   | { kind: 'encouragePower'; percent: number }
   /** Nhân số ngày xuống tinh thần khi bị nhắc nhở. */
@@ -175,8 +177,8 @@ export interface Trait {
   name: string;
   tone: TraitTone;
   description: string;
-  /** Lệch điểm rèn luyện, học lực (0–10) hoặc chỉ số giáo viên khi sinh hồ sơ. */
-  initial: Partial<Record<'renLuyen' | 'hocLuc' | TeacherStatKey, number>>;
+  /** Lệch điểm rèn luyện hoặc chỉ số giáo viên khi sinh hồ sơ. */
+  initial: Partial<Record<'renLuyen' | TeacherStatKey, number>>;
   effects: TraitEffect[];
   /** Có năng khiếu nổi bật, dễ thành đạt về sau. */
   talent?: boolean;
@@ -216,6 +218,12 @@ export interface Friendship {
 /** Chỗ ở của học sinh xa nhà. `priority`: giường Ký túc xá suất ưu tiên, đóng nửa phí. */
 export interface Lodging { kind: 'o_tro' | 'ky_tuc'; since: ISODate; priority?: true }
 
+/** Tính cách nền của học sinh: gần như không đổi, làm gốc để chọn cá tính. */
+export interface Nature {
+  open: 'noi' | 'can_bang' | 'ngoai';
+  order: 'chin_chu' | 'binh_thuong' | 'phong_khoang';
+}
+
 export interface Student {
   kind: 'student';
   id: string;
@@ -246,7 +254,10 @@ export interface Student {
   awards: Award[];
   /** Tinh thần học tập tạm thời: 1 = hăng hái, -1 = chán nản, tới hết ngày `until`. */
   drive: { value: 1 | -1; until: ISODate } | null;
+  nature: Nature;
   traits: string[];
+  /** Lần gần nhất cá tính của em thay đổi. */
+  traitsOn?: ISODate;
   family: { backgroundId: FamilyBackgroundId; detail: string };
   monthlyTuition: number;
   motto: string;
@@ -965,7 +976,7 @@ export interface BookLine {
 }
 export interface BookWeek { monday: ISODate; lines: BookLine[] }
 /** Nhóm sinh hoạt tự phát buổi chiều. */
-export type ClubId = 'van_nghe' | 'the_thao' | 'doi_ban';
+export type ClubId = 'van_nghe' | 'the_thao' | 'doi_ban' | 'tranh_bien' | 'ngoai_ngu' | 'khoa_hoc';
 export type OpenDayScale = 'nho' | 'vua' | 'lon';
 
 export type ConcernId = 'diem_tut' | 'mon_yeu' | 'hoc_tot' | 'hanh_kiem' | 'ap_luc' | 'hoc_phi' | 'ban_ron' | 'nghi_nhieu' | 'tien_bo' | 'xa_nha';

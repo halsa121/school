@@ -58,7 +58,7 @@ describe('ở trọ: ai phải ở, đi học bằng gì', () => {
 
 describe('đời sống ở trọ', () => {
   it('chi phí theo nơi học và gia cảnh', () => {
-    const s = base.students[0] as Student, rich: Student = { ...s, family: { backgroundId: 'kinh_doanh', detail: '' } }, poor: Student = { ...s, family: { backgroundId: 'vuot_kho', detail: '' } };
+    const { lodging: _, ...s } = base.students[0] as Student, rich: Student = { ...s, family: { backgroundId: 'kinh_doanh', detail: '' } }, poor: Student = { ...s, family: { backgroundId: 'vuot_kho', detail: '' } };
     expect(lodgingCost({ provinceId: '01', ward: 0 }, s)).toBeGreaterThan(lodgingCost({ provinceId: '11', ward: 0 }, s) * 1.4);
     expect(lodgingCost(base.place, rich)).toBeGreaterThan(lodgingCost(base.place, poor));
     expect(strapped(lodger(poor))).toBe(true);

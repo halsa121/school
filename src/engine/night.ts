@@ -34,7 +34,7 @@ export function nightInterest(s: Student, n: Pick<NightClass, 'subject' | 'paid'
   let want = 0.3 + clamp((6.4 - mark) * 0.11, 0, 0.34) + (mark >= 8 ? 0.06 : 0);
   if (n.paid) want += home === 'vuot_kho' ? -0.34 : home === 'tu_lap' ? -0.2 : home === 'tri_thuc' || home === 'kinh_doanh' ? 0.1 : 0;
   else want += home === 'vuot_kho' ? 0.12 : 0.03;
-  if (has('can_cu') || has('cau_toan_so_sai')) want += 0.15;
+  if (has('can_cu') || has('cau_toan_so_sai') || has('ro_muc_tieu')) want += 0.15;
   if (has('hoc_gioi_huong_noi')) want += 0.12;
   if (has('ap_luc_gia_dinh')) want += 0.28;
   if (has('uoc_mo_du_hoc') && n.subject === 'anh') want += 0.4;

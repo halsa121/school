@@ -1,7 +1,8 @@
 import { GAME_CONFIG } from '../config/gameConfig';
 import { ROOM_DEFS, scaled } from '../data/rooms';
-import { fieldIndexes, getSubject } from '../data/subjects';
+import { getSubject } from '../data/subjects';
 import { sumEffect } from '../data/traits';
+import { CLUB_SUBJECTS, growTraits } from './nature';
 import type { ClassId, FeedItem, SchoolState, Student, Teacher } from '../types';
 import { addDays, formatDate, formatMinute } from '../utils/date';
 import { clamp, formatVND } from '../utils/format';
@@ -51,7 +52,6 @@ const E = GAME_CONFIG.roomEffects;
 const START = GAME_CONFIG.dayStartMinute;
 const END = GAME_CONFIG.dayEndMinute;
 const toward = (value: number, target: number, rate: number) => value + (target - value) * rate;
-const ART = fieldIndexes('sang_tao');
 const isLearningDay = (kind: DayKind) => kind === 'school' || kind === 'half' || kind === 'ceremony';
 
 // ---------------------------------------------------------------------------
@@ -62,7 +62,7 @@ const isLearningDay = (kind: DayKind) => kind === 'school' || kind === 'half' ||
 export function conductTarget(state: SchoolState, student: Student, classBonus: number): number {
   const C = GAME_CONFIG.conduct;
   const own = sumEffect(student.traits, 'conductDaily', (e) => e.value) * 20;
-  return C.base + (hashId(student.id, 17) * 2 - 1) * C.spread + own + classBonus + state.level * 0.25 + (student.fondness - 50) * 0.06 + (state.clubs.includes('the_thao') ? 1.5 : 0) + (student.unionSince ? GAME_CONFIG.union.memberConduct : 0) + lodgerConduct(state, student);
+  return C.base + (hashId(student.id, 17) * 2 - 1) * C.spread + C.order[student.nature.order] + own + classBonus + state.level * 0.25 + (student.fondness - 50) * 0.06 + (state.clubs.includes('the_thao') ? 1.5 : 0) + (student.unionSince ? GAME_CONFIG.union.memberConduct : 0) + lodgerConduct(state, student);
 }
 function classConduct(state: SchoolState, classId: ClassId, mates: readonly Student[]): number {
   const C = GAME_CONFIG.conduct;
@@ -74,11 +74,19 @@ function classConduct(state: SchoolState, classId: ClassId, mates: readonly Stud
     + ruleTotal(state, 'conduct') + policyTotal(state, 'conduct') + scaled(E.defenceConduct, bestRoom(state, 'phong_quoc_phong')) + (activeSpeech(state) === 'ne_nep' ? 5 : 0) + officerPower(state, classId, 'lop_truong', mates) * 4;
 }
 
+const NONE: readonly number[] = [];
+/** Những môn được nhóm sinh hoạt kéo lên của từng em. */
+function clubLifts(state: SchoolState): Map<string, number[]> {
+  const out = new Map<string, number[]>();
+  for (const club of state.clubs) { const subjects = CLUB_SUBJECTS[club]; if (subjects) for (const s of clubMembers(state, club)) out.set(s.id, [...(out.get(s.id) ?? []), ...subjects]); }
+  return out;
+}
+
 function settleStudents(state: SchoolState, kind: DayKind): Student[] {
   const learning = isLearningDay(kind);
   const byClass = groupByClass(state.students);
   const bonus = new Map([...byClass].map(([id, mates]) => [id, { conduct: classConduct(state, id, mates), calm: officerPower(state, id, 'lop_truong', mates), close: 1 + officerPower(state, id, 'bi_thu', mates) * 0.4, fond: fondnessTarget(state.teachers.find((t) => t.homeroomClass === id)) }]));
-  const pairs = state.clubs.includes('doi_ban') ? clubMembers(state, 'doi_ban').map((s) => s.id) : [], art = new Set(state.clubs.includes('van_nghe') ? clubMembers(state, 'van_nghe').map((s) => s.id) : []);
+  const pairs = state.clubs.includes('doi_ban') ? clubMembers(state, 'doi_ban').map((s) => s.id) : [], art = clubLifts(state);
   const seats = seatMap(state.seating), people = new Map(state.students.map((s) => [s.id, s]));
   return state.students.map((s): Student => {
     const mine = s.classId ? bonus.get(s.classId) : undefined;
@@ -94,7 +102,7 @@ function settleStudents(state: SchoolState, kind: DayKind): Student[] {
     // Bí thư lớp hay bày việc chung nên cả lớp mau thân nhau hơn.
     const friends = known.map((f) => (f.affinity <= CONFLICT_AFFINITY || f.affinity >= 100 ? f : { ...f, affinity: Math.min(100, f.affinity + daily * mine.close + (f.studentId === mateId ? atDesk : 0) + (f.studentId === partner ? together : 0)) }));
     // Đôi bạn cùng tiến kéo môn yếu nhất của em học yếu; nhóm văn nghệ nhích nhóm Sáng tạo.
-    const weakest = desk % 2 === 1 ? s.mastery.indexOf(Math.min(...s.mastery)) : -1, creative = art.has(s.id) ? ART : [];
+    const weakest = desk % 2 === 1 ? s.mastery.indexOf(Math.min(...s.mastery)) : -1, creative = art.get(s.id) ?? NONE;
     const mastery = weakest < 0 && creative.length === 0 ? s.mastery : s.mastery.map((m, i) => (i === weakest && m < 7 ? m + D.clubLift : creative.includes(i) && m < 8 ? m + D.clubLift * 0.4 : m));
     const fondness = clamp(toward(s.fondness, mine.fond + (hashId(s.id, 41) - 0.5) * 16 + (slip ? -4 : 0), GAME_CONFIG.relations.fondnessDrift), 0, 100);
     return { ...s, conduct, friends, mastery, fondness, absences: s.absences + (absent ? 1 : 0) };
@@ -179,6 +187,7 @@ function closeDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed
     const goal = reputationTarget(next), fair = kind === 'ceremony' ? 0.1 * (1 + scaled(E.hall, bestRoom(state, 'hoi_truong')) / 100) : 0;
     next = { ...next, reputation: clamp(toward(next.reputation, goal, goal < next.reputation ? D.reputation.fall : D.reputation.drift) + fair, 0, 100) };
   }
+  if (isLearningDay(kind)) { const grown = growTraits(next); next = grown.state; feed.push(...grown.feed); }
   next = watchTeachers(next, isLearningDay(kind));
   if (next.fund < 0) {
     const days = next.counters.consecutiveNegativeDays + 1;

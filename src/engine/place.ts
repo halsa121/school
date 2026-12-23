@@ -125,7 +125,7 @@ export function wardKm(provinceId: string, a: number, b: number): number {
   return p && q ? Math.hypot(p[0] - q[0], p[1] - q[1]) * km : 200;
 }
 /** Xa hơn chừng này thì không đi về trong ngày được. */
-export const DAILY_KM = 28;
+export const DAILY_KM = 35;
 
 const homes = new Map<string, boolean>();
 /** Nhà ở tỉnh khác, hoặc ở xã quá xa trường. `hometown` là "Phường, Tỉnh" hoặc chỉ tên tỉnh. */

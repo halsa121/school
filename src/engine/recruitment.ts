@@ -3,13 +3,14 @@ import { GAME_CONFIG } from '../config/gameConfig';
 import { FAMILY_BACKGROUNDS } from '../data/families';
 import { getSchoolLevel } from '../data/schoolLevels';
 import { SCORED_SUBJECTS, SUBJECT_GROUPS, getSubject } from '../data/subjects';
-import { STUDENT_TRAITS, TEACHER_TRAITS, getTrait } from '../data/traits';
+import { TEACHER_TRAITS, getTrait } from '../data/traits';
 import type { ClassId, Friendship, Gender, HairStyle, Place, Potential, PotentialLean, PotentialTier, Student, SubjectGroup, Teacher, TeacherStatKey, TeacherStats, Trait } from '../types';
 import { clamp } from '../utils/format';
 import { studentAppearance, teacherAppearance } from './appearance';
 import { emptyBooks, round1, strongSubjects } from './grades';
 import { hashId } from './hash';
 import { createName } from './naming';
+import { contextOf, pickFitting, rollNature, traitList } from './nature';
 import { DEFAULT_PLACE } from './place';
 import { Rng } from './rng';
 
@@ -29,7 +30,7 @@ function pickTraits(rng: Rng, pool: readonly Trait[], count: number): Trait[] {
   return picked;
 }
 
-function initialDelta(traits: readonly Trait[], key: 'renLuyen' | 'hocLuc' | TeacherStatKey): number {
+function initialDelta(traits: readonly Trait[], key: 'renLuyen' | TeacherStatKey): number {
   return traits.reduce((sum, trait) => sum + (trait.initial[key] ?? 0), 0);
 }
 
@@ -91,12 +92,17 @@ export function generateStudentApplicants(seed: number, options: CohortOptions =
   return Array.from({ length: count }, (_, index): Student => {
     // Xen kẽ để giới tính luôn cân bằng, đủ lựa chọn cho cả hai phía.
     const gender: Gender = (index + (seed % 2)) % 2 === 0 ? 'nam' : 'nu';
-    const traits = pickTraits(rng, STUDENT_TRAITS, rng.chance(0.65) ? 2 : 1);
-    const family = rng.weighted(FAMILY_BACKGROUNDS);
+    // Bước 1: tính cách nền và gia cảnh.
+    const nature = rollNature(rng), background = rng.weighted(FAMILY_BACKGROUNDS), family = { backgroundId: background.id, detail: rng.pick(background.details) };
+    // Bước 2: năng lực ẩn, điểm hồ sơ và nề nếp.
     const potential = rollPotential(rng, quality.fame);
-    const entryAverage = round1(clamp(rng.range(min, max) + quality.boost + initialDelta(traits, 'hocLuc') * 0.5 + (potential.tier - 2) * 0.12, min + quality.boost * 0.8, Math.min(9.9, max + quality.boost)));
+    const entryAverage = round1(clamp(rng.range(min, max) + quality.boost + GAME_CONFIG.natureEntry[nature.order] + (potential.tier - 2) * 0.12, min + quality.boost * 0.8, Math.min(9.9, max + quality.boost)));
     const code = `HS${pad(cohortYear % 100, 2)}-${pad(index + 1, 3)}`, id = `${code}-${seed}`;
-    const mastery = rollMastery(rng, entryAverage, potential, strongSubjects({ id, traits: traits.map((t) => t.id), potential })), top = mastery.indexOf(Math.max(...mastery));
+    const mastery = rollMastery(rng, entryAverage, potential, strongSubjects({ id, traits: rng.chance(0.07) ? ['hoc_lech'] : [], potential })), top = mastery.indexOf(Math.max(...mastery));
+    const poise = rng.range(54, 72) + GAME_CONFIG.conduct.order[nature.order];
+    // Bước 3: một, hai cá tính khớp với cả hai bước trên.
+    const early = contextOf({ nature, potential, mastery, conduct: poise, family, entryAverage }, entryAverage >= min + quality.boost + (max - min) * 0.8);
+    const traits = traitList(pickFitting(rng, early, rng.chance(0.65) ? 2 : 1));
     return {
       kind: 'student',
       id,
@@ -111,16 +117,17 @@ export function generateStudentApplicants(seed: number, options: CohortOptions =
       best: SCORED_SUBJECTS[top] ?? 'toan',
       potential,
       tested: 0,
-      conduct: clamp(Math.round(rng.range(54, 72) + initialDelta(traits, 'renLuyen')), 25, 95),
+      conduct: clamp(Math.round(poise + initialDelta(traits, 'renLuyen')), 25, 95),
       books: emptyBooks(),
       absences: 0,
       entryAverage,
       records: [],
       awards: [],
       drive: null,
+      nature,
       traits: traits.map((t) => t.id),
-      family: { backgroundId: family.id, detail: rng.pick(family.details) },
-      monthlyTuition: roundTo(scaleTuition(rng.range(family.tuitionRange.min, family.tuitionRange.max), quality.tuition), 50_000),
+      family,
+      monthlyTuition: roundTo(scaleTuition(rng.range(background.tuitionRange.min, background.tuitionRange.max), quality.tuition), 50_000),
       motto: rng.pick((traits[0] as Trait).mottos),
       appearance: studentAppearance(rng, gender, traits, 'navy', hair),
       friends: [],

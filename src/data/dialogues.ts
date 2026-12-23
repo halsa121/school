@@ -54,6 +54,10 @@ export const STUDENT_ASIDE: ByTrait = {
   cu_dem: ['Tớ buồn ngủ quá... {gv} xuống thì gọi tớ dậy nhé.'], buong_binh: ['Sao phải làm kiểu này nhỉ, tớ làm cách khác cũng ra mà.'], the_thao: ['Mấy giờ rồi? Còn lâu mới ra chơi hả trời.'], me_an_can_tin: ['Đói quá, cậu còn cái bánh nào không?'],
   hay_om_vat: ['Hắt xì! ...Có ai có khăn giấy không?'], truong_thanh_som: ['Tớ làm luôn bài tập đây, chiều về còn phải đón em.'], ap_luc_gia_dinh: ['Bài trước tớ sai có một câu mà mẹ nói cả buổi tối.'], da_tai_nghe_thuat: ['Suỵt, tớ đang vẽ {gv}. Nhìn này, giống không?'],
   vung_tam_ly: ['Cứ bình tĩnh, đọc lại đề đi, câu này không khó đâu.'], cau_toan_so_sai: ['Chết, viết sai một chữ rồi. Cho tớ mượn bút xóa.'], dau_tau_phong_trao: ['Chiều nay ở lại tập văn nghệ nhé, thiếu người lắm rồi đấy!'], uoc_mo_du_hoc: ['Từ này tiếng Anh nói thế nào nhỉ, để tớ tra cái đã.'],
+  chep_bai_dep: ['Đừng tựa vào vở tớ, mực chưa khô.'], dung_gio: ['Còn bốn phút nữa hết giờ, làm nhanh lên cậu.'], ro_muc_tieu: ['Phần này sau này ngành tớ chọn dùng nhiều lắm.'], cang_vap: ['Bài này hôm trước tớ sai, giờ làm lại xem sao.'],
+  thuc_hanh: ['Ước gì tiết này được xuống phòng thí nghiệm nhỉ.'], hay_quen: ['Chết, tớ quên thước rồi. Cho tớ mượn với.'], nong_ret: ['Trời kiểu này tớ chẳng nghĩ được gì cả.'], giup_ban: ['Chỗ này cậu đổi dấu là ra, để tớ viết cho xem.'],
+  kheo_ngoai_giao: ['Để tớ xin {gv} lùi hạn nộp cho cả tổ.'], rieng_tu: ['Tớ ngồi yên một lát nhé.'], so_len_bang: ['Trời ơi, {gv} đang nhìn danh sách kìa... đừng gọi tớ.'], sach_se: ['Cậu lau cái bàn đi, phấn dính hết tay áo rồi.'],
+  lach_noi_quy: ['Suỵt, {gv} quay lên bảng rồi, ăn nhanh đi.'], hay_tui_than: ['Nãy {gv} nhìn tớ, chắc tớ làm sai gì rồi.'],
 };
 
 /** Hoàn cảnh để chọn đoạn trò chuyện. */

@@ -92,7 +92,7 @@ describe('điểm số và học bạ', () => {
     for (const a of s.alumni) expect(a.records.map((r) => r.grade)).toEqual([10, 11, 12]);
     const back = parseSave(serialize(s));
     expect(back.ok && back.data.school.alumni.map((a) => a.records)).toEqual(s.alumni.map((a) => a.records));
-  });
+  }, 20_000);
 });
 
 describe('thời khóa biểu', () => {

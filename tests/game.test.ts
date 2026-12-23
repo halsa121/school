@@ -117,7 +117,7 @@ describe('dữ liệu', () => {
   });
 
   it('đủ số trait, mỗi trait có tác động định lượng', () => {
-    expect(STUDENT_TRAITS).toHaveLength(24);
+    expect(STUDENT_TRAITS).toHaveLength(38);
     expect(TEACHER_TRAITS).toHaveLength(12);
     for (const trait of ALL_TRAITS) {
       expect(trait.effects.length).toBeGreaterThan(0);
