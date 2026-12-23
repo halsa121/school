@@ -836,7 +836,7 @@ export class ActorSystem {
     }
     // Món cảnh trí nào có chỗ dùng thì có em tới: cho cá ăn, đọc sách, tưới cây, uống nước.
     const hall1 = getSlot(LOBBY_SLOT).rect, busy = this.show !== null || this.stage;
-    for (const sight of sightsOf(state)) {
+    for (const sight of this.rng.shuffle(sightsOf(state))) {
       if (sight.spots.length === 0 || (sight.at !== 'sanh' && (wet || (sight.folds && (busy || drill))))) continue;
       group(sight.spots.map((s): Placement => (sight.at === 'sanh' ? { ...s, x: s.x + hall1.x, y: s.y + hall1.y, zone: 'hall:1' } : { ...s, zone: 'yard' })), 0.8);
     }

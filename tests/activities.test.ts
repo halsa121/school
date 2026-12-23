@@ -35,14 +35,20 @@ describe('sinh hoạt trong ngày', () => {
   it('qua hai tháng, mọi hoạt động đều có lúc diễn ra', () => {
     const seen = new Set<TaskId>(), games = new Set<string>();
     for (const date of days) {
-      // Trường mua đủ cảnh trí thì mới có việc cho cá ăn, tưới vườn thuốc.
-      const s = { ...on(date), sights: SIGHTS.map((x) => x.id) };
+      const s = on(date);
       for (const minute of [390, 425, 460, 510, 540, 620, 660, 700, 820, 880, 945]) {
         const scene = new ActorSystem();
         scene.sync(s, minute);
         for (const a of scene.actors) if (a.task) seen.add(a.task);
         for (const g of scene.games) games.add(g.kind);
       }
+    }
+    // Trường thử chỉ có 18 em, nên xét từng món cảnh trí một: món nào có chỗ dùng thì sớm muộn cũng có em tới.
+    for (const sight of SIGHTS.filter((x) => x.spots.length > 0)) for (const date of days) {
+      const scene = new ActorSystem(), want = sight.spots.map((p) => p.task);
+      scene.sync({ ...on(date), sights: [sight.id] }, 540);
+      for (const a of scene.actors) if (a.task) seen.add(a.task);
+      if (want.every((t) => seen.has(t))) break;
     }
     // Ngồi quán cần có quầy đồ ăn trước cổng; xem riêng ở bài kiểm thử giờ trưa.
     expect([...seen, 'ngoi_quan', 'coi_thi'].filter((v, i, all) => all.indexOf(v) === i).sort()).toEqual(Object.keys(TASKS).sort());
