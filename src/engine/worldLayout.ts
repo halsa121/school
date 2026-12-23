@@ -193,12 +193,12 @@ export const ROOM_SPOTS: Record<RoomTypeId, readonly Spot[]> = {
 
 /** Chỗ trò chuyện, đọc sách ngoài sân và trên hành lang; các trò chơi nhóm nằm trong `play.ts`. */
 export const YARD_SPOTS: readonly Spot[] = [
-  { x: 435, y: 565, pose: 'sit_side', facing: 1 }, { x: 525, y: 565, pose: 'sit_side', facing: -1 },
-  { x: 480, y: 573, pose: 'sit_side', facing: 1 }, { x: 176, y: 560, pose: 'read', facing: -1 },
-  { x: 384, y: 556, pose: 'talk', facing: 1 }, { x: 409, y: 558, pose: 'talk', facing: -1 },
+  { x: 435, y: 446, pose: 'sit_side', facing: 1 }, { x: 525, y: 446, pose: 'sit_side', facing: -1 },
+  { x: 480, y: 454, pose: 'sit_side', facing: 1 }, { x: 176, y: 456, pose: 'read', facing: -1 },
+  { x: 366, y: 470, pose: 'talk', facing: 1 }, { x: 391, y: 472, pose: 'talk', facing: -1 },
   { x: 550, y: 578, pose: 'talk', facing: 1 }, { x: 577, y: 580, pose: 'wave', facing: -1 },
-  // Phần sân mở rộng phía trong, sát hàng rào.
-  { x: 212, y: 474, pose: 'talk', facing: 1 }, { x: 238, y: 476, pose: 'talk', facing: -1 }, { x: 345, y: 470, pose: 'read', facing: 1 },
+  { x: 212, y: 474, pose: 'talk', facing: 1 }, { x: 238, y: 476, pose: 'talk', facing: -1 }, { x: 34, y: 470, pose: 'read', facing: 1 },
+  { x: 70, y: 590, pose: 'talk', facing: 1 }, { x: 96, y: 592, pose: 'talk', facing: -1 }, { x: 470, y: 528, pose: 'talk', facing: 1 }, { x: 496, y: 530, pose: 'wave', facing: -1 },
 ];
 export const CORRIDOR_SPOTS: readonly Spot[] = [
   { x: 648, y: 684, pose: 'read', facing: 1 }, { x: 690, y: 690, pose: 'talk', facing: 1 }, { x: 716, y: 688, pose: 'talk', facing: -1 },

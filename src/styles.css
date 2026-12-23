@@ -648,6 +648,7 @@ select[aria-invalid='true'] { border-image: var(--fr-input-bad); }
 .hud .hud-weather b { font: 400 17px/1 var(--pixel); }
 .speech-card { position: absolute; left: 8px; top: 54px; z-index: 3; display: grid; gap: 6px; width: 262px; padding: 12px 14px 14px; border: 6px solid transparent; border-image: var(--fr-panel); }
 .speech-card .btn { text-align: left; }
+.fest-choice { display: flex; align-items: center; justify-content: space-between; gap: 10px; white-space: nowrap; }
 .alert-bar.countdown { white-space: nowrap; }
 
 /* --- Thông báo --- */

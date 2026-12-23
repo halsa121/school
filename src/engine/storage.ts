@@ -240,7 +240,7 @@ function upgrade(data: SaveData): SaveData {
     eventLog: Array.isArray(school.eventLog) ? school.eventLog : [], principal: school.principal === 'nu' ? 'nu' : 'nam', rulesTerm: isText(school.rulesTerm) ? school.rulesTerm : null,
     // Bản cũ bật học Thứ 7 bằng nút riêng, nay là một nội quy; khóa điện thoại đổi tên.
     rules: RULES.map((r) => r.id).filter((id) => (Array.isArray(school.rules) && ((school.rules as string[]).includes(id) || (id === 'thu_dien_thoai' && (school.rules as string[]).includes('khoa_dien_thoai')))) || (id === 'bo_tro_t7' && school.saturdayMorningClasses)),
-    emulation: record(school.emulation, { points: {}, flagClass: null, lastSummary: null }), speech: school.speech ?? null, treats: record(school.treats, {}),
+    emulation: record(school.emulation, { points: {}, flagClass: null, lastSummary: null }), speech: school.speech ?? null, treats: record(school.treats, {}), festivity: isObject(school.festivity) && isText(school.festivity.key) && [0, 1, 2].includes(school.festivity.tier) ? school.festivity : null,
     lastReport: school.lastReport && 'happinessDelta' in school.lastReport ? school.lastReport : null,
   };
   const ready = repairTimetables(ensureSeating(next));

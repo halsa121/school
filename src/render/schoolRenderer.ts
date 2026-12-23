@@ -13,10 +13,11 @@ import { ROOM_DEFS, getRoomSign } from '../data/rooms';
 import type { SnackId, VendorDef } from '../data/vendors';
 import type { Actor, ActorSystem } from '../engine/actors';
 import { placementProblem } from '../engine/building';
-import { GAMES, PASS, passOf, type PlayGame } from '../engine/play';
+import { GAMES, PASS, passOf, tugOf, type PlayGame } from '../engine/play';
 import { adultLook, hashId, ownVehicleOf, type OwnVehicle, type Vehicle } from '../engine/traffic';
 import { isFlagPeriod } from '../engine/timetable';
 import { wardrobeOf, type Wardrobe } from '../engine/wardrobe';
+import { LION } from '../engine/festivalScene';
 import type { Stall } from '../engine/vendors';
 import { isRaining, weatherToday } from '../engine/weather';
 import { FLOOR_STRIDE, ROOM_H, SLOTS, WORLD, YARD_SLOT, frameRight, frameTop, getSlot, inFrame, roomRect, stairBays, worldWidth, type Rect, type Slot } from '../engine/worldLayout';
@@ -25,6 +26,7 @@ import { todayKind } from '../engine/dayEngine';
 import { PRINCIPAL_ID, principalAt, principalLook } from '../engine/principal';
 import type { Speech } from '../engine/talks';
 import { CHAR_H, CHAR_W, FOOT_Y, MID_X, asset, assetState, bubbleSprite, characterSprite, readySprite, setCharacterDetail, setPaintBudget, outlineOf, pixelText } from './assets';
+import { FEST_GRIP, bannerSprite, chalkSprite, decorBox, decorToday, festSprite } from './festive';
 import { banner, baselineIn, drawSignTexts, fitText, plate, sizeIn, type SignText } from './signs';
 import { Camera } from './camera';
 import { celestialAt, css, mix, skyAt, type RGB } from './skyLighting';
@@ -139,6 +141,9 @@ function cloud(seed: number, w: number): HTMLCanvasElement {
 /** Mỗi khung hình chỉ dành chừng này mili giây để vẽ dáng nhân vật mới. */
 const PAINT_BUDGET = 7;
 const CROWDED_ROOMS = 14;
+/** Hai gốc cây và cột cờ đứng sát hàng rào cuối sân, nhường cả khoảng sân cho học sinh. */
+const BACK_ROW = 426;
+const FLAG_TOP = 172;
 
 export class SchoolRenderer {
   /** Mây che bao nhiêu phần: 0 trời quang, 0,8 đang mưa. */
@@ -206,11 +211,11 @@ export class SchoolRenderer {
     const put = (name: string, paint: () => Px, x: number, y: number, baseline: number): Sprite => ({ image: asset(`canh/${name}`, paint), x, y, baseline });
     this.yard = [
       put(`san_${court}`, () => Art.paintCourt(court), 14, 506, 0),
-      put('bon_vuong', () => Art.paintPlanter('square'), 40, 536, 545),
-      put(`phuong_${bloom === 1 ? 'hoa' : 'la'}`, () => Art.paintPhuong(bloom), -16, 298, 546),
-      put('cot_co', Art.paintFlagPole, 250, 230, 540),
-      put('bon_tron', () => Art.paintPlanter('round'), 414, 524, 520),
-      put('cay_da', Art.paintBanyan, 376, 282, 519),
+      put(`bon_vuong_${bloom === 1 ? 'hoa' : 'la'}`, () => Art.paintPlanter('square', bloom === 1), 40, BACK_ROW - 13, BACK_ROW - 4),
+      put(`phuong_${bloom === 1 ? 'hoa' : 'la'}`, () => Art.paintPhuong(bloom), -16, BACK_ROW - 251, BACK_ROW - 3),
+      put('cot_co', Art.paintFlagPole, 250, FLAG_TOP - 6, 446),
+      put('bon_tron', () => Art.paintPlanter('round'), 414, BACK_ROW - 22, BACK_ROW - 26),
+      put('cay_da', Art.paintBanyan, 375, BACK_ROW - 260, BACK_ROW - 27),
       ...(court > 0 ? [put(`luoi_${court}`, () => Art.paintNet(court), 108, 502, 590)] : []),
     ];
     this.street = [
@@ -352,12 +357,16 @@ export class SchoolRenderer {
       this.sprite(pen, sprite, x, y, a.facing < 0, 0);
       if (raining && !a.vehicle && (a.zone === 'yard' || a.zone === 'walk' || a.zone === 'roof')) stamp(pen, umbrella(a.personId), x - 17, y - (a.pose.includes('sit') || a.pose === 'squat' ? 66 : 74));
       if (a.snack && !a.vehicle) this.snack(pen, a, a.snack, x, y);
+      if (a.prop && a.route.length === 0) this.festProp(pen, a, a.prop, x, y, time);
       this.drawn.push({ actor: a, x, y });
     };
     const layered = (sprites: readonly Sprite[], list: readonly Actor[], more: readonly Layered[] = []) => {
       const items: Layered[] = [...more, ...sprites.map((s) => ({ baseline: s.baseline, draw: () => image(s) })), ...list.map((a) => ({ baseline: a.y, draw: () => drawActor(a) }))];
       items.sort((a, b) => a.baseline - b.baseline).forEach((i) => i.draw());
     };
+    // Đồ trang trí của dịp lễ, xếp chung lớp với người và cây cối.
+    const fest = decorToday(state);
+    const dress = (at: 'san' | 'cong' | 'sanh'): Layered[] => (fest?.items ?? []).filter((d) => d.at === at && !(d.idle && scene.show)).map((d) => ({ baseline: d.sort ?? (at === 'cong' ? 698 : d.base), draw: () => { const picture = festSprite(d.art, time), box = decorBox(picture, d); if (visible(box.x, widthOf(picture))) stamp(ctx, picture, box.x, box.y); } }));
     const zones = new Map<string, Actor[]>();
     for (const a of actors) { if (a.zone === 'away') continue; const list = zones.get(a.zone); if (list) list.push(a); else zones.set(a.zone, [a]); }
     const inZone = (test: (zone: string) => boolean) => [...zones].flatMap(([zone, list]) => (test(zone) ? list : []));
@@ -372,10 +381,15 @@ export class SchoolRenderer {
     for (const g of scene.games) if (g.kind === 'o_an_quan' && g.zone === 'yard') stamp(ctx, asset('do_choi/o_an_quan', Ride.paintSquares), Math.round(g.x - 23), Math.round(g.y - 12));
     const boss = principalAt(state, minute, todayKind(state));
     const bossLayer = (to: () => CanvasRenderingContext2D): Layered[] => (boss ? [{ baseline: boss.y, draw: () => this.drawExtra(to(), { look: principalLook(state.principal), costume: 'gv_vest', pose: boss.place === 'san' ? 'idle' : 'sit_side', x: boss.x, y: boss.y }, time) }] : []);
-    layered(this.yard, inZone((z) => z === 'yard'), [...(boss?.place === 'san' ? bossLayer(() => ctx) : []), ...scene.games.filter((g) => g.zone === 'yard').map((g) => this.toy(ctx, g))]);
-    stamp(ctx, asset(`canh/co_${Math.floor(time * 8) % 8}`, () => Art.paintFlag(Math.floor(time * 8) % 8)), 306, Math.round(238 + this.flagDrop(state, minute) * 190));
+    layered(this.yard, inZone((z) => z === 'yard'), [...(boss?.place === 'san' ? bossLayer(() => ctx) : []), ...scene.games.filter((g) => g.zone === 'yard').map((g) => this.toy(ctx, g)), ...dress('san'), ...(scene.show?.kind === 'mua_lan' ? [this.lion(ctx, time)] : [])]);
+    if (scene.show?.kind === 'chup_anh') for (const [x, y, lag] of [[380, 420, 0], [130, 400, 0.5]] as const) stamp(ctx, festSprite('may_bay_giay', time + lag), x, y);
+    stamp(ctx, asset(`canh/co_${Math.floor(time * 8) % 8}`, () => Art.paintFlag(Math.floor(time * 8) % 8)), 306, Math.round(FLAG_TOP + 2 + this.flagDrop(state, minute) * 150));
     this.petals(ctx, time, Number(state.date.slice(5, 7)));
     this.drawBuilding(ctx, state, seen);
+    for (const d of fest?.items ?? []) if (d.at === 'cua_so') for (let f = 0; f < state.grounds.floors; f++) for (const left of [WORLD.corridorX, ...stairBays(state.grounds)]) {
+      const picture = festSprite(d.art, time), box = decorBox(picture, { x: d.x + left - WORLD.corridorX, base: d.base - f * FLOOR_STRIDE });
+      if (seen({ ...box, w: 26, h: 60 })) stamp(ctx, picture, box.x, box.y);
+    }
     const used = new Set(state.rooms.map((r) => r.slot));
     for (const slot of this.frameSlots) {
       if (used.has(slot.id) || !seen(slot.rect)) continue;
@@ -391,6 +405,8 @@ export class SchoolRenderer {
       pen.beginPath();
       pen.rect(rect.x, rect.y, rect.w, rect.h);
       pen.clip();
+      const words = room.type === 'phong_hoc' && room.classId && fest ? chalkSprite(fest.festival.def, room.level >= 9) : null;
+      if (words) stamp(pen, words, rect.x + 92, rect.y + 41);
       this.fixtures(pen, room, rect, time);
       if (room.type === 'can_tin') CANTEEN.forEach((e) => this.drawExtra(pen, { ...e, x: rect.x + e.x, y: rect.y + e.y, ...(e.cutBelow ? { cutBelow: rect.y + e.cutBelow } : {}) }, time));
       const parked = room.type !== 'lan_xe' ? [] : [...scene.parked].map((id): Layered => {
@@ -432,11 +448,11 @@ export class SchoolRenderer {
       const y = WORLD.groundY - ROOM_H - (floor - 1) * FLOOR_STRIDE;
       [WORLD.corridorX, ...stairBays(state.grounds)].forEach((left, i) => { if (seen({ x: left, y, w: 150, h: 30 })) this.plate(ctx, floor > 1 ? `TẦNG ${floor}` : i === 0 ? 'SẢNH CHÍNH' : `CẦU THANG ${i + 1}`, left + 78, y + 6); });
     }
-    layered([], inZone((z) => z.startsWith('hall:') || z === 'roof'));
+    layered([], inZone((z) => z.startsWith('hall:') || z === 'roof'), dress('sanh'));
     this.drawFrontRails(ctx, state, seen);
 
     // Biển cổng, bảo vệ, xe cộ và người đi trên vỉa hè.
-    this.drawStreet(ctx, state, inZone((z) => z === 'walk'), scene.fleet, people, layered, time, scene.stalls.map((s): Layered => ({ baseline: s.y, draw: () => this.drawStall(ctx, s, scene, sky.night, raining, time) })));
+    this.drawStreet(ctx, state, inZone((z) => z === 'walk'), scene.fleet, people, layered, time, scene.stalls.map((s): Layered => ({ baseline: s.y, draw: () => this.drawStall(ctx, s, scene, sky.night, raining, time) })), [...dress('cong'), ...(fest?.festival.def.banner ? [this.gateBanner(ctx, fest.festival.def.banner, time)] : [])]);
     this.stalls = scene.stalls;
     drawWeather(ctx, weather, minute, time, Number(state.date.slice(5, 7)), { x: camX, y: camY, w, h });
     this.lighting(ctx, state, actors, minute, sky.night, camX, camY, w, h);
@@ -507,6 +523,21 @@ export class SchoolRenderer {
     stamp(ctx, asset(`mon_qua/${snack}/${hue}`, () => paintSnack(snack, hue)), x + 10 * a.facing - gx, y - (a.pose !== 'snack' ? 19 : bite ? 28 : 23) - gy);
   }
 
+  private festProp(ctx: CanvasRenderingContext2D, a: Actor, prop: NonNullable<Actor['prop']>, x: number, y: number, time: number): void {
+    const { grip, hand } = FEST_GRIP[prop];
+    // Hết giờ suy nghĩ thì cả sân cùng giơ bảng đáp án.
+    const raised = prop === 'bang_dap_an' && time % 7 > 4 ? 32 : 0, sway = prop === 'den_cam_tay' ? Math.sin(time * 2 + x) : 0;
+    stamp(ctx, festSprite(prop, time), Math.round(x + hand[0] * a.facing - grip[0] + sway), y + hand[1] - raised - grip[1]);
+  }
+  /** Con lân đi qua đi lại trước đám đông, tới mép thì quay đầu. */
+  private lion(ctx: CanvasRenderingContext2D, time: number): Layered {
+    const t = time * 0.5, x = LION.x + Math.sin(t) * LION.sway, right = Math.cos(t) > 0;
+    return { baseline: LION.y, draw: () => { const picture = festSprite('lan_mua', time); this.flipped(ctx, picture, x, LION.y - Math.max(0, Math.sin(time * 3.1) - 0.6) * 12, widthOf(picture) / 2, heightOf(picture) - 5, right); } };
+  }
+  private gateBanner(ctx: CanvasRenderingContext2D, text: string, time: number): Layered {
+    return { baseline: 698, draw: () => { const picture = bannerSprite(text, time); stamp(ctx, picture, Math.round(Art.GATE_SIGN.cx - widthOf(picture) / 2), 615); } };
+  }
+
   private drawStall(ctx: CanvasRenderingContext2D, s: Stall, scene: ActorSystem, night: number, raining: boolean, time: number): void {
     const { vendor } = s, carried = s.moving !== 0, shoulder = vendor.art[1].startsWith('ganh');
     const image = stallSprite(vendor, time, carried), x = Math.round(s.x), w = widthOf(image), top = s.y - STALL_FOOT + (shoulder ? 3 : 0);
@@ -574,6 +605,15 @@ export class SchoolRenderer {
   private toy(ctx: CanvasRenderingContext2D, game: PlayGame): Layered {
     const { players } = GAMES[game.kind];
     if (game.clock === null || game.kind === 'duoi_bat' || game.kind === 'o_an_quan') return { baseline: game.y, draw: () => undefined };
+    if (game.kind === 'keo_co') {
+      const x = game.x + tugOf(game.clock);
+      return { baseline: game.y + 3, draw: () => {
+        ctx.fillStyle = '#7a5c2a'; ctx.fillRect(Math.round(x - 98), game.y - 18, 196, 3);
+        ctx.fillStyle = '#e8d29a'; for (let i = -98; i < 98; i += 4) ctx.fillRect(Math.round(x + i), game.y - 18, 2, 2);
+        ctx.fillStyle = '#e0452f'; ctx.fillRect(Math.round(x) - 2, game.y - 18, 4, 10);
+        ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillRect(game.x - 1, game.y + 2, 2, 5);
+      } };
+    }
     if (game.kind === 'nhay_day') {
       const phase = (game.clock / PASS.nhay_day) % 1;
       return {
@@ -635,8 +675,8 @@ export class SchoolRenderer {
     });
   }
 
-  private drawStreet(ctx: CanvasRenderingContext2D, state: SchoolState, walkers: readonly Actor[], fleet: readonly Vehicle[], people: ReadonlyMap<string, Person>, layered: (s: readonly Sprite[], a: readonly Actor[], more?: readonly Layered[]) => void, time: number, stalls: readonly Layered[]): void {
-    layered(this.street.filter((s) => s.baseline < 705), walkers.filter((a) => a.y < 704));
+  private drawStreet(ctx: CanvasRenderingContext2D, state: SchoolState, walkers: readonly Actor[], fleet: readonly Vehicle[], people: ReadonlyMap<string, Person>, layered: (s: readonly Sprite[], a: readonly Actor[], more?: readonly Layered[]) => void, time: number, stalls: readonly Layered[], gate: readonly Layered[]): void {
+    layered(this.street.filter((s) => s.baseline < 705), walkers.filter((a) => a.y < 704), gate);
     this.gateName(state.name, state.level >= 18);
     if (state.level >= 20) stamp(ctx, asset('canh/nguyet_que', Art.paintLaurel), Math.round(Art.GATE_LOGO.cx - 29), Art.GATE_LOGO.cy - 24);
     stamp(ctx, asset(`huy_hieu/${state.logo}`, () => paintLogo(state.logo)), Math.round(Art.GATE_LOGO.cx - LOGO_SIZE / 2), Math.round(Art.GATE_LOGO.cy - LOGO_SIZE / 2));
@@ -670,7 +710,7 @@ export class SchoolRenderer {
       const t = (time * (0.05 + (i % 5) * 0.012) + i * 0.137) % 1;
       const x = 20 + ((i * 53) % 210) + Math.sin(time * 1.3 + i) * 9 + t * 34;
       ctx.fillStyle = i % 3 ? '#e2432f' : '#ffa84f';
-      ctx.fillRect(Math.round(x), Math.round(400 + t * 175), 2, i % 2 ? 2 : 1);
+      ctx.fillRect(Math.round(x), Math.round(300 + t * 145), 2, i % 2 ? 2 : 1);
     }
   }
 
@@ -710,7 +750,7 @@ export class SchoolRenderer {
       ctx.globalAlpha = 0.1 * night;
       for (const room of lit) { const r = roomRect(room); ctx.fillRect(r.x, r.y, r.w, r.h); }
       ctx.globalCompositeOperation = 'lighter';
-      for (const [x, y, rx] of [[143, 629, 52], [347, 629, 52], [680, 600, 70], ...this.stalls.filter((s) => s.moving === 0).map((s) => [s.x, s.y - 48, 50] as const)] as const) for (let k = 5; k > 0; k--) {
+      for (const [x, y, rx] of [[143, 629, 52], [347, 629, 52], [680, 600, 70], ...this.stalls.filter((s) => s.moving === 0).map((s) => [s.x, s.y - 48, 50] as const), ...(decorToday(state)?.items ?? []).filter((d) => d.glow).map((d) => [d.x, d.base - 34, 46] as const), ...actors.filter((a) => a.prop === 'den_cam_tay' && a.route.length === 0).map((a) => [a.x + 9 * a.facing, a.y - 58, 16] as const)] as const) for (let k = 5; k > 0; k--) {
         ctx.globalAlpha = 0.045 * night;
         ctx.beginPath();
         ctx.ellipse(x, y, (rx * k) / 5, (rx * 0.75 * k) / 5, 0, 0, Math.PI * 2);

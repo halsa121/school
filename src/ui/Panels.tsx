@@ -9,6 +9,7 @@ import { expandGrounds, expansionCost, expansionProblem, needsStairs, openSlots,
 import { projectYear } from '../engine/economy';
 import { markConfession } from '../engine/eventsEngine';
 import { formatMark } from '../engine/grades';
+import { festivalsAhead } from '../engine/festive';
 import { placeInfo } from '../engine/place';
 import { checkCondition, levelUpStatus, upgradeSchool, type ConditionStatus } from '../engine/progression';
 import { weeklyPeriods } from '../engine/scheduler';
@@ -306,6 +307,13 @@ export function WhisperPanel({ school }: { school: SchoolState }) {
   );
 }
 
+/** Lịch năm học gộp với những ngày hội chưa có trong lịch. */
+function comingDays(date: string, count: number): { id: string; start: string; kind: string; name: string }[] {
+  const entries = getUpcomingEntries(date, count);
+  const extra = festivalsAhead(date).filter((f) => !entries.some((e) => e.id === f.def.id && e.start === f.day)).map((f) => ({ id: `hoi_${f.def.id}`, start: f.day, kind: 'su_kien', name: `${f.def.name}: ${f.def.main.toLocaleLowerCase('vi')}` }));
+  return [...entries, ...extra].sort((a, b) => a.start.localeCompare(b.start)).slice(0, count);
+}
+
 export function CalendarPanel({ school }: { school: SchoolState }) {
   const info = placeInfo(school.place);
   return (
@@ -322,7 +330,7 @@ export function CalendarPanel({ school }: { school: SchoolState }) {
       <section>
         <h2>Sắp tới</h2>
         <ul className="calendar">
-          {getUpcomingEntries(school.date, 12).map((e) => (
+          {comingDays(school.date, 14).map((e) => (
             <li key={`${e.id}-${e.start}`} className={`cal-${e.kind}`}><span className="num">{formatDate(e.start).slice(0, 5)}</span><span><b>{e.name}</b></span><span className="muted">còn {diffDays(school.date, e.start)} ngày</span></li>
           ))}
         </ul>

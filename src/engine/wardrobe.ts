@@ -1,6 +1,7 @@
 import type { Costume } from '../art/outfits';
 import { WINTER_OUTFITS, type Accessory, type WinterOutfit } from '../data/looks';
 import type { Appearance, ClassId, Person, SchoolState, Student, UniformConfig } from '../types';
+import { isFormalDay } from './festive';
 import { hashId } from './hash';
 import { dayKindOf, hasSportOn } from './timetable';
 import { isCold, weatherToday } from './weather';
@@ -71,6 +72,10 @@ function warmly(person: Person): Appearance {
   return look;
 }
 
+/** Ngày lễ cô giáo mặc áo dài, thầy giáo mặc vét hoặc áo dài gấm. */
+const FORMAL: Record<Person['gender'], readonly Costume[]> = { nu: ['co_dai_lua', 'co_dai_hoa', 'co_dai_sen', 'co_dai_nhung', 'co_dai_gam', 'co_dai_von', 'co_dai_cach_tan'], nam: ['th_vest_den', 'th_vest_than', 'th_vest_xam', 'th_vest_than', 'th_dai_gam'] };
+export const formalOutfitOf = (person: Pick<Person, 'id' | 'gender'>): Costume => { const list = FORMAL[person.gender]; return list[Math.floor(hashId(person.id, 17) * list.length)] as Costume; };
+
 export interface Wardrobe {
   cold: boolean;
   look: (person: Person) => Appearance;
@@ -87,14 +92,14 @@ export function wardrobeOf(state: WearState): Wardrobe {
   if (last && p && p.date === state.date && p.uniforms === state.uniforms && p.timetables === state.timetables && p.place === state.place && p.seed === state.seed) return last.wardrobe;
   const { date, uniforms } = state;
   const cold = isCold(weatherToday(state)), code = dressCode(date), kind = dayKindOf(date, state.saturdayMorningClasses);
-  const resting = kind === 'off' || kind === 'summer';
+  const resting = kind === 'off' || kind === 'summer', formal = !resting && isFormalDay(date);
   const sports = new Map<ClassId | null, boolean>();
   const sporty = (s: Student) => { let on = sports.get(s.classId); if (on === undefined) sports.set(s.classId, (on = hasSportOn(state, s.classId, date))); return on; };
   const wardrobe: Wardrobe = {
     cold,
     look: (person) => { const look = cold ? warmly(person) : person.appearance; return person.kind === 'student' ? inUniform(look, uniforms) : look; },
     outfit: (person, minute) => {
-      if (person.kind === 'teacher') return cold && person.appearance.outfit === 'gv_so_mi' ? 'gv_vest' : person.appearance.outfit;
+      if (person.kind === 'teacher') return formal ? formalOutfitOf(person) : cold && person.appearance.outfit === 'gv_so_mi' ? 'gv_vest' : person.appearance.outfit;
       if (resting) return cold ? winterOutfitOf(person) : person.appearance.outfit;
       if (cold) return sporty(person) ? 'dp_the_duc_dong' : 'dp_mua_dong';
       if (code === 'chao_co' && uniforms.main.aoDaiMonday && person.gender === 'nu' && minute < 690) return 'ao_dai_trang';

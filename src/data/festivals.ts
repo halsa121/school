@@ -1,0 +1,92 @@
+import type { Hex } from '../art/px';
+
+export type FestivalId = 'khai_giang' | 'trung_thu' | 'nha_giao' | 'giang_sinh' | 'chuong_vang' | 'tet' | 'phu_nu' | 'hoi_trai' | 'thong_nhat' | 'be_giang';
+/** Mức chuẩn bị: 0 là các lớp tự làm, 1 là tươm tất, 2 là làm lớn. */
+export type Tier = 0 | 1 | 2;
+export const TIERS: readonly { tier: Tier; name: string }[] = [{ tier: 0, name: 'Các lớp tự làm' }, { tier: 1, name: 'Trang trí thêm' }, { tier: 2, name: 'Làm thật lớn' }];
+
+/** Một món trang trí. Tọa độ là tâm và chân của món trong khung cảnh. */
+export interface Decor {
+  art: string;
+  x: number;
+  base: number;
+  tier: Tier;
+  /** Trên sân, trước mặt cổng, ở sảnh tầng 1, hoặc trên cửa sổ mọi tầng cầu thang. */
+  at: 'san' | 'cong' | 'sanh' | 'cua_so';
+  /** Đường xếp lớp khi khác chân món, để người đứng được lên bục. */
+  sort?: number;
+  /** Chỉ bày khi không có tiết mục, vì lúc đó món này đang được dùng. */
+  idle?: true;
+  /** Món lớn, chỉ dựng từ hôm trước ngày lễ và dọn ngay sau đó. */
+  eve?: true;
+  /** Chỉ hợp miền này: đào miền Bắc, mai miền Trung và miền Nam. */
+  region?: 'bac' | 'mai';
+  glow?: true;
+}
+export type ShowKind = 'mua_lan' | 'van_nghe' | 'keo_co' | 'chuong_vang' | 'chup_anh';
+export interface FestivalDef {
+  id: FestivalId;
+  name: string;
+  /** Tên hoạt động của ngày chính. */
+  main: string;
+  /** Bày trước và giữ lại sau ngày chính bao nhiêu ngày. */
+  before: number;
+  after: number;
+  banner: string | null;
+  /** Chữ phấn trên bảng các lớp. */
+  chalk: { text: string; color: Hex } | null;
+  decor: readonly Decor[];
+  show: ShowKind | null;
+  /** Lời Hiệu trưởng đứng nói trên sân; trống thì không có phần phát biểu. */
+  speech: readonly string[];
+  /** Tiếng reo trong lúc diễn ra hoạt động. */
+  shouts: readonly string[];
+  /** Tin báo sáng ngày bắt đầu trang trí. */
+  pitch: string;
+}
+
+const STRINGS: readonly Decor[] = [{ art: 'day_co_tam_giac', x: 233, base: 398, sort: 447, tier: 1, at: 'san' }, { art: 'day_co_tam_giac', x: 373, base: 398, sort: 447, tier: 1, at: 'san' }];
+const FLAGS: Decor = { art: 'co_cong', x: 485, base: 694, tier: 0, at: 'cong' };
+/** Đường xếp lớp của phông và sân khấu; ai đứng dưới đường này là đứng trên bục. */
+export const STAGE_SORT = 463;
+const stage = (art: string): Decor => ({ art, x: 196, base: 478, sort: STAGE_SORT, tier: 0, at: 'san', eve: true });
+
+export const FESTIVALS_IN_YEAR: readonly FestivalDef[] = [
+  { id: 'khai_giang', name: 'Lễ Khai giảng', main: 'Đánh trống khai trường', before: 4, after: 2, banner: 'CHÀO MỪNG NĂM HỌC MỚI', chalk: { text: 'CHÀO NĂM HỌC MỚI', color: 0xf2a3bd }, show: null,
+    decor: [stage('phong_khai_giang'), FLAGS, { art: 'trong_truong_hoa', x: 336, base: 490, tier: 0, at: 'san', eve: true }, ...STRINGS, { art: 'chum_bong', x: 546, base: 606, tier: 1, at: 'san' }, { art: 'ghe_do', x: 440, base: 490, tier: 2, at: 'san', eve: true }, { art: 'bat_che', x: 440, base: 494, tier: 2, at: 'san', eve: true }],
+    speech: ['Chào mừng các em trở lại trường!', 'Năm học này, thầy trò mình cùng cố gắng nhé.', 'Các em lớp 10, từ hôm nay đây là nhà của các em.', 'Tôi xin đánh trống khai trường. Tùng! Tùng! Tùng!'], shouts: [],
+    pitch: 'Trống trường đã căng lại mặt. Phông, cờ và bóng bay thì còn chờ Hiệu trưởng quyết.' },
+  { id: 'trung_thu', name: 'Trung thu', main: 'Múa lân, rước đèn', before: 5, after: 0, banner: 'VUI HỘI TRĂNG RẰM', chalk: { text: 'VUI TRUNG THU', color: 0xf9cf4a }, show: 'mua_lan',
+    decor: [{ art: 'mam_ngu_qua', x: 546, base: 606, tier: 0, at: 'san' }, { art: 'den_ong_sao', x: 374, base: 416, sort: 447, tier: 0, at: 'san', glow: true }, { art: 'dau_lan', x: 398, base: 604, tier: 0, at: 'san', idle: true, eve: true }, { art: 'trong_truong_hoa', x: 256, base: 572, tier: 0, at: 'san', eve: true }, { art: 'den_ong_sao', x: 236, base: 410, sort: 447, tier: 1, at: 'san', glow: true }, { art: 'den_ong_sao', x: 658, base: 622, tier: 1, at: 'sanh', glow: true }, { art: 'gian_hang_tre', x: 196, base: 478, sort: STAGE_SORT, tier: 2, at: 'san', eve: true }],
+    speech: [], shouts: ['Lân kìa, lân kìa!', 'Đánh trống to lên!', 'Đèn của lớp mình đẹp nhất!', 'Ai lấy bánh nướng thì ra đây!', 'Con lân nháy mắt với tớ!', 'Rước đèn một vòng sân nào!'],
+    pitch: 'Đội lân của trường tập cả tuần nay. Các lớp xin ở lại rước đèn sau giờ học.' },
+  { id: 'nha_giao', name: 'Ngày Nhà giáo Việt Nam', main: 'Văn nghệ mừng 20/11', before: 7, after: 0, banner: 'TÔN SƯ TRỌNG ĐẠO', chalk: { text: 'MỪNG 20-11', color: 0xf2a3bd }, show: 'van_nghe',
+    decor: [stage('san_khau_van_nghe'), { art: 'bao_tuong', x: 398, base: 484, tier: 0, at: 'san' }, { art: 'hoa_ban_giao_vien', x: 398, base: 600, tier: 0, at: 'san', idle: true }, FLAGS, ...STRINGS, { art: 'chum_bong', x: 546, base: 606, tier: 2, at: 'san' }, { art: 'hoa_ban_giao_vien', x: 634, base: 690, tier: 2, at: 'sanh' }],
+    speech: ['Hôm nay trường mình dành trọn cho thầy cô.', 'Cảm ơn thầy cô đã đứng lớp cả những hôm khản giọng.', 'Các em nhớ, một lời cảm ơn cũng là quà.', 'Xin mời các em gửi hoa tặng thầy cô!'], shouts: ['Hát nữa đi! Hát nữa đi!', 'Con chúc thầy cô nhiều sức khỏe ạ!', 'Tiết mục lớp mình tới rồi!', 'Cô khóc kìa, lớp mình hát hay quá!', 'Vỗ tay to lên các bạn ơi!'],
+    pitch: 'Báo tường các lớp đã nộp gần đủ. Sân khấu văn nghệ dựng tới đâu tùy Hiệu trưởng.' },
+  { id: 'giang_sinh', name: 'Giáng sinh', main: 'Trang trí cây thông', before: 7, after: 1, banner: null, chalk: { text: 'MỪNG GIÁNG SINH', color: 0x9fd0ea }, show: null,
+    decor: [{ art: 'cay_thong', x: 630, base: 689, tier: 0, at: 'sanh', glow: true }, { art: 'tuyet_cua_so', x: 626, base: 624, tier: 0, at: 'cua_so' }, { art: 'cay_thong', x: 398, base: 602, tier: 1, at: 'san', glow: true }, { art: 'cay_thong', x: 546, base: 608, tier: 2, at: 'san', glow: true }],
+    speech: [], shouts: [], pitch: 'Đang mùa thi, các em xin dựng cây thông ở sảnh cho đỡ căng thẳng.' },
+  { id: 'chuong_vang', name: 'Rung chuông vàng', main: 'Thi kiến thức toàn trường', before: 3, after: 0, banner: 'RUNG CHUÔNG VÀNG', chalk: null, show: 'chuong_vang',
+    decor: [{ art: 'rung_chuong_vang', x: 200, base: 478, sort: STAGE_SORT, tier: 0, at: 'san', eve: true }, ...STRINGS, { art: 'chum_bong', x: 546, base: 606, tier: 2, at: 'san' }],
+    speech: [], shouts: ['Câu này dễ mà, ghi nhanh lên!', 'Hết giờ! Mời các bạn giơ bảng!', 'Suýt nữa thì tớ xóa đáp án đúng!', 'Cố lên, còn ba câu nữa thôi!', 'Rung chuông đi!'],
+    pitch: 'Mừng ngày Học sinh, Sinh viên 9/1, các lớp cử bạn giỏi nhất ra sân thi rung chuông vàng.' },
+  { id: 'tet', name: 'Hội xuân, Tết Nguyên đán', main: 'Hội xuân cuối năm', before: 9, after: 0, banner: 'CHÚC MỪNG NĂM MỚI', chalk: { text: 'CHÚC MỪNG NĂM MỚI', color: 0xf28ba8 }, show: 'mua_lan',
+    decor: [{ art: 'dao', x: 630, base: 689, tier: 0, at: 'sanh', region: 'bac' }, { art: 'mai', x: 630, base: 689, tier: 0, at: 'sanh', region: 'mai' }, { art: 'doi_trai', x: 139, base: 688, tier: 0, at: 'cong' }, { art: 'doi_phai', x: 351, base: 688, tier: 0, at: 'cong' }, { art: 'gian_hang_tre', x: 196, base: 478, sort: STAGE_SORT, tier: 0, at: 'san', eve: true },
+      { art: 'trong_truong_hoa', x: 256, base: 572, tier: 0, at: 'san', eve: true }, { art: 'cay_quat', x: 398, base: 603, tier: 1, at: 'san', idle: true }, { art: 'cay_quat', x: 550, base: 610, tier: 1, at: 'san' }, ...STRINGS, { art: 'dao', x: 362, base: 482, tier: 2, at: 'san', region: 'bac' }, { art: 'mai', x: 362, base: 482, tier: 2, at: 'san', region: 'mai' }],
+    speech: [], shouts: ['Chúc mừng năm mới cả nhà ơi!', 'Bánh chưng lớp mình gói vuông nhất!', 'Lì xì! Lì xì!', 'Về quê nhớ gửi ảnh nhé!', 'Lân vào chúc Tết thầy cô kìa!'],
+    pitch: 'Buổi học cuối trước Tết, các lớp xin dựng gian hàng hội xuân và mời đội lân về trường.' },
+  { id: 'phu_nu', name: 'Quốc tế Phụ nữ', main: 'Tặng hoa cô giáo và bạn nữ', before: 2, after: 0, banner: 'CHÚC MỪNG NGÀY 8-3', chalk: { text: 'CHÚC MỪNG 8-3', color: 0xf2a3bd }, show: null,
+    decor: [{ art: 'hoa_ban_giao_vien', x: 398, base: 600, tier: 0, at: 'san' }, { art: 'hoa_ban_giao_vien', x: 634, base: 690, tier: 1, at: 'sanh' }, ...STRINGS, { art: 'chum_bong', x: 546, base: 606, tier: 2, at: 'san' }],
+    speech: [], shouts: [], pitch: 'Các bạn nam đang bí mật góp tiền mua hoa. Bí mật đến mức cả trường đều biết.' },
+  { id: 'hoi_trai', name: 'Hội trại 26/3', main: 'Kéo co, trò chơi dân gian', before: 2, after: 0, banner: 'HỘI TRẠI 26-3', chalk: null, show: 'keo_co',
+    decor: [{ art: 'cong_trai_tre', x: 200, base: 478, sort: STAGE_SORT, tier: 0, at: 'san', eve: true }, { art: 'leu_trai', x: 420, base: 486, tier: 0, at: 'san', eve: true }, FLAGS, ...STRINGS, { art: 'co_doan', x: 556, base: 606, tier: 1, at: 'san', eve: true }, { art: 'keo_co', x: 445, base: 652, tier: 0, at: 'san', idle: true, eve: true }, { art: 'chum_bong', x: 66, base: 520, tier: 2, at: 'san' }],
+    speech: ['Hôm nay không có tiết nào hết, chỉ có trại thôi!', 'Trại đẹp quan trọng, dọn trại sạch còn quan trọng hơn.', 'Chúc các em một ngày thật vui!'], shouts: ['Hai, ba, kéo!', 'Chân trụ, chân trụ vào!', 'Lớp mình thắng rồi!', 'Ai giữ kẹp dây trại không?', 'Xúc xích cháy rồi kìa!', 'Cố lên, thêm tí nữa thôi!'],
+    pitch: 'Tre, bạt, dây thừng đã về tới sân. Các lớp chỉ chờ hiệu lệnh dựng trại.' },
+  { id: 'thong_nhat', name: 'Mừng lễ 30/4 và 1/5', main: 'Treo cờ trước cổng trường', before: 4, after: 3, banner: 'MỪNG ĐẠI LỄ 30-4', chalk: { text: 'MỪNG 30-4', color: 0xf9cf4a }, show: null,
+    decor: [FLAGS, ...STRINGS, { art: 'chum_bong', x: 546, base: 606, tier: 2, at: 'san' }], speech: [], shouts: [], pitch: 'Bác bảo vệ đã giặt cờ, chỉ chờ leo thang cắm dọc tường rào.' },
+  { id: 'be_giang', name: 'Lễ Bế giảng', main: 'Chụp ảnh kỷ yếu', before: 4, after: 1, banner: 'TẠM BIỆT MÁI TRƯỜNG', chalk: { text: 'HẸN GẶP LẠI', color: 0x9fd0ea }, show: 'chup_anh',
+    decor: [{ art: 'phong_be_giang', x: 196, base: 476, sort: STAGE_SORT, tier: 0, at: 'san', eve: true }, { art: 'giay_khen_vo', x: 398, base: 600, tier: 0, at: 'san', idle: true }, FLAGS, ...STRINGS, { art: 'chum_bong', x: 546, base: 606, tier: 1, at: 'san' }, { art: 'ghe_do', x: 440, base: 490, tier: 2, at: 'san', eve: true }, { art: 'bat_che', x: 440, base: 494, tier: 2, at: 'san', eve: true }],
+    speech: ['Một năm học nữa khép lại rồi.', 'Cảm ơn các em đã làm sân trường này ồn ào như thế.', 'Nghỉ hè nhớ ngủ đủ, đọc sách, và đừng quên trường mình.', 'Hẹn gặp lại các em tháng 9!'], shouts: ['Một, hai, ba, cười lên!', 'Ký vào lưng áo tớ này!', 'Phượng nở đúng hôm bế giảng luôn!', 'Hè này đừng ai quên ai nhé!', 'Chụp thêm kiểu nữa đi!'],
+    pitch: 'Lớp nào cũng muốn có tấm ảnh kỷ yếu đẹp. Cổng hoa làm lớn hay nhỏ, mời Hiệu trưởng chọn.' },
+];

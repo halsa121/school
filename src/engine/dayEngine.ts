@@ -11,6 +11,7 @@ import { activeSpeech, averageAffinity, classJoy, clubMembers, groupByClass, inC
 import { hardshipAid, monthlyMaintenanceCost, monthlyOperatingCost, monthlySalaryCost, monthlyTuitionIncome } from './economy';
 import { postConfession, rollRandomEvent, toiletShortage, triggerDueEvents } from './eventsEngine';
 import { FESTIVALS, holdFestival } from './festival';
+import { closeFestival, festivalOn, isFestivalDay } from './festive';
 import { flagCeremony } from './flagCeremony';
 import { mean } from './grades';
 import { hashId } from './hash';
@@ -239,6 +240,11 @@ function openDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed:
     feed.push({ icon: 'tien', text: `Trả lương và bảo trì: −${formatVND(salaries + upkeep + operating + tea)}`, tone: 'trung_tinh' });
   }
   for (const entry of calendarOf(next.date).filter((e) => e.start === next.date && e.id !== 'hoc_ky_1' && !['han_xay_phong', 'thi_hsg'].includes(e.id))) feed.push({ icon: entry.kind === 'thi' ? 'thi' : 'le', text: entry.name, tone: entry.kind === 'thi' ? 'trung_tinh' : 'tot' });
+  const fest = festivalOn(next.date);
+  if (fest && next.students.length > 0) {
+    if (fest.from === next.date && fest.day !== next.date) feed.push({ icon: 'le', text: fest.def.pitch, tone: 'trung_tinh' });
+    if (fest.day === next.date && !calendarOf(next.date).some((e) => e.id === fest.def.id && e.start === next.date)) feed.push({ icon: 'le', text: `${fest.def.name}: ${fest.def.main.toLocaleLowerCase('vi')}.`, tone: 'tot' });
+  }
   if (entriesOn(next.date).some((e) => e.id === 'nha_giao')) {
     const gift = Math.round((next.students.length * 250_000 * (0.6 + next.reputation / 100)) / 100_000) * 100_000;
     next = spend(next, 'tai_tro', 'Quà tri ân 20/11 từ phụ huynh', -gift);
@@ -320,6 +326,7 @@ function daySteps(state: SchoolState, kind: DayKind): Step[] {
     });
     bell(GAME_CONFIG.afternoonPeriods[2][1], 'Tan học');
   }
+  if (kind !== 'off' && kind !== 'summer' && isFestivalDay(state.date)) at(kind === 'ceremony' ? 700 : 1085, closeFestival);
   for (const entry of calendarOf(state.date)) {
     if (entry.end !== state.date) continue;
     if (entry.id in FESTIVALS) at(1010, (s) => holdFestival(s, entry.id));
