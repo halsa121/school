@@ -180,6 +180,13 @@ export function classroomSeats(capacity: number): Spot[] {
     .slice(0, capacity);
 }
 
+/** Chỗ cất ba lô của từng ghế: treo móc ở hông bàn, vài em để tựa xuống sàn. Tọa độ là tâm và đáy của ba lô. */
+export function bagSpot(seat: number): { x: number; y: number; baseline: number } | null {
+  const desk = CLASS_DESKS[seat >> 1];
+  return desk ? { x: desk.x + (seat % 2 ? DESK_W + 7 : -4), y: desk.y - 2, baseline: desk.y - (seat % 2 ? 5 : 4) } : null;
+}
+const CLASS_DESKS = classroomDesks(CLASS_SEATS);
+
 /** Bảng lớp: góc trên trái và kích thước, tính từ góc phòng. */
 export const BOARD = { x: 104, y: 50, w: 168, h: 42 } as const;
 /** Trên bục giảng, trước bảng. */

@@ -1,3 +1,4 @@
+import { BAG_COLORS } from './bagColors';
 import { OUTDOOR_ACCESSORIES, TIED_HAIR } from '../data/looks';
 import type { Appearance, FaceExpression } from '../types';
 import { accent, bow, hairBack, hairBehind, hairFront } from './hair';
@@ -126,9 +127,8 @@ function face(px: Px, skin: Skin, cx: number, cy: number, ex: FaceExpression, bl
 }
 
 const HELMETS: readonly Hex[] = [0xe08a7a, 0x7fa8cc, 0xf0c56a, 0x8dbf9a, 0xd9a5b8];
-const BAGS: readonly Hex[] = [0x46628f, 0xa8704a, 0x4f7f63, 0xc06a5a, 0x7a6596];
 function backpack(px: Px, x: number, y: number, w: number, seed: number): void {
-  const ramp = cloth(BAGS[seed % BAGS.length] as Hex);
+  const ramp = cloth(BAG_COLORS[seed % BAG_COLORS.length] as Hex);
   px.part(ramp[0] as Hex, (p) => {
     const fill = weave(ramp, x, y, seed, (u, v) => 3.6 + (v < y + 3 ? 1 : 0) - (u > x + w - 3 ? 1 : 0));
     p.rect(x + 1, y, w - 2, 1, fill);

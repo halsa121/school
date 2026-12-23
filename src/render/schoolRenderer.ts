@@ -18,11 +18,14 @@ import { gatesOf } from '../engine/gates';
 import { GAMES, HOOP, PASS, handsOf, passOf, tugOf, type PlayGame } from '../engine/play';
 import { adultLook, hashId, ownVehicleOf, type OwnVehicle, type Vehicle } from '../engine/traffic';
 import { isFlagPeriod } from '../engine/timetable';
-import { wardrobeOf, type Wardrobe, withBag } from '../engine/wardrobe';
+import { wardrobeOf, type Wardrobe, withBag, bagCode } from '../engine/wardrobe';
+import { seatMap } from '../engine/classLife';
+import { BAG_COLORS } from '../art/bagColors';
+import { STOWED, paintStowedBag } from '../art/stowed';
 import { LION } from '../engine/festivalScene';
 import type { Stall } from '../engine/vendors';
 import { isRaining, weatherToday } from '../engine/weather';
-import { EDGE, FLOOR_STRIDE, NOTICE_BOARD, ROOM_H, ROOM_SPOTS, SHED_DOOR, shedDoorX, BOARD, LOBBY_SLOT, SLOT_WIDTH, SLAB, SLOTS, WALKWAY, WASH_TROUGH, WORLD, YARD_SLOT, frameRight, frameTop, getSlot, inFrame, roomRect, stairBays, worldWidth, type Rect, type Slot } from '../engine/worldLayout';
+import { bagSpot, EDGE, FLOOR_STRIDE, NOTICE_BOARD, ROOM_H, ROOM_SPOTS, SHED_DOOR, shedDoorX, BOARD, LOBBY_SLOT, SLOT_WIDTH, SLAB, SLOTS, WALKWAY, WASH_TROUGH, WORLD, YARD_SLOT, frameRight, frameTop, getSlot, inFrame, roomRect, stairBays, worldWidth, type Rect, type Slot } from '../engine/worldLayout';
 import type { ClassId, Appearance, Person, Room, RoomLevel, RoomTypeId, SchoolState } from '../types';
 import { todayKind } from '../engine/dayEngine';
 import { bellsOf } from '../engine/bells';
@@ -462,10 +465,18 @@ export class SchoolRenderer {
       this.plate(ctx, 'PHÒNG TRỐNG', slot.rect.x + slot.rect.w / 2, slot.rect.y + 8);
     }
 
+    // Ba lô đã cất của từng lớp: em nào vào trường rồi, không còn đeo cặp thì cặp nằm ở bàn mình.
+    const bags = new Map<string, { id: string; seat: number }[]>(), seating = seatMap(state.seating);
+    for (const a of actors) {
+      if (a.kind !== 'student' || a.bag || a.zone === 'away' || !scene.schoolDay) continue;
+      const id = classOf(people.get(a.personId)), seat = seating.get(a.personId)?.seat;
+      if (!id || seat === undefined) continue;
+      const list = bags.get(id); if (list) list.push({ id: a.personId, seat }); else bags.set(id, [{ id: a.personId, seat }]);
+    }
     const isShed = (type: RoomTypeId) => type === 'lan_xe' || type === 'lan_xe_gv', twoSheds = state.rooms.some((r) => r.type === 'lan_xe') && state.rooms.some((r) => r.type === 'lan_xe_gv');
     const drawRoom = (room: Room, rect: Rect) => {
       const inside = zones.get(`room:${room.id}`) ?? [], games = scene.games.filter((g) => g.zone === `room:${room.id}`);
-      const empty = inside.length === 0 && games.length === 0 && !(isShed(room.type) && scene.parked.size > 0) && room.type !== 'can_tin' && boss?.roomId !== room.id && !(room.type === 'phong_giao_vien' && scene.visit);
+      const empty = inside.length === 0 && games.length === 0 && !(isShed(room.type) && scene.parked.size > 0) && room.type !== 'can_tin' && boss?.roomId !== room.id && !(room.type === 'phong_giao_vien' && scene.visit) && !bags.has(room.classId ?? '');
       stamp(pen, empty ? this.flatRoom(room) : asset(`phong/${room.type}/${room.level}`, () => paintRoomOnce(room).base), rect.x, rect.y);
       pen.save();
       pen.beginPath();
@@ -491,7 +502,8 @@ export class SchoolRenderer {
         layered([], lane);
         pen.restore();
       }
-      if (!empty) layered(this.roomProps.get(room.id) ?? [], lane.length > 0 ? inside.filter((a) => !lane.includes(a)) : inside, [...visitor, ...(boss?.roomId === room.id ? bossLayer(() => pen) : []), ...parked, ...games.map((g) => this.toy(pen, g))]);
+      const stowed = room.type === 'phong_hoc' ? (bags.get(room.classId ?? '') ?? []).map(({ id, seat }) => this.stowedBag(pen, id, seat, rect)).filter((b) => b !== null) : [];
+      if (!empty) layered(this.roomProps.get(room.id) ?? [], lane.length > 0 ? inside.filter((a) => !lane.includes(a)) : inside, [...visitor, ...(boss?.roomId === room.id ? bossLayer(() => pen) : []), ...parked, ...stowed, ...games.map((g) => this.toy(pen, g))]);
       pen.restore();
     };
     const shown = state.rooms.filter((r) => r.type !== 'san_the_duc' && seen(roomRect(r)));
@@ -601,6 +613,14 @@ export class SchoolRenderer {
       stamp(ctx, image, -MID_X - pad, y - FOOT_Y - pad);
       ctx.restore();
     } else stamp(ctx, image, x - MID_X - pad, y - FOOT_Y - pad);
+  }
+
+  /** Ba lô treo bên hông bàn của chủ nó, đúng màu cặp em ấy đeo tới trường. */
+  private stowedBag(ctx: CanvasRenderingContext2D, id: string, seat: number, rect: Rect): Layered | null {
+    const spot = bagSpot(seat);
+    if (!spot) return null;
+    const code = bagCode(id), color = code % BAG_COLORS.length, kind = Math.floor(hashId(id, 151) * STOWED.kinds), floor = hashId(id, 152) < 0.25;
+    return { baseline: rect.y + spot.baseline, draw: () => stamp(ctx, asset(`ba_lo/${color}_${kind}_${floor ? 1 : 0}`, () => paintStowedBag(color, kind, floor)), Math.round(rect.x + spot.x - STOWED.w / 2), Math.round(rect.y + spot.y - STOWED.h + (floor ? 3 : 0))) };
   }
 
   /** Món quà cầm phía trước mặt; đang ăn thì đưa lên gần miệng. */

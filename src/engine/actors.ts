@@ -209,7 +209,7 @@ export class ActorSystem {
   visit: ParentVisit | null = null;
   /** Hai người đang nói chuyện riêng ngoài hành lang. */
   remind: ReturnType<typeof remindPair> = null;
-  private schoolDay = false;
+  schoolDay = false;
   /** Hàng đợi và lượt đi kế tiếp ở mỗi lối hẹp. */
   private gates = new Map<string, { line: { id: string; side: 1 | -1 }[]; next: number; lanes: { last: number; up: boolean }[]; due: number }>();
   /** Số người đã được phân qua mỗi cầu thang, để chia đều các lối. */
