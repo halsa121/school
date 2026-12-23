@@ -82,6 +82,7 @@ export function checkCondition(state: SchoolState, c: LevelCondition): Condition
     case 'wordOfMouth': return make('Truyền miệng khu phố', state.wordOfMouth, c.min);
     case 'noTeacherQuitDays': return make('Ngày liền không giáo viên nào nghỉ việc', daysSince(counters.teacherQuitDates), c.days);
     case 'noNegativeFundDays': return make('Ngày liền quỹ không âm', daysSince(counters.negativeFundDates), c.days);
+    case 'provinceFlag': return flag('Cờ Thi đua Xuất sắc Cấp Tỉnh', state.inspection.status === 'dat');
     case 'alumniDonors': return make('Cựu học sinh đã tài trợ', state.alumni.filter((a) => a.donatedTotal > 0).length, c.min);
     case 'successfulAlumni': return make('Cựu học sinh thành đạt', state.alumni.filter((a) => a.successful).length, c.min);
     case 'excellentStudents': return make('Học sinh từng đạt Học lực Giỏi cả năm', counters.excellentStudentIds.length, c.min);

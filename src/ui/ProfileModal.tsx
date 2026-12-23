@@ -19,6 +19,7 @@ import {
   toggleAssignedClass,
   togglePin,
 } from '../engine/actions';
+import { aidReason, amountOf, grantAid } from '../engine/alumniNet';
 import { driveDays, seatMap } from '../engine/classLife';
 import { CONDUCT_LABEL, RANK_NOTE, conductOf, formatMark, standingOf } from '../engine/grades';
 import { activeClasses } from '../engine/indicators';
@@ -135,6 +136,7 @@ function personGuide(student: Student, school: SchoolState): GuidePage {
 function StudentProfile({ student, school }: { student: Student; school: SchoolState }) {
   const family = getFamilyBackground(student.family.backgroundId);
   const now = standingOf(student), drive = driveDays(student, school.date), talent = insightText(student);
+  const aid = school.level >= GAME_CONFIG.alumniNet.minLevel && (student.aidUntil ?? '') <= school.date ? aidReason(school, student) : null;
   const encourageWait = cooldownLeft(student.lastEncouragedOn, school.date, GAME_CONFIG.encourage.cooldownDays);
   const remindWait = cooldownLeft(student.lastRemindedOn, school.date, GAME_CONFIG.remind.cooldownDays);
   const officers = student.classId ? school.officers[student.classId] : undefined;
@@ -205,6 +207,7 @@ function StudentProfile({ student, school }: { student: Student; school: SchoolS
             Trao học bổng {formatVND(GAME_CONFIG.scholarship.amount)}
           </button>
         )}
+        {aid && <button type="button" className="btn" disabled={school.alumniFund.balance < amountOf(aid)} onClick={() => game.run((s) => grantAid(s, [student.id]))}>Học bổng Cựu học sinh {formatVND(amountOf(aid))}</button>}
       </footer>
     </>
   );

@@ -208,6 +208,10 @@ export const GAME_CONFIG = {
   elite: { paperSwing: 1.6, paperFloor: 7.5, least: 10, holdFrom: 8, pull: 5, lesson: 8, insight: 1.45 },
   research: { pace: 0.0135, insight: 0.35, prize: 25, luck: 1.5, bars: { tinh: [8.35, 7.9, 7.45, 7], quoc_gia: [8.8, 8.5, 8.2] } },
   language: { mark: 6.5, seats: 24, pace: 0.0115, club: 1.35, lift: 0.0025, ready: 0.12, insight: 14, fee: 6_000_000, perStudent: 250_000 },
+  /** Mạng lưới cựu học sinh từ Cấp 14: tỉ lệ góp quỹ mỗi quý, mỗi suất học bổng, bao lâu thì về dạy. */
+  alumniNet: { minLevel: 14, share: 0.35, gift: 3, award: { thu_khoa: 8_000_000, vuot_kho: 5_000_000 }, termDays: 140, driveDays: 45, returnFrom: 4, returnTo: 9, returnChance: 0.035 },
+  /** Kiểm định cấp Tỉnh; `topRate` theo bốn nhóm quy mô tỉnh, tính bằng phần trăm. */
+  inspection: { minLevel: 14, clubs: 4, steadyDays: 30, roomLevel: 6, roomShare: 0.7, medals: 2, topRate: [15, 12, 10, 7], happiness: 83, noticeDays: 14, retryDays: 90, joy: 5, fame: 3 },
   /** Giao hữu với trường đối thủ. */
   friendly: { winJoy: 3, loseJoy: 0.8, winFame: 4, loseFame: 0.5, bond: 0.8 },
   /** Đoàn Thẩm định Trường Đạt Chuẩn. */

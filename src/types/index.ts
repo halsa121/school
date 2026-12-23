@@ -308,6 +308,10 @@ export interface Student {
   pinned: boolean;
   lastEncouragedOn: ISODate | null;
   lastRemindedOn: ISODate | null;
+  /** Thủ khoa đầu vào của khóa. */
+  topEntry?: true;
+  /** Học bổng Cựu học sinh còn hiệu lực tới ngày này. */
+  aidUntil?: ISODate;
   /** Các lần thi Chứng chỉ Ngoại ngữ. */
   certs?: { on: ISODate; band: number }[];
   direct?: DirectLetter;
@@ -371,6 +375,8 @@ export interface Teacher {
   suspended: { until: ISODate; classes: ClassId[]; homeroom: ClassId | null; ill?: true } | null;
   /** Mùa hè gần nhất đi tập huấn. */
   trainedIn?: number;
+  /** Cựu học sinh của trường: khóa tốt nghiệp năm nào. */
+  alumniYear?: number;
 }
 
 /** Cơ hữu; hợp đồng một học kỳ, một năm học; thỉnh giảng trả theo tiết. */
@@ -520,6 +526,7 @@ export type LevelCondition =
   | { metric: 'wordOfMouth'; min: number }
   | { metric: 'noTeacherQuitDays'; days: number }
   | { metric: 'noNegativeFundDays'; days: number }
+  | { metric: 'provinceFlag' }
   | { metric: 'alumniDonors'; min: number }
   | { metric: 'successfulAlumni'; min: number }
   | { metric: 'excellentStudents'; min: number };
@@ -850,6 +857,8 @@ export interface Alumni {
   bonus?: AdmissionBonus;
   /** Học bổng đầu vào của trường đại học hoặc suất du học. */
   grant?: 'hoc_bong' | 'du_hoc';
+  /** Đã về trường cũ dạy học. */
+  teaching?: true;
 }
 
 /** Kỷ yếu tập thể của một khóa. */
@@ -1164,6 +1173,9 @@ export interface Project {
 export interface Research { year: number; projects: Project[] }
 /** Lớp ôn Chứng chỉ Ngoại ngữ và tiến độ của từng em. */
 export interface LanguageCourse { open: boolean; prep: Record<string, number> }
+/** Quỹ Học bổng Cựu học sinh, tách khỏi ngân quỹ trường. */
+export interface AlumniFund { balance: number; log: { on: ISODate; amount: number; text: string }[] }
+export interface Inspection { status: 'chua' | 'hen' | 'dat' | 'truot'; on: ISODate | null }
 /** Giấy báo Tuyển thẳng, chờ đỗ tốt nghiệp mới có hiệu lực. */
 export interface DirectLetter { on: ISODate; reason: string; wish: Wish }
 /** Điểm cộng khi xét tuyển kết hợp. */
@@ -1322,6 +1334,9 @@ export interface SchoolState {
   streams: Partial<Record<ClassId, StreamId>>;
   research: Research;
   language: LanguageCourse;
+  alumniFund: AlumniFund;
+  /** Kỳ Kiểm định Chất lượng Toàn diện cấp Tỉnh. */
+  inspection: Inspection;
   lastReport: DailyReport | null;
   /** Mốc đầu ngày để tính chênh lệch cho báo cáo. */
   dayStart: { happiness: number; knowledge: number; conduct: number; reputation: number; wordOfMouth: number };

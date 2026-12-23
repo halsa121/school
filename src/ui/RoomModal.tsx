@@ -1,4 +1,5 @@
 import { admitToDorm, dormKeeper, dormOf } from '../engine/lodging';
+import { HeritageRoom } from './HeritageRoom';
 import { streamName } from '../engine/elite';
 import { useEffect, useRef, useState } from 'react';
 import { roomGuide } from '../data/guide';
@@ -154,6 +155,7 @@ function RoomDetails({ room, school }: { room: Room; school: SchoolState }) {
       {inClass && tab === 'quan_he' && <RelationMap school={school} classId={classId} />}
       {room.type === 'phong_hoc' && (!inClass || tab === 'lop') && <ClassroomHome school={school} room={room} />}
       {room.type === 'phong_clb' && room.club && <SocietyDesk school={school} id={room.club} />}
+      {room.type === 'phong_truyen_thong' && <HeritageRoom school={school} />}
       {room.type === 'ky_tuc_xa' && <DormPanel school={school} />}
       {room.type === 'cong_phu' && <GateControls school={school} id={room.id} />}
       {room.type !== 'phong_hoc' && (

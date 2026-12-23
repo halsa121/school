@@ -125,6 +125,7 @@ function Teachers({ school, view }: { school: SchoolState; view: StaffTab }) {
                 <button type="button" className="face" aria-label={`Xem hồ sơ ${t.fullName}`} onClick={() => game.openPerson(t.id)}><Portrait look={t.appearance} scale={2} crop="head" /></button>
                 <div>
                   <b>{t.fullName}</b>
+                  {t.alumniYear && <p className="good-text">Cựu học sinh khóa {t.alumniYear - 3}–{t.alumniYear}</p>}
                   <p className="muted">{getSubjectGroup(t.subjectGroup).name}, {ageOf(t, school.date)} tuổi, Chuyên môn <span className="num">{Math.round(t.stats.chuyenMon)}</span>, {formatMillions(t.monthlySalary)}/tháng</p>
                   <div className="traits">{t.traits.map((id) => <TraitTag key={id} id={id} />)}</div>
                 </div>

@@ -19,6 +19,8 @@ import { fairToday, researchDay } from './research';
 import { closeSquads, makeUpDay, teamMorning, trainTeams } from './teams';
 import { finishTrip, pruneTrips, tripToday } from './dayOff';
 import { NIGHT_END, finishNight, hasNight, refreshNight } from './night';
+import { alumniGifts } from './alumniNet';
+import { receiveInspection } from './inspection';
 import { receiveVisit } from './outreach';
 import { snackRound } from './snacks';
 import { CONFLICT_AFFINITY, activeSpeech, averageAffinity, classJoy, clubMembers, groupByClass, inConflict, officerPower, ruleTotal, seatMap, slipOf } from './classLife';
@@ -281,6 +283,9 @@ function openDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed:
     next = visit.state;
     feed.push(...visit.feed);
   }
+  const checked = receiveInspection(next);
+  next = checked.state;
+  feed.push(...checked.feed);
   // Ngày 05/09 cũng là sinh nhật trường.
   const age = Number(next.date.slice(0, 4)) - Number(GAME_CONFIG.startDate.slice(0, 4));
   if (next.date.slice(5) === '09-05' && age > 0) {
@@ -383,7 +388,9 @@ function sponsorships(state: SchoolState, rng: ReturnType<typeof newRng>, feed: 
       feed.push({ icon: 'nguoi', text: `Cựu học sinh ${a.fullName} về thăm, tặng trường ${formatVND(amount)}.`, tone: 'tot' });
     }
   }
-  return next;
+  const gifts = alumniGifts(next);
+  feed.push(...gifts.feed);
+  return gifts.state;
 }
 
 // ---------------------------------------------------------------------------
@@ -435,7 +442,7 @@ function daySteps(state: SchoolState, kind: DayKind): Step[] {
     if (kind === 'school' && state.date === fairDay(Number(state.date.slice(0, 4)))) at(bells.leave + 8, societyFair);
     if (youth) at(bells.leave + 5, (s) => youthMonth(s, youth));
     if (plan.branch) at(bells.leave + 10, branchMeeting);
-    if (plan.cleaning || (state.accreditation.status === 'hen' && state.accreditation.on === addDays(state.date, 1))) at(bells.leave + 15, bigCleaning);
+    if (plan.cleaning || (state.accreditation.status === 'hen' && state.accreditation.on === addDays(state.date, 1)) || (state.inspection.status === 'hen' && state.inspection.on === addDays(state.date, 1))) at(bells.leave + 15, bigCleaning);
     if (plan.labour) at(kind === 'half' ? bells.noon + 15 : 540, labourDay);
   }
   // Lớp mũi nhọn không cần việc riêng mỗi ngày; đề tài KHKT và lớp ôn chứng chỉ làm sau tiết chiều.

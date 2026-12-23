@@ -6,6 +6,7 @@ import { game } from '../state/store';
 import type { Alumni, SchoolState } from '../types';
 import { formatMillions } from '../utils/format';
 import { AlbumPage } from './AlbumPage';
+import { FundPage } from './FundPage';
 import { Portrait } from './common';
 
 const LIMIT = 90;
@@ -89,7 +90,7 @@ function GoldenBoard({ year, people }: { year: number; people: readonly Alumni[]
 
 export function AlumniPanel({ school }: { school: SchoolState }) {
   const years = [...new Set(school.alumni.map((a) => a.graduationYear))].sort((a, b) => b - a);
-  const [view, setView] = useState<'album' | 'ho_so' | 'bang_vang'>('album'), [chosen, setChosen] = useState<number | null>(null);
+  const [view, setView] = useState<'album' | 'ho_so' | 'bang_vang' | 'quy'>('album'), [chosen, setChosen] = useState<number | null>(null);
   const year = chosen !== null && years.includes(chosen) ? chosen : years[0];
   if (year === undefined) return <p className="panel-intro">Sổ còn trống.</p>;
   const people = school.alumni.filter((a) => a.graduationYear === year);
@@ -100,10 +101,11 @@ export function AlumniPanel({ school }: { school: SchoolState }) {
           <button type="button" aria-pressed={view === 'album'} onClick={() => setView('album')}>Album kỷ yếu</button>
           <button type="button" aria-pressed={view === 'ho_so'} onClick={() => setView('ho_so')}>Hồ sơ</button>
           <button type="button" aria-pressed={view === 'bang_vang'} onClick={() => setView('bang_vang')}>Bảng Vàng Đại học</button>
+          <button type="button" aria-pressed={view === 'quy'} onClick={() => setView('quy')}>Quỹ học bổng</button>
         </div>
-        <YearPicker years={years} value={year} onChange={setChosen} />
+        {view !== 'quy' && <YearPicker years={years} value={year} onChange={setChosen} />}
       </div>
-      {view === 'album' ? <AlbumPage school={school} year={year} /> : view === 'ho_so' ? <Profiles school={school} year={year} people={people} /> : <GoldenBoard year={year} people={people} />}
+      {view === 'quy' ? <FundPage school={school} /> : view === 'album' ? <AlbumPage school={school} year={year} /> : view === 'ho_so' ? <Profiles school={school} year={year} people={people} /> : <GoldenBoard year={year} people={people} />}
     </>
   );
 }

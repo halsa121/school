@@ -134,7 +134,7 @@ export function dormDay(state: SchoolState): { state: SchoolState; feed: FeedIte
 export function rentDay(state: SchoolState): SchoolState {
   const chance = state.rules.includes('quy_vuot_kho') ? LODGING.strainHelped : LODGING.strain, month = state.date.slice(0, 7);
   if (!state.students.some(strapped)) return state;
-  return { ...state, students: state.students.map((s) => (strapped(s) && hashId(s.id + month, 168) < chance ? noted(addDrive(s, -LODGING.strainDays, state.date), state.date, 'Tới hạn tiền trọ mà nhà gửi lên chậm, em lo ra mặt.', 'xau') : s)) };
+  return { ...state, students: state.students.map((s) => (strapped(s) && (s.aidUntil ?? '') <= state.date && hashId(s.id + month, 168) < chance ? noted(addDrive(s, -LODGING.strainDays, state.date), state.date, 'Tới hạn tiền trọ mà nhà gửi lên chậm, em lo ra mặt.', 'xau') : s)) };
 }
 
 /** Dòng "Chỗ ở" trong hồ sơ. */

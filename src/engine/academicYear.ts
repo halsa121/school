@@ -283,7 +283,7 @@ export function acceptEntrance(state: SchoolState): ActionResult {
   if (!first) return { state, ok: false, message: 'Không em nào đạt điểm sàn. Hạ điểm sàn để xét bổ sung.' };
   // Điểm sàn cao hơn quá nửa trường bạn mà vẫn tuyển gần đủ thì cả vùng nể.
   const rivals = rivalsOf(state, year).map((r) => r.cutoff).sort((a, b) => a - b), proud = cutoff === announced && (cutoff ?? 0) >= (rivals[Math.floor(rivals.length / 2)] ?? 0) && accepted.length >= (quota ?? accepted.length) * 0.9;
-  const scholar: Student = campaigns?.includes('hoc_bong') ? { ...first, monthlyTuition: 0, notes: addNote(first, state.date, 'Thủ khoa đầu vào, nhận học bổng toàn phần.', 'tot') } : first;
+  const scholar: Student = campaigns?.includes('hoc_bong') ? { ...first, topEntry: true, monthlyTuition: 0, notes: addNote(first, state.date, 'Thủ khoa đầu vào, nhận học bổng toàn phần.', 'tot') } : { ...first, topEntry: true };
   const placed = Object.fromEntries([...streamPlaces(state, list)].map(([id, p]) => [id, p.stream]));
   const next: SchoolState = { ...state, admission: state.admission && { ...state.admission, placed }, lastCutoff: { year, value: cutoff ?? 0, outOf: ENTRY_TOTAL }, ...(proud ? { reputation: withReputation(state, reputationChange(E.prestige)) } : {}) };
   const done = finishAdmission(next, [scholar, ...others]);

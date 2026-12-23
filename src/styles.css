@@ -1085,3 +1085,5 @@ body:has(.countdown) .toasts { top: 102px; }
 .via { display: block; font-weight: 700; }
 .via-tuyen_thang { color: var(--red); }
 .via-ket_hop { color: var(--green); }
+.aid-who { display: flex; gap: 8px; align-items: center; }
+.flag-award { background: #fbe3d3; border-color: var(--red); }

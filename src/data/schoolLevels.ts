@@ -355,6 +355,7 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
       { metric: 'wordOfMouth', min: 45 },
       { metric: 'achievement', min: 8.5 },
       { metric: 'goodConduct', min: 78 },
+      { metric: 'provinceFlag' },
       { metric: 'alumniDonors', min: 5 },
       { metric: 'roomBuilt', room: 'phong_ngoai_ngu' },
     ],

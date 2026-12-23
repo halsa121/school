@@ -9,8 +9,8 @@ import type { Campus, DeedId, DormRoom, DormSite, Land, Project, SchoolBus, Scho
 /** Những phần chỉ có từ Bản 4: câu lạc bộ, khu Ký túc xá, đội tuyển, quỹ học bổng. */
 export const freshResearch = (): SchoolState['research'] => ({ year: 0, projects: [] });
 export const freshLanguage = (): SchoolState['language'] => ({ open: false, prep: {} });
-export type V4State = Pick<SchoolState, 'societies' | 'deeds' | 'foodFault' | 'campus' | 'teams' | 'streams' | 'research' | 'language'>;
-export const freshV4 = (): V4State => ({ societies: {}, deeds: {}, foodFault: null, campus: freshCampus(), teams: freshTeams(), streams: {}, research: freshResearch(), language: freshLanguage() });
+export type V4State = Pick<SchoolState, 'societies' | 'deeds' | 'foodFault' | 'campus' | 'teams' | 'streams' | 'research' | 'language' | 'alumniFund' | 'inspection'>;
+export const freshV4 = (): V4State => ({ societies: {}, deeds: {}, foodFault: null, campus: freshCampus(), teams: freshTeams(), streams: {}, research: freshResearch(), language: freshLanguage(), alumniFund: { balance: 0, log: [] }, inspection: { status: 'chua', on: null } });
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const list = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
@@ -19,7 +19,7 @@ const text = (v: unknown): string | null => (typeof v === 'string' && v ? v : nu
 /** Việc đã làm của trường cũ, suy từ nhật ký sự kiện, sổ giao lưu và sổ lao động. */
 const PAST: Readonly<Record<string, DeedId>> = { dien_tap_pccc: 'suc_khoe', kham_suc_khoe: 'suc_khoe', hoi_cho_am_thuc: 'hoi_cho', giao_luu_truc_tuyen: 'truc_tuyen', ung_ho_bao_lu: 'lao_dong' };
 export const deedOfEvent = (eventId: string, choiceId: string): DeedId | null => (choiceId === 'khong' ? null : PAST[eventId] ?? null);
-type OldSchool = Partial<Pick<SchoolState, 'societies' | 'deeds' | 'foodFault' | 'campus' | 'teams' | 'streams' | 'research' | 'language' | 'eventLog' | 'matches' | 'labour' | 'emulation' | 'counters'>>;
+type OldSchool = Partial<Pick<SchoolState, 'societies' | 'deeds' | 'foodFault' | 'campus' | 'teams' | 'streams' | 'research' | 'language' | 'alumniFund' | 'inspection' | 'eventLog' | 'matches' | 'labour' | 'emulation' | 'counters'>>;
 function pastDeeds(school: OldSchool): V4State['deeds'] {
   const out: Partial<Record<DeedId, number>> = {}, add = (id: DeedId, n = 1) => { if (n > 0) out[id] = (out[id] ?? 0) + n; };
   for (const e of Array.isArray(school.eventLog) ? school.eventLog : []) { const id = PAST[e.eventId]; if (id && !/^Hẹn dịp khác/.test(e.choice)) add(id); }
@@ -74,9 +74,14 @@ function cleanElite(school: OldSchool): Pick<V4State, 'streams' | 'research' | '
   const prep = Object.fromEntries(Object.entries(isObject(language) && isObject(language.prep) ? language.prep : {}).filter(([, v]) => typeof v === 'number')) as Record<string, number>;
   return { streams, research: { year: isObject(research) ? num(research.year) : 0, projects }, language: { open: isObject(language) && language.open === true, prep } };
 }
+function cleanNet(school: OldSchool): Pick<V4State, 'alumniFund' | 'inspection'> {
+  const { alumniFund: fund, inspection } = school as { alumniFund?: unknown; inspection?: unknown };
+  const log = rows(isObject(fund) ? fund.log : []).flatMap((l) => { const on = text(l.on), what = text(l.text); return on && what ? [{ on, amount: num(l.amount), text: what }] : []; });
+  return { alumniFund: { balance: isObject(fund) ? Math.max(0, num(fund.balance)) : 0, log }, inspection: isObject(inspection) ? { status: pickOf(inspection.status, ['chua', 'hen', 'dat', 'truot'] as const, 'chua'), on: text(inspection.on) } : { status: 'chua', on: null } };
+}
 /** Bổ sung phần Bản 4 cho bản lưu, bỏ những mục hỏng. */
 export function upgradeV4(school: OldSchool & Pick<SchoolState, 'date'>): V4State {
   const societies: Partial<Record<SocietyId, Society>> = {};
   if (isObject(school.societies)) for (const [id, raw] of Object.entries(school.societies)) { const s = cleanSociety(raw, school.date); if (s && isSociety(id)) societies[id] = s; }
-  return { societies, deeds: isObject(school.deeds) ? school.deeds : pastDeeds(school), foodFault: school.foodFault === undefined ? pastFault(school) : text(school.foodFault), campus: cleanCampus(school.campus, school.date), teams: cleanTeams(school.teams, school.date), ...cleanElite(school) };
+  return { societies, deeds: isObject(school.deeds) ? school.deeds : pastDeeds(school), foodFault: school.foodFault === undefined ? pastFault(school) : text(school.foodFault), campus: cleanCampus(school.campus, school.date), teams: cleanTeams(school.teams, school.date), ...cleanElite(school), ...cleanNet(school) };
 }
