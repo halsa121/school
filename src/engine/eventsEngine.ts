@@ -21,6 +21,7 @@ import { removeTeacher, retireTeacher, settleContract, suspendTeacher } from './
 import { enqueueEvent as pushEvent } from './eventQueue';
 import type { Rng } from './rng';
 import { roleStatus } from './workers';
+import { keepYearbook } from './wishes';
 import { calendarOf, isExamDay } from './timetable';
 
 const ALL_EVENTS = new Map([...EVENTS, ...FOLLOW_UP_EVENTS, ...DEADLINE_EVENTS, ...STAFF_FOLLOW_UPS, TET_BONUS_EVENT].map((e) => [e.id, e]));
@@ -214,6 +215,8 @@ function applyEffect(state: SchoolState, active: ActiveEvent, effect: EventEffec
       return { ...state, wordOfMouth: clamp(state.wordOfMouth + effect.value, 0, 100) };
     case 'post':
       return postNotice(state, effect.template, rng, { studentId: active.studentIds[0], teacherId: active.teacherIds[0] });
+    case 'yearbook':
+      return keepYearbook(state, effect.tier, rng);
     case 'romance': {
       const [a, b] = active.studentIds;
       return a && b ? shiftRomance(state, a, b, effect.step) : state;
@@ -273,6 +276,7 @@ export function describeEffects(effects: readonly EventEffect[]): { text: string
       case 'retire': return { text: e.invite ? 'Ở lại dạy vài tiết mỗi tuần' : 'Nghỉ hưu', good: e.invite };
       case 'stay': return { text: 'Ở lại trường', good: true };
       case 'word': return { text: `Truyền miệng ${signed(e.value)}`, good: e.value > 0 };
+      case 'yearbook': return { text: e.tier === 2 ? 'Kỷ yếu bìa cứng' : 'Ảnh kỷ yếu từng lớp', good: true };
       case 'post': return { text: 'Có bài trên Góc tâm sự', good: true };
       case 'romance': return { text: e.step > 0 ? 'Hai em thân nhau hơn' : 'Hai em xa nhau hơn', good: e.step > 0 };
       case 'classroomUp': return { text: 'Phòng học của lớp lên một bậc', good: true };

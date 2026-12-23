@@ -182,6 +182,7 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
     unlocks: [
       { kind: 'room', room: 'lab_tin', label: 'Phòng Tin học' },
       { kind: 'cap', label: 'Tập huấn mùa hè cho giáo viên' },
+      { kind: 'cap', label: 'Hai đợt thi thử cho khối 12' },
     ],
     caps: { maxFloors: 7, maxColumns: 11, maxTeachers: 25, maxStudentsPerClass: 22, maxClassesPerGrade: 5 },
     tuition: { min: 4.8 * TR, max: 5.5 * TR },
@@ -205,6 +206,7 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
     unlocks: [
       { kind: 'feature', feature: 'so_cuu_hoc_sinh', label: 'Sổ Cựu học sinh' },
       { kind: 'room', room: 'lab_ly_hoa_sinh', label: 'Phòng Thí nghiệm Lý – Hóa – Sinh' },
+      { kind: 'cap', label: 'Lễ Tri ân và kỷ yếu khối 12' },
     ],
     caps: { maxFloors: 7, maxColumns: 11, maxTeachers: 26, maxStudentsPerClass: 22, maxClassesPerGrade: 5 },
     tuition: { min: 5.2 * TR, max: 6.0 * TR },

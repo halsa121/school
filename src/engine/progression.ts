@@ -72,7 +72,7 @@ export function checkCondition(state: SchoolState, c: LevelCondition): Condition
     case 'cohortsWithPassRate': return make(`Khóa tốt nghiệp đỗ từ ${c.passRate}%`, counters.cohorts.filter((k) => k.passRate >= c.passRate).length, c.min);
     case 'latestPassRate': return make('Tỉ lệ đỗ khóa gần nhất', latest?.passRate ?? 0, c.min, pct);
     case 'latestGraduationScore': return make('Điểm tốt nghiệp khóa gần nhất', latest?.averageScore ?? 0, c.min, mark);
-    case 'latestUniversityRate': return make('Tỉ lệ vào đại học khóa gần nhất', latest?.universityRate ?? 0, c.min, pct);
+    case 'latestUniversityRate': return make('Tỉ lệ vào đại học khóa gần nhất', counters.cohorts.filter((k) => !k.pending).at(-1)?.universityRate ?? 0, c.min, pct);
     case 'perfectCohortStreak': return make('Khóa liên tiếp đỗ 100%', counters.perfectCohortStreak, c.min);
     case 'fieldAverage': return make(c.field === 'ngoai_ngu' ? 'Trung bình Tiếng Anh toàn trường' : 'Trung bình nhóm môn Sáng tạo', fieldAverage(state.students, c.field), c.min, mark);
     case 'goodConduct': return make('Học sinh có Hạnh kiểm Tốt', goodConductRate(state.students), c.min, pct);

@@ -108,6 +108,8 @@ export const GAME_CONFIG = {
   posts: { deputyPeriods: 10 },
   training: { minLevel: 8, months: [6, 7, 8], cost: 6_000_000, chuyenMon: 4, truyenCamHung: 3 },
   combos: { minLevel: 7, lift: 4, leanLift: 5 },
+  /** Nguyện vọng lớp 12: chênh bao nhiêu điểm (thang 30) thì đèn xanh, đèn vàng; bao nhiêu em mơ quá sức. */
+  wishes: { mockLevel: 8, mockDates: ['03-16', '05-11'], mockLift: 0.03, safe: 1.2, risky: 1.2, yearSwing: 0.8, dreamers: 0.28, dreamDrive: 14, resultDate: '07-20', yearbookLevel: 9, success: { top: 0.45, kha: 0.3, vung: 0.2, cao_dang: 0.14 } },
   region: { date: '06-20', first: 10, up: 5, down: -3 },
   /** Kỳ thi tuyển sinh lớp 10: em giỏi có thể chọn trường bạn nếu trường đó nổi tiếng hơn. */
   entrance: { crowd: 1.35, stealSpan: 90, stealMax: 0.62, pull: { hoc_bong: 8, tu_van: 6 }, cost: { hoc_bong: 30_000_000, tu_van: 12_000_000 }, talkCount: 0.2, scholarFrom: 8, scholarKeep: 0.35, prestige: 6 },

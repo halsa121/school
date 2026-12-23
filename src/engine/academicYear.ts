@@ -4,17 +4,15 @@ import { OPEN_DAY_SCALES } from '../data/classLife';
 import { CONDUCT_COMMENTS, RANK_COMMENTS, TRAIT_COMMENTS } from '../data/comments';
 import { getSchoolLevel } from '../data/schoolLevels';
 import { SCORED_SUBJECTS, getSubject } from '../data/subjects';
-import { getTrait, sumEffect } from '../data/traits';
-import { TOP_UNIVERSITIES } from '../data/universities';
+import { sumEffect } from '../data/traits';
 import type { Admission, Alumni, CampaignId, ClassId, FeedItem, Grade, OpenDayScale, SchoolState, Student, YearRecord } from '../types';
 import { clamp, formatVND } from '../utils/format';
 import { spend, type ActionResult } from './actions';
 import { driveDays, ensureSeating } from './classLife';
 import { monthlyTuitionIncome } from './economy';
-import { contestWord, reputationChange, spreadWord, universityWord, withReputation } from './fame';
+import { contestWord, reputationChange, spreadWord, withReputation } from './fame';
 import { conductOf, emptyBooks, mean, overallAverage, rankOf, round1, schoolTermAverage, subjectResults, titleOf } from './grades';
 import { hashId } from './hash';
-import { masteryAverage } from './indicators';
 import { completeBook } from './learning';
 import { competitionOf, placeInfo } from './place';
 import { hasFeature } from './progression';
@@ -24,6 +22,7 @@ import { rivalsOf, type Rival } from './region';
 import { activeClassIds, buildTimetables, defaultCombos } from './scheduler';
 import { ensureHomerooms } from './staff';
 import { admissionCapacity, classrooms, roomNeed } from './summer';
+import { WAITING_JOB, ensureWishes, examMarks, seniorsOf } from './wishes';
 
 const gradeOf = (classId: ClassId): Grade => Number(classId.slice(0, 2)) as Grade;
 const addNote = (s: Student, date: string, text: string, tone: 'tot' | 'xau' | 'trung_tinh') => [{ date, text, tone }, ...s.notes].slice(0, 40);
@@ -123,27 +122,20 @@ export function closeAcademicYear(state: SchoolState, rng: Rng): { state: School
 // Tốt nghiệp
 // ---------------------------------------------------------------------------
 
-const CAREERS_TOP = ['Kỹ sư phần mềm', 'Bác sĩ nội trú', 'Nhà nghiên cứu vật liệu', 'Kiến trúc sư', 'Chủ chuỗi cà phê', 'Phát thanh viên', 'Luật sư', 'Đạo diễn phim ngắn'];
-const CAREERS_MID = ['Giáo viên tiểu học', 'Kế toán', 'Đầu bếp', 'Thợ ảnh', 'Điều dưỡng', 'Kỹ thuật viên ô tô', 'Nhân viên ngân hàng', 'Thợ làm bánh', 'Hướng dẫn viên du lịch'];
-
-/** Thi tốt nghiệp khối 12, chuyển học sinh cùng học bạ ba năm sang Sổ Cựu học sinh. */
-export function graduateSeniors(state: SchoolState, rng: Rng): { state: SchoolState; feed: FeedItem[] } {
-  const seniors = state.students.filter((s) => s.classId && gradeOf(s.classId) === 12);
+/** Thi tốt nghiệp khối 12, chuyển học sinh cùng học bạ ba năm sang Sổ Cựu học sinh. Kết quả đại học có vào tháng 7. */
+export function graduateSeniors(input: SchoolState, rng: Rng): { state: SchoolState; feed: FeedItem[] } {
+  const state = ensureWishes(input), seniors = seniorsOf(state);
   if (seniors.length === 0) return { state, feed: [] };
-  const { graduatePass, university, topUniversity, luck } = GAME_CONFIG.exam;
+  const { graduatePass, luck } = GAME_CONFIG.exam;
   const year = Number(state.date.slice(0, 4));
   const alumni = seniors.map((s): Alumni => {
-    const score = round1(clamp(masteryAverage(s) + Math.sign(driveDays(s, state.date)) * 0.2 + rng.range(-luck, luck), 0, 10));
-    const talented = s.traits.some((id) => getTrait(id).talent);
-    const successful = rng.chance(clamp((score - 6.8) / 3.3 + (talented ? 0.15 : 0) + (s.potential.tier - 2) * 0.05, 0.03, 0.85));
+    const marks = examMarks(s, rng, luck, Math.sign(driveDays(s, state.date)) * 0.2), score = round1(mean(marks));
     return {
       studentId: s.id, code: s.code, fullName: s.fullName, gender: s.gender, birthDate: s.birthDate, ethnicity: s.ethnicity, hometown: s.hometown, family: s.family, potential: s.potential, appearance: s.appearance, records: s.records,
-      graduationYear: year, graduationScore: score, passed: score >= graduatePass, universityAdmitted: score >= university, ...(score >= topUniversity ? { topUniversity: rng.pick(TOP_UNIVERSITIES[placeInfo(state.place).region]) } : {}), career: rng.pick(successful ? CAREERS_TOP : CAREERS_MID), successful, donatedTotal: 0, lastVisitOn: null,
+      graduationYear: year, graduationScore: score, passed: score >= graduatePass, universityAdmitted: false, examMarks: marks, wishes: s.wishes?.picks ?? [], ...(s.mocks ? { mocks: s.mocks } : {}), pending: true, career: WAITING_JOB, successful: false, donatedTotal: 0, lastVisitOn: null,
     };
   });
   const passRate = (alumni.filter((a) => a.passed).length / alumni.length) * 100;
-  const universityRate = (alumni.filter((a) => a.universityAdmitted).length / alumni.length) * 100;
-  const topCount = alumni.filter((a) => a.topUniversity).length;
   const gone = new Set(seniors.map((s) => s.id));
   const goneClasses = new Set(seniors.map((s) => s.classId));
   const keep = <T>(record: Partial<Record<ClassId, T>>): Partial<Record<ClassId, T>> => Object.fromEntries(Object.entries(record).filter(([c]) => !goneClasses.has(c as ClassId)));
@@ -152,7 +144,7 @@ export function graduateSeniors(state: SchoolState, rng: Rng): { state: SchoolSt
       ...state,
       counters: {
         ...state.counters,
-        cohorts: [...state.counters.cohorts, { graduationYear: year, studentCount: alumni.length, passRate, universityRate, topCount, averageScore: mean(alumni.map((a) => a.graduationScore)) }],
+        cohorts: [...state.counters.cohorts, { graduationYear: year, studentCount: alumni.length, passRate, universityRate: 0, topCount: 0, pending: true, averageScore: mean(alumni.map((a) => a.graduationScore)) }],
         perfectCohortStreak: passRate >= 100 ? state.counters.perfectCohortStreak + 1 : 0,
       },
       alumni: [...alumni, ...state.alumni],
@@ -162,9 +154,8 @@ export function graduateSeniors(state: SchoolState, rng: Rng): { state: SchoolSt
       timetables: keep(state.timetables), seating: keep(state.seating), officers: keep(state.officers), combos: keep(state.combos), romances: state.romances.filter((r) => !gone.has(r.a) && !gone.has(r.b)),
       emulation: { ...state.emulation, points: keep(state.emulation.points), flagClass: goneClasses.has(state.emulation.flagClass) ? null : state.emulation.flagClass },
       reputation: withReputation(state, (passRate - 80) / 20),
-      wordOfMouth: spreadWord(state.wordOfMouth, universityWord(topCount)),
     },
-    feed: [{ icon: 'thi', text: `Khối 12 tốt nghiệp: ${Math.round(passRate)}% đỗ, ${Math.round(universityRate)}% vào đại học${topCount > 0 ? `, ${topCount} em đỗ đại học top` : ''}.`, tone: passRate >= 85 ? 'tot' : 'xau' }],
+    feed: [{ icon: 'thi', text: `Khối 12 tốt nghiệp: ${Math.round(passRate)}% đỗ. Ngày 20/07 có kết quả đại học.`, tone: passRate >= 85 ? 'tot' : 'xau' }],
   };
 }
 
@@ -369,6 +360,6 @@ export function startNewYear(state: SchoolState, rng: Rng): { state: SchoolState
     feed.push({ icon: 'nguoi', text: count === 1 ? `Chào đón ${accepted.length} học sinh lớp 10A1!` : `Chào đón ${accepted.length} học sinh vào ${count} lớp 10!`, tone: 'tot' });
   } else feed.push({ icon: 'nguoi', text: admissionReminder(state), tone: 'xau' });
   next = defaultCombos(ensureSeating(ensureHomerooms({ ...next, admission: null })));
-  return { state: { ...next, timetables: buildTimetables(activeClassIds(next), next.teachers, state.seed ^ (Number(state.date.slice(0, 4)) * 7919), next) }, feed };
+  return { state: ensureWishes({ ...next, timetables: buildTimetables(activeClassIds(next), next.teachers, state.seed ^ (Number(state.date.slice(0, 4)) * 7919), next) }), feed };
 }
 

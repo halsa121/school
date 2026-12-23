@@ -34,8 +34,9 @@ import { BookPanel } from './HocBa';
 import { Logo } from './LogoPicker';
 import { ManagePanel } from './ManagePanel';
 import { MeetingDialog } from './MeetingDialog';
-import { AlumniPanel, BuildPanel, CalendarPanel, FinancePanel, LevelPanel, Roadmap, SettingsPanel, WhisperPanel } from './Panels';
+import { BuildPanel, CalendarPanel, FinancePanel, LevelPanel, Roadmap, SettingsPanel, WhisperPanel } from './Panels';
 import { StaffPanel } from './StaffPanel';
+import { AlumniPanel } from './AlumniPanel';
 import { SceneCanvas } from './SceneCanvas';
 import { TimetablePanel } from './TimetablePanel';
 

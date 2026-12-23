@@ -126,4 +126,14 @@ export const EXPOSED_EVENT: GameEvent = {
     { id: 'chong_che', label: 'Nói rằng đó chỉ là tin đồn', outcome: 'Hôm sau có thêm ba bài nữa, kèm ảnh chụp.', effects: [{ kind: 'post', template: 'bao_che' }, { kind: 'reputation', value: -20 }, { kind: 'happiness', value: -8 }, { kind: 'word', value: -4 }] },
   ],
 };
-export const STAFF_FOLLOW_UPS: readonly GameEvent[] = [...CAREER_EVENTS, EXPOSED_EVENT];
+/** Lễ Tri ân – Kỷ yếu khối 12, ngày 28/05, từ Cấp 9. */
+const FAREWELL: GameEvent = {
+  id: 'le_tri_an', title: 'Lễ Tri ân và Kỷ yếu khối 12', involves: { students: 0, teachers: 0 }, trigger: calm,
+  description: 'Khối 12 còn hai ngày ngồi ghế nhà trường. Các em xin một buổi tối cuối cùng ở sân: thư gửi thầy cô, ảnh ba năm và một chiếc bánh thật to.',
+  choices: [
+    { id: 'lon', label: 'Làm lễ dưới sân, in kỷ yếu bìa cứng', outcome: 'Đèn tắt, ảnh ngày đầu lớp 10 hiện lên. Không ai nói gì, chỉ nghe tiếng sụt sùi.', effects: [{ kind: 'fund', amount: -18 * TR }, { kind: 'yearbook', tier: 2 }, { kind: 'happiness', value: 5 }, { kind: 'reputation', value: 3 }, { kind: 'teacherStat', target: 'all', stat: 'haiLong', value: 4 }, { kind: 'post', template: 'ky_yeu' }] },
+    { id: 'nho', label: 'Làm gọn ở từng lớp, chụp ảnh chung', outcome: 'Mỗi lớp một ổ bánh kem. Áo trắng kín chữ ký trước khi hết tiết.', effects: [{ kind: 'fund', amount: -5 * TR }, { kind: 'yearbook', tier: 1 }, { kind: 'happiness', value: 2.5 }, { kind: 'teacherStat', target: 'all', stat: 'haiLong', value: 2 }, { kind: 'post', template: 'ky_yeu' }] },
+    { id: 'khong', label: 'Để các em tập trung ôn thi', outcome: 'Các em gật đầu, rồi tự hẹn nhau ra quán chè đầu ngõ.', effects: [{ kind: 'happiness', value: -3 }, { kind: 'drive', target: 'all', days: 3 }] },
+  ],
+};
+export const STAFF_FOLLOW_UPS: readonly GameEvent[] = [...CAREER_EVENTS, EXPOSED_EVENT, FAREWELL];

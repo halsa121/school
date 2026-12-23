@@ -24,13 +24,13 @@ describe('trường bạn và bảng xếp hạng', () => {
     for (const provinceId of ['01', '79', '46', '92']) for (const ward of [0, 3, 9]) {
       const list = rivalsOf({ place: { provinceId, ward }, seed: 7 }, 2027);
       expect(list.length).toBeGreaterThanOrEqual(3); expect(list.length).toBeLessThanOrEqual(5); expect(new Set(list.map((r) => r.name)).size).toBe(list.length);
-      for (const r of list) { expect(r.average).toBeGreaterThan(5); expect(r.average).toBeLessThan(9); expect(r.cutoff).toBeLessThanOrEqual(8); expect(r.university).toBeLessThanOrEqual(100); }
+      for (const r of list) { expect(r.average).toBeGreaterThan(5); expect(r.average).toBeLessThan(9); expect(r.cutoff).toBeLessThanOrEqual(8); expect(r.graduation).toBeLessThanOrEqual(100); }
       expect(rivalsOf({ place: { provinceId, ward }, seed: 7 }, 2027)).toEqual(list);
     }
   });
   it('tháng 6 công bố một lần, xếp theo tổng điểm', () => {
     const s = playUntil(base, '2027-06-21'); expect(s.rankings).toHaveLength(1);
-    const { rows, year } = s.rankings[0]!; expect(year).toBe(2027); expect(rows.filter((r) => r.mine)).toHaveLength(1); expect(rows.find((r) => r.mine)!.university).toBeNull();
+    const { rows, year } = s.rankings[0]!; expect(year).toBe(2027); expect(rows.filter((r) => r.mine)).toHaveLength(1); expect(rows.find((r) => r.mine)!.graduation).toBeNull();
     for (let i = 1; i < rows.length; i++) expect(rows[i - 1]!.score).toBeGreaterThanOrEqual(rows[i]!.score);
     expect(rankRegion(s, 2030)).toBeNull(); expect(publishRanking({ ...s, date: '2030-06-20' }).feed).toHaveLength(0);
   }, 60_000);

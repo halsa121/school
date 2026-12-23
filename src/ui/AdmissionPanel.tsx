@@ -128,8 +128,8 @@ function RegionRanking({ school }: { school: SchoolState }) {
       </div>
       <div className="table-scroll">
         <table>
-          <thead><tr><th>Hạng</th><th>Trường</th><th>Điểm trung bình</th><th>Giải Học sinh Giỏi</th><th>Đỗ đại học</th><th>Tổng</th></tr></thead>
-          <tbody>{ranking.rows.map((r, i) => <tr key={r.name} className={r.mine ? 'is-pass' : ''}><td className="num">{i + 1}</td><td>{r.mine ? <b>{r.name}</b> : r.name}</td><td className="num">{formatMark(r.average)}</td><td className="num">{r.prizes}</td><td className="num">{r.university === null ? 'Chưa có' : `${r.university}%`}</td><td className="num is-strong">{formatMark(r.score)}</td></tr>)}</tbody>
+          <thead><tr><th>Hạng</th><th>Trường</th><th>Điểm trung bình</th><th>Giải Học sinh Giỏi</th><th>Đỗ tốt nghiệp</th><th>Tổng</th></tr></thead>
+          <tbody>{ranking.rows.map((r, i) => <tr key={r.name} className={r.mine ? 'is-pass' : ''}><td className="num">{i + 1}</td><td>{r.mine ? <b>{r.name}</b> : r.name}</td><td className="num">{formatMark(r.average)}</td><td className="num">{r.prizes}</td><td className="num">{r.graduation === null ? 'Chưa có' : `${r.graduation}%`}</td><td className="num is-strong">{formatMark(r.score)}</td></tr>)}</tbody>
         </table>
       </div>
     </section>

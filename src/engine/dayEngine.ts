@@ -10,7 +10,7 @@ import { spend } from './actions';
 import { bellsOf, changesSeason } from './bells';
 import { CONFLICT_AFFINITY, activeSpeech, averageAffinity, classJoy, clubMembers, groupByClass, inConflict, officerPower, ruleTotal, seatMap, slipOf } from './classLife';
 import { hardshipAid, monthlyMaintenanceCost, monthlyOperatingCost, monthlyTuitionIncome, teachersPay } from './economy';
-import { postConfession, postNotice, rollRandomEvent, toiletShortage, triggerDueEvents } from './eventsEngine';
+import { enqueueEvent, postConfession, postNotice, rollRandomEvent, toiletShortage, triggerDueEvents } from './eventsEngine';
 import { FESTIVALS, holdFestival } from './festival';
 import { closeFestival, festivalOn, isFestivalDay } from './festive';
 import { flagCeremony } from './flagCeremony';
@@ -30,6 +30,7 @@ import { weeklyPeriods } from './scheduler';
 import { growthOf, seniorFame, staminaCap, watchTeachers } from './careers';
 import { refreshTeacherMarket, settleCareers } from './staff';
 import { fillWorkerMarket, refreshWorkerMarket, seasonWorkers, service, workersFame, workersJoy, workersPay } from './workers';
+import { admitSeniors, mockDue, runMock, seniorsOf } from './wishes';
 import { admissionCapacity, enforceDeadline, openAdmissionIfReady, roomNeed } from './summer';
 import { calendarOf, dayKindOf, entriesOn, isExamDay, isFlagPeriod, type DayKind } from './timetable';
 import { isHot, weatherToday } from './weather';
@@ -219,6 +220,17 @@ function openDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed:
     next = contest.state;
     feed.push(...contest.feed);
   }
+  if (mockDue(next)) {
+    const mock = runMock(next, newRng(next, 17));
+    next = mock.state;
+    feed.push(...mock.feed);
+  }
+  if (next.date.slice(5) === GAME_CONFIG.wishes.resultDate) {
+    const results = admitSeniors(next, newRng(next, 18));
+    next = results.state;
+    feed.push(...results.feed);
+  }
+  if (next.date.slice(5) === '05-28' && next.level >= GAME_CONFIG.wishes.yearbookLevel && seniorsOf(next).length > 0) next = enqueueEvent(next, { eventId: 'le_tri_an', studentIds: [], teacherIds: [] });
   if (next.date.slice(5) === GAME_CONFIG.region.date) {
     const ranked = publishRanking(next);
     next = ranked.state;

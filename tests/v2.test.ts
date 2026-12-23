@@ -16,6 +16,7 @@ import { changeUniforms, renameSchool } from '../src/engine/manage';
 import { competitionOf, decodeCells, placeInfo, wardsOf } from '../src/engine/place';
 import { allClashes, buildTimetables, setCell, swapCells, swapProblem } from '../src/engine/scheduler';
 import { parseSave, serialize } from '../src/engine/storage';
+import { admitSeniors } from '../src/engine/wishes';
 import { admissionCapacity, deadlineCountdown } from '../src/engine/summer';
 import { PERIODS_PER_DAY, slotOf } from '../src/engine/timetable';
 import { weatherOn } from '../src/engine/weather';
@@ -282,7 +283,7 @@ describe('uy tín, thành tích, truyền miệng', () => {
     expect(contestWord(['Giải Ba môn Toán', 'Giải Khuyến khích môn Hóa'])).toBe(0);
     expect(contestWord(['Giải Nhất môn Toán', 'Giải Nhì môn Hóa'])).toBeGreaterThan(contestWord(['Giải Nhì môn Hóa']));
     const seniors = (level: number): SchoolState => ({ ...school, date: '2029-06-12', students: school.students.map((s) => ({ ...s, classId: '12A1' as ClassId, mastery: s.mastery.map(() => level) })) });
-    const plain = graduateSeniors(seniors(7), newRng(school, 13)).state, bright = graduateSeniors(seniors(9.6), newRng(school, 13)).state;
+    const finish = (level: number) => admitSeniors({ ...graduateSeniors(seniors(level), newRng(school, 13)).state, date: '2029-07-20' }, newRng(school, 18)).state, plain = finish(7), bright = finish(9.9);
     expect(plain.wordOfMouth).toBe(0);
     expect(plain.alumni.some((a) => a.topUniversity)).toBe(false);
     expect(bright.wordOfMouth).toBeGreaterThan(5);

@@ -246,6 +246,18 @@ export interface Student {
   pinned: boolean;
   lastEncouragedOn: ISODate | null;
   lastRemindedOn: ISODate | null;
+  /** Các đợt thi thử lớp 12: điểm từng môn. */
+  mocks?: { on: ISODate; marks: number[] }[];
+  /** Ba nguyện vọng đại học, chỉ có ở lớp 12. */
+  wishes?: Wishes;
+}
+
+/** Một nguyện vọng: mã trường và mã ngành trong `data/universities.ts`. */
+export interface Wish { school: string; major: string }
+export interface Wishes {
+  picks: [Wish, Wish, Wish];
+  /** Lời khuyên của Hiệu trưởng, mỗi em một lần. */
+  advised: 'giu_mo' | 'vua_suc' | null;
 }
 
 export interface Teacher {
@@ -507,7 +519,9 @@ export type EventEffect =
   /** Truyền miệng khu phố. */
   | { kind: 'word'; value: number }
   /** Đăng ngay một bài lên Góc tâm sự. */
-  | { kind: 'post'; template: string };
+  | { kind: 'post'; template: string }
+  /** Lưu kỷ yếu khối 12 vào Sổ Cựu học sinh. */
+  | { kind: 'yearbook'; tier: 1 | 2 };
 
 export interface EventChoice {
   id: string;
@@ -664,7 +678,18 @@ export interface Alumni {
   hometown: string;
   family: Student['family'] | null;
   potential: Potential | null;
+  /** Điểm thi tốt nghiệp từng môn. */
+  examMarks?: number[];
+  wishes?: Wish[];
+  mocks?: Student['mocks'];
+  /** Đã thi, còn chờ kết quả đại học tháng 7. */
+  pending?: true;
+  /** Nguyện vọng trúng tuyển và tổng điểm ba môn. */
+  admitted?: { wish: 1 | 2 | 3; school: string; major: string; total: number };
 }
+
+/** Kỷ yếu tập thể của một khóa. */
+export interface Yearbook { year: number; tier: 1 | 2; classes: { classId: ClassId; homeroom: string; count: number }[]; line: string }
 
 export interface CohortResult {
   graduationYear: number;
@@ -673,6 +698,10 @@ export interface CohortResult {
   universityRate: number;
   /** Số em đỗ đại học top; bản lưu cũ không có. */
   topCount?: number;
+  /** Chưa có kết quả đại học. */
+  pending?: true;
+  /** % đỗ nguyện vọng 1. */
+  firstWishRate?: number;
   averageScore: number;
 }
 
@@ -746,8 +775,8 @@ export interface RankingRow {
   mine: boolean;
   average: number;
   prizes: number;
-  /** Tỉ lệ đỗ đại học; `null` = năm đó chưa có khối 12. */
-  university: number | null;
+  /** Tỉ lệ đỗ tốt nghiệp; `null` = năm đó chưa có khối 12. */
+  graduation: number | null;
   score: number;
 }
 export interface Ranking { year: number; rows: RankingRow[] }
@@ -917,6 +946,7 @@ export interface SchoolState {
   /** Bảng xếp hạng các năm, mới nhất đứng đầu. */
   rankings: Ranking[];
   lastCutoff: { year: number; value: number } | null;
+  yearbooks: Yearbook[];
   lastReport: DailyReport | null;
   /** Mốc đầu ngày để tính chênh lệch cho báo cáo. */
   dayStart: { happiness: number; knowledge: number; conduct: number; reputation: number; wordOfMouth: number };

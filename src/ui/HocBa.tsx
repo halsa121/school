@@ -3,9 +3,12 @@ import { ethnicityLabel } from '../data/ethnicities';
 import { getFamilyBackground } from '../data/families';
 import { FIELD_LABEL, MARK_KINDS, PASS_SUBJECTS, POTENTIAL_LABEL, SCORED_SUBJECTS, getSubject } from '../data/subjects';
 import { academicStartYear } from '../data/calendarVN';
-import { CONDUCT_LABEL, RANKS, RANK_LABEL, RANK_NOTE, conductOf, formatMark, overallAverage, potentialKnown, standingOf, subjectResults } from '../engine/grades';
+import { GAME_CONFIG } from '../config/gameConfig';
+import { BLOCK_NAME, getMajor, getUniversity, groupName } from '../data/universities';
+import { ADVICE, LIGHT_LABEL, adviceProblem, adviseWishes, blockTotal, cutoffOf, estimate, examYear, lightOf, overallLight, wishGroup, wishName, type Light } from '../engine/wishes';
+import { CONDUCT_LABEL, RANKS, RANK_LABEL, RANK_NOTE, conductOf, formatMark, mean, overallAverage, potentialKnown, standingOf, subjectResults } from '../engine/grades';
 import { game, useGame } from '../state/store';
-import type { AcademicRank, Alumni, Appearance, Conduct, Grade, Potential, SchoolState, SemesterBook, Student, YearRecord } from '../types';
+import type { AcademicRank, Alumni, Appearance, Conduct, Grade, Potential, SchoolState, SemesterBook, Student, Wish, YearRecord } from '../types';
 import { formatDate } from '../utils/date';
 import { ClassPicker, useClass } from './ClassPicker';
 import { Logo } from './LogoPicker';
@@ -59,7 +62,7 @@ export function BookPanel({ school }: { school: SchoolState }) {
     .sort(SORTS[sort].compare);
   const former = wide ? school.alumni.filter((a) => (active === null || a.graduationYear - 3 === active) && (!text || a.fullName.toLocaleLowerCase('vi').includes(text) || a.code.toLowerCase().includes(text))) : [];
   const pinned = school.students.filter((s) => s.pinned);
-  const homeroom = school.teachers.find((t) => t.homeroomClass === classId);
+  const homeroom = school.teachers.find((t) => t.homeroomClass === classId), senior = found.some((s) => s.classId?.startsWith('12'));
   return (
     <>
       <div className="class-bar">
@@ -94,7 +97,7 @@ export function BookPanel({ school }: { school: SchoolState }) {
         {found.length > 0 && (
           <div className="table-scroll">
             <table className="book-list">
-              <thead><tr><th>Học sinh</th><th>Mã</th><th>Lớp</th><th>Trung bình</th><th>Học lực</th><th>Hạnh kiểm</th><th>Tiềm năng</th></tr></thead>
+              <thead><tr><th>Học sinh</th><th>Mã</th><th>Lớp</th><th>Trung bình</th><th>Học lực</th><th>Hạnh kiểm</th>{senior && <><th>Thi thử</th><th>Nguyện vọng</th></>}<th>Tiềm năng</th></tr></thead>
               <tbody>
                 {found.slice(0, LIMIT).map((s) => {
                   const now = standingOf(s);
@@ -103,7 +106,7 @@ export function BookPanel({ school }: { school: SchoolState }) {
                       <td><button type="button" className="row-name" onClick={(e) => { e.stopPropagation(); game.openBook(s.id); }}><Portrait look={s.appearance} scale={1} crop="head" />{s.fullName}</button></td>
                       <td className="num">{s.code}</td><td className="num">{s.classId}</td>
                       <td className="num">{formatMark(now.average)}{!now.fromMarks && ' *'}</td>
-                      <td><RankTag rank={now.rank} /></td><td>{CONDUCT_LABEL[conductOf(s.conduct)]}</td><td>{potentialText(s)}</td>
+                      <td><RankTag rank={now.rank} /></td><td>{CONDUCT_LABEL[conductOf(s.conduct)]}</td>{senior && <SeniorCells student={s} year={examYear(school.date)} />}<td>{potentialText(s)}</td>
                     </tr>
                   );
                 })}
@@ -217,11 +220,53 @@ function ownerOf(school: SchoolState, id: string): Owner | null {
   return a ? {
     fullName: a.fullName, code: a.code, gender: a.gender, birthDate: a.birthDate, ethnicity: a.ethnicity, hometown: a.hometown, look: a.appearance, family: a.family, records: a.records,
     potential: describePotential(a.potential), traits: [], cohort: `${a.graduationYear - 3}–${a.graduationYear}`, now: null,
-    after: [{ label: 'Tốt nghiệp', value: `${a.passed ? 'Đỗ' : 'Chưa đỗ'}, trung bình ${formatMark(a.graduationScore)}` }, { label: 'Đại học', value: a.topUniversity ? `Đỗ ${a.topUniversity}` : a.universityAdmitted ? 'Trúng tuyển' : 'Không theo học' }, { label: 'Hiện nay', value: `${a.career}${a.successful ? ', thành đạt' : ''}` }],
+    after: [{ label: 'Tốt nghiệp', value: `${a.passed ? 'Đỗ' : 'Chưa đỗ'}, trung bình ${formatMark(a.graduationScore)}` }, { label: 'Đại học', value: a.pending ? 'Chờ kết quả ngày 20/07' : a.admitted ? `Đỗ nguyện vọng ${a.admitted.wish}, ${wishName(a.admitted)}` : a.topUniversity ? `Đỗ ${a.topUniversity}` : a.universityAdmitted ? 'Trúng tuyển' : 'Không theo học' }, { label: 'Hiện nay', value: `${a.career}${a.successful ? ', thành đạt' : ''}` }],
   } : null;
 }
 
-type Page = 'ly_lich' | 'bang_diem' | Grade;
+/** Đèn báo mức an toàn của một nguyện vọng. */
+function LightDot({ light }: { light: Light }) {
+  return <span className="light-tag"><span className={`light-dot is-${light}`} aria-hidden="true" />{LIGHT_LABEL[light]}</span>;
+}
+function SeniorCells({ student, year }: { student: Student; year: number }) {
+  const mock = student.mocks?.at(-1), light = overallLight(student, year);
+  return <><td className="num">{mock ? formatMark(mean(mock.marks)) : 'Chưa thi'}</td><td>{light ? <LightDot light={light} /> : ''}</td></>;
+}
+
+/** Phần 4 của học bạ lớp 12: hai đợt thi thử, ba nguyện vọng, lời khuyên của Hiệu trưởng. */
+function WishPage({ school, id }: { school: SchoolState; id: string }) {
+  const s = school.students.find((x) => x.id === id), a = s ? undefined : school.alumni.find((x) => x.studentId === id), year = a?.graduationYear ?? examYear(school.date);
+  const wishes = s?.wishes?.picks ?? a?.wishes ?? [], mocks = s?.mocks ?? a?.mocks ?? [], problem = s ? adviceProblem(school, s) : null;
+  const total = (w: Wish) => (s ? estimate(s, w) : blockTotal(a?.examMarks ?? [], getMajor(w.major)?.field ?? 'toan_dien'));
+  return (
+    <>
+      <h3>Thi thử và nguyện vọng đại học</h3>
+      <dl className="facts">
+        {[0, 1].map((i) => <div key={i}><dt>Thi thử {i === 0 ? 'tháng 3' : 'tháng 5'}</dt><dd>{mocks[i] ? <>trung bình <b className="num">{formatMark(mean(mocks[i].marks))}</b></> : school.level < GAME_CONFIG.wishes.mockLevel && s ? `Mở khóa ở Cấp ${GAME_CONFIG.wishes.mockLevel}` : 'Chưa thi'}</dd></div>)}
+      </dl>
+      <div className="table-scroll">
+        <table>
+          <thead><tr><th>Nguyện vọng</th><th>Ngành, trường</th><th>Khối thi</th><th>{s ? 'Chuẩn năm trước' : 'Điểm chuẩn'}</th><th>{s ? 'Sức hiện tại' : 'Điểm thi'}</th></tr></thead>
+          <tbody>
+            {wishes.map((w, i) => (
+              <tr key={`${w.school}${w.major}`} className={a?.admitted?.wish === i + 1 ? 'is-pass' : ''}>
+                <td>{['Mơ ước', 'Vừa sức', 'An toàn'][i]}<small className="cell-note">{s ? <LightDot light={lightOf(s, w, year)} /> : a?.pending ? 'Chờ 20/07' : a?.admitted?.wish === i + 1 ? 'Trúng tuyển' : a?.admitted && a.admitted.wish < i + 1 ? 'Không xét' : 'Trượt'}</small></td>
+                <td><b>{getMajor(w.major)?.name}</b><small className="cell-note">{getUniversity(w.school)?.name}, {groupName(wishGroup(w)).toLocaleLowerCase('vi')}</small></td>
+                <td>{BLOCK_NAME[getMajor(w.major)?.field ?? 'toan_dien']}</td>
+                <td className="num">{formatTotal(cutoffOf(w, s ? year - 1 : year))}</td><td className="num">{formatTotal(total(w))}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {s && problem === null && <div className="button-row">{ADVICE.map((x) => <button key={x.id} type="button" className="btn btn-small" onClick={() => game.run((st) => adviseWishes(st, s.id, x.id))}>{x.name}</button>)}</div>}
+      {s?.wishes?.advised && <p className="muted">Hiệu trưởng đã khuyên: {ADVICE.find((x) => x.id === s.wishes?.advised)?.name.toLocaleLowerCase('vi')}.</p>}
+    </>
+  );
+}
+const formatTotal = (n: number) => n.toFixed(2).replace('.', ',');
+
+type Page = 'ly_lich' | 'bang_diem' | 'nguyen_vong' | Grade;
 
 export function BookModal() {
   const id = useGame((s) => s.openBookId), school = useGame((s) => s.school);
@@ -233,7 +278,7 @@ export function BookModal() {
 function Book({ id, owner, school }: { id: string; owner: Owner; school: SchoolState }) {
   const [page, setPage] = useState<Page>('ly_lich');
   const { now } = owner, family = owner.family && getFamilyBackground(owner.family.backgroundId);
-  const pages: { id: Page; label: string }[] = [{ id: 'ly_lich', label: 'Lý lịch' }, ...(now ? [{ id: 'bang_diem' as const, label: 'Bảng điểm năm nay' }] : []), ...([10, 11, 12] as const).map((g) => ({ id: g, label: `Lớp ${g}` }))];
+  const pages: { id: Page; label: string }[] = [{ id: 'ly_lich', label: 'Lý lịch' }, ...(now ? [{ id: 'bang_diem' as const, label: 'Bảng điểm năm nay' }] : []), ...([10, 11, 12] as const).map((g) => ({ id: g, label: `Lớp ${g}` })), ...(school.students.find((s) => s.id === id)?.wishes || school.alumni.find((a) => a.studentId === id)?.wishes ? [{ id: 'nguyen_vong' as const, label: 'Thi thử, nguyện vọng' }] : [])];
   const record = typeof page === 'number' ? owner.records.find((r) => r.grade === page) : undefined;
   return (
     <div className="book">
@@ -264,6 +309,7 @@ function Book({ id, owner, school }: { id: string; owner: Owner; school: SchoolS
             </div>
           </div>
         )}
+        {page === 'nguyen_vong' && <WishPage school={school} id={id} />}
         {page === 'bang_diem' && now && (
           <>
             <h3>Lớp {now.classId}, năm học {now.year}–{now.year + 1}</h3>

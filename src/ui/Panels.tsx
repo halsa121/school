@@ -7,7 +7,6 @@ import { SCHOOL_LEVELS, getSchoolLevel } from '../data/schoolLevels';
 import { expandGrounds, expansionCost, expansionProblem, needsStairs, openSlots, placementProblem, roomTypeProblem, type Expansion } from '../engine/building';
 import { projectYear } from '../engine/economy';
 import { markConfession } from '../engine/eventsEngine';
-import { formatMark } from '../engine/grades';
 import { festivalsAhead } from '../engine/festive';
 import { placeInfo } from '../engine/place';
 import { checkCondition, levelUpStatus, upgradeSchool, type ConditionStatus } from '../engine/progression';
@@ -20,7 +19,7 @@ import type { Confession, SchoolState } from '../types';
 import { addDays, diffDays, formatDate, weekdayName } from '../utils/date';
 import { formatMillions, formatSignedVND, formatVND } from '../utils/format';
 import { saveTextFile } from '../utils/saveFile';
-import { Icon, Portrait } from './common';
+import { Icon } from './common';
 import { InfoButton } from './Info';
 import { RoomPreview } from './RoomModal';
 
@@ -275,32 +274,6 @@ export function CalendarPanel({ school }: { school: SchoolState }) {
             <li key={`${e.id}-${e.start}`} className={`cal-${e.kind}`}><span className="num">{formatDate(e.start).slice(0, 5)}</span><span><b>{e.name}</b></span><span className="muted">còn {diffDays(school.date, e.start)} ngày</span></li>
           ))}
         </ul>
-      </section>
-    </>
-  );
-}
-
-export function AlumniPanel({ school }: { school: SchoolState }) {
-  if (school.alumni.length === 0) return <p className="panel-intro">Sổ còn trống.</p>;
-  return (
-    <>
-      <section>
-        <h2>Các khóa đã ra trường</h2>
-        <div className="table-scroll"><table>
-          <thead><tr><th>Khóa</th><th>Sĩ số</th><th>Đỗ tốt nghiệp</th><th>Vào đại học</th><th>Đại học top</th><th>Điểm trung bình</th></tr></thead>
-          <tbody>{school.counters.cohorts.map((c) => <tr key={c.graduationYear}><td className="num">{c.graduationYear}</td><td className="num">{c.studentCount}</td><td className="num">{Math.round(c.passRate)}%</td><td className="num">{Math.round(c.universityRate)}%</td><td className="num">{c.topCount ?? 0}</td><td className="num">{formatMark(c.averageScore)}</td></tr>)}</tbody>
-        </table></div>
-      </section>
-      <section>
-        <h2>Cựu học sinh</h2>
-        <div className="applicants">
-          {school.alumni.slice(0, 120).map((a) => (
-            <article key={a.studentId} className={`applicant ${a.successful ? 'is-selected' : ''}`}>
-              <button type="button" className="face" aria-label={`Mở học bạ ${a.fullName}`} onClick={() => game.openBook(a.studentId)}><Portrait look={a.appearance} scale={2} crop="head" /></button>
-              <div><b>{a.fullName}</b><p>{a.career}{a.successful ? ', thành đạt' : ''}</p>{a.topUniversity && <p>{a.topUniversity}</p>}<p className="muted">Khóa {a.graduationYear}, trung bình {formatMark(a.graduationScore)}{a.donatedTotal > 0 ? `, đã tặng trường ${formatMillions(a.donatedTotal)}` : ''}</p></div>
-            </article>
-          ))}
-        </div>
       </section>
     </>
   );
