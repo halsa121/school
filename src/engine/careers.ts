@@ -1,10 +1,10 @@
+import { rivalOn } from './localSchools';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { academicStartYear } from '../data/calendarVN';
 import type { Contract, ContractKind, FeedItem, ISODate, SchoolState, Teacher } from '../types';
 import { addDays, diffDays } from '../utils/date';
 import { clamp } from '../utils/format';
 import { enqueueEvent } from './eventQueue';
-import { placeInfo } from './place';
 import { newRng } from './rng';
 
 const C = GAME_CONFIG.career;
@@ -77,7 +77,7 @@ export function watchTeachers(state: SchoolState, working: boolean): SchoolState
     return { ...calm, leaving: { on: addDays(state.date, rng.int(C.notice[0], C.notice[1])), reason } };
   });
   next = { ...next, teachers };
-  for (const t of teachers) if (t.leaving && !state.teachers.find((x) => x.id === t.id)?.leaving) next = enqueueEvent(next, { eventId: LEAVE_EVENT[t.leaving.reason], studentIds: [], teacherIds: [t.id], vars: { ngay: `${t.leaving.on.slice(8)}/${t.leaving.on.slice(5, 7)}`, doi_thu: placeInfo(state.place).rivals[0] ?? 'Trường bên' } }, 0);
+  for (const t of teachers) if (t.leaving && !state.teachers.find((x) => x.id === t.id)?.leaving) next = enqueueEvent(next, { eventId: LEAVE_EVENT[t.leaving.reason], studentIds: [], teacherIds: [t.id], vars: { ngay: `${t.leaving.on.slice(8)}/${t.leaving.on.slice(5, 7)}`, doi_thu: rivalOn(state.place, state.date) } }, 0);
   return next;
 }
 

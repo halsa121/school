@@ -3,8 +3,9 @@ import { GAME_CONFIG } from '../config/gameConfig';
 import { OPEN_DAY_SCALES } from '../data/classLife';
 import { CAMPAIGNS, acceptEntrance, admissionApplicants, campaignProblem, runCampaign, admissionReminder, entranceResults, holdEntranceExam, holdOpenDay, lowerCutoff, openDayProblem, skipAdmission, submitAdmission, usesEntranceExam } from '../engine/academicYear';
 import { formatMark, mean } from '../engine/grades';
-import { COMPETITION, placeInfo } from '../engine/place';
-import { rivalsOf } from '../engine/region';
+import { KIND_NAME } from '../engine/localSchools';
+import { COMPETITION, getProvince, placeInfo } from '../engine/place';
+import { appealOf, magnetsOf, rankText, rivalsOf } from '../engine/region';
 import { suggestStudents } from '../engine/recruitment';
 import { admissionCapacity, deadlineCountdown, roomNeed } from '../engine/summer';
 import { game } from '../state/store';
@@ -101,19 +102,25 @@ function OpenDay({ school }: { school: SchoolState }) {
   );
 }
 
-/** Điểm sàn năm trước và uy tín các trường bạn, để cân nhắc điểm sàn của mình. */
+/** Điểm sàn năm trước và uy tín các trường gần trường, để cân nhắc điểm sàn của mình. */
 function RivalCutoffs({ school }: { school: SchoolState }) {
-  const year = school.admission?.year ?? Number(school.date.slice(0, 4)), before = rivalsOf(school, year - 1), now = rivalsOf(school, year), last = school.lastCutoff;
+  const year = school.admission?.year ?? Number(school.date.slice(0, 4)), last = school.lastCutoff, appeal = appealOf(school);
+  const both = (y: number) => [...rivalsOf(school, y), ...magnetsOf(school, y)], before = both(year - 1);
+  const now = both(year).map((r, i) => ({ ...r, last: before[i]?.cutoff ?? r.cutoff })).sort((a, b) => b.last - a.last || b.reputation - a.reputation);
+  const parts = appeal.parts.filter((p) => p.value !== 0).map((p) => `${p.name} ${p.value > 0 ? '+' : '−'}${String(Math.abs(p.value)).replace('.', ',')}`);
   return (
-    <div className="table-scroll">
-      <table>
-        <thead><tr><th>Trường</th><th>Sàn năm trước</th><th>Uy tín</th></tr></thead>
-        <tbody>
-          <tr className="is-pass"><td>{school.name}</td><td className="num">{last ? cutoffText(last.value) : 'Chưa có'}</td><td className="num">{Math.round(school.admission?.basis?.reputation ?? school.reputation)}</td></tr>
-          {now.map((r, i) => <tr key={r.name}><td>{r.name}</td><td className="num">{cutoffText(before[i]?.cutoff ?? r.cutoff)}</td><td className="num">{r.reputation}</td></tr>)}
-        </tbody>
-      </table>
-    </div>
+    <>
+      <p>Sức hút ngoài Uy tín: <b className="num">{appeal.total > 0 ? '+' : appeal.total < 0 ? '−' : ''}{String(Math.abs(appeal.total)).replace('.', ',')}</b>{parts.length > 0 && ` (${parts.join(', ')})`}</p>
+      <div className="table-scroll rival-table">
+        <table>
+          <thead><tr><th>Trường</th><th>Loại hình</th><th>Sàn năm trước</th><th>Uy tín</th></tr></thead>
+          <tbody>
+            <tr className="is-pass"><td>{school.name}</td><td>{KIND_NAME.tu_thuc}</td><td className="num">{last ? cutoffText(last.value) : 'Chưa có'}</td><td className="num">{Math.round(school.admission?.basis?.reputation ?? school.reputation)}</td></tr>
+            {now.map((r) => <tr key={r.name}><td>{r.name}</td><td>{KIND_NAME[r.kind]}</td><td className="num">{cutoffText(r.last)}</td><td className="num">{r.reputation}</td></tr>)}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
 
@@ -123,13 +130,13 @@ function RegionRanking({ school }: { school: SchoolState }) {
   return (
     <section>
       <div className="class-bar">
-        <h2>Bảng xếp hạng Giáo dục khu vực</h2>
+        <div><h2>Bảng xếp hạng Giáo dục {getProvince(school.place.provinceId).name}</h2><p className="rank-line">{rankText(school, ranking)}</p></div>
         {school.rankings.length > 1 && <label className="combo-pick">Năm<select value={at} onChange={(e) => setAt(Number(e.target.value))}>{school.rankings.map((r, i) => <option key={r.year} value={i}>{r.year}</option>)}</select></label>}
       </div>
       <div className="table-scroll">
         <table>
-          <thead><tr><th>Hạng</th><th>Trường</th><th>Điểm trung bình</th><th>Giải Học sinh Giỏi</th><th>Đỗ tốt nghiệp</th><th>Tổng</th></tr></thead>
-          <tbody>{ranking.rows.map((r, i) => <tr key={r.name} className={r.mine ? 'is-pass' : ''}><td className="num">{i + 1}</td><td>{r.mine ? <b>{r.name}</b> : r.name}</td><td className="num">{formatMark(r.average)}</td><td className="num">{r.prizes}</td><td className="num">{r.graduation === null ? 'Chưa có' : `${r.graduation}%`}</td><td className="num is-strong">{formatMark(r.score)}</td></tr>)}</tbody>
+          <thead><tr><th>Hạng</th><th>Trường</th><th>Loại hình</th><th>Điểm trung bình</th><th>Giải Học sinh Giỏi</th><th>Đỗ tốt nghiệp</th><th>Tổng</th></tr></thead>
+          <tbody>{ranking.rows.map((r, i) => <tr key={r.name} className={r.mine ? 'is-pass' : ''}><td className="num">{r.place ?? i + 1}</td><td>{r.mine ? <b>{r.name}</b> : r.name}</td><td>{r.kind ? KIND_NAME[r.kind] : ''}</td><td className="num">{formatMark(r.average)}</td><td className="num">{r.prizes}</td><td className="num">{r.graduation === null ? 'Chưa có' : `${r.graduation}%`}</td><td className="num is-strong">{formatMark(r.score)}</td></tr>)}</tbody>
         </table>
       </div>
     </section>
@@ -142,7 +149,7 @@ export function AdmissionPanel({ school }: { school: SchoolState }) {
     <>
       <div className="segmented staff-tabs" role="group" aria-label="Tuyển sinh">
         <button type="button" aria-pressed={view === 'mua'} onClick={() => setView('mua')}>Mùa tuyển sinh</button>
-        <button type="button" aria-pressed={view === 'xep_hang'} onClick={() => setView('xep_hang')}>Xếp hạng khu vực</button>
+        <button type="button" aria-pressed={view === 'xep_hang'} onClick={() => setView('xep_hang')}>Xếp hạng toàn tỉnh</button>
       </div>
       {view === 'mua' ? <Season school={school} /> : <RegionRanking school={school} />}
     </>

@@ -11,6 +11,7 @@ import { clamp } from '../utils/format';
 import { FRONT_SEATS, activeSpeech, classmates, driveDays, groupByClass, inConflict, officerPower, ruleTotal, seatMap, slipOf } from './classLife';
 import { formatMark, round1, schoolTermAverage, strongSubjects } from './grades';
 import { hashId } from './hash';
+import { eyeOf, noticeMark, setting } from './insight';
 import { sweethearts } from './relations';
 import { newRng, type Rng } from './rng';
 import { calendarOf, dayKindOf, lessonsAt, subjectOfLesson, type Lesson, finalExamNear, papersOn } from './timetable';
@@ -130,7 +131,7 @@ const withMark = (book: SemesterBook, index: number, kind: MarkKind, mark: numbe
 });
 const withBook = (student: Student, semester: 0 | 1, book: SemesterBook): Student => ({ ...student, books: semester === 0 ? [book, student.books[1]] : [student.books[0], book] });
 export function recordMark(student: Student, semester: 0 | 1, index: number, kind: MarkKind, mark: number): Student {
-  return { ...withBook(student, semester, withMark(student.books[semester], index, kind, mark)), tested: student.tested + 1 };
+  return withBook(student, semester, withMark(student.books[semester], index, kind, mark));
 }
 
 /** Ngày bắt đầu và số ngày dạy học trước tuần thi cuối kỳ. */
@@ -195,6 +196,7 @@ export function runPeriod(state: SchoolState, period: number, power: number): Pe
     const weekly = Math.max(1, subject.weekly[0]);
     const quota = quiz ? 0 : Math.min(4, Math.max(1, Math.ceil(list.length / (weekly * 11))));
     const called = new Set(present.filter((s) => s.books[semester].marks[index]?.[0] === null).sort((a, b) => hashId(a.id + subject.id, 3) - hashId(b.id + subject.id, 3)).slice(0, quota).map((s) => s.id));
+    const eye = eyeOf(lesson.teacher) * setting(state, classId, index);
     const rough = isHot(weather) || isCold(weather);
     for (const s of present) {
       const seat = seats.get(s.id), mate = seat?.mateId ? people.get(seat.mateId) : undefined;
@@ -206,7 +208,7 @@ export function runPeriod(state: SchoolState, period: number, power: number): Pe
       const kind: MarkKind | null = quiz ? 'p15' : called.has(s.id) ? 'mieng' : null;
       if (kind) {
         const mark = rollMark(next, index, kind, { rng, hot, driving, front: (seat?.seat ?? 99) < FRONT_SEATS, conflict, extra: strict + drilled + (sweet.has(s.id) ? M.together : 0) });
-        next = recordMark(next, semester, index, kind, mark);
+        next = noticeMark(recordMark(next, semester, index, kind, mark), index, kind, mark, eye);
         if (mark >= 9) points[classId] = (points[classId] ?? 0) + 2;
         else if (mark < 4) points[classId] = (points[classId] ?? 0) - 1;
         if (kind === 'mieng') oral.push([s.id, mark]);
@@ -275,6 +277,13 @@ export function runCommonTest(state: SchoolState, paper?: number): PeriodResult 
   // Lớp phó học tập mở buổi ôn trước kỳ thi; đôi bạn cùng tiến kèm nhau cũng nhỉnh hơn chút.
   const review = new Map([...groupByClass(state.students)].map(([id, mates]) => [id, officerPower(state, id, 'lop_pho_hoc_tap', mates) * M.review]));
   const sweet = sweethearts(state), drilled = ruleTotal(state, 'test') + policyTotal(state, 'test') + roomEffect(state, 'phong_giao_vu', E.examMarks);
+  const sight = new Map<string, number>(), eyes = (classId: ClassId, i: number): number => {
+    const key = `${classId}|${i}`, group = getSubject(SCORED_SUBJECTS[i] ?? 'toan').group, known = sight.get(key);
+    if (known !== undefined) return known;
+    const found = eyeOf(state.teachers.find((t) => t.subjectGroup === group && t.assignedClasses.includes(classId))) * setting(state, classId, i);
+    sight.set(key, found);
+    return found;
+  };
   const students = state.students.map((s) => {
     if (!s.classId) return s;
     const ctx = markContext(state, s, rng, people, (review.get(s.classId) ?? 0) + drilled + (sweet.has(s.id) ? M.together : 0) + (room?.(s) ?? 0));
@@ -284,8 +293,9 @@ export function runCommonTest(state: SchoolState, paper?: number): PeriodResult 
       next[KIND_INDEX[test.kind]] = rollMark(s, i, test.kind, ctx);
       return next;
     });
-    const done = withBook({ ...s, tested: s.tested + test.subjects.length }, test.semester, { ...s.books[test.semester], marks });
-    return test.kind === 'cuoi_ky' && test.last ? completeBook(done, test.semester, ctx) : done;
+    const done = withBook(s, test.semester, { ...s.books[test.semester], marks });
+    const classId = s.classId, seen = test.subjects.reduce((x, i) => noticeMark(x, i, test.kind, done.books[test.semester].marks[i]?.[KIND_INDEX[test.kind]] ?? 0, eyes(classId, i)), done);
+    return test.kind === 'cuoi_ky' && test.last ? completeBook(seen, test.semester, ctx) : seen;
   });
   const names = test.subjects.map((i) => getSubject(SCORED_SUBJECTS[i] as (typeof SCORED_SUBJECTS)[number]).name).join(', ');
   const feed: FeedItem[] = state.students.length === 0 ? [] : [{ icon: 'thi', text: `Cả trường ${test.kind === 'p45' ? 'kiểm tra 45 phút' : 'thi cuối học kỳ'}: ${names}`, tone: 'trung_tinh' }];
@@ -298,15 +308,14 @@ export function runCommonTest(state: SchoolState, paper?: number): PeriodResult 
 /** Kiểm tra bù mọi đầu điểm còn trống và đánh giá ba môn Đạt / Chưa đạt. */
 export function completeBook(student: Student, semester: 0 | 1, ctx: MarkContext, kinds: readonly MarkKind[] = ['mieng', 'p15', 'p45', 'cuoi_ky']): Student {
   const book = student.books[semester];
-  let added = 0;
   const marks = book.marks.map((row, i): SubjectMarks => {
     const next: SubjectMarks = [...row];
-    for (const kind of kinds) if (next[KIND_INDEX[kind]] === null) { next[KIND_INDEX[kind]] = rollMark(student, i, kind, ctx); added++; }
+    for (const kind of kinds) if (next[KIND_INDEX[kind]] === null) { next[KIND_INDEX[kind]] = rollMark(student, i, kind, ctx); }
     return next;
   });
   const sporty = sumEffect(student.traits, 'learn', (e) => (e.field === 'the_chat' ? e.percent : 0));
   const passed = !kinds.includes('cuoi_ky') ? book.passed : book.passed.map((p, i) => p ?? !ctx.rng.chance(clamp(0.012 - sporty * 0.0004 + (i === 1 && student.conduct < 40 ? 0.08 : 0) + (student.absences > 20 ? 0.05 : 0), 0.001, 0.2)));
-  return withBook({ ...student, tested: student.tested + added }, semester, { marks, passed });
+  return withBook(student, semester, { marks, passed });
 }
 /** Bộ sổ điểm khớp với thời điểm trong năm, dùng khi nâng cấp bản lưu cũ. */
 export function backfillBooks(student: Student, date: string, rng: Rng): Student {

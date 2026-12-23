@@ -147,7 +147,7 @@ function sceneTalk(state: SchoolState, a: Student, key: string, turn: number, pl
   if (roll < 0.42 && next) return { lines: pick(SUBJECT_CHATS[next.subject.id].truoc, key, salt), ...about(next) };
   if (roll < 0.72 && place) return { lines: pick(PLACE_CHATS[place], key, salt) };
   if (roll < 0.93) return { lines: pick(TIME_CHATS[pick(chatTimes(state, a), key, salt + 1)], key, salt) };
-  return a.best ? { lines: pick(BEST_CHATS, key, salt), mon: getSubject(a.best).name } : null;
+  return a.best && a.insight.stage === 2 ? { lines: pick(BEST_CHATS, key, salt), mon: getSubject(a.best).name } : null;
 }
 
 /** Hai em nói chuyện, nội dung theo chỗ đứng, giờ giấc, môn học, quan hệ, điểm số, thời tiết và lịch thi thật. */

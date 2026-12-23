@@ -24,6 +24,7 @@ import { flagCeremony } from './flagCeremony';
 import { mean } from './grades';
 import { gateJoy, gateRush } from './gates';
 import { hashId } from './hash';
+import { bestOf, settleInsight } from './insight';
 import { achievementWeight, computeIndicators, schoolMastery } from './indicators';
 import { examPlanOpen, openExamPlan } from './exams';
 import { bestRoom, commonTestToday, heatShare, isAbsent, runCommonTest, runPeriod } from './learning';
@@ -187,7 +188,7 @@ function closeDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed
     const goal = reputationTarget(next), fair = kind === 'ceremony' ? 0.1 * (1 + scaled(E.hall, bestRoom(state, 'hoi_truong')) / 100) : 0;
     next = { ...next, reputation: clamp(toward(next.reputation, goal, goal < next.reputation ? D.reputation.fall : D.reputation.drift) + fair, 0, 100) };
   }
-  if (isLearningDay(kind)) { const grown = growTraits(next); next = grown.state; feed.push(...grown.feed); }
+  if (isLearningDay(kind)) { const grown = growTraits(next); next = grown.state; feed.push(...grown.feed); const seen = settleInsight(next); next = seen.star ? postNotice(seen.state, 'lo_nang_khieu', newRng(next, 51), { studentId: seen.star.id }, { mon: getSubject(bestOf(seen.star)).name }) : seen.state; feed.push(...seen.feed); }
   next = watchTeachers(next, isLearningDay(kind));
   if (next.fund < 0) {
     const days = next.counters.consecutiveNegativeDays + 1;

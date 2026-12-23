@@ -1,3 +1,5 @@
+import { rivalOn } from './localSchools';
+import { noticeTalent } from './insight';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { CONFESSION_TEMPLATES } from '../data/confessions';
 import { EVENTS, FOLLOW_UP_EVENTS, MAIN_EVENTS } from '../data/events';
@@ -47,6 +49,7 @@ const compare = (value: number, op: '>=' | '<=', target: number) => (op === '>='
 
 function studentMatches(student: Student, test: StudentTest): boolean {
   if (test.by === 'conduct') return student.conduct <= test.max;
+  if (test.by === 'hidden_talent') return student.insight.stage < 2 && student.potential.tier >= 3;
   if (test.by === 'trait') return test.ids.some((id) => student.traits.includes(id));
   if (test.by === 'family') return test.ids.includes(student.family.backgroundId);
   const { average } = standingOf(student);
@@ -182,7 +185,7 @@ export function fillEventText(state: SchoolState, active: ActiveEvent, text: str
     diem: String(Math.max(7, ...(student(0)?.books.flatMap((b) => b.marks.flatMap((m) => m.filter((v): v is number => v !== null && v <= 9))) ?? []))).replace('.', ','),
     ket_qua: matchStory(state, active.eventId),
     ky_thi: placeInfo(state.place).contest,
-    doi_thu: placeInfo(state.place).rivals[0] ?? 'Trường bên cạnh',
+    doi_thu: rivalOn(state.place, state.date),
     ...active.vars,
   };
   return fillText(text, values);
@@ -195,6 +198,8 @@ function applyEffect(state: SchoolState, active: ActiveEvent, effect: EventEffec
       return spend(state, 'su_kien', getEvent(active.eventId).title.replace(/\{.*?\}/g, '').trim(), -effect.amount);
     case 'reputation':
       return { ...state, reputation: withReputation(state, reputationChange(effect.value)) };
+    case 'insight':
+      return { ...state, students: state.students.map((s) => (active.studentIds.includes(s.id) ? noticeTalent(s, effect.value) : s)) };
     case 'happiness':
       return { ...state, happiness: clamp(state.happiness + effect.value, 0, 100) };
     case 'conduct': case 'mastery': case 'drive': {
@@ -320,6 +325,7 @@ export function describeEffects(effects: readonly EventEffect[]): { text: string
       case 'happiness': return { text: `Hạnh phúc ${signed(e.value)}`, good: e.value > 0 };
       case 'conduct': return { text: `${WHO[e.target]}Rèn luyện ${signed(e.value)}`, good: e.value > 0 };
       case 'mastery': return { text: `${WHO[e.target]}Sức học ${e.field === 'toan_dien' ? 'mọi môn' : `nhóm ${FIELD_LABEL[e.field]}`} ${signed(e.value)}`, good: e.value > 0 };
+      case 'insight': return { text: e.value > 0 ? 'Dễ thấy năng khiếu của em hơn' : 'Năng khiếu của em bị bỏ lỡ', good: e.value > 0 };
       case 'drive': return { text: `${WHO[e.target]}${e.days > 0 ? 'Hăng hái' : 'Buồn'} ${Math.abs(e.days)} ngày`, good: e.days > 0 };
       case 'teacherStat': return { text: `Giáo viên: ${STAT_NAMES[e.stat]} ${signed(e.value)}`, good: e.value > 0 };
       case 'friendship': return { text: `Thiện cảm ${signed(e.value)}`, good: e.value > 0 };

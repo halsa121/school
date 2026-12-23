@@ -218,6 +218,15 @@ export interface Friendship {
 /** Chỗ ở của học sinh xa nhà. `priority`: giường Ký túc xá suất ưu tiên, đóng nửa phí. */
 export interface Lodging { kind: 'o_tro' | 'ky_tuc'; since: ISODate; priority?: true }
 
+/** Dấu hiệu năng khiếu gom được và mức đã lộ: 0 chưa bộc lộ, 1 có dấu hiệu, 2 lộ rõ. */
+export interface Insight {
+  points: number;
+  stage: 0 | 1 | 2;
+  on?: ISODate;
+  /** Môn phụ trợ, chốt lúc lộ rõ. */
+  side?: ScoredSubjectId;
+}
+
 /** Tính cách nền của học sinh: gần như không đổi, làm gốc để chọn cá tính. */
 export interface Nature {
   open: 'noi' | 'can_bang' | 'ngoai';
@@ -240,8 +249,8 @@ export interface Student {
   /** Sức học thật từng môn (0–10) theo thứ tự `SCORED_SUBJECTS`. Không hiện lên giao diện; điểm kiểm tra dao động quanh số này. */
   mastery: number[];
   potential: Potential;
-  /** Số bài đã kiểm tra; đủ nhiều thì tiềm năng lộ ra. */
-  tested: number;
+  /** Tiềm năng đã lộ tới đâu qua bài làm, thầy cô và môi trường học. */
+  insight: Insight;
   /** Điểm rèn luyện 0–100, chỉ dùng để xếp loại Hạnh kiểm. */
   conduct: number;
   /** Sổ điểm năm học hiện tại: [Học kỳ I, Học kỳ II]. */
@@ -543,6 +552,8 @@ export type EventEffect =
   | { kind: 'conduct'; target: EventTarget; value: number }
   /** Sức học một nhóm môn, thang 10. */
   | { kind: 'mastery'; target: EventTarget; field: PotentialLean; value: number }
+  /** Dấu hiệu năng khiếu của em trong cuộc. */
+  | { kind: 'insight'; value: number }
   /** Số ngày hăng hái (dương) hoặc chán nản (âm). */
   | { kind: 'drive'; target: EventTarget; days: number }
   | { kind: 'teacherStat'; target: 'all' | 'involved'; stat: TeacherStatKey; value: number }
@@ -623,6 +634,8 @@ export interface EventChoice {
 /** Điều kiện chọn học sinh cho một sự kiện. */
 export type StudentTest =
   | { by: 'conduct'; max: number }
+  /** Có năng khiếu thật mà chưa ai nhận ra. */
+  | { by: 'hidden_talent' }
   | { by: 'average'; min?: number; max?: number }
   | { by: 'trait'; ids: string[] }
   | { by: 'family'; ids: FamilyBackgroundId[] };
@@ -784,6 +797,8 @@ export interface Alumni {
   hometown: string;
   family: Student['family'] | null;
   potential: Potential | null;
+  /** Ra trường mà tiềm năng vẫn chưa lộ rõ. */
+  unseen?: true;
   /** Điểm thi tốt nghiệp từng môn. */
   examMarks?: number[];
   wishes?: Wish[];
@@ -887,16 +902,21 @@ export type ComboId = 'tu_nhien' | 'xa_hoi' | 'sang_tao';
 /** Chức vụ do Hiệu trưởng bổ nhiệm. */
 export type PostId = 'hieu_pho_cm' | 'hieu_pho_pt' | 'doan' | 'to_toan_tin' | 'to_van_xh' | 'to_khtn' | 'to_nn_tc';
 /** Một dòng trong Bảng xếp hạng Giáo dục khu vực. */
+/** Loại hình trường THPT: Chuyên, công lập tốp đầu, công lập đại trà, tư thục. */
+export type SchoolKind = 'chuyen' | 'top' | 'cong_lap' | 'tu_thuc';
 export interface RankingRow {
   name: string;
   mine: boolean;
+  kind?: SchoolKind;
+  /** Hạng trên toàn tỉnh. */
+  place?: number;
   average: number;
   prizes: number;
   /** Tỉ lệ đỗ tốt nghiệp; `null` = năm đó chưa có khối 12. */
   graduation: number | null;
   score: number;
 }
-export interface Ranking { year: number; rows: RankingRow[] }
+export interface Ranking { year: number; rows: RankingRow[]; /** Tổng số trường của cả tỉnh. */ total?: number }
 /** Chiến dịch hút học sinh giỏi trong mùa hè. */
 export type CampaignId = 'hoc_bong' | 'tu_van';
 
@@ -909,7 +929,7 @@ export interface Admission {
   /** Điểm sàn kỳ thi tuyển sinh (từ Cấp 6), thang 10; `null` = chưa thi. */
   cutoff: number | null;
   /** Danh tiếng lúc mở đợt, giữ cố định để danh sách hồ sơ không đổi giữa chừng. */
-  basis?: { level: number; reputation: number; wordOfMouth: number };
+  basis?: { level: number; reputation: number; wordOfMouth: number; appeal?: number };
   /** Quy mô Ngày hội Mở cửa Tuyển sinh đã tổ chức hè này. */
   openDay?: OpenDayScale;
   /** Số em định tuyển, không quá số chỗ; bỏ trống = tuyển hết chỗ. */

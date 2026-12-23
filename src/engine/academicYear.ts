@@ -16,7 +16,8 @@ import { competitionOf, placeInfo } from './place';
 import { hasFeature } from './progression';
 import { cohortQuality, enrollStudents, entranceScores, generateStudentApplicants } from './recruitment';
 import type { Rng } from './rng';
-import { rivalsOf, type Rival } from './region';
+import { appealOf, magnetsOf, pullOf, rivalsOf, type Rival } from './region';
+import { scaleOf } from '../data/provinceScale';
 import { activeClassIds, buildTimetables, defaultCombos } from './scheduler';
 import { ensureHomerooms } from './staff';
 import { admissionCapacity, classrooms, roomNeed } from './summer';
@@ -89,7 +90,7 @@ export function graduateSeniors(input: SchoolState, rng: Rng): { state: SchoolSt
   const alumni = seniors.map((s): Alumni => {
     const marks = examMarks(s, rng, luck, Math.sign(driveDays(s, state.date)) * 0.2), score = round1(mean(marks));
     return {
-      studentId: s.id, code: s.code, fullName: s.fullName, gender: s.gender, birthDate: s.birthDate, ethnicity: s.ethnicity, hometown: s.hometown, family: s.family, potential: s.potential, appearance: s.appearance, records: s.records,
+      studentId: s.id, code: s.code, fullName: s.fullName, gender: s.gender, birthDate: s.birthDate, ethnicity: s.ethnicity, hometown: s.hometown, family: s.family, potential: s.potential, ...(s.insight.stage === 2 ? {} : { unseen: true as const }), appearance: s.appearance, records: s.records,
       graduationYear: year, graduationScore: score, passed: score >= graduatePass, universityAdmitted: false, examMarks: marks, wishes: s.wishes?.picks ?? [], ...(s.mocks ? { mocks: s.mocks } : {}), pending: true, career: WAITING_JOB, successful: false, donatedTotal: 0, lastVisitOn: null,
     };
   });
@@ -134,7 +135,9 @@ export function admissionApplicants(state: SchoolState): Student[] {
   const { admission } = state;
   if (!admission || admission.status === 'closed') return [];
   const basis = admission.basis ?? { level: state.level, reputation: state.reputation, wordOfMouth: state.wordOfMouth };
-  const base = cohortQuality(basis.level, basis.reputation, basis.wordOfMouth);
+  const G = GAME_CONFIG.region, plain = cohortQuality(basis.level, basis.reputation, basis.wordOfMouth);
+  // Trường có sức hút hơn mức phụ huynh vùng này mong đợi thì nhận được em khá hơn, và ngược lại.
+  const base = { ...plain, boost: round1(plain.boost + clamp(((basis.appeal ?? appealOf(state).total) - (G.needAppeal[scaleOf(state.place.provinceId).group - 1] ?? 3)) * G.appeal.boost, -0.2, 0.3)) };
   const { ward } = placeInfo(state.place);
   const day = admission.openDay && GAME_CONFIG.openDay.scales[admission.openDay], talk = 0.5 + basis.wordOfMouth / 100;
   const crowd = [0.88, 1, 1.08, 1.15][competitionOf(ward)] ?? 1;
@@ -203,16 +206,17 @@ export function runCampaign(state: SchoolState, id: CampaignId): ActionResult {
 }
 /** Trường bạn mà một em đủ điểm sẽ chọn thay vì trường mình; `null` = em chọn trường mình. */
 export function chosenRival(state: SchoolState, rivals: readonly Rival[], student: Student, average: number): string | null {
-  const done = state.admission?.campaigns ?? [], fame = (state.admission?.basis?.reputation ?? state.reputation) + done.reduce((sum, id) => sum + E.pull[id], 0);
-  const best = rivals.filter((r) => average >= r.cutoff && r.reputation > fame).sort((a, b) => b.reputation - a.reputation)[0];
+  const done = state.admission?.campaigns ?? [], fame = pullOf(state) + done.reduce((sum, id) => sum + E.pull[id], 0);
+  const open = rivals.filter((r) => average >= r.cutoff && r.reputation > fame), best = [...open].sort((a, b) => b.reputation - a.reputation)[0];
   if (!best) return null;
-  const chance = clamp((best.reputation - fame) / E.stealSpan, 0, E.stealMax) * (done.includes('hoc_bong') && average >= E.scholarFrom ? E.scholarKeep : 1);
+  // Càng nhiều trường tốt để chọn thì càng dễ đổi ý.
+  const chance = Math.min(0.8, clamp((best.reputation - fame) / E.stealSpan, 0, E.stealMax[scaleOf(state.place.provinceId).group - 1] ?? 0.6) * (0.75 + 0.05 * Math.min(open.length, 9))) * (done.includes('hoc_bong') && average >= E.scholarFrom ? E.scholarKeep : 1);
   return hashId(student.id + best.name, state.admission?.seed ?? 0) < chance ? best.name : null;
 }
 export interface EntranceResult { student: Student; scores: ReturnType<typeof entranceScores>; passed: boolean; /** Đủ điểm nhưng nhập học trường bạn. */ rival: string | null }
 /** Bảng kết quả thi, điểm cao đứng trước; chỉ lấy đủ chỉ tiêu trong số em đạt điểm sàn. */
 export function entranceResults(state: SchoolState): { list: EntranceResult[]; accepted: Student[]; above: number } {
-  const cutoff = state.admission?.cutoff ?? 0, seats = Math.min(state.admission?.quota ?? 999, admissionCapacity(state).seats), rivals = rivalsOf(state, state.admission?.year ?? 0);
+  const cutoff = state.admission?.cutoff ?? 0, seats = Math.min(state.admission?.quota ?? 999, admissionCapacity(state).seats), year = state.admission?.year ?? 0, rivals = [...rivalsOf(state, year), ...magnetsOf(state, year)];
   const ranked = admissionApplicants(state).map((student) => ({ student, scores: entranceScores(student) })).sort((a, b) => b.scores.average - a.scores.average || (a.student.code < b.student.code ? -1 : 1));
   const above = ranked.filter((r) => r.scores.average >= cutoff).length;
   let taken = 0;

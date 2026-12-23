@@ -4,6 +4,7 @@ import { academicStartYear } from '../data/calendarVN';
 import { CONTESTS, type ContestDef } from '../data/contests';
 import { SCORED_SUBJECTS, getSubject } from '../data/subjects';
 import { sumEffect } from '../data/traits';
+import { noticeTalent } from './insight';
 import type { FeedItem, SchoolState, Student } from '../types';
 import { bellZone } from './bells';
 import { driveDays } from './classLife';
@@ -35,7 +36,7 @@ export function runContest(state: SchoolState, contest: ContestDef, rng: Rng): {
     const best = roster.filter((s) => (s.mastery[index] ?? 0) >= minimum + contest.bar).sort((a, b) => (b.mastery[index] ?? 0) - (a.mastery[index] ?? 0)).slice(0, team);
     for (const student of best) {
       const steady = sumEffect(student.traits, 'steady', (e) => e.value), luck = (rng.next() + rng.next() - 1) * 0.9;
-      const score = (student.mastery[index] ?? 0) + (steady > 0 ? Math.max(0, luck) + steady : luck) + Math.sign(driveDays(student, state.date)) * 0.15 + student.potential.tier * 0.05 + coach;
+      const score = (student.mastery[index] ?? 0) + (steady > 0 ? Math.max(0, luck) + steady : luck) + Math.sign(driveDays(student, state.date)) * 0.15 + student.potential.tier * 0.05 + coach + (student.insight.stage === 2 && student.best === id ? GAME_CONFIG.insight.coach : 0);
       const place = prizes.findIndex((from) => score >= from + contest.bar), prize = contest.prizes[place];
       if (prize) won.push({ student, title: `${prize} môn ${getSubject(id).name}, ${name}`, place });
     }
@@ -52,7 +53,7 @@ export function runContest(state: SchoolState, contest: ContestDef, rng: Rng): {
       emulation: { ...state.emulation, points },
       students: state.students.map((s) => {
         const list = mine.get(s.id);
-        return list ? { ...s, awards: [...s.awards, ...list.map((title) => ({ date: state.date, title }))], notes: [{ date: state.date, text: `Đạt ${list.join('; ')}.`, tone: 'tot' as const }, ...s.notes].slice(0, 40) } : s;
+        return list ? { ...noticeTalent(s, GAME_CONFIG.insight.prize), awards: [...s.awards, ...list.map((title) => ({ date: state.date, title }))], notes: [{ date: state.date, text: `Đạt ${list.join('; ')}.`, tone: 'tot' as const }, ...s.notes].slice(0, 40) } : s;
       }),
       reputation: withReputation(state, Math.min(share.contestMax * Math.max(1, contest.weight), won.length * share.contestPrize * contest.weight)),
       wordOfMouth: contest.weight > 0 ? spreadWord(state.wordOfMouth, contestWord(won.map((w) => w.title)) * contest.weight) : state.wordOfMouth,

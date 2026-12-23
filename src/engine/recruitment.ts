@@ -116,7 +116,7 @@ export function generateStudentApplicants(seed: number, options: CohortOptions =
       mastery: mastery.map((m, i) => (i === top ? Math.min(9.8, m + 0.4) : m)),
       best: SCORED_SUBJECTS[top] ?? 'toan',
       potential,
-      tested: 0,
+      insight: { points: 0, stage: 0 },
       conduct: clamp(Math.round(poise + initialDelta(traits, 'renLuyen')), 25, 95),
       books: emptyBooks(),
       absences: 0,

@@ -5,6 +5,18 @@ const TR = 1_000_000;
 /** Chuyện bên lề: hội trại, mất điện, thư cựu học sinh. Hiện xen kẽ với 15 sự kiện chính. */
 export const SIDE_EVENTS: readonly GameEvent[] = [
   {
+    id: 'nang_khieu_an_giau', side: true,
+    title: 'Tờ nháp trong ngăn bàn',
+    description: '{gv} dọn lớp thì nhặt được tờ nháp của {hs1}: một cách giải không có trong sách, gọn hơn cả đáp án. Trên lớp em chưa bao giờ nhắc tới.',
+    involves: { students: 1, teachers: 1 },
+    trigger: { months: [9, 10, 11, 12, 1, 2, 3, 4], weight: 11, cooldownDays: 55, requiresStudent: { by: 'hidden_talent' }, requiresTeacher: { stat: 'chuyenMon', op: '>=', value: 55 } },
+    choices: [
+      { id: 'kem_rieng', label: 'Nhờ {gv} kèm riêng em vài buổi', outcome: '{hs1} ngại ngùng nhận lời. Buổi thứ ba, em ở lại tới lúc bác bảo vệ đi tắt đèn.', effects: [{ kind: 'insight', value: 26 }, { kind: 'drive', target: 'involved', days: 8 }, { kind: 'teacherStat', target: 'involved', stat: 'doBen', value: -5 }] },
+      { id: 'len_bang', label: 'Mời em trình bày trước lớp', outcome: '{hs1} viết kín nửa bảng rồi quay xuống, cả lớp im một lúc mới vỗ tay.', effects: [{ kind: 'insight', value: 16 }, { kind: 'happiness', value: 0.8 }, { kind: 'drive', target: 'involved', days: 3 }] },
+      { id: 'de_yen', label: 'Cất tờ nháp, chờ thêm', outcome: 'Tờ nháp nằm trong ngăn kéo phòng giáo viên. Chưa ai nói gì với {hs1}.', effects: [{ kind: 'insight', value: 3 }] },
+    ],
+  },
+  {
     id: 'mat_trat_tu_ra_choi', side: true,
     title: 'Bóng bay vào nhà dân',
     description: 'Giờ ra chơi quá sung, quả bóng bay qua tường làm vỡ chậu lan của bác hàng xóm. Bác đang đứng ngoài cổng, tay ôm chậu lan sứt miệng.',

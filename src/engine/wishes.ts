@@ -64,7 +64,7 @@ function pickWish(s: Student, state: Pick<SchoolState, 'place'>, year: number, o
   const scored = options.map((w) => {
     const field = getMajor(w.major)?.field;
     const line = cutoffOf(w, year - 1), mine = estimate(s, w);
-    return { w, gap: (sure ? Math.max(0, line + W.safe - mine) * 10 : 0) + Math.abs(line - (mine + over)) + (lean !== 'toan_dien' && field !== lean ? 1.6 : 0) + hashId(`${s.id}${w.school}${w.major}`, salt) * 1.4 };
+    return { w, gap: (sure ? Math.max(0, line + W.safe - mine) * 10 : 0) + Math.abs(line - (mine + over)) + (lean !== 'toan_dien' && field !== lean ? (s.insight.stage === 2 ? 2 : 0.7) : 0) + hashId(`${s.id}${w.school}${w.major}`, salt) * 1.4 };
   });
   return scored.sort((a, b) => a.gap - b.gap)[0]?.w ?? { school: 'dhqghn', major: 'cntt' };
 }

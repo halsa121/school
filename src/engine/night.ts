@@ -7,6 +7,7 @@ import { givenName, spend, type ActionResult } from './actions';
 import { bellsOf } from './bells';
 import { SEATS_PER_CLASS, driveDays } from './classLife';
 import { hashId } from './hash';
+import { eyeOf, noticeStudy } from './insight';
 import { isAbsent, lessonGain } from './learning';
 import { entriesOn, weekdayIndex, type Lesson } from './timetable';
 import { BLOCKS, examYear, lightOf } from './wishes';
@@ -40,6 +41,7 @@ export function nightInterest(s: Student, n: Pick<NightClass, 'subject' | 'paid'
   if (has('uoc_mo_du_hoc') && n.subject === 'anh') want += 0.4;
   if (has('hoc_lech')) want += mark >= 7.5 ? 0.18 : -0.15;
   if (has('thong_minh_luoi') || has('the_thao') || has('buong_binh')) want -= 0.12;
+  if (s.insight.stage === 2 && s.best === n.subject) want += 0.12;
   if (has('hay_om_vat')) want -= 0.1;
   if (has('nuoc_den_chan')) want += date.slice(5) >= '03-01' && date.slice(5) < '06-01' ? 0.25 : -0.12;
   // Đèn vàng, đèn đỏ ở nguyện vọng có môn này thì sốt ruột hơn.
@@ -147,7 +149,7 @@ export function finishNight(input: SchoolState): { state: SchoolState; feed: Fee
     const subject = getSubject(night.subject), index = scoredIndex(night.subject), mates = new Set(students.map((s) => s.id));
     for (const { id } of students) {
       const s = changed.get(id) as Student, gain = lessonGain(s, subject, teacher, room.level, 0, Math.sign(driveDays(s, input.date))) * N.power;
-      changed.set(id, { ...s, mastery: s.mastery.map((m, i) => (i === index ? Math.min(10, m + gain) : m)), friends: s.friends.map((f) => (f.affinity > 4 && mates.has(f.studentId) ? { ...f, affinity: Math.min(100, f.affinity + GAME_CONFIG.relations.night) } : f)) });
+      changed.set(id, noticeStudy({ ...s, mastery: s.mastery.map((m, i) => (i === index ? Math.min(10, m + gain) : m)), friends: s.friends.map((f) => (f.affinity > 4 && mates.has(f.studentId) ? { ...f, affinity: Math.min(100, f.affinity + GAME_CONFIG.relations.night) } : f)) }, index, GAME_CONFIG.insight.nightClass * eyeOf(teacher)));
     }
     if (night.paid) income += students.length * N.fee;
     pay += Math.round((N.pay * (0.6 + teacher.stats.chuyenMon / 125)) / 1000) * 1000;

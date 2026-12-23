@@ -20,11 +20,11 @@ const high: SchoolState = { ...base, level: 8, fund: 900_000_000 };
 const room = (n: number): Room => ({ ...base.rooms.find((r) => r.type === 'phong_hoc')!, id: `them_${n}`, slot: `t3-${n}`, classId: null });
 
 describe('trường bạn và bảng xếp hạng', () => {
-  it('có 3 đến 5 trường bạn, tên khác nhau, số liệu hợp lý, năm nào cũng cho cùng kết quả', () => {
+  it('số trường bạn theo quy mô tỉnh, tên khác nhau, số liệu hợp lý, năm nào cũng cho cùng kết quả', () => {
     for (const provinceId of ['01', '79', '46', '92']) for (const ward of [0, 3, 9]) {
       const list = rivalsOf({ place: { provinceId, ward }, seed: 7 }, 2027);
-      expect(list.length).toBeGreaterThanOrEqual(3); expect(list.length).toBeLessThanOrEqual(5); expect(new Set(list.map((r) => r.name)).size).toBe(list.length);
-      for (const r of list) { expect(r.average).toBeGreaterThan(5); expect(r.average).toBeLessThan(9); expect(r.cutoff).toBeLessThanOrEqual(8); expect(r.graduation).toBeLessThanOrEqual(100); }
+      expect(list.length).toBeGreaterThanOrEqual(5); expect(list.length).toBeLessThanOrEqual(15); expect(new Set(list.map((r) => r.name)).size).toBe(list.length);
+      for (const r of list) { expect(r.average).toBeGreaterThan(5); expect(r.average).toBeLessThan(9); expect(r.cutoff).toBeLessThanOrEqual(8.75); expect(r.graduation).toBeLessThanOrEqual(100); }
       expect(rivalsOf({ place: { provinceId, ward }, seed: 7 }, 2027)).toEqual(list);
     }
   });

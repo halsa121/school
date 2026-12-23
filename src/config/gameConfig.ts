@@ -55,9 +55,13 @@ export const GAME_CONFIG = {
     /** Tỉ lệ 5 bậc ở khóa đầu và khi trường danh tiếng nhất. */
     start: [34, 40, 20, 5, 1],
     best: [6, 21, 37, 26, 10],
-    /** Số bài kiểm tra để lộ thiên hướng, rồi lộ cả bậc tiềm năng. */
-    revealLean: 12,
-    revealTier: 26,
+  },
+  /**
+   * Dấu hiệu năng khiếu: điểm từ `high`, hoặc từ `floor` và cao hơn sức chung `surprise`, thì cộng `mark`. Đủ `hint` thì có dấu hiệu, đủ `full` và cách lần trước `gap` ngày thì lộ rõ.
+   */
+  insight: {
+    mark: { mieng: 3, p15: 2.5, p45: 5, cuoi_ky: 7 }, high: 8, floor: 6.5, surprise: 1, hard: 3, sameField: 0.4, combo: 1.25, workshop: 1.2,
+    clubDay: 0.25, nightClass: 1.2, prize: 45, hint: 16, full: 60, gap: 45, postShare: 0.6, coach: 0.18,
   },
   marks: { spread: { mieng: 0.95, p15: 0.8, p45: 0.6, cuoi_ky: 0.45 }, drive: 0.3, hotAfternoon: -0.4, frontRow: 0.3, conflictPair: -0.6, strongPair: 0.12, review: 0.22, together: 0.12 },
   conduct: { base: 49, homeroom: 0.24, spread: 17, drift: 0.05, tot: 65, kha: 50, trungBinh: 35, order: { chin_chu: 4, binh_thuong: 0, phong_khoang: -4 } },
@@ -129,9 +133,17 @@ export const GAME_CONFIG = {
   combos: { minLevel: 7, lift: 4, leanLift: 5 },
   /** Nguyện vọng lớp 12: chênh bao nhiêu điểm (thang 30) thì đèn xanh, đèn vàng; bao nhiêu em mơ quá sức. */
   wishes: { mockLevel: 8, mockDates: ['03-16', '05-11'], mockLift: 0.03, safe: 1.2, risky: 1.2, yearSwing: 0.8, dreamers: 0.28, dreamDrive: 14, resultDate: '07-20', yearbookLevel: 9, success: { top: 0.45, kha: 0.3, vung: 0.2, cao_dang: 0.14 } },
-  region: { date: '06-20', first: 10, up: 5, down: -3 },
+  /**
+   * Bảng xếp hạng toàn tỉnh: lên, xuống ít nhất `step` tổng số trường thì Uy tín mới đổi.
+   * Các dãy bốn số ứng với đô thị đặc biệt, tỉnh đông dân, tỉnh vừa, tỉnh miền núi: mặt bằng, mức lên xuống mỗi năm, điểm sàn, mức phụ huynh đòi hỏi, sức hút cần có để nhận được em khá.
+   */
+  region: {
+    date: '06-20', first: 10, up: 5, down: -3, step: 0.02,
+    lift: [0.04, 0.02, 0, -0.06], swing: [0.22, 0.14, 0.12, 0.1], cutoffLift: [0.35, 0.1, 0, -0.75], demand: [-6, -3, 0, 6], needAppeal: [8, 5, 3, 1],
+    appeal: { club: 1.5, cooling: 5, teaching: 0.25, dorm: 4, boost: 0.025 },
+  },
   /** Kỳ thi tuyển sinh lớp 10: em giỏi có thể chọn trường bạn nếu trường đó nổi tiếng hơn. */
-  entrance: { crowd: 1.35, stealSpan: 90, stealMax: 0.62, pull: { hoc_bong: 8, tu_van: 6 }, cost: { hoc_bong: 30_000_000, tu_van: 12_000_000 }, talkCount: 0.2, scholarFrom: 8, scholarKeep: 0.35, prestige: 6 },
+  entrance: { crowd: 1.35, stealSpan: 90, stealMax: [0.72, 0.64, 0.56, 0.32], pull: { hoc_bong: 8, tu_van: 6 }, cost: { hoc_bong: 30_000_000, tu_van: 12_000_000 }, talkCount: 0.2, scholarFrom: 8, scholarKeep: 0.35, prestige: 6 },
   /** Nhân viên trường học: dưới `poor` bị than phiền, từ `good` trở lên được khen. */
   workers: { poor: 50, good: 75, missingJoy: -3, poorJoy: -1.5, goodJoy: 1.4, goodFame: 1, monthlyGrowth: 0.5 },
   exam: { luck: 0.5, graduatePass: 5, university: 7, topUniversity: 8.5 },

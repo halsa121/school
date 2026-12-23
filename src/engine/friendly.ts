@@ -1,3 +1,4 @@
+import { rivalOn } from './localSchools';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { countsAs } from '../data/rooms';
 import type { MatchKind, RoomTypeId, SchoolState } from '../types';
@@ -6,7 +7,6 @@ import { groupByClass, officerPower } from './classLife';
 import { reputationChange, withReputation } from './fame';
 import { mean } from './grades';
 import { hashId } from './hash';
-import { placeInfo } from './place';
 
 export const MATCH_EVENTS: Readonly<Record<string, MatchKind>> = { giao_luu_bong_ro: 'bong_ro', giao_luu_van_nghe: 'van_nghe', giao_luu_chuong_vang: 'chuong_vang' };
 export const MATCH_NAMES: Record<MatchKind, string> = { bong_ro: 'Bóng rổ giao hữu', van_nghe: 'Hội diễn văn nghệ', chuong_vang: 'Rung chuông vàng liên trường' };
@@ -31,7 +31,7 @@ export const matchStory = (state: SchoolState, eventId: string): string => { con
 export function playMatch(state: SchoolState, kind: MatchKind): SchoolState {
   const won = matchWon(state, kind), F = GAME_CONFIG.friendly;
   return {
-    ...state, matches: [{ date: state.date, kind, won, rival: placeInfo(state.place).rivals[0] ?? 'Trường bên cạnh' }, ...state.matches].slice(0, 60),
+    ...state, matches: [{ date: state.date, kind, won, rival: rivalOn(state.place, state.date) }, ...state.matches].slice(0, 60),
     happiness: clamp(state.happiness + (won ? F.winJoy : F.loseJoy), 0, 100), reputation: withReputation(state, reputationChange(won ? F.winFame : F.loseFame)),
     students: state.students.map((s) => (s.classId ? { ...s, friends: s.friends.map((f) => (f.affinity > 4 ? { ...f, affinity: Math.min(100, f.affinity + F.bond) } : f)) } : s)),
   };

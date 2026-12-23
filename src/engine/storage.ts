@@ -1,4 +1,6 @@
 import { settleHome } from './lodging';
+import { NO_INSIGHT, insightFrom } from './insight';
+import { upgradeRanking } from './region';
 import { repairTraits } from './nature';
 import { compressToUTF16, decompressFromUTF16 } from 'lz-string';
 import { GAME_CONFIG } from '../config/gameConfig';
@@ -138,7 +140,7 @@ export function parseSave(text: string): ParseResult {
 // Nâng cấp bản lưu cũ
 // ---------------------------------------------------------------------------
 
-type OldStudent = Student & { stats?: Record<string, number>; examHistory?: unknown[] };
+type OldStudent = Student & { tested?: number; stats?: Record<string, number>; examHistory?: unknown[] };
 /** Chỉ số 0–100 cũ quy về sức học thang 10: 33 thành 5,5; 60 thành 7,1; 85 thành 8,6. */
 const toTen = (value: number) => clamp(3.5 + value * 0.06, 1, 9.9);
 
@@ -146,9 +148,9 @@ const toTen = (value: number) => clamp(3.5 + value * 0.06, 1, 9.9);
 const topSubject = (mastery: readonly number[]) => SCORED_SUBJECTS[mastery.indexOf(Math.max(...mastery))] ?? 'toan';
 
 function upgradeStudent(raw: OldStudent, date: string, enrolled: boolean): Student {
-  const { stats, examHistory, ...rest } = raw;
+  const { stats, examHistory, tested, ...rest } = raw;
   const base = { ...rest, appearance: modernize(raw.appearance as unknown as Json), ethnicity: isText(raw.ethnicity) ? raw.ethnicity : 'kinh', fondness: number(raw.fondness, 45 + Math.round(hashId(raw.id, 303) * 20)), traits: modernTraits(raw.traits), family: { ...raw.family, backgroundId: LEGACY_FAMILY[raw.family.backgroundId] ?? raw.family.backgroundId } };
-  if (!stats) return { ...base, best: base.best ?? topSubject(base.mastery), books: raw.books.map(unpackBook) as Student['books'], records: unpackRecords(raw.records) };
+  if (!stats) return insightFrom({ ...base, best: base.best ?? topSubject(base.mastery), books: raw.books.map(unpackBook) as Student['books'], records: unpackRecords(raw.records) }, number(tested, 0), date);
   // Bản cũ: chia ba chỉ số học thuật về từng nhóm môn, lệch nhẹ theo từng em cho tự nhiên.
   const source: Record<string, number> = { toan: stats.tuDuy ?? 40, ly: stats.tuDuy ?? 40, hoa: stats.tuDuy ?? 40, sinh: stats.tuDuy ?? 40, tin: stats.sangTao ?? 40, cong_nghe: stats.sangTao ?? 40 };
   const mastery = SCORED_SUBJECTS.map((id, i) => clamp(toTen(source[id] ?? stats.ngonNgu ?? 40) + (hashId(raw.id, 200 + i) - 0.5) * 0.8, 1, 9.9));
@@ -156,7 +158,7 @@ function upgradeStudent(raw: OldStudent, date: string, enrolled: boolean): Stude
   const lean: PotentialLean = roll < 0.18 ? 'toan_dien' : best === stats.tuDuy ? 'tu_nhien' : best === stats.ngonNgu ? 'xa_hoi' : 'sang_tao';
   const tier = clamp(1 + Math.floor(hashId(raw.id, 301) * 2.6 + Math.max(0, best - 45) / 22), 1, 5) as PotentialTier;
   const student: Student = {
-    ...base, mastery, best: topSubject(mastery), potential: { tier, lean }, tested: (examHistory?.length ?? 0) * SCORED_SUBJECTS.length, conduct: clamp(stats.kyLuat ?? 60, 0, 100), books: emptyBooks(), absences: 0,
+    ...base, mastery, best: topSubject(mastery), potential: { tier, lean }, insight: NO_INSIGHT, conduct: clamp(stats.kyLuat ?? 60, 0, 100), books: emptyBooks(), absences: 0,
     entryAverage: Math.round(clamp(mean(mastery) - 0.2, 4.5, 9.5) * 10) / 10, records: [], awards: [], drive: null,
   };
   return enrolled ? backfillBooks(student, date, new Rng(Math.floor(hashId(raw.id, 302) * 1e9))) : student;
@@ -271,6 +273,8 @@ function upgrade(data: SaveData): SaveData {
     policies: { ...DEFAULT_POLICIES, ...(Array.isArray(school.rules) && ['thu_dien_thoai', 'khoa_dien_thoai'].some((id) => (school.rules as string[]).includes(id)) ? { dien_thoai: 'thu' as const } : {}), ...record(school.policies, {}) },
     logo: isLogo(school.logo) ? school.logo : DEFAULT_LOGO,
     place,
+    // Bảng cũ chỉ vài trường: xếp lại trên quy mô thật của tỉnh.
+    rankings: Array.isArray(school.rankings) ? school.rankings.map((r) => upgradeRanking({ place, seed: school.seed }, r)) : [],
     uniforms: cleanUniforms(school.uniforms),
     ...(school.uniforms === undefined || school.uniformsUnset ? { uniformsUnset: true as const } : {}),
     happiness: number(school.happiness, moods.length ? clamp(mean(moods) * 0.75 + mean(school.teachers.map((t) => t.stats.haiLong)) * 0.25, 0, 100) : GAME_CONFIG.startingHappiness),

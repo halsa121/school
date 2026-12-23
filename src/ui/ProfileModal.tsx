@@ -2,7 +2,6 @@ import { useState, type ReactNode } from 'react';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { ethnicityLabel } from '../data/ethnicities';
 import { getFamilyBackground } from '../data/families';
-import { getSubject } from '../data/subjects';
 import { GUIDE, type GuidePage } from '../data/guide';
 import { getSubjectGroup, subjectsOf } from '../data/subjects';
 import { natureText } from '../data/traitFit';
@@ -39,7 +38,7 @@ import { WorkerModal } from './WorkerModal';
 import type { ClassId, Person, ProfileNote, SchoolState, Student, Teacher, TeacherStatKey } from '../types';
 import { formatDate } from '../utils/date';
 import { formatVND } from '../utils/format';
-import { potentialText } from './HocBa';
+import { insightText } from '../engine/insight';
 import { Modal, Portrait, StatBar, TraitTag } from './common';
 import { InfoButton } from './Info';
 
@@ -135,7 +134,7 @@ function personGuide(student: Student, school: SchoolState): GuidePage {
 
 function StudentProfile({ student, school }: { student: Student; school: SchoolState }) {
   const family = getFamilyBackground(student.family.backgroundId);
-  const now = standingOf(student), drive = driveDays(student, school.date);
+  const now = standingOf(student), drive = driveDays(student, school.date), talent = insightText(student);
   const encourageWait = cooldownLeft(student.lastEncouragedOn, school.date, GAME_CONFIG.encourage.cooldownDays);
   const remindWait = cooldownLeft(student.lastRemindedOn, school.date, GAME_CONFIG.remind.cooldownDays);
   const officers = student.classId ? school.officers[student.classId] : undefined;
@@ -175,8 +174,7 @@ function StudentProfile({ student, school }: { student: Student; school: SchoolS
           </dl>
           <ul className="notes study-notes">
             <li>{now.fromMarks ? 'Điểm tạm tính từ sổ điểm năm nay.' : 'Năm nay chưa có bài kiểm tra nào, đang lấy điểm cũ.'}</li>
-            {student.best && <li>Môn giỏi nhất: <b>{getSubject(student.best).name}</b>.</li>}
-            <li>Tiềm năng: {potentialText(student).toLowerCase()}.</li>
+            <li>Tiềm năng: <b>{talent.label}</b>{talent.best && <>, giỏi nhất môn <b>{talent.best}</b></>}.{talent.line && ` ${talent.line}`}</li>
             {drive !== 0 && <li className={drive > 0 ? 'good-text' : 'note-xau'}>{drive > 0 ? `Đang hăng hái, còn ${drive} ngày.` : `Đang chán nản, còn ${-drive} ngày.`}</li>}
             {student.absences > 0 && <li>Nghỉ học {student.absences} ngày trong năm nay.</li>}
             {student.awards.map((a) => <li key={a.date + a.title} className="good-text">{a.title}</li>)}

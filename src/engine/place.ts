@@ -1,3 +1,4 @@
+import { scaleOf } from '../data/provinceScale';
 import { PROVINCES_34, type ProvinceDef } from '../data/provinces34';
 import type { Place, Region } from '../types';
 import { hashId } from './hash';
@@ -26,6 +27,13 @@ export function getProvince(id: string): ProvinceDef {
 
 const KIND = { P: ['phuong', 'Phường'], X: ['xa', 'Xã'], D: ['dac_khu', 'Đặc khu'] } as const;
 const NO_SCHOOL = ['Hoàng Sa', 'Trường Sa'];
+/** Co giãn số trường mỗi phường, xã để cả tỉnh cộng lại đúng quy mô thật. */
+function fitScale(wards: Ward[], total: number): Ward[] {
+  const sum = wards.reduce((n, w) => n + w.highSchools, 0), share = wards.map((w) => (w.highSchools * total) / Math.max(1, sum)), out = share.map(Math.floor);
+  const order = share.map((v, i) => ({ i, rest: v - Math.floor(v) })).sort((a, b) => b.rest - a.rest || a.i - b.i);
+  for (let left = total - out.reduce((a, b) => a + b, 0), k = 0; left > 0 && order.length > 0; k = (k + 1) % order.length) { const at = order[k]?.i ?? 0; if ((share[at] ?? 0) > 0) { out[at] = (out[at] ?? 0) + 1; left--; } }
+  return wards.map((w, i) => ({ ...w, highSchools: out[i] ?? 0 }));
+}
 const wardLists = new Map<string, Ward[]>();
 export function wardsOf(provinceId: string): Ward[] {
   let list = wardLists.get(provinceId);
@@ -38,6 +46,7 @@ export function wardsOf(provinceId: string): Ward[] {
       const highSchools = closed ? 0 : kind === 'phuong' ? 1 + Math.floor(roll * (area < 12 ? 4.6 : 3.2)) : kind === 'xa' ? (roll < 0.42 ? 0 : roll < 0.9 ? 1 : 2) : roll < 0.5 ? 0 : 1;
       return { index, name, kind, fullName: `${label} ${name}`, area, highSchools, closed };
     });
+    list = fitScale(list, scaleOf(provinceId).schools - 1);
     wardLists.set(provinceId, list);
   }
   return list;
@@ -83,21 +92,17 @@ export interface PlaceInfo {
   label: string;
   /** "kỳ thi Học sinh Giỏi cấp thành phố Huế". */
   contest: string;
-  /** Tên trường đối thủ trong vùng, đặt theo địa danh lân cận. */
-  rivals: string[];
 }
 const infos = new Map<string, PlaceInfo>();
 export function placeInfo(place: Place): PlaceInfo {
   const key = `${place.provinceId}-${place.ward}`;
   let info = infos.get(key);
   if (!info) {
-    const province = getProvince(place.provinceId), ward = getWard(place), all = wardsOf(place.provinceId);
-    const others = all.filter((w) => w.index !== ward.index && !w.closed && w.highSchools > 0).sort((a, b) => hashId(a.name + key, 5) - hashId(b.name + key, 5));
+    const province = getProvince(place.provinceId), ward = getWard(place);
     info = {
       province, ward, region: province.region, competition: competitionOf(ward),
       label: `${ward.fullName}, ${province.name}`,
       contest: `kỳ thi Học sinh Giỏi cấp ${province.fullName.replace(/^Thành phố/, 'thành phố').replace(/^Tỉnh/, 'tỉnh')}`,
-      rivals: others.slice(0, [3, 4, 4, 5][competitionOf(ward)] ?? 3).map((w) => `THPT ${w.name}`),
     };
     infos.set(key, info);
   }

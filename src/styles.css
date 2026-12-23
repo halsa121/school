@@ -899,7 +899,6 @@ body:has(.countdown) .toasts { top: 102px; }
 }
 .duty-table .is-now > * { background: #fdeeb8; }
 .oral-mark { display: block; white-space: nowrap; }
-.file-best { font-size: 13px; color: var(--ink-soft); }
 
 /* --- Thi cuối kỳ --- */
 .exam-title { display: flex; align-items: center; gap: 12px; }
