@@ -834,7 +834,7 @@ body:has(.countdown) .toasts { top: 102px; }
 .prints { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 12px; margin-top: 8px; }
 .print { display: grid; align-content: start; gap: 2px; padding: 8px 8px 10px; border: 0; background: #fffdf7; box-shadow: 0 0 0 2px var(--paper-3), 3px 4px 0 rgb(60 36 40 / 0.16); color: inherit; text-align: left; cursor: pointer; }
 .print:hover, .print[aria-pressed='true'] { box-shadow: 0 0 0 2px #b58a3c, 3px 4px 0 rgb(60 36 40 / 0.16); }
-.print.is-wide { grid-column: 1 / -1; }
+@media (min-width: 720px) { .print.is-wide { grid-column: 1 / -1; order: -1; justify-self: center; width: min(100%, calc((100dvh - 300px) * 1.63)); } }
 .print canvas { display: block; width: 100%; aspect-ratio: 320 / 196; background: #d9cdb4; image-rendering: auto; opacity: 0.4; }
 .print canvas.is-ready { opacity: 1; }
 .print b { margin-top: 4px; font: 400 20px/1.1 var(--pixel); }

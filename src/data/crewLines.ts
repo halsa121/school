@@ -7,13 +7,13 @@ export type CrewJob =
   | 'ban_hang' | 'bung_khay' | 'rua_bat' | 'dong_dau' | 'truc_y_te' | 'ra_san';
 
 /** Tên việc hiện trong ô thông tin. */
-export const CREW_JOBS: Readonly<Record<CrewJob, { name: string; lines: readonly string[] }>> = {
-  truc_cong: { name: 'Trực cổng', lines: ['Cậu kia, tháo tai nghe ra rồi hãy qua đường.', 'Đơn hàng để đây, tan học ra lấy nhé.', 'Quên thẻ à? Đọc tên, lớp bác ghi cho.', 'Hôm nay êm. Êm là tốt.'] },
+export const CREW_JOBS: Readonly<Record<CrewJob, { name: string; lines: readonly string[]; /** Câu nói lúc trường không còn học sinh nào. */ alone?: readonly string[] }>> = {
+  truc_cong: { name: 'Trực cổng', alone: ['Vắng bọn trẻ, sân trường rộng hẳn ra.', 'Hôm nay êm. Êm là tốt.', 'Đi một vòng xem cửa nẻo đã.'], lines: ['Cậu kia, tháo tai nghe ra rồi hãy qua đường.', 'Đơn hàng để đây, tan học ra lấy nhé.', 'Quên thẻ à? Đọc tên, lớp bác ghi cho.', 'Hôm nay êm. Êm là tốt.'] },
   danh_trong: { name: 'Đánh trống', lines: ['Trống rồi đấy, vào lớp đi các cháu!', 'Tay trống này mười hai năm rồi, chưa trễ phút nào.'] },
   chi_duong: { name: 'Chỉ đường giờ cao điểm', lines: ['Từ từ thôi! Xe đạp đi sát lề nào.', 'Dừng xe lại cho các cháu sang đường đã!', 'Mũ bảo hiểm đâu? Đội vào rồi hãy đi.', 'Bố mẹ đón con đỗ gọn vào giúp với ạ.'] },
   khoa_phong: { name: 'Đi khóa phòng', lines: ['Lớp nào về mà không tắt quạt thế này...', 'Còn ai trong phòng không? Bác khóa cửa đây!', 'Lại một cái áo khoác để quên. Mai trả.'] },
   khoa_cong: { name: 'Khóa cổng', lines: ['Hết người rồi. Khóa cổng thôi.', 'Cháu nào chưa về thì ra nhanh, bác khóa nhé!'] },
-  trong_xe: { name: 'Trông xe', lines: ['Dắt bộ vào, đừng phóng trong nhà xe.', 'Xe ai chưa khóa cổ đây?', 'Dựng sát vào cho bạn sau còn chỗ.'] },
+  trong_xe: { name: 'Trông xe', alone: ['Nhà xe trống trơn, quét một thể cho sạch.'], lines: ['Dắt bộ vào, đừng phóng trong nhà xe.', 'Xe ai chưa khóa cổ đây?', 'Dựng sát vào cho bạn sau còn chỗ.'] },
   quet_san: { name: 'Quét sân', lines: ['Quét xong góc này thì góc kia lại rụng.', 'Vỏ kẹo nào cũng nhét vào gốc cây là sao?', 'Lá bàng mùa này nhiều thật.'] },
   lau_nha: { name: 'Lau hành lang', lines: ['Đi men tường nhé, sàn còn ướt!', 'Vừa lau xong đấy, các con ơi...', 'Vết giày này chắc của đội bóng.'] },
   tuoi_cay: { name: 'Tưới cây', lines: ['Bồn này đất khô nhanh quá.', 'Mấy đứa đừng bẻ cành, để dành mà ngắm.', 'Trưa nắng thì đừng tưới, héo hết.'] },

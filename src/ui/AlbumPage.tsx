@@ -40,6 +40,8 @@ function Photo({ album, year, style, uniforms }: { album: ClassAlbum; year: numb
     watcher.observe(canvas);
     return () => { watcher.disconnect(); cancel(); };
   }, [album, year, style, uniforms]);
+  // Tấm phóng to nhảy lên đầu dãy nên kéo khung nhìn theo.
+  useEffect(() => { if (wide) ref.current?.scrollIntoView({ block: 'nearest' }); }, [wide]);
   return (
     <button type="button" className={`print ${wide ? 'is-wide' : ''}`} aria-pressed={wide} aria-label={`${name}, lớp ${album.classId}`} onClick={() => setWide(!wide)}>
       <canvas ref={ref} width={PHOTO_W * 2} height={PHOTO_H * 2} className={ready ? 'is-ready' : ''} />

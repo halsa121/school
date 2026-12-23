@@ -689,7 +689,8 @@ export class ActorSystem {
     }
     // Lâu lâu một người đang làm việc buông một câu.
     const every = 14, spoken = Math.floor(this.talkClock / every), hands = this.talkClock % every < 3.6 && this.street.size === 0 ? this.crew.filter((a) => a.route.length === 0 && a.zone !== 'away') : [];
-    const worker = hands[Math.floor(hashId(`${this.date}${spoken}`, 160) * hands.length)], post = worker && this.crewPosts.get(worker.personId), said2 = post && CREW_JOBS[post.job].lines[spoken % CREW_JOBS[post.job].lines.length];
+    const worker = hands[Math.floor(hashId(`${this.date}${spoken}`, 160) * hands.length)], post = worker && this.crewPosts.get(worker.personId), job = post && CREW_JOBS[post.job];
+    const said2 = job && ((list) => list[spoken % list.length])(job.alone && !this.actors.some((a) => a.kind === 'student' && a.zone !== 'away') ? job.alone : job.lines);
     if (worker && said2) this.street.set(worker.personId, { text: accent(said2, this.north), whisper: false });
     const stands = this.stalls.filter((s) => s.moving === 0);
     this.cry += dt;

@@ -21,6 +21,8 @@ function SightPicture({ id }: { id: SightId }) {
     const zoom = Math.min(1.6, (BOX.w - 8) / Math.min(w, 150), (BOX.h - 8) / h), from = id === 'cau_canh' ? 0 : Math.max(0, (w - (BOX.w - 8) / zoom) / 2), cut = Math.min(w, (BOX.w - 8) / zoom);
     ctx.setTransform(2, 0, 0, 2, 0, 0); ctx.imageSmoothingEnabled = true; ctx.clearRect(0, 0, BOX.w, BOX.h);
     ctx.drawImage(picture, from * 2, 0, cut * 2, h * 2, (BOX.w - cut * zoom) / 2, BOX.h - 4 - h * zoom, cut * zoom, h * zoom);
+    // Chữ trên cảnh vẽ riêng cho nét, nên ở đây cũng phải viết thêm lên tấm khẩu hiệu.
+    if (id === 'bang_ron_mai') { ctx.font = "15px VT323, monospace"; ctx.textAlign = 'center'; ctx.fillStyle = '#f9e07a'; ctx.fillText('DẠY TỐT, HỌC TỐT', BOX.w / 2, BOX.h + 7 + (-h + 10) * zoom); }
   }, [id]);
   return <canvas ref={ref} className="pixel sight-picture" width={BOX.w * 2} height={BOX.h * 2} role="img" aria-label={getSight(id).name} />;
 }
