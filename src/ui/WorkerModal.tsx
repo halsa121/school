@@ -20,7 +20,7 @@ export function WorkerModal({ id, school, onClose }: { id: string; school: Schoo
         <span className="face-still"><Portrait look={crewLook({ id, gender }, post?.gear ?? [])} scale={3} crop="full" costume={post?.costume ?? 'gv_so_mi'} anim="idle" /></span>
         <div>
           <h2>{name}</h2>
-          <dl className="facts">
+          <dl className="facts facts-one">
             <div><dt>Công việc</dt><dd>{workerDef(role).name}</dd></div>
             <div><dt>Đang</dt><dd>{post ? CREW_JOBS[post.job].name : 'Hết giờ làm'}</dd></div>
             {worker && <div><dt>Tính tình</dt><dd>{ATTITUDES[worker.attitude].name}</dd></div>}

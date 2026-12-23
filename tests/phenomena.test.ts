@@ -4,6 +4,7 @@ import { UMBRELLAS, UMBRELLA_GRIP, UMBRELLA_HAND, paintUmbrellaBack, paintUmbrel
 import { GUIDE } from '../src/data/guide';
 import { PHENOMENA, type PhenomenonId } from '../src/data/phenomena';
 import { leading, phenomenaOn, skyNow } from '../src/engine/phenomena';
+import { drawFootprints, drawFrontAir, drawGroundAir, drawLongShadow, drawRoomAir, drawTermites, drawUmbrellaDrops, hallLamps } from '../src/render/airEffects';
 import { weatherOn } from '../src/engine/weather';
 import type { Region } from '../src/types';
 import { addDays } from '../src/utils/date';
@@ -26,8 +27,25 @@ describe('hiện tượng thời tiết', () => {
       if (now.has('nom_am') && (region !== 'bac' || month < 2 || month > 4)) throw new Error(`nồm sai mùa: ${where}`);
       if (now.has('gio_lao') && region !== 'trung') throw new Error(`gió Lào sai miền: ${where}`);
       if (now.has('suong_mu') && (minute >= 500 || w.rain)) throw new Error(`sương sai giờ: ${where}`);
+      if (now.has('chuon_chuon') && (w.rain === null || minute >= w.rain[0] || minute < w.rain[0] - 90)) throw new Error(`chuồn chuồn không báo mưa: ${where}`);
+      if (now.has('san_ngap') && !w.heavy) throw new Error(`sân ngập khi mưa nhỏ: ${where}`);
+      if (now.has('moi_canh') && (minute < 1075 || month < 4 || month > 7 || w.rain === null)) throw new Error(`mối cánh sai lúc: ${where}`);
+      if (now.has('bong_gon') && ![3, 4].includes(month)) throw new Error(`bông gòn sai mùa: ${where}`);
+      if (now.has('bui_cuon') && (w.kind !== 'nang_gat' || w.rain)) throw new Error(`bụi cuộn khi sân ướt: ${where}`);
       if (now.has('ret_buot') && w.temp > 14) throw new Error(`thở khói lúc ấm: ${where}`);
     });
+  });
+  it('hiệu ứng nắng gió vẽ được ở mọi giờ, mọi kiểu trời, không văng lỗi và trả bút vẽ về như cũ', () => {
+    let depth = 0, calls = 0;
+    const gradient = { addColorStop: () => undefined }, pen = new Proxy({}, { get: (_, key) => key === 'save' ? () => { depth++; } : key === 'restore' ? () => { depth--; } : key === 'getTransform' ? () => ({ a: 1, e: 0, f: 0 }) : key === 'canvas' ? { width: 900, height: 700 } : key === 'createLinearGradient' ? () => gradient : (...args: unknown[]) => { calls++; for (const a of args) if (typeof a === 'number' && !Number.isFinite(a)) throw new Error(`${String(key)}: ${args.join(',')}`); }, set: (_, key, value) => { if (/NaN|undefined/.test(String(value))) throw new Error(`${String(key)}: ${String(value)}`); return true; } }) as unknown as CanvasRenderingContext2D;
+    const room = makeSchool().rooms.find((r) => r.type === 'phong_hoc')!, building = { x: 690, y: 0, w: 1400, h: 700 }, view = { x: 0, y: 0, w: 900, h: 800 };
+    for (const region of REGIONS) for (const date of days.filter((_, i) => i % 9 === 0)) for (let minute = 390; minute < 1200; minute += 45) {
+      const weather = weatherOn(9, region, date), air = { weather, now: phenomenaOn(9, region, date, minute), minute, month: Number(date.slice(5, 7)), time: minute * 1.37, view, building, night: 0 };
+      drawGroundAir(pen, air); drawFootprints(pen, air, [690], 5); drawFrontAir(pen, air); drawTermites(pen, air, hallLamps([690], 5)); drawLongShadow(pen, air, 100, 600); drawUmbrellaDrops(pen, air, 640, 600, minute);
+      drawRoomAir(pen, air, { ...room, level: (minute % 4 ? 8 : 3) }, { x: 880, y: 100, w: 384, h: 160 }, 5);
+      if (depth !== 0) throw new Error(`thiếu restore: ${region} ${date} ${minute}`);
+    }
+    expect(calls).toBeGreaterThan(10000);
   });
   it('biểu tượng trên thanh trên cùng theo cầu vồng và sương mù, ngày thường giữ như cũ', () => {
     const w = weatherOn(9, 'bac', '2026-10-01');

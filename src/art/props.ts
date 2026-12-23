@@ -31,6 +31,7 @@ export const PROPS: Readonly<Record<PropId, LibraryItem>> = {
   xe_dap: still('xe_dap', 'Xe đạp dắt bộ', () => paintBicycle(BIKE_COLORS[1] ?? 0x5f93c4, 0)),
   chan_khan: one('chan_khan', 'Chăn mỏng và khăn chườm', 62, 34, (p) => {
     p.part(INK, (q) => q.poly([[2, 9], [33, 8], [35, 14], [34, 27], [1, 28], [0, 18]], (x, y) => (x > 30 ? 0xf4f8fa : [0xa9d3ec, 0x96c6e4, 0x7fb4d8][Math.min(2, Math.floor((y - 8) / 7))] as Hex)));
+    p.box(44, 12, 4, 11, 0xffffff, 0x9fb8c8); p.rect(45, 14, 1, 7, 0xd8e8f0);
     p.path([[8, 11], [10, 18], [8, 26]], 0x6fa3c8, 0.8); p.path([[20, 10], [18, 18], [21, 26]], 0x6fa3c8, 0.8);
   }),
   ba_lo_mo: many('ba_lo_mo', 'Ba lô mở tung', 32, 24, 4, 3, (p, f) => { shadow(p, 13, 22, 11, 1.5); p.part(INK, (q) => q.poly([[4, 8], [21, 8], [23, 21], [3, 21]], down(dyeRamp(0x4a7fb8), 8, 13))); p.ellipse(12.5, 8, 8.5, 2.6, 0x22344e, INK); book(p, 6, 4 - (f % 2), 9, 0xe0705f); p.rect(8, 14, 9, 5, 0x3a6699); p.box(24, 17, 7, 4, 0xf2c14a, INK_SOFT); p.poly([[25, 14], [31, 13], [31, 16], [26, 17]], 0xfdfbf4, INK_SOFT); }),

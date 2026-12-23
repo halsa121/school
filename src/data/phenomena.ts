@@ -1,6 +1,7 @@
 /** Hiện tượng thời tiết xuất hiện trên cảnh. Chỉ để ngắm, không cộng trừ chỉ số. */
 export type PhenomenonId =
-  | 'suong_mu' | 'mua_bong_may' | 'cau_vong' | 'vung_nuoc' | 'sam_set' | 'mua_da' | 'nom_am' | 'nang_nong' | 'gio_lao' | 'gio_mua' | 'loc_la' | 'gio_bao' | 'rang_chieu' | 'ret_buot';
+  | 'suong_mu' | 'mua_bong_may' | 'cau_vong' | 'vung_nuoc' | 'sam_set' | 'mua_da' | 'nom_am' | 'nang_nong' | 'gio_lao' | 'gio_mua' | 'loc_la' | 'gio_bao' | 'rang_chieu' | 'ret_buot'
+  | 'san_ngap' | 'bong_gon' | 'chuon_chuon' | 'bui_cuon' | 'moi_canh';
 
 export interface PhenomenonDef {
   name: string;
@@ -24,5 +25,10 @@ export const PHENOMENA: Readonly<Record<PhenomenonId, PhenomenonDef>> = {
   loc_la: { name: 'Lá xoáy', note: 'Gió cuốn lá khô thành vòng giữa sân vào mùa thu và mùa khô.', shouts: ['Nhìn kìa, lá xoay tròn!', 'Lốc tí hon! Đuổi theo đi!'] },
   gio_bao: { name: 'Gió bão', note: 'Gió giật cả ngày, cây cối nghiêng ngả, có người bị lật ô.', shouts: ['Ô của tớ lật rồi!', 'Gió to quá, bám vào tớ này!', 'Đóng cửa sổ lại mau!'] },
   rang_chieu: { name: 'Ráng chiều', note: 'Vài buổi chiều trời đỏ rực quanh giờ tan học.', shouts: ['Trời đỏ đẹp chưa kìa!', 'Đứng đây ngắm một tí rồi hãy về.'] },
+  san_ngap: { name: 'Sân ngập', note: 'Mưa to quá 25 phút thì sân đọng một lớp nước, soi bóng cả tòa nhà.', shouts: ['Sân thành cái ao rồi!', 'Xắn quần lên mà lội thôi.', 'Nhìn kìa, trường mình lộn ngược dưới nước!'] },
+  bong_gon: { name: 'Bông gòn bay', note: 'Tháng 3, tháng 4, những ngày khô ráo.', shouts: ['Bông gòn bay như tuyết ấy!', 'Hắt xì! Dính vào mũi rồi.', 'Bắt được một cục này!'] },
+  chuon_chuon: { name: 'Chuồn chuồn bay thấp', note: 'Khoảng một tiếng rưỡi trước cơn mưa, từ tháng 4 tới tháng 10.', shouts: ['Chuồn chuồn bay thấp thì mưa đấy!', 'Sắp mưa rồi, cất quần áo... à quên, đang ở trường.', 'Đừng bắt, để nó bay.'] },
+  bui_cuon: { name: 'Bụi cuộn', note: 'Ngày nắng gắt, sân khô, gió xoáy cuốn bụi lên thành cột.', shouts: ['Nhắm mắt lại, bụi kìa!', 'Bụi vào hết cốc nước mía rồi.'] },
+  moi_canh: { name: 'Mối cánh', note: 'Chập tối sau cơn mưa, từ tháng 4 tới tháng 7, bu quanh đèn hành lang.', shouts: ['Mối bay đầy đèn kìa!', 'Tắt bớt đèn đi, mối vào lớp bây giờ.'] },
   ret_buot: { name: 'Hơi thở trắng', note: 'Sáng sớm từ 14°C trở xuống.', shouts: ['Nhìn này, tớ phun ra khói!', 'Rét tê cả tay, cho tớ sưởi nhờ với.'] },
 };

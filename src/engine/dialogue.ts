@@ -19,7 +19,7 @@ import { PRINCIPAL_ID, principalTitle } from './principal';
 import { affinityBetween, romanceOf } from './relations';
 import { calendarOf, finalExamNear, isExamDay, lessonsAt, papersOn, weekdayIndex, type Lesson } from './timetable';
 import { phenomenaAt } from './phenomena';
-import { isCold, isHot, weatherToday } from './weather';
+import { isCold, isHot, isRaining, weatherToday } from './weather';
 
 /** Một câu trong đoạn thoại; `whisper` là lời nói thầm, chỉ bạn cùng bàn nghe. */
 export interface Line { speakerId: string; text: string; whisper?: true }
@@ -82,7 +82,7 @@ function chatContexts(state: SchoolState, a: Student, b: Student): { list: ChatW
   if (romance && (romance.a === b.id || romance.b === b.id)) list.push(romance.stage >= 3 ? 'cap_doi' : 'cam_nang');
   if (isHot(weather)) list.push('nong');
   if (isCold(weather)) list.push('ret');
-  if (weather.heavy) list.push('mua');
+  if (weather.heavy && isRaining(weather, state.minuteOfDay)) list.push('mua');
   list.push(...phenomenaAt(state, state.minuteOfDay).keys());
   list.push(state.rooms.some((r) => r.type === 'can_tin') ? 'co_can_tin' : 'thieu_can_tin');
   const { average, fromMarks } = standingOf(a);

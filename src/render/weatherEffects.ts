@@ -180,9 +180,11 @@ function hail(ctx: CanvasRenderingContext2D, strength: number, falling: boolean,
 /** Hiệu ứng trời phủ lên cảnh. Vẽ theo tọa độ thế giới để không trôi khi kéo camera. */
 export function drawWeather(ctx: CanvasRenderingContext2D, weather: Weather, now: Phenomena, minute: number, time: number, month: number, view: Scene): void {
   const { x, y, w, h, building: b } = view, on = (id: Parameters<Phenomena['get']>[0]): number => now.get(id) ?? 0, raining = isRaining(weather, minute);
+  /** Gió và lá chỉ bay ngoài trời, không lọt vào các phòng đang mở vách. */
+  const outside = (draw: () => void): void => { ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.rect(b.x, b.y, b.w, b.h); ctx.clip('evenodd'); draw(); ctx.restore(); };
   if (raining) rainfall(ctx, weather, on('mua_bong_may') > 0, time, view);
   if (on('mua_da') > 0) hail(ctx, on('mua_da'), raining && on('mua_da') > 0.55, time, view);
-  if (on('gio_bao') > 0) { streaks(ctx, 22, 0.9, '#eef4f8', view, time); flyingLeaves(ctx, 30, 0.55, 0.5, ['#5f8a4a', '#8a9a4a', '#7a5a3a', '#4d7340'], view, time); }
+  if (on('gio_bao') > 0) outside(() => { streaks(ctx, 22, 0.9, '#eef4f8', view, time); flyingLeaves(ctx, 30, 0.55, 0.5, ['#5f8a4a', '#8a9a4a', '#7a5a3a', '#4d7340'], view, time); });
   if (on('sam_set') > 0) { const { power } = flashAt(time); if (power > 0.05) { ctx.fillStyle = `rgba(240,244,255,${0.24 * power * on('sam_set')})`; ctx.fillRect(x, y, w, h); } }
   const fog = on('suong_mu');
   if (fog > 0) {
@@ -193,8 +195,8 @@ export function drawWeather(ctx: CanvasRenderingContext2D, weather: Weather, now
     ctx.restore();
     ctx.save(); ctx.beginPath(); ctx.rect(b.x, b.y, b.w, b.h); ctx.clip(); fogBank(ctx, 1, 618, time * 6, 0.3 * fog, view); ctx.restore();
   }
-  if (on('gio_mua') > 0) { streaks(ctx, 13, 0.32, '#f4f9fc', view, time); flyingLeaves(ctx, 7, 0.16, 0.35, ['#b08a5a', '#8a6a48'], view, time); }
-  if (on('gio_lao') > 0) { ctx.fillStyle = `rgba(238,186,110,${0.1 * on('gio_lao')})`; ctx.fillRect(x, y, w, h); streaks(ctx, 11, 0.26, '#f0cf98', view, time); }
+  if (on('gio_mua') > 0) outside(() => { streaks(ctx, 13, 0.32, '#f4f9fc', view, time); flyingLeaves(ctx, 7, 0.16, 0.35, ['#b08a5a', '#8a6a48'], view, time); });
+  if (on('gio_lao') > 0) { ctx.fillStyle = `rgba(238,186,110,${0.1 * on('gio_lao')})`; ctx.fillRect(x, y, w, h); outside(() => streaks(ctx, 11, 0.26, '#f0cf98', view, time)); }
   if (on('nang_nong') > 0) {
     // Hơi nóng lượn sóng trên mặt sân và mặt đường.
     ctx.strokeStyle = `rgba(255,252,238,${0.4 * on('nang_nong')})`; ctx.lineWidth = 1;

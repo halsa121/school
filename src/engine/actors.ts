@@ -135,7 +135,7 @@ const QUEUE_WAIT = 1.2;
 /** Mỗi cầu thang phải đưa hơn chừng này em thì coi là trường đông: mọi người rảo bước, đầu giờ ai học ngoài sân thì ở lại sân, hết giờ nghỉ lên lớp sớm vài phút. */
 const CROWD = 110;
 /** Hiện tượng gặp cả buổi thì lâu lâu mới có người nhắc. */
-const OFTEN: ReadonlySet<PhenomenonId> = new Set(['gio_mua', 'vung_nuoc', 'nang_nong', 'nom_am', 'ret_buot', 'gio_lao']);
+const OFTEN: ReadonlySet<PhenomenonId> = new Set(['gio_mua', 'vung_nuoc', 'nang_nong', 'nom_am', 'ret_buot', 'gio_lao', 'bong_gon', 'chuon_chuon', 'san_ngap']);
 /** Hàng đợi ở chân cầu thang: hai người một hàng ngang, nối dài ra phía họ đi tới. */
 const QUEUE = { step: 15, back: 11 } as const;
 const GATE: Waypoint[] = [{ x: 245, y: 716, zone: 'walk' }, { x: 245, y: 686, zone: 'yard' }];

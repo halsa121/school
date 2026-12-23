@@ -95,8 +95,8 @@ const LIST = [
     lines: [['Lệch rồi, sang trái một tí. Trái của tớ cơ!'], ['Hết băng dính rồi, ai chạy đi xin với.', 'Để tớ. Cô nào cũng cho tớ xin cả.']] },
 
   // --- Tình huống bất ngờ, y tế ---
-  { id: 'nam_y_te', name: 'Nằm nghỉ ở phòng y tế', place: 'phong_y_te', when: ['ra_choi', 'trua', 'sang'], at: [[0, 0]], players: [me(170, 152, 'lie', 1, { mood: 'met', tool: 'chan_khan', still: 0 })], lines: [['Cho em nằm thêm năm phút thôi ạ...'], ['Khăn lạnh dễ chịu thật.']] },
-  { id: 'bang_goi', name: 'Băng đầu gối trầy', place: 'phong_y_te', when: ['ra_choi', 'trua', 'tan'], at: [[0, 0]], players: [me(172, 180, 'sit_chat', -1, { mood: 'buon' }), me(146, 184, 'squat', 1, { tool: 'cuon_bang', still: 0, hold: [17, -10] })],
+  { id: 'nam_y_te', name: 'Nằm nghỉ ở phòng y tế', place: 'phong_y_te', when: ['ra_choi', 'trua', 'sang'], at: [[0, 0]], players: [me(172, 166, 'lie', 1, { mood: 'met', tool: 'chan_khan', still: 0 })], lines: [['Cho em nằm thêm năm phút thôi ạ...'], ['Khăn lạnh dễ chịu thật.']] },
+  { id: 'bang_goi', name: 'Băng đầu gối trầy', place: 'phong_y_te', when: ['ra_choi', 'trua', 'tan'], at: [[0, 0]], players: [me(156, 182, 'sit_chat', -1, { mood: 'buon' }), me(130, 186, 'squat', 1, { tool: 'cuon_bang', still: 0, hold: [17, -10] })],
     lines: [['Á! Nhẹ tay thôi.', 'Tớ mới mở nắp lọ mà.'], ['Ngã thế mà vẫn cố sút quả nữa.', 'Nhưng mà vào, đúng không?']] },
   { id: 'tru_mua', name: 'Đứng trú mưa dưới hiên', place: 'sanh', when: ['ra_choi', 'trua', 'tan'], needs: 'mua', at: [[120, 182]], players: [me(0, 0, 'idle', 1), me(22, 2, 'hold_up', 1), me(46, 0, 'talk', -1)],
     lines: [['Hay là chạy luôn? Có vài bước thôi.', 'Vài bước là ướt như chuột đấy.'], ['Ông trời ơi, năm phút thôi, cho con về.'], ['Mưa bong bóng thế này còn lâu.']] },
