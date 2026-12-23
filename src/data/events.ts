@@ -1,6 +1,6 @@
 import type { EventChoice, EventEffect, GameEvent } from '../types';
 import { SIDE_EVENTS } from './eventsSide';
-import { VIOLATION_EVENTS } from './eventsStaff';
+import { TEACHING_FAIR, VIOLATION_EVENTS } from './eventsStaff';
 
 const TR = 1_000_000;
 const NEVER = { months: [], weight: 0, cooldownDays: 0 };
@@ -184,7 +184,7 @@ export const MAIN_EVENTS: readonly GameEvent[] = [
 ];
 
 /** Toàn bộ sự kiện quay ngẫu nhiên hoặc theo ngày cố định. */
-export const EVENTS: readonly GameEvent[] = [...MAIN_EVENTS, ...SIDE_EVENTS, ...VIOLATION_EVENTS];
+export const EVENTS: readonly GameEvent[] = [...MAIN_EVENTS, ...SIDE_EVENTS, ...VIOLATION_EVENTS, TEACHING_FAIR];
 
 const about = (students: 0 | 1 | 2, teachers: 0 | 1 | 2 = 0) => ({ involves: { students, teachers }, trigger: NEVER });
 /** Hồi sau, chỉ xuất hiện qua `delayedEvent`. */

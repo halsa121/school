@@ -13,7 +13,9 @@ import { sweethearts } from './relations';
 import { newRng, type Rng } from './rng';
 import { calendarOf, dayKindOf, lessonsAt, subjectOfLesson, type Lesson } from './timetable';
 import { isCold, isHot, weatherToday } from './weather';
+import { teachingLift } from './posts';
 import { service } from './workers';
+import { comboOf } from '../data/combos';
 
 const L = GAME_CONFIG.learning;
 const M = GAME_CONFIG.marks;
@@ -159,9 +161,9 @@ export function runPeriod(state: SchoolState, period: number, power: number): Pe
     const list = mates.get(classId) ?? [];
     const index = scoredIndex(subject.id);
     if (index < 0) continue;
-    const level = rooms.get(classId) ?? 1, hot = heat && level < 5;
+    const combo = comboOf(state, classId), level = rooms.get(classId) ?? 1, hot = heat && level < 5;
     const helpers = list.reduce((sum, s) => sum + sumTraitPercent(s.traits, 'mateLearn'), 0);
-    const extra = schoolwide + functionRoomPercent(state, subject, afternoon) + Math.min(6, helpers) + officerPower(state, classId, 'lop_pho_hoc_tap', list) * 2;
+    const extra = schoolwide + functionRoomPercent(state, subject, afternoon) + Math.min(6, helpers) + officerPower(state, classId, 'lop_pho_hoc_tap', list) * 2 + teachingLift(state, subject.group) + (combo && combo.field === subject.field ? GAME_CONFIG.combos.lift : 0);
     const present = list.filter((s) => !isAbsent(state, s)), strict = lesson.teacher ? sumEffect(lesson.teacher.traits, 'marks', (e) => e.value) : 0;
     const quiz = quizDue(state, classId, subject) && !list.some((s) => s.books[semester].marks[index]?.[1] !== null);
     // Mỗi tiết gọi vài em chưa có điểm miệng lên bảng.
@@ -173,7 +175,7 @@ export function runPeriod(state: SchoolState, period: number, power: number): Pe
       const driving = Math.sign(driveDays(s, state.date));
       const pair = mate && (mate.mastery[index] ?? 0) - (s.mastery[index] ?? 0) >= 1 ? M.strongPair * 100 : 0;
       const conflict = mate !== undefined && inConflict(s, mate);
-      const gain = lessonGain(s, subject, lesson.teacher, level, extra + pair + (conflict ? -8 : 0), driving) * power;
+      const gain = lessonGain(s, subject, lesson.teacher, level, extra + pair + (conflict ? -8 : 0) + (combo && combo.field === subject.field && s.potential.lean === combo.field ? GAME_CONFIG.combos.leanLift : 0), driving) * power;
       let next: Student = { ...s, mastery: s.mastery.map((m, i) => (i === index ? Math.min(10, m + gain) : m)) };
       const kind: MarkKind | null = quiz ? 'p15' : called.has(s.id) ? 'mieng' : null;
       if (kind) {

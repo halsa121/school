@@ -4,6 +4,7 @@ import type { Room, SchoolState, Student, Teacher } from '../types';
 import { monthlyPay } from './careers';
 import { weeklyPeriods } from './scheduler';
 import { workersPay } from './workers';
+import { postsPay } from './posts';
 
 export function monthlyTuitionIncome(students: readonly Student[]): number {
   return students.reduce((sum, s) => sum + s.monthlyTuition, 0);
@@ -47,13 +48,13 @@ export interface YearProjection {
 }
 
 /** Dự toán một năm: học phí 9 tháng, lương và bảo trì đủ 12 tháng. */
-export function projectYear(school: PayState & Pick<SchoolState, 'students' | 'rooms' | 'level' | 'rules' | 'workers'>): YearProjection {
+export function projectYear(school: PayState & Pick<SchoolState, 'students' | 'rooms' | 'level' | 'rules' | 'workers' | 'posts'>): YearProjection {
   const { students, teachers, rooms, level, rules } = school;
   const policies = (rules.includes('quy_vuot_kho') ? hardshipAid(students) * GAME_CONFIG.tuitionMonths.length : 0) + (rules.includes('phu_cap_gv') ? teachers.length * GAME_CONFIG.rules.teacherAllowance * 12 : 0);
   const operating = monthlyOperatingCost(students, level) * GAME_CONFIG.tuitionMonths.length;
   const tuition = monthlyTuitionIncome(students) * GAME_CONFIG.tuitionMonths.length;
   const salaries = teachersPay(school, 10) * 9 + teachersPay(school, 7) * 3;
-  const workers = workersPay(school.workers) * GAME_CONFIG.salaryMonthsPerYear;
+  const workers = (workersPay(school.workers) + postsPay(school)) * GAME_CONFIG.salaryMonthsPerYear;
   const maintenance = monthlyMaintenanceCost(rooms) * GAME_CONFIG.salaryMonthsPerYear;
   return { tuition, salaries, workers, maintenance, operating, policies, net: tuition - salaries - workers - maintenance - operating - policies };
 }

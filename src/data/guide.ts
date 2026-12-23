@@ -5,6 +5,8 @@ import type { RoomTypeId } from '../types';
 import { formatMillions, formatVND } from '../utils/format';
 import { CLUBS, OFFICER_ROLES, OPEN_DAY_SCALES, RULES, SPEECH_TOPICS } from './classLife';
 import { ROOM_DEFS, ROOM_TYPE_IDS } from './rooms';
+import { COMBOS } from './combos';
+import { POSTS } from './posts';
 import { SUBJECTS, SUBJECT_GROUPS } from './subjects';
 import { WORKER_DEFS } from './workers';
 
@@ -47,6 +49,13 @@ const pages = {
     ['Hài lòng', 'Dưới 25 nhiều ngày liền là thầy cô nộp đơn, báo trước một đến hai tuần. Thưởng, tăng lương và bớt tiết sẽ giữ được người.'],
     ['Vi phạm', 'Lộ đề, thiên vị, xúc phạm học sinh, bỏ tiết. Nhắc nhở kín chuyện nặng thì dễ bị phanh phui về sau. Đình chỉ một tháng thì có người dạy thay.'],
     ['Hồ sơ xin việc', 'Hồ sơ mới về vào ngày 01 hằng tháng. Trường càng lên cấp càng có người giỏi nộp đơn.']),
+  chuc_vu: page('Chức vụ, tổ chuyên môn',
+    ['Ai được giữ', 'Giáo viên cơ hữu, mỗi người một chức vụ. Số cạnh tên là mức hợp việc.'],
+    ...POSTS.filter((p) => !p.groups).map((p) => [p.name, `${p.duty}. Từ Cấp ${p.level}, phụ cấp ${formatVND(p.allowance)} mỗi tháng.`] as const),
+    ['Số tiết của Hiệu phó', `Chỉ dạy ${C.posts.deputyPeriods} tiết mỗi tuần, phần còn lại giao người khác.`],
+    ['Tổ trưởng', 'Tổ trưởng giỏi thì môn của tổ học vào hơn, thầy cô trong tổ lên tay nghề nhanh hơn. Từ Cấp 7, phụ cấp 1.000.000 đ mỗi tháng.'],
+    ['Hội giảng 20/11', 'Từ Cấp 7. Chọn quy mô giữa tháng 11, tay nghề cả trường tăng hẳn.'],
+    ['Tập huấn hè', `Từ Cấp ${C.training.minLevel}, tháng 6 đến tháng 8. Mỗi người mỗi hè một lần, ${formatVND(C.training.cost)}.`]),
   nhan_vien: page('Nhân viên trường học',
     ...WORKER_DEFS.map((d) => [d.name, `${d.duty}.`] as const),
     ['Số người', 'Mỗi nhóm việc có mức cần và mức tối đa, tăng theo cấp trường và số phòng.'],
@@ -60,6 +69,12 @@ const pages = {
     ['01/09', 'Khóa mới nhập học, các lớp cũ lên lớp.'],
     ['Xét hồ sơ', 'Từ Cấp 1 đến Cấp 5. Hồ sơ chỉ có ảnh thẻ, họ tên và học lực lớp 9.'],
     ['Thi tuyển', 'Từ Cấp 6 thi Toán, Ngữ văn, Tiếng Anh rồi tự đặt điểm sàn. Sàn dưới 4 dễ đủ người nhưng nhiều em học vất vả; trên 7,5 thì chỉ trường nổi tiếng mới tuyển đủ.'],
+    ['Trường bạn', 'Em đủ điểm sàn của trường bạn nổi tiếng hơn thì có thể chọn trường đó. Uy tín cao, học bổng và tư vấn giữ được nhiều em giỏi hơn.'],
+    ['Điểm sàn cao', 'Sàn từ mức giữa của các trường bạn trở lên mà vẫn tuyển được chín phần mười chỉ tiêu thì Uy tín tăng.'],
+    ['Học bổng Thủ khoa', `${formatVND(C.entrance.cost.hoc_bong)}. Em đứng đầu được miễn học phí, các em từ 8 điểm ít bỏ sang trường bạn.`],
+    ['Tư vấn tại các trường THCS', `${formatVND(C.entrance.cost.tu_van)}. Thêm khoảng một phần năm thí sinh.`],
+    ['Lớp chọn', `Từ Cấp ${C.combos.minLevel}. Dồn em giỏi vào lớp đầu, hoặc chia đều học lực cho mọi lớp.`],
+    ['Xếp hạng khu vực', 'Công bố ngày 20/06. Điểm trung bình tối đa 50, giải Học sinh Giỏi tối đa 20, tỉ lệ đỗ đại học tối đa 30.'],
     ...OPEN_DAY_SCALES.map((s) => [s.name, `${s.note}, tốn ${formatVND(C.openDay.scales[s.id].cost)}. Có từ Cấp 5, Truyền miệng càng cao càng đông khách.`] as const)),
   nang_cap: page('Nâng cấp trường', ['Điều kiện', 'Đạt đủ mọi mục trong danh sách và có đủ quỹ thì nút nâng cấp sáng lên.'], ['Lên cấp để làm gì', 'Được xây cao hơn, rộng hơn, thêm lớp, thêm giáo viên, mở phòng mới và thu học phí khóa mới cao hơn.']),
   xay_dung: page('Xây dựng',
@@ -71,7 +86,11 @@ const pages = {
   thoi_khoa_bieu: page('Thời khóa biểu',
     ['Sửa một tiết', 'Bấm vào ô để đổi môn, đổi người dạy hoặc đổi chỗ. Khi đổi chỗ, ô viền xanh đổi được, ô đỏ sẽ làm giáo viên trùng giờ.'],
     ['(thay), (kèm)', 'Người dạy không thuộc tổ của môn đó.'],
-    ['Chào cờ', 'Tiết 1 Thứ 2, 7:00–7:45, không đổi được.'],
+    ['Tổ hợp môn', `Từ Cấp ${C.combos.minLevel}, mỗi lớp chọn một. Đổi tổ hợp thì lịch tự thay vài tiết, em có thiên hướng hợp tổ hợp tiến bộ nhanh hơn.`],
+    ...COMBOS.map((c) => [c.short, `Thêm tiết ${c.subjects}.`] as const),
+    ['Giờ vào học', 'Theo tỉnh, thành. Miền Bắc và Bắc Trung Bộ đổi giờ vào đầu tháng 11 và đầu tháng 4.'],
+    ['Chào cờ', 'Tiết 1 Thứ 2, không đổi được.'],
+    ['Sinh hoạt lớp', 'Tiết cuối cùng của tuần, cùng giáo viên chủ nhiệm.'],
     ['Chiều chính khóa', 'Hai tiết chiều, nhịp vừa phải.'], ['Chiều tăng cường', 'Ba tiết chiều, tiến bộ nhanh nhưng Hạnh phúc giảm.'], ['Chiều tự do', 'Không học chiều, các em vui chơi.'],
     ['Sáng Thứ 7', 'Học bổ trợ là một nội quy, chốt đầu mỗi học kỳ.']),
   hoc_ba: page('Học bạ',
@@ -106,4 +125,4 @@ const pages = {
 export type GuideId = keyof typeof pages;
 export const GUIDE: Readonly<Record<GuideId, GuidePage>> = pages;
 /** Mục lục trong trang hướng dẫn chung trên màn hình chơi. */
-export const GUIDE_INDEX: readonly GuideId[] = ['xay_dung', 'quan_ly', 'nhan_su', 'nhan_vien', 'tuyen_sinh', 'nang_cap', 'thoi_khoa_bieu', 'hoc_ba', 'tai_chinh', 'lich', 'hien_tuong', 'sinh_hoat', 'lop_cho_ngoi', 'lop_can_su', 'lop_quan_he', 'lop_thi_dua', 'lop_phu_huynh', 'lop_noi_quy', 'lop_nhom'];
+export const GUIDE_INDEX: readonly GuideId[] = ['xay_dung', 'quan_ly', 'nhan_su', 'chuc_vu', 'nhan_vien', 'tuyen_sinh', 'nang_cap', 'thoi_khoa_bieu', 'hoc_ba', 'tai_chinh', 'lich', 'hien_tuong', 'sinh_hoat', 'lop_cho_ngoi', 'lop_can_su', 'lop_quan_he', 'lop_thi_dua', 'lop_phu_huynh', 'lop_noi_quy', 'lop_nhom'];

@@ -3,6 +3,7 @@ import type { ClubId, OfficerRole, OpenDayScale, RuleId, SpeechTopic } from '../
 /** Ban cán sự lớp. */
 export const OFFICER_ROLES: readonly { id: OfficerRole; name: string; duty: string; wants: string }[] = [
   { id: 'lop_truong', name: 'Lớp trưởng', duty: 'Giữ Hạnh kiểm, lớp ổn định, ít mất điểm thi đua', wants: 'Hạnh kiểm cao, gương mẫu' },
+  { id: 'bi_thu', name: 'Bí thư lớp', duty: 'Lo việc chi đoàn, lớp mau thân nhau, làm việc chung hăng hơn', wants: 'Hạnh kiểm tốt, mê phong trào' },
   { id: 'lop_pho_hoc_tap', name: 'Lớp phó học tập', duty: 'Mở buổi ôn, cả lớp thêm điểm bài 45 phút và cuối kỳ', wants: 'Điểm trung bình cao, chịu khó giảng cho bạn' },
   { id: 'lop_pho_van_the', name: 'Lớp phó Văn – Thể – Mỹ', duty: 'Cộng điểm cho lớp ở lễ hội 20/11, 8/3 và 26/3', wants: 'Nhiều bạn, có năng khiếu hoặc mê phong trào' },
 ];

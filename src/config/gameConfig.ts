@@ -104,6 +104,13 @@ export const GAME_CONFIG = {
     /** Bất mãn chừng này ngày thì bắt đầu tính chuyện ra đi, báo trước 7 đến 14 ngày. */
     unhappyDays: 8, quitChance: 0.12, personalChance: 0.00012, poachChance: 0.0015, notice: [7, 14], suspendDays: 30,
   },
+  /** Hiệu phó chỉ đứng lớp từng này tiết mỗi tuần. Tập huấn hè từ Cấp 8. */
+  posts: { deputyPeriods: 10 },
+  training: { minLevel: 8, months: [6, 7, 8], cost: 6_000_000, chuyenMon: 4, truyenCamHung: 3 },
+  combos: { minLevel: 7, lift: 4, leanLift: 5 },
+  region: { date: '06-20', first: 10, up: 5, down: -3 },
+  /** Kỳ thi tuyển sinh lớp 10: em giỏi có thể chọn trường bạn nếu trường đó nổi tiếng hơn. */
+  entrance: { crowd: 1.35, stealSpan: 90, stealMax: 0.62, pull: { hoc_bong: 8, tu_van: 6 }, cost: { hoc_bong: 30_000_000, tu_van: 12_000_000 }, talkCount: 0.2, scholarFrom: 8, scholarKeep: 0.35, prestige: 6 },
   /** Nhân viên trường học: dưới `poor` bị than phiền, từ `good` trở lên được khen. */
   workers: { poor: 50, good: 75, missingJoy: -3, poorJoy: -1.5, goodJoy: 1.4, goodFame: 1, monthlyGrowth: 0.5 },
   exam: { luck: 0.5, graduatePass: 5, university: 7, topUniversity: 8.5 },

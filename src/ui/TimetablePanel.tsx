@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { GAME_CONFIG } from '../config/gameConfig';
+import { COMBOS } from '../data/combos';
 import { SUBJECTS, getSubject, getSubjectGroup, isNearGroup } from '../data/subjects';
-import { CELLS, WEEKDAY_NAMES, allClashes, arrangeTimetables, clashAt, repairTimetables, setCell, slotActive, slotLabel, subjectCounts, swapCells, swapProblem, swapSuggestions, teacherOptions } from '../engine/scheduler';
+import { CELLS, WEEKDAY_NAMES, allClashes, arrangeTimetables, clashAt, repairTimetables, setCell, setCombo, slotActive, slotLabel, subjectCounts, swapCells, swapProblem, swapSuggestions, teacherOptions } from '../engine/scheduler';
 import { FLAG_SLOT, PERIODS_PER_DAY, classHourSlot, slotOf, weekdayIndex } from '../engine/timetable';
 import { game } from '../state/store';
 import type { AfternoonMode, ClassId, SchoolState, SubjectId, TimetableCell } from '../types';
@@ -96,6 +98,14 @@ export function TimetablePanel({ school }: { school: SchoolState }) {
     <>
       <div className="class-bar">
         <ClassPicker school={school} />
+        {school.level >= GAME_CONFIG.combos.minLevel && (
+          <label className="combo-pick">Tổ hợp
+            <select value={school.combos[classId] ?? ''} onChange={(e) => { const id = COMBOS.find((c) => c.id === e.target.value)?.id; if (id) game.run((s) => setCombo(s, classId, id)); }}>
+              {!school.combos[classId] && <option value="">Chưa chọn</option>}
+              {COMBOS.map((c) => <option key={c.id} value={c.id}>{c.short}</option>)}
+            </select>
+          </label>
+        )}
         <button type="button" className="btn btn-primary btn-small" onClick={() => { setSlot(null); setSwapping(false); game.run(arrangeTimetables); }}>Sắp xếp tự động không trùng lịch{classes.length > 1 ? ` cho ${classes.length} lớp` : ''}</button>
       </div>
       {(clashes.length > 0 || idle > 0) && <p className="warn">{[clashes.length > 0 ? `${clashes.length} chỗ trùng giờ giáo viên` : '', idle > 0 ? `Lớp ${classId} có ${idle} tiết chưa có người dạy` : ''].filter(Boolean).join('. ')}.</p>}

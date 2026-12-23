@@ -1,7 +1,9 @@
 import { GAME_CONFIG } from '../config/gameConfig';
-import { ageOf, askAboutCareers, careerDue, careerFeed, contractEnd, contractName, isStaff, isTeaching, yearsHere } from './careers';
+import { POSTS } from '../data/posts';
+import { postProblem } from './posts';
+import { ageOf, askAboutCareers, careerDue, careerFeed, contractEnd, contractName, growthOf, isStaff, isTeaching, yearsHere } from './careers';
 import { getSchoolLevel } from '../data/schoolLevels';
-import type { ClassId, ContractKind, FeedItem, ISODate, SchoolState, Teacher } from '../types';
+import type { ClassId, ContractKind, FeedItem, ISODate, PostId, SchoolState, Teacher } from '../types';
 import { addDays, formatDate } from '../utils/date';
 import { clamp, formatVND } from '../utils/format';
 import { spend, type ActionResult } from './actions';
@@ -141,5 +143,50 @@ export function settleCareers(state: SchoolState): { state: SchoolState; feed: F
   return {
     state: next,
     feed: [...careerFeed(due.leave.map((t) => t.fullName), 'rời trường hôm nay.', 'xau'), ...careerFeed(due.back.map((t) => t.fullName), 'hết hạn đình chỉ, đi dạy lại.', 'trung_tinh')],
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Bổ nhiệm, tập huấn hè
+// ---------------------------------------------------------------------------
+
+/** Giao hoặc thôi giao một chức vụ. Mỗi người chỉ giữ một việc; Hiệu phó được bớt tiết ngay. */
+export function appointPost(state: SchoolState, id: PostId, teacherId: string | null): ActionResult {
+  const post = POSTS.find((p) => p.id === id);
+  if (!post) return { state, ok: false, message: 'Không có chức vụ này.' };
+  const posts = { ...state.posts };
+  if (teacherId === null) { delete posts[id]; return { state: repairTimetables({ ...state, posts }), ok: true, message: `${post.name}: tạm để trống.` }; }
+  const teacher = state.teachers.find((t) => t.id === teacherId);
+  if (!teacher) return { state, ok: false, message: 'Không tìm thấy giáo viên.' };
+  const problem = postProblem(state, post, teacher);
+  if (problem) return { state, ok: false, message: problem };
+  for (const key of Object.keys(posts) as PostId[]) if (posts[key] === teacherId) delete posts[key];
+  posts[id] = teacherId;
+  const title = post.groups ? `Tổ trưởng ${post.name}` : post.name;
+  const next = edit({ ...state, posts }, teacherId, (t) => ({ ...t, stats: { ...t.stats, haiLong: clamp(t.stats.haiLong + 4, 0, 100) }, notes: noted(t, state.date, `Được bổ nhiệm làm ${title}.`, 'tot') }));
+  return { state: repairTimetables(next), ok: true, message: `${teacher.fullName} làm ${title}.`, reaction: { personId: teacherId, emote: 'cham_than' } };
+}
+
+export const trainingSlots = (level: number): number => (level < GAME_CONFIG.training.minLevel ? 0 : 2 + Math.floor(level / 4));
+/** Vì sao chưa cử đi tập huấn được; `null` = được. */
+export function trainingProblem(state: SchoolState, teacher: Teacher): string | null {
+  const { minLevel, months, cost } = GAME_CONFIG.training, year = Number(state.date.slice(0, 4));
+  if (state.level < minLevel) return `Mở khóa ở Cấp ${minLevel}.`;
+  if (!(months as readonly number[]).includes(Number(state.date.slice(5, 7)))) return 'Lớp tập huấn chỉ mở trong mùa hè.';
+  if (!isStaff(teacher)) return 'Chỉ cử giáo viên cơ hữu.';
+  if (teacher.trainedIn === year) return 'Hè này đã đi rồi.';
+  if (state.teachers.filter((t) => t.trainedIn === year).length >= trainingSlots(state.level)) return `Hè này đã đủ ${trainingSlots(state.level)} người đi tập huấn.`;
+  return state.fund < cost ? 'Ngân quỹ không đủ.' : null;
+}
+export function trainTeacher(state: SchoolState, id: string): ActionResult {
+  const teacher = state.teachers.find((t) => t.id === id);
+  if (!teacher) return { state, ok: false, message: 'Không tìm thấy giáo viên.' };
+  const problem = trainingProblem(state, teacher), C = GAME_CONFIG.training;
+  if (problem) return { state, ok: false, message: problem };
+  const lift = growthOf(teacher, state.date);
+  const paid = spend(state, 'su_kien', `Tập huấn hè cho ${teacher.fullName}`, C.cost);
+  return {
+    state: edit(paid, id, (t) => ({ ...t, trainedIn: Number(state.date.slice(0, 4)), stats: { ...t.stats, chuyenMon: clamp(t.stats.chuyenMon + C.chuyenMon * (0.6 + lift * 0.4) * (1 - t.stats.chuyenMon / 140), 0, 97), truyenCamHung: clamp(t.stats.truyenCamHung + C.truyenCamHung, 0, 97) }, notes: noted(t, state.date, 'Đi tập huấn hè về, tay nghề lên thấy rõ.', 'tot') })),
+    ok: true, message: `${teacher.fullName} đi tập huấn hè.`, reaction: { personId: id, emote: 'cham_than' },
   };
 }

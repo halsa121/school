@@ -146,7 +146,7 @@ describe('lớp học', () => {
     expect(held).toHaveLength(1);
     const elected = Object.values(electOfficers(school, ['10A1']).state.officers['10A1']!);
     expect(new Set(elected).size).toBe(elected.length);
-    expect(elected).toHaveLength(3);
+    expect(elected).toHaveLength(4);
   });
 });
 
@@ -247,8 +247,8 @@ describe('tuyển sinh và hạn 05/08', () => {
     expect(entranceResults(hard).accepted.length).toBeLessThan(admissionCapacity(hard).seats);
     const eased = lowerCutoff(hard, 3).state, { list, accepted } = entranceResults(eased);
     expect(eased.reputation).toBe(hard.reputation - 1);
-    expect(accepted.length).toBe(Math.min(admissionCapacity(eased).seats, list.filter((r) => r.scores.average >= 3).length));
-    expect(Math.min(...accepted.map((a) => list.find((r) => r.student.id === a.id)!.scores.average))).toBeGreaterThanOrEqual(Math.max(3, ...list.filter((r) => !r.passed).map((r) => r.scores.average)));
+    expect(accepted.length).toBe(Math.min(admissionCapacity(eased).seats, list.filter((r) => r.scores.average >= 3 && r.rival === null).length));
+    expect(Math.min(...accepted.map((a) => list.find((r) => r.student.id === a.id)!.scores.average))).toBeGreaterThanOrEqual(Math.max(3, ...list.filter((r) => !r.passed && r.rival === null).map((r) => r.scores.average)));
     expect(acceptEntrance(eased).state.admission?.status).toBe('done');
   });
 });

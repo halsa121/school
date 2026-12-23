@@ -25,6 +25,7 @@ import { bestRoom } from '../engine/learning';
 import { ROMANCE_STAGES, fondnessLabel, romanceOf, tierOf } from '../engine/relations';
 import { weeklyPeriods } from '../engine/scheduler';
 import { dismissTeacher, hireTeacher, makePermanent, permanentProblem } from '../engine/staff';
+import { postsOf } from '../engine/posts';
 import { CONTRACTS, ageOf, contractName, isStaff } from '../engine/careers';
 import { game, useGame } from '../state/store';
 import { winterLabel } from '../engine/wardrobe';
@@ -211,7 +212,8 @@ function TeacherProfile({ teacher, school }: { teacher: Teacher; school: SchoolS
   const load = school ? weeklyPeriods(school).get(teacher.id) : undefined;
   const raiseWait = school ? cooldownLeft(teacher.lastRaiseOn, school.date, GAME_CONFIG.salaryRaise.cooldownDays) : 0;
   const bonusWait = school ? cooldownLeft(teacher.lastBonusOn, school.date, GAME_CONFIG.bonus.cooldownDays) : 0;
-  const role = isHomeroom ? `Giáo viên ${group.name}, chủ nhiệm ${teacher.homeroomClass ?? GAME_CONFIG.firstClassId}` : `Giáo viên ${group.name}`;
+  const posts = school ? postsOf(school, teacher.id).map((p) => (p.groups ? `Tổ trưởng ${p.name}` : p.name)) : [];
+  const role = posts.length > 0 ? [...posts, isHomeroom ? `chủ nhiệm ${teacher.homeroomClass ?? ''}` : ''].filter(Boolean).join(', ') : isHomeroom ? `Giáo viên ${group.name}, chủ nhiệm ${teacher.homeroomClass ?? GAME_CONFIG.firstClassId}` : `Giáo viên ${group.name}`;
 
   return (
     <>

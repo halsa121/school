@@ -8,6 +8,7 @@ import { spend, type ActionResult } from './actions';
 import { reputationChange, withReputation } from './fame';
 import { bellsOf } from './bells';
 import { placeInfo } from './place';
+import { festivalDiscount } from './posts';
 import { dayKindOf } from './timetable';
 
 /** Rằm tháng Tám âm lịch theo năm dương lịch. */
@@ -77,7 +78,7 @@ export function speechAt(state: Pick<SchoolState, 'seed' | 'place' | 'date'>, mi
   return f && f.day === state.date && f.def.speech.length > 0 && minute >= first && minute < first + 90 ? f.def.speech : null;
 }
 
-export const prepCost = (state: Pick<SchoolState, 'students'>, tier: Tier): number => { const { base, perStudent } = GAME_CONFIG.festival; return (base[tier] ?? 0) + (perStudent[tier] ?? 0) * state.students.length; };
+export const prepCost = (state: Pick<SchoolState, 'students' | 'posts' | 'teachers' | 'level'>, tier: Tier): number => { const { base, perStudent } = GAME_CONFIG.festival; return Math.round((((base[tier] ?? 0) + (perStudent[tier] ?? 0) * state.students.length) * (1 - festivalDiscount(state))) / 10_000) * 10_000; };
 /** Còn được chọn mức chuẩn bị hay không. */
 export function prepOpen(state: Pick<SchoolState, 'date' | 'festivity' | 'students'>): FestivalDate | null {
   const f = festivalOn(state.date);

@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { OPEN_DAY_SCALES } from '../data/classLife';
-import { acceptEntrance, admissionApplicants, admissionReminder, entranceResults, holdEntranceExam, holdOpenDay, lowerCutoff, openDayProblem, skipAdmission, submitAdmission, usesEntranceExam } from '../engine/academicYear';
+import { CAMPAIGNS, acceptEntrance, admissionApplicants, campaignProblem, runCampaign, admissionReminder, entranceResults, holdEntranceExam, holdOpenDay, lowerCutoff, openDayProblem, skipAdmission, submitAdmission, usesEntranceExam } from '../engine/academicYear';
 import { formatMark, mean } from '../engine/grades';
 import { COMPETITION, placeInfo } from '../engine/place';
+import { rivalsOf } from '../engine/region';
 import { suggestStudents } from '../engine/recruitment';
 import { admissionCapacity, deadlineCountdown, roomNeed } from '../engine/summer';
 import { game } from '../state/store';
@@ -38,17 +39,23 @@ const cutoffText = (n: number) => n.toFixed(2).replace('.', ',');
 /** Từ Cấp 6: công bố điểm sàn, tổ chức thi, rồi chốt danh sách trúng tuyển. */
 function EntranceExam({ school }: { school: SchoolState }) {
   const { seats, classes } = admissionCapacity(school), applicants = admissionApplicants(school);
-  const [draft, setDraft] = useState(5);
+  const last = school.lastCutoff, [draft, setDraft] = useState(last?.value ?? 5), [quota, setQuota] = useState(seats);
   const cutoff = school.admission?.cutoff ?? null;
   if (cutoff === null) return (
     <div className="exam-setup">
       <p><b className="num">{applicants.length}</b> thí sinh đăng ký thi vào <b className="num">{seats}</b> chỗ của {classes} lớp 10.</p>
       <label htmlFor="cutoff">Điểm sàn đầu vào: <b className="cutoff num">{cutoffText(draft)}</b></label>
       <input id="cutoff" type="range" min={2} max={9} step={0.25} value={draft} onChange={(e) => setDraft(Number(e.target.value))} />
-      <div className="button-row"><button type="button" className="btn btn-primary" onClick={() => game.run((s) => holdEntranceExam(s, draft))}>Công bố điểm sàn và tổ chức thi</button></div>
+      <label htmlFor="quota">Chỉ tiêu: <b className="cutoff num">{quota}</b> em</label>
+      <input id="quota" type="range" min={Math.min(10, seats)} max={seats} step={1} value={quota} onChange={(e) => setQuota(Number(e.target.value))} />
+      <RivalCutoffs school={school} />
+      <div className="button-row">
+        {CAMPAIGNS.map((c) => <button key={c.id} type="button" className="btn btn-small" disabled={campaignProblem(school, c.id) !== null} onClick={() => game.run((s) => runCampaign(s, c.id))}>{c.name}<small>{school.admission?.campaigns?.includes(c.id) ? 'Đã làm' : formatVND(GAME_CONFIG.entrance.cost[c.id])}</small></button>)}
+      </div>
+      <div className="button-row"><button type="button" className="btn btn-primary" onClick={() => game.run((s) => holdEntranceExam(s, draft, quota))}>Công bố điểm sàn và tổ chức thi</button></div>
     </div>
   );
-  return <ExamResults school={school} cutoff={cutoff} seats={seats} />;
+  return <ExamResults school={school} cutoff={cutoff} seats={Math.min(seats, school.admission?.quota ?? seats)} />;
 }
 
 function ExamResults({ school, cutoff, seats }: { school: SchoolState; cutoff: number; seats: number }) {
@@ -69,7 +76,7 @@ function ExamResults({ school, cutoff, seats }: { school: SchoolState; cutoff: n
             {list.slice(0, 400).map((r, i) => (
               <tr key={r.student.id} className={r.passed ? 'is-pass' : ''}>
                 <td className="num">{i + 1}</td><td><span className="row-name"><Portrait look={r.student.appearance} scale={1} crop="head" lazy />{r.student.fullName}</span></td><td className="num">{formatMark(r.scores.toan)}</td><td className="num">{formatMark(r.scores.van)}</td><td className="num">{formatMark(r.scores.anh)}</td><td className="num is-strong">{cutoffText(r.scores.average)}</td>
-                <td>{r.passed ? 'Trúng tuyển' : r.scores.average >= cutoff ? 'Hết chỗ' : 'Dưới sàn'}</td>
+                <td>{r.passed ? 'Trúng tuyển' : r.rival ? `Chọn ${r.rival}` : r.scores.average >= cutoff ? 'Hết chỗ' : 'Dưới sàn'}</td>
               </tr>
             ))}
           </tbody>
@@ -94,7 +101,55 @@ function OpenDay({ school }: { school: SchoolState }) {
   );
 }
 
+/** Điểm sàn năm trước và uy tín các trường bạn, để cân nhắc điểm sàn của mình. */
+function RivalCutoffs({ school }: { school: SchoolState }) {
+  const year = school.admission?.year ?? Number(school.date.slice(0, 4)), before = rivalsOf(school, year - 1), now = rivalsOf(school, year), last = school.lastCutoff;
+  return (
+    <div className="table-scroll">
+      <table>
+        <thead><tr><th>Trường</th><th>Sàn năm trước</th><th>Uy tín</th></tr></thead>
+        <tbody>
+          <tr className="is-pass"><td>{school.name}</td><td className="num">{last ? cutoffText(last.value) : 'Chưa có'}</td><td className="num">{Math.round(school.admission?.basis?.reputation ?? school.reputation)}</td></tr>
+          {now.map((r, i) => <tr key={r.name}><td>{r.name}</td><td className="num">{cutoffText(before[i]?.cutoff ?? r.cutoff)}</td><td className="num">{r.reputation}</td></tr>)}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function RegionRanking({ school }: { school: SchoolState }) {
+  const [at, setAt] = useState(0), ranking = school.rankings[at];
+  if (!ranking) return <p>Chưa có bảng nào. Tháng 6 hằng năm Sở công bố một lần.</p>;
+  return (
+    <section>
+      <div className="class-bar">
+        <h2>Bảng xếp hạng Giáo dục khu vực</h2>
+        {school.rankings.length > 1 && <label className="combo-pick">Năm<select value={at} onChange={(e) => setAt(Number(e.target.value))}>{school.rankings.map((r, i) => <option key={r.year} value={i}>{r.year}</option>)}</select></label>}
+      </div>
+      <div className="table-scroll">
+        <table>
+          <thead><tr><th>Hạng</th><th>Trường</th><th>Điểm trung bình</th><th>Giải Học sinh Giỏi</th><th>Đỗ đại học</th><th>Tổng</th></tr></thead>
+          <tbody>{ranking.rows.map((r, i) => <tr key={r.name} className={r.mine ? 'is-pass' : ''}><td className="num">{i + 1}</td><td>{r.mine ? <b>{r.name}</b> : r.name}</td><td className="num">{formatMark(r.average)}</td><td className="num">{r.prizes}</td><td className="num">{r.university === null ? 'Chưa có' : `${r.university}%`}</td><td className="num is-strong">{formatMark(r.score)}</td></tr>)}</tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
 export function AdmissionPanel({ school }: { school: SchoolState }) {
+  const [view, setView] = useState<'mua' | 'xep_hang'>('mua');
+  return (
+    <>
+      <div className="segmented staff-tabs" role="group" aria-label="Tuyển sinh">
+        <button type="button" aria-pressed={view === 'mua'} onClick={() => setView('mua')}>Mùa tuyển sinh</button>
+        <button type="button" aria-pressed={view === 'xep_hang'} onClick={() => setView('xep_hang')}>Xếp hạng khu vực</button>
+      </div>
+      {view === 'mua' ? <Season school={school} /> : <RegionRanking school={school} />}
+    </>
+  );
+}
+
+function Season({ school }: { school: SchoolState }) {
   const { admission } = school, need = roomNeed(school), countdown = deadlineCountdown(school);
   const info = placeInfo(school.place), { seats } = admissionCapacity(school);
   const [skipping, setSkipping] = useState(false);
@@ -122,6 +177,7 @@ export function AdmissionPanel({ school }: { school: SchoolState }) {
         <div><dt>Phòng học</dt><dd>Có {need.have}, năm sau cần {need.need}{need.missing > 0 ? <>, <span className="bad-text">thiếu {need.missing}</span></> : ', đã đủ'}</dd></div>
         <div><dt>Cách tuyển</dt><dd>{usesEntranceExam(school) ? 'Thi tuyển sinh' : 'Xét hồ sơ'}</dd></div>
         <div><dt>Địa bàn</dt><dd>{info.label}, cạnh tranh {COMPETITION[info.competition]?.label.toLowerCase()}</dd></div>
+        {school.level >= GAME_CONFIG.combos.minLevel && <div><dt>Chia lớp 10</dt><dd><select aria-label="Cách chia khối 10 mới" value={school.classSplit} onChange={(e) => { const classSplit = e.target.value === 'lop_chon' ? 'lop_chon' : 'deu'; game.run((s) => ({ state: { ...s, classSplit }, ok: true, message: classSplit === 'lop_chon' ? 'Khối 10 mới sẽ có lớp chọn.' : 'Khối 10 mới chia đều học lực.' })); }}><option value="deu">Đều học lực</option><option value="lop_chon">Có lớp chọn</option></select></dd></div>}
         <div><dt>Mở đợt</dt><dd className="num">01/07/{year}</dd></div>
         <div><dt>Hạn xây phòng</dt><dd className="num">05/08/{year}</dd></div>
       </dl>

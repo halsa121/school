@@ -278,6 +278,8 @@ export interface Teacher {
   unhappyDays: number;
   /** Đang tạm đình chỉ: hết hạn ngày nào, nhận lại những lớp nào. */
   suspended: { until: ISODate; classes: ClassId[]; homeroom: ClassId | null } | null;
+  /** Mùa hè gần nhất đi tập huấn. */
+  trainedIn?: number;
 }
 
 /** Cơ hữu; hợp đồng một học kỳ, một năm học; thỉnh giảng trả theo tiết. */
@@ -734,6 +736,24 @@ export interface SchoolCounters {
   excellentStudentIds: string[];
 }
 
+/** Tổ hợp môn của một lớp, từ Cấp 7. */
+export type ComboId = 'tu_nhien' | 'xa_hoi' | 'sang_tao';
+/** Chức vụ do Hiệu trưởng bổ nhiệm. */
+export type PostId = 'hieu_pho_cm' | 'hieu_pho_pt' | 'doan' | 'to_toan_tin' | 'to_van_xh' | 'to_khtn' | 'to_nn_tc';
+/** Một dòng trong Bảng xếp hạng Giáo dục khu vực. */
+export interface RankingRow {
+  name: string;
+  mine: boolean;
+  average: number;
+  prizes: number;
+  /** Tỉ lệ đỗ đại học; `null` = năm đó chưa có khối 12. */
+  university: number | null;
+  score: number;
+}
+export interface Ranking { year: number; rows: RankingRow[] }
+/** Chiến dịch hút học sinh giỏi trong mùa hè. */
+export type CampaignId = 'hoc_bong' | 'tu_van';
+
 /** Đợt tuyển sinh mùa hè cho năm học bắt đầu từ `year`. */
 export interface Admission {
   year: number;
@@ -746,6 +766,11 @@ export interface Admission {
   basis?: { level: number; reputation: number; wordOfMouth: number };
   /** Quy mô Ngày hội Mở cửa Tuyển sinh đã tổ chức hè này. */
   openDay?: OpenDayScale;
+  /** Số em định tuyển, không quá số chỗ; bỏ trống = tuyển hết chỗ. */
+  quota?: number;
+  /** Điểm sàn công bố lần đầu, trước khi xét bổ sung. */
+  announced?: number;
+  campaigns?: CampaignId[];
   accepted: Student[];
 }
 
@@ -765,7 +790,7 @@ export interface TimetableCell {
   teacherId: string | null;
 }
 
-export type OfficerRole = 'lop_truong' | 'lop_pho_hoc_tap' | 'lop_pho_van_the';
+export type OfficerRole = 'lop_truong' | 'bi_thu' | 'lop_pho_hoc_tap' | 'lop_pho_van_the';
 export type ClassOfficers = Partial<Record<OfficerRole, string>>;
 export type RuleId = 'bo_tro_t7' | 'thu_dien_thoai' | 'quy_vuot_kho' | 'phu_cap_gv';
 /** Nhóm sinh hoạt tự phát buổi chiều. */
@@ -884,6 +909,14 @@ export interface SchoolState {
   workers: Worker[];
   workerMarket: { month: string; candidates: Worker[] };
   retirees: Retiree[];
+  /** Mã giáo viên đang giữ từng chức vụ. */
+  posts: Partial<Record<PostId, string>>;
+  combos: Partial<Record<ClassId, ComboId>>;
+  /** Khối 10 mới chia đều học lực hay dồn em giỏi vào lớp đầu. */
+  classSplit: 'deu' | 'lop_chon';
+  /** Bảng xếp hạng các năm, mới nhất đứng đầu. */
+  rankings: Ranking[];
+  lastCutoff: { year: number; value: number } | null;
   lastReport: DailyReport | null;
   /** Mốc đầu ngày để tính chênh lệch cho báo cáo. */
   dayStart: { happiness: number; knowledge: number; conduct: number; reputation: number; wordOfMouth: number };

@@ -127,8 +127,9 @@ export function officerFit(student: Student, role: OfficerRole): number {
   const has = (...ids: string[]) => ids.some((id) => student.traits.includes(id));
   const average = standingOf(student).average;
   const raw = role === 'lop_truong' ? (student.conduct - 45) / 50 + (has('lop_truong_guong_mau') ? 0.35 : 0) + (has('truong_thanh_som', 'hoa_dong') ? 0.12 : 0) - (has('tram_lang') ? 0.2 : 0)
+    : role === 'bi_thu' ? (student.conduct - 55) / 70 + (has('dau_tau_phong_trao') ? 0.35 : 0) + (has('hoa_dong', 'truong_thanh_som', 'lop_truong_guong_mau') ? 0.2 : 0) - (has('tram_lang') ? 0.2 : 0)
     : role === 'lop_pho_hoc_tap' ? (average - 5.5) / 3.5 + (has('hoa_dong') ? 0.2 : 0) + (has('can_cu', 'hoc_gioi_huong_noi') ? 0.15 : 0) - (has('thong_minh_luoi') ? 0.25 : 0)
-    : 0.35 + Math.min(0.3, student.friends.filter((f) => f.affinity >= 50).length * 0.08) + (has('dau_tau_phong_trao', 'da_tai_nghe_thuat') ? 0.4 : 0) + (has('cay_hai_cua_lop', 'the_thao') ? 0.2 : 0) - (has('tram_lang') ? 0.25 : 0);
+    : 0.35 + Math.min(0.3, student.friends.filter((f) => f.affinity >= 30).length * 0.08) + (has('dau_tau_phong_trao', 'da_tai_nghe_thuat') ? 0.4 : 0) + (has('cay_hai_cua_lop', 'the_thao') ? 0.2 : 0) - (has('tram_lang') ? 0.25 : 0);
   return clamp(0.5 + raw * 0.7, 0.5, 1.2);
 }
 export const fitLabel = (fit: number): string => (fit >= 1 ? 'Rất hợp' : fit >= 0.75 ? 'Hợp' : 'Còn non');

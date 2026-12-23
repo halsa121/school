@@ -24,7 +24,7 @@ import { hashId } from './hash';
 import { backfillBooks } from './learning';
 import { DEFAULT_PLACE, getWard } from './place';
 import { Rng } from './rng';
-import { repairTimetables } from './scheduler';
+import { defaultCombos, repairTimetables } from './scheduler';
 import { SLOTS, YARD_SLOT, getSlot, inFrame } from './worldLayout';
 
 export const SAVE_KEY = 'thpt_vn_save_v1';
@@ -264,7 +264,7 @@ function upgrade(data: SaveData): SaveData {
     lastReport: school.lastReport && 'happinessDelta' in school.lastReport ? school.lastReport : null,
   };
   const staffed = modern ? next : refreshWorkerMarket({ ...next, workers: staffOldSchool(next) });
-  const ready = repairTimetables(ensureSeating(staffed));
+  const ready = repairTimetables(ensureSeating(modern ? staffed : defaultCombos(staffed)));
   return { ...data, school: 'happiness' in school.dayStart && school.termAverage !== undefined ? ready : { ...ready, dayStart: snapshot(ready) } };
 }
 

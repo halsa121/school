@@ -19,6 +19,7 @@ import { deadlineCountdown } from '../engine/summer';
 import { isFlagPeriod, lessonsAt, periodAt, phaseAt, phaseLabel, schoolWeek } from '../engine/timetable';
 import { phenomenaAt, skyNow } from '../engine/phenomena';
 import { weatherToday } from '../engine/weather';
+import { openPosts } from '../engine/posts';
 import { allRoles } from '../engine/workers';
 import type { HitTarget } from '../render/schoolRenderer';
 import { actorSystem, game, getStore, toast, useGame, type PanelId } from '../state/store';
@@ -168,7 +169,7 @@ function badgesOf(school: SchoolState): ReadonlySet<PanelId> {
   if (levelUpStatus(school).ready) on.add('nang_cap');
   if (school.admission?.status === 'open') on.add('tuyen_sinh');
   if (deadlineCountdown(school)) on.add('xay_dung');
-  if (allRoles(school).some((r) => r.mood === 'thieu')) on.add('nhan_su');
+  if (allRoles(school).some((r) => r.mood === 'thieu') || openPosts(school).length > 0) on.add('nhan_su');
   if (speechPending(school) || rulesPending(school)) on.add('lop_hoc');
   if (school.fund < 0) on.add('tai_chinh');
   return on;
@@ -222,7 +223,7 @@ function PanelWindow({ school }: { school: SchoolState }) {
   if (!panel) return null;
   const title = grouped ? 'Quản lý trường' : LONG_TITLE[panel] ?? [...MAIN, ...MORE].find((i) => i.id === panel)?.label ?? '';
   const Body = PANELS[panel], badges = badgesOf(school);
-  const guide: GuideId = panel === 'nhan_su' && staffTab === 'nv' ? 'nhan_vien' : panel === 'lop_hoc' ? `lop_${classTab}` : panel;
+  const guide: GuideId = panel === 'nhan_su' && staffTab === 'nv' ? 'nhan_vien' : panel === 'nhan_su' && staffTab === 'chuc_vu' ? 'chuc_vu' : panel === 'lop_hoc' ? `lop_${classTab}` : panel;
   return (
     <section ref={ref} className={`window ${grouped ? 'has-tabs' : ''}`} tabIndex={-1} aria-label={title}>
       <header className="window-head"><Icon name={grouped ? 'quan_ly' : panel} /><h2>{title}</h2><InfoButton key={guide} page={guide} className="hud-btn">{panel === 'nang_cap' && <Roadmap school={school} />}</InfoButton><button type="button" className="hud-btn" onClick={() => game.openPanel(null)}>Đóng</button></header>

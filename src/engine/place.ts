@@ -97,7 +97,7 @@ export function placeInfo(place: Place): PlaceInfo {
       province, ward, region: province.region, competition: competitionOf(ward),
       label: `${ward.fullName}, ${province.name}`,
       contest: `kỳ thi Học sinh Giỏi cấp ${province.fullName.replace(/^Thành phố/, 'thành phố').replace(/^Tỉnh/, 'tỉnh')}`,
-      rivals: others.slice(0, 3).map((w) => `THPT ${w.name}`),
+      rivals: others.slice(0, [3, 4, 4, 5][competitionOf(ward)] ?? 3).map((w) => `THPT ${w.name}`),
     };
     infos.set(key, info);
   }

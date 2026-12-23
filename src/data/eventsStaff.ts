@@ -106,6 +106,17 @@ export const VIOLATION_EVENTS: readonly GameEvent[] = [
     ],
   },
 ];
+/** Hội giảng chào mừng 20/11, từ Cấp 7. */
+export const TEACHING_FAIR: GameEvent = {
+  id: 'hoi_giang', title: 'Hội giảng chào mừng 20/11', involves: one,
+  trigger: { months: [11], weight: 0, cooldownDays: 300, minLevel: 7, fixedDate: '11-16' },
+  description: 'Bốn tổ chuyên môn cùng nộp danh sách tiết dạy mẫu. {gv} được phân bốc thăm đầu tiên, tối qua đã tập giảng cho cả nhà nghe.',
+  choices: [
+    { id: 'lon', label: 'Mời trường bạn tới dự, chấm giải', outcome: 'Hội trường kín ghế. {gv} giảng xong, giám khảo quên cả cho điểm vì mải vỗ tay.', effects: [{ kind: 'fund', amount: -12 * TR }, { kind: 'teacherStat', target: 'all', stat: 'chuyenMon', value: 1.2 }, { kind: 'teacherStat', target: 'all', stat: 'truyenCamHung', value: 1.5 }, { kind: 'teacherStat', target: 'involved', stat: 'chuyenMon', value: 1.5 }, { kind: 'reputation', value: 3 }] },
+    { id: 'nho', label: 'Dự giờ, góp ý trong nội bộ', outcome: 'Mỗi tổ một tiết, góp ý thẳng thắn, xong cùng ăn chè.', effects: [{ kind: 'fund', amount: -3 * TR }, { kind: 'teacherStat', target: 'all', stat: 'chuyenMon', value: 0.6 }, { kind: 'teacherStat', target: 'all', stat: 'truyenCamHung', value: 0.8 }] },
+    { id: 'nghi', label: 'Năm nay để thầy cô nghỉ ngơi', outcome: 'Phòng giáo viên thở phào, vài người hơi tiếc bộ giáo án đã soạn.', effects: [mood(3)] },
+  ],
+};
 export const EXPOSED_EVENT: GameEvent = {
   id: 'phanh_phui', title: 'Chuyện của {gv} bị đưa lên mạng', involves: one, trigger: calm,
   description: 'Ai đó kể hết trên Góc tâm sự: chuyện {gv} đã xảy ra từ lâu, nhà trường biết mà im. Bài viết được chia sẻ khắp phường.',

@@ -22,6 +22,8 @@ import { meetingOpen, openMeeting } from './meeting';
 import { competitionOf, placeInfo } from './place';
 import { hasFeature } from './progression';
 import { expectedSalary } from './recruitment';
+import { careerLift, postsJoy, postsPay, upkeepDiscount } from './posts';
+import { publishRanking } from './region';
 import { fondnessTarget, settleRomances } from './relations';
 import { newRng } from './rng';
 import { weeklyPeriods } from './scheduler';
@@ -64,7 +66,7 @@ function settleStudents(state: SchoolState, kind: DayKind): { students: Student[
   const learning = isLearningDay(kind);
   const points: Partial<Record<ClassId, number>> = { ...state.emulation.points };
   const byClass = groupByClass(state.students);
-  const bonus = new Map([...byClass].map(([id, mates]) => [id, { conduct: classConduct(state, id, mates), calm: officerPower(state, id, 'lop_truong', mates), fond: fondnessTarget(state.teachers.find((t) => t.homeroomClass === id)) }]));
+  const bonus = new Map([...byClass].map(([id, mates]) => [id, { conduct: classConduct(state, id, mates), calm: officerPower(state, id, 'lop_truong', mates), close: 1 + officerPower(state, id, 'bi_thu', mates) * 0.4, fond: fondnessTarget(state.teachers.find((t) => t.homeroomClass === id)) }]));
   const pairs = state.clubs.includes('doi_ban') ? clubMembers(state, 'doi_ban').map((s) => s.id) : [], art = new Set(state.clubs.includes('van_nghe') ? clubMembers(state, 'van_nghe').map((s) => s.id) : []);
   const seats = seatMap(state.seating), people = new Map(state.students.map((s) => [s.id, s]));
   const students = state.students.map((s): Student => {
@@ -79,7 +81,8 @@ function settleStudents(state: SchoolState, kind: DayKind): { students: Student[
     // Tình bạn lớn dần theo những ngày học chung; hai em đang giận nhau thì không tự hết.
     const { daily, desk: atDesk, partner: together, start } = GAME_CONFIG.relations, desk = pairs.indexOf(s.id), partner = desk < 0 ? undefined : pairs[desk ^ 1];
     const known = mateId && !s.friends.some((f) => f.studentId === mateId) ? [...s.friends, { studentId: mateId, affinity: start.min }] : s.friends;
-    const friends = known.map((f) => (f.affinity <= CONFLICT_AFFINITY || f.affinity >= 100 ? f : { ...f, affinity: Math.min(100, f.affinity + daily + (f.studentId === mateId ? atDesk : 0) + (f.studentId === partner ? together : 0)) }));
+    // Bí thư lớp hay bày việc chung nên cả lớp mau thân nhau hơn.
+    const friends = known.map((f) => (f.affinity <= CONFLICT_AFFINITY || f.affinity >= 100 ? f : { ...f, affinity: Math.min(100, f.affinity + daily * mine.close + (f.studentId === mateId ? atDesk : 0) + (f.studentId === partner ? together : 0)) }));
     // Đôi bạn cùng tiến kéo môn yếu nhất của em học yếu; nhóm văn nghệ nhích nhóm Sáng tạo.
     const weakest = desk % 2 === 1 ? s.mastery.indexOf(Math.min(...s.mastery)) : -1, creative = art.has(s.id) ? ART : [];
     const mastery = weakest < 0 && creative.length === 0 ? s.mastery : s.mastery.map((m, i) => (i === weakest && m < 7 ? m + D.clubLift : creative.includes(i) && m < 8 ? m + D.clubLift * 0.4 : m));
@@ -105,7 +108,7 @@ export function happinessTarget(state: SchoolState): number {
     + mean(state.teachers.map((t) => t.stats.haiLong)) * H.teachers + averageAffinity(state.students) * H.friends
     + (isExamDay(state.date) ? H.exam : 0) + (isHot(weatherToday(state)) ? H.hot * lowRooms : 0)
     + ruleTotal(state, 'happiness') + (activeSpeech(state) === 'phong_trao' ? 3 : 0) + (state.clubs.includes('van_nghe') ? 1.5 : 0) + (state.clubs.includes('the_thao') ? 1 : 0)
-    + workersJoy(state);
+    + workersJoy(state) + postsJoy(state);
 }
 
 function settleTeachers(state: SchoolState, kind: DayKind): Teacher[] {
@@ -125,7 +128,7 @@ function settleTeachers(state: SchoolState, kind: DayKind): Teacher[] {
     // Phòng giáo viên tốt làm sự hài lòng giảm chậm lại.
     st.haiLong = toward(st.haiLong, target, 0.02 * (target < st.haiLong ? 1 - calm : 1));
     if (working) {
-      st.chuyenMon = clamp(st.chuyenMon + T.growthPerDay * growthOf(t, state.date) * (1 - st.chuyenMon / 110) * 2, 0, 96);
+      st.chuyenMon = clamp(st.chuyenMon + T.growthPerDay * growthOf(t, state.date) * careerLift(state, t) * (1 - st.chuyenMon / 110) * 2, 0, 96);
       for (const stat of ['chuyenMon', 'haiLong', 'truyenCamHung', 'kyLuat', 'doBen'] as const) {
         const daily = sumEffect(t.traits, 'teacherDaily', (e) => (e.stat === stat ? e.value : 0));
         if (daily !== 0) st[stat] = clamp(st[stat] + daily * 0.4, 0, 100);
@@ -216,6 +219,11 @@ function openDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed:
     next = contest.state;
     feed.push(...contest.feed);
   }
+  if (next.date.slice(5) === GAME_CONFIG.region.date) {
+    const ranked = publishRanking(next);
+    next = ranked.state;
+    feed.push(...ranked.feed);
+  }
   if (day === '01') {
     if ((GAME_CONFIG.tuitionMonths as readonly number[]).includes(Number(month)) && next.students.length > 0) {
       const income = monthlyTuitionIncome(next.students);
@@ -230,15 +238,16 @@ function openDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed:
     next = refreshWorkerMarket(refreshTeacherMarket({ ...next, workers: seasonWorkers(next.workers) }));
   }
   if (Number(day) === GAME_CONFIG.salaryDay) {
-    const salaries = teachersPay(next, Number(month)), crew = workersPay(next.workers), upkeep = monthlyMaintenanceCost(next.rooms);
+    const salaries = teachersPay(next, Number(month)), crew = workersPay(next.workers), duty = postsPay(next), upkeep = Math.round(monthlyMaintenanceCost(next.rooms) * (1 - upkeepDiscount(next)));
     next = spend(next, 'luong', `Lương tháng ${Number(month)}`, salaries);
     if (crew > 0) next = spend(next, 'luong', `Lương nhân viên tháng ${Number(month)}`, crew);
+    if (duty > 0) next = spend(next, 'luong', `Phụ cấp chức vụ tháng ${Number(month)}`, duty);
     next = spend(next, 'bao_tri', `Bảo trì tháng ${Number(month)}`, upkeep);
     const operating = (GAME_CONFIG.tuitionMonths as readonly number[]).includes(Number(month)) ? monthlyOperatingCost(next.students, next.level) : 0;
     if (operating > 0) next = spend(next, 'bao_tri', `Vận hành tháng ${Number(month)}`, operating);
     const tea = next.rules.includes('phu_cap_gv') ? next.teachers.length * GAME_CONFIG.rules.teacherAllowance : 0;
     if (tea > 0) next = spend(next, 'luong', 'Phụ cấp chấm bài và trà nước', tea);
-    feed.push({ icon: 'tien', text: `Trả lương và bảo trì: −${formatVND(salaries + crew + upkeep + operating + tea)}`, tone: 'trung_tinh' });
+    feed.push({ icon: 'tien', text: `Trả lương và bảo trì: −${formatVND(salaries + crew + duty + upkeep + operating + tea)}`, tone: 'trung_tinh' });
   }
   // Miền Bắc đổi giờ đầu tháng 11 và đầu tháng 4.
   if (changesSeason(next.place) && ['11-01', '04-01'].includes(next.date.slice(5)) && next.students.length > 0) {
