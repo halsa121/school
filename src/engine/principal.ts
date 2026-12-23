@@ -1,4 +1,6 @@
 import type { Appearance, Gender, SchoolState } from '../types';
+import { ceremonyIndoors } from './flagCeremony';
+import { speechAt } from './festive';
 import { isFlagPeriod, type DayKind } from './timetable';
 import { roomRect } from './worldLayout';
 
@@ -18,9 +20,10 @@ export const principalLook = (gender: Gender): Appearance => LOOKS[gender];
 export const principalTitle = (gender: Gender): 'Thầy' | 'Cô' => (gender === 'nam' ? 'Thầy' : 'Cô');
 
 /** Hiệu trưởng đang ở đâu; `null` khi đã về hoặc trường chưa có phòng Hiệu trưởng. */
-export function principalAt(state: Pick<SchoolState, 'rooms' | 'date'>, minute: number, kind: DayKind): { place: 'phong' | 'san'; x: number; y: number; roomId: string | null } | null {
+export function principalAt(state: Pick<SchoolState, 'rooms' | 'date' | 'seed' | 'place'>, minute: number, kind: DayKind): { place: 'phong' | 'san'; x: number; y: number; roomId: string | null } | null {
   if (kind === 'off' || kind === 'summer' ? minute < 480 || minute >= 660 : minute < 395 || minute >= 1065) return null;
   if (kind === 'school' && isFlagPeriod(state.date, 0) && minute >= 410 && minute < 465) return { place: 'san', ...PODIUM, roomId: null };
+  if (kind === 'ceremony' && speechAt(state, minute) && !ceremonyIndoors(state)) return { place: 'san', ...PODIUM, roomId: null };
   const office = state.rooms.find((r) => r.type === 'phong_hieu_truong');
   if (!office) return null;
   const rect = roomRect(office);

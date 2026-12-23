@@ -112,9 +112,19 @@ Tên và mô tả 20 cấp trường nằm ở `src/data/schoolLevels.ts`, tục
 - Trường ở miền Bắc thì người bán nói giọng Bắc.
 - Bấm vào quầy để hỏi thăm và mời một lớp ăn quà: trừ tiền quỹ theo số em có mặt, thêm chút hạnh phúc, mỗi lớp cách 14 ngày.
 
+## Lễ hội trong năm
+
+Mười dịp mỗi năm học: Khai giảng, Trung thu (rằm tháng Tám), 20/11, Giáng sinh, Rung chuông vàng, hội xuân trước Tết, 8/3, hội trại 26/3, lễ 30/4 và Bế giảng.
+
+- `src/data/festivals.ts`: băng rôn, chữ phấn, đồ trang trí và chỗ đặt, lời Hiệu trưởng, tiếng reo. `src/data/festivalChats.ts`: chuyện học sinh và thầy cô nói với nhau dịp đó.
+- `src/engine/festive.ts` tính ngày và chọn đồ trang trí từ lịch; bản lưu chỉ giữ mức chuẩn bị của dịp gần nhất (`festivity`). Đào ở miền Bắc, mai ở miền Trung và miền Nam.
+- `src/engine/festivalScene.ts` chia vai cho tiết mục ngoài sân: văn nghệ, múa lân, rung chuông vàng, kéo co, chụp ảnh kỷ yếu. Trời mưa thì không diễn.
+- Trước mỗi dịp có thẻ chọn ba mức chuẩn bị. Số tiền và phần thưởng nằm ở `GAME_CONFIG.festival`.
+- Bảng ngày rằm tháng Tám có sẵn tới năm 2050, sau đó lấy tạm ngày 20/9.
+
 ## Kho đồ họa cho các bản sau
 
-`src/art/library/` có 368 món đã vẽ sẵn: hàng rong, sinh hoạt của học sinh và giáo viên, thời tiết, lễ hội, tóc và trang phục giáo viên, áo khoác mùa đông, cặp sách, xe tới trường. Nhóm hàng rong đã có mặt trong game, các nhóm còn lại dành cho bản sau. Xem tất cả bằng cách mở `art/kho_do_hoa.html`.
+`src/art/library/` có 368 món đã vẽ sẵn: hàng rong, sinh hoạt của học sinh và giáo viên, thời tiết, lễ hội, tóc và trang phục giáo viên, áo khoác mùa đông, cặp sách, xe tới trường. Nhóm hàng rong và nhóm lễ hội đã có mặt trong game, các nhóm còn lại dành cho bản sau. Xem tất cả bằng cách mở `art/kho_do_hoa.html`.
 
 - Đưa một món vào cảnh: `asset('kho/xe_day/banh_mi/0', () => libraryItem('xe_day', 'banh_mi').paint(0))`. Món có nhiều khung thì đổi số khung theo `fps`.
 - Thời tiết là lớp phủ trong suốt 160 × 100, lặp liền mạch, chồng được lên cảnh bất kỳ.

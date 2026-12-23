@@ -2,7 +2,7 @@ import type { Pose } from '../art/character';
 import type { Rng } from './rng';
 
 /** Trò chơi giờ ra chơi. Mỗi trò có đủ người mới bắt đầu, và diễn theo một đồng hồ chung. */
-export type GameKind = 'da_cau' | 'nhay_day' | 'o_an_quan' | 'duoi_bat' | 'da_bong' | 'cau_long' | 'may_bay_giay';
+export type GameKind = 'da_cau' | 'nhay_day' | 'o_an_quan' | 'duoi_bat' | 'da_bong' | 'cau_long' | 'may_bay_giay' | 'keo_co';
 
 export interface GamePlayer {
   /** Vị trí so với tâm trò chơi. */
@@ -23,6 +23,7 @@ export const GAMES: Record<GameKind, GameDef> = {
   duoi_bat: { kind: 'duoi_bat', players: [0, 1, 2, 3].map((i) => ({ dx: Math.cos(i * 1.1) * 66, dy: Math.sin(i * 1.1) * 20, pose: 'run' as const, facing: 1 as const })) },
   da_bong: { kind: 'da_bong', players: [{ dx: -46, dy: 3, pose: 'kick', facing: 1 }, { dx: 46, dy: -2, pose: 'kick', facing: -1 }, { dx: -14, dy: -13, pose: 'kick', facing: 1 }, { dx: 16, dy: 14, pose: 'kick', facing: -1 }] },
   cau_long: { kind: 'cau_long', players: [{ dx: -72, dy: 2, pose: 'racket', facing: 1 }, { dx: 70, dy: -2, pose: 'racket', facing: -1 }] },
+  keo_co: { kind: 'keo_co', players: [-24, -44, -64, -84, 24, 44, 64, 84].map((dx, i) => ({ dx, dy: i % 2 ? 2 : 0, pose: 'push' as const, facing: dx < 0 ? 1 as const : -1 as const })) },
   may_bay_giay: { kind: 'may_bay_giay', players: [{ dx: -132, dy: 0, pose: 'throw', facing: 1 }, { dx: 132, dy: -12, pose: 'throw', facing: -1 }] },
 };
 
@@ -38,7 +39,9 @@ export interface PlayGame {
 }
 
 /** Nhịp chuyền: sau mỗi `PASS` giây quả cầu / bóng / máy bay tới người kế tiếp. */
-export const PASS: Record<GameKind, number> = { da_cau: 0.95, da_bong: 1.05, cau_long: 0.85, may_bay_giay: 2.6, nhay_day: 0.72, duoi_bat: 1, o_an_quan: 1.6 };
+export const PASS: Record<GameKind, number> = { da_cau: 0.95, da_bong: 1.05, cau_long: 0.85, may_bay_giay: 2.6, nhay_day: 0.72, duoi_bat: 1, o_an_quan: 1.6, keo_co: 1 };
+/** Sợi dây kéo co đang lệch về bên nào, tính bằng đơn vị cảnh. */
+export const tugOf = (clock: number): number => Math.sin(clock * 0.9) * 7 + Math.sin(clock * 2.3) * 4 + Math.sin(clock * 6.5) * 1.2;
 
 /** Lượt hiện tại: ai vừa chuyền, ai sắp nhận, và quãng đường đã đi 0–1. */
 export function passOf(game: PlayGame): { from: number; to: number; t: number } {
@@ -74,6 +77,12 @@ export function pose(game: PlayGame, index: number, actor: Mover): void {
       actor.frame = Math.floor(phase * (index === 2 ? 6 : 8));
       return;
     }
+    case 'keo_co':
+      actor.x = game.x + def.dx + tugOf(game.clock);
+      actor.facing = def.facing;
+      actor.pose = 'push';
+      actor.frame = Math.floor(game.clock * 3 + index) % 2;
+      return;
     case 'o_an_quan':
       actor.pose = 'squat';
       actor.frame = Math.floor(game.clock / PASS.o_an_quan) % 2 === index ? 1 + (Math.floor(game.clock * 3) % 3) : 0;
@@ -89,12 +98,14 @@ export function pose(game: PlayGame, index: number, actor: Mover): void {
 }
 
 /** Các sân chơi ngoài trời. Có Sân thể dục thì góc bóng đá nhường chỗ cho cầu lông. */
-export function yardGames(hasCourt: boolean, rng: Rng): { kind: GameKind; x: number; y: number }[] {
+export function yardGames(hasCourt: boolean, rng: Rng, stage = false, hung = false): { kind: GameKind; x: number; y: number }[] {
   // Cầu đá ngay sau cổng, đuổi bắt quanh cột cờ, nhảy dây và ô ăn quan dưới gốc cây.
   const all: { kind: GameKind; x: number; y: number }[] = [
-    { kind: 'da_cau', x: 246, y: 660 },
+    // Cổng treo băng rôn thì khoảng sân ngay sau cổng bị khuất, nhóm đá cầu dời sang bên.
+    hung ? { kind: 'da_cau', x: 384, y: 578 } : { kind: 'da_cau', x: 246, y: 660 },
     { kind: 'nhay_day', x: 520, y: 620 },
-    hasCourt ? { kind: 'cau_long', x: 140, y: 548 } : { kind: 'da_bong', x: 176, y: 542 },
+    // Có sân khấu cạnh cột cờ thì nhóm này dịch ra trước sân khấu.
+    hasCourt ? { kind: 'cau_long', x: 140, y: stage ? 588 : 548 } : { kind: 'da_bong', x: 176, y: stage ? 588 : 542 },
     { kind: 'duoi_bat', x: 298, y: 548 },
     { kind: 'o_an_quan', x: 430, y: 620 },
   ];

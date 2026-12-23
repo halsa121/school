@@ -5,6 +5,8 @@ import { SPEECH_TOPICS } from '../data/classLife';
 import type { GuideId } from '../data/guide';
 import { ROOM_DEFS, getRoomTitle } from '../data/rooms';
 import { getSchoolLevel } from '../data/schoolLevels';
+import { TIERS } from '../data/festivals';
+import { daysTo, prepCost, prepOpen, prepareFestival } from '../engine/festive';
 import { chooseSpeech, clubMembers, clubTime, rulesPending, speechPending } from '../engine/classLife';
 import { blockReason, todayKind } from '../engine/dayEngine';
 import { describeEffects, fillEventText, getEvent } from '../engine/eventsEngine';
@@ -281,6 +283,21 @@ function SpeechCard({ school }: { school: SchoolState }) {
   );
 }
 
+/** Sắp tới ngày hội: chọn làm nhỏ hay làm lớn. Để sau thì các lớp tự trang trí. */
+function FestivalCard({ school }: { school: SchoolState }) {
+  const [hidden, setHidden] = useState('');
+  const panel = useGame((s) => s.panel), festival = prepOpen(school);
+  if (!festival || hidden === festival.day || panel) return null;
+  const left = daysTo(school, festival);
+  return (
+    <aside className="speech-card" aria-label={`Chuẩn bị ${festival.def.name}`}>
+      <p className="speech-head"><b>{festival.def.name} {left === 0 ? 'hôm nay' : `còn ${left} ngày`}</b><InfoButton page="chung" /></p>
+      {TIERS.map(({ tier, name }) => { const cost = prepCost(school, tier); return <button key={tier} type="button" className="btn btn-small fest-choice" disabled={cost > 0 && school.fund < cost} onClick={() => game.run((s) => prepareFestival(s, tier))}><span>{name}</span><span className="num">{cost > 0 ? shortMoney(cost) : 'không tốn'}</span></button>; })}
+      <button type="button" className="link" onClick={() => setHidden(festival.day)}>Để sau</button>
+    </aside>
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Hộp thoại bắt buộc: sự kiện, kết quả, báo cáo, đóng cửa
 // ---------------------------------------------------------------------------
@@ -404,7 +421,7 @@ export function SchoolScreen({ school }: { school: SchoolState }) {
       {blocked === 'admission' && <div className="alert-bar">Ngày cuối hè: hãy chốt danh sách lớp 10 trước khi vào năm học mới.</div>}
       {countdown && blocked !== 'admission' && <button type="button" className="alert-bar countdown" onClick={() => game.openPanel('xay_dung')}>Còn {countdown.days} ngày để xây phòng học cho khối mới!</button>}
       <Feed />
-      <SpeechCard school={school} />
+      {speechPending(school) ? <SpeechCard school={school} /> : <FestivalCard school={school} />}
       <MomentButton school={school} />
       <Toolbar school={school} />
       <PanelWindow school={school} />

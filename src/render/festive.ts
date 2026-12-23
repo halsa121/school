@@ -1,0 +1,40 @@
+import type { LibraryItem } from '../art/library/kit';
+import { FEST_AUTUMN, FEST_EXTRA, FEST_SPRING, FEST_WINTER, banner, chalk } from '../art/library/festivals';
+import type { Decor, FestivalDef } from '../data/festivals';
+import { decorOn } from '../engine/festive';
+import type { FestProp } from '../engine/festivalScene';
+import type { SchoolState } from '../types';
+import { asset } from './assets';
+import { densityOf } from '../art/px';
+
+const ITEMS = new Map<string, LibraryItem>([...FEST_AUTUMN, ...FEST_WINTER, ...FEST_SPRING, ...FEST_EXTRA].map((i) => [i.id, i]));
+const seen = new Map<string, LibraryItem>();
+const once = (key: string, make: () => LibraryItem): LibraryItem => { let item = seen.get(key); if (!item) seen.set(key, (item = make())); return item; };
+
+const frameOf = (key: string, item: LibraryItem, time: number): HTMLCanvasElement => { const f = Math.floor(time * item.fps) % item.frames; return asset(`le_hoi/${key}/${f}`, () => item.paint(f)); };
+export const festSprite = (id: string, time: number): HTMLCanvasElement => frameOf(id, ITEMS.get(id) as LibraryItem, time);
+/** Băng rôn treo dưới dầm cổng. */
+export const bannerSprite = (text: string, time: number): HTMLCanvasElement => frameOf(`bang_ron/${text}`, once(text, () => banner(text)), time);
+/** Chữ phấn màu trên bảng lớp. */
+export const chalkSprite = (def: FestivalDef, smart: boolean): HTMLCanvasElement | null => (def.chalk ? frameOf(`phan/${def.id}/${smart ? 1 : 0}`, once(`${def.id}${smart}`, () => chalk(def.chalk?.text ?? '', def.chalk?.color ?? 0xffffff, smart)), 0) : null);
+
+/** Hình nằm giữa `x`, chân chạm đường `base`. */
+export function decorBox(image: HTMLCanvasElement, d: Pick<Decor, 'x' | 'base'>): { x: number; y: number } {
+  const k = densityOf(image);
+  return { x: Math.round(d.x - image.width / k / 2), y: Math.round(d.base - image.height / k + 4) };
+}
+
+/** Điểm tay cầm trên hình món đồ, và chỗ bàn tay so với chân nhân vật. */
+export const FEST_GRIP: Readonly<Record<FestProp, { grip: readonly [number, number]; hand: readonly [number, number] }>> = {
+  den_cam_tay: { grip: [9, 30], hand: [11, -37] },
+  bang_dap_an: { grip: [13, 15], hand: [8, -12] },
+  bo_hoa: { grip: [8, 16], hand: [9, -20] },
+  may_anh: { grip: [6, 6], hand: [11, -41] },
+};
+
+let last: { date: string; pick: SchoolState['festivity']; place: SchoolState['place']; saturday: boolean; value: ReturnType<typeof decorOn> } | null = null;
+/** Trang trí của hôm nay; chỉ tính lại khi sang ngày hoặc đổi mức chuẩn bị. */
+export function decorToday(state: SchoolState): ReturnType<typeof decorOn> {
+  if (!last || last.date !== state.date || last.pick !== state.festivity || last.place !== state.place || last.saturday !== state.saturdayMorningClasses) last = { date: state.date, pick: state.festivity, place: state.place, saturday: state.saturdayMorningClasses, value: decorOn(state) };
+  return last.value;
+}
