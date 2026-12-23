@@ -14,8 +14,9 @@ const base = makeSchool();
 describe('sân trường cân giữa, rào liền tòa nhà', () => {
   it('hàng rào mặt tiền chạy tới sát tường tòa nhà', () => {
     const end = GATE_ORIGIN.x + paintGate(false).w;
-    expect(WORLD.corridorX - end).toBeLessThan(16);
-    expect(end).toBeLessThanOrEqual(WORLD.corridorX);
+    // Rào ngàm vào cột góc: phủ hết chân cột mà không lấn quá vào hành lang.
+    expect(end).toBeGreaterThanOrEqual(WORLD.corridorX + 8);
+    expect(end).toBeLessThan(WORLD.corridorX + 16);
   });
   it('cột cờ và bảng tin nằm ở khoảng giữa sân', () => {
     expect(Math.abs(WORLD.flagX - WORLD.corridorX / 2)).toBeLessThan(40);
