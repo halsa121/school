@@ -25,7 +25,7 @@ export type PanelId =
 
 export type StaffTab = 'gv' | 'chuc_vu' | 'ho_so' | 'nv';
 export type BuildTab = 'xay' | 'nang' | 'canh';
-export type ClassTab = 'thi_dua' | 'phu_huynh' | 'noi_quy' | 'nhom' | 'doan';
+export type ClassTab = 'thi_dua' | 'phu_huynh' | 'noi_quy' | 'nhom' | 'doan' | 'cau_lac_bo';
 /** Đoạn hội thoại người chơi muốn nghe. */
 export type DialogueRequest = { kind: 'du_gio'; classId: ClassId } | { kind: 'tro_chuyen'; studentId: string } | { kind: 'nghe_lom'; ids: [string, string]; turn: number } | { kind: 'hang_quan'; vendorId: string };
 

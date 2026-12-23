@@ -266,6 +266,7 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
       { kind: 'feature', feature: 'san_da_nang', label: 'Sân đa năng lớn' },
       { kind: 'feature', feature: 'quy_cau_lac_bo', label: 'Quỹ câu lạc bộ học thuật' },
       { kind: 'room', room: 'phong_doi_tuyen', label: 'Phòng Ôn luyện Đội tuyển' },
+      { kind: 'room', room: 'phong_clb', label: 'Phòng câu lạc bộ' },
     ],
     caps: { maxFloors: 10, maxColumns: 13, maxTeachers: 35, maxStudentsPerClass: 22, maxClassesPerGrade: 7 },
     tuition: { min: 7.0 * TR, max: 7.8 * TR },

@@ -1,5 +1,5 @@
 import type { TaskId } from '../data/activities';
-import type { Room, RoomTypeId, SlotSize } from '../types';
+import type { Room, RoomTypeId, SlotSize, SocietyId } from '../types';
 
 /**
  * Hình học thế giới, dùng chung cho mô phỏng nhân vật và phần vẽ. Đơn vị: pixel thế giới.
@@ -269,8 +269,30 @@ const OLD_SPOTS: Record<RoomTypeId, readonly Spot[]> = {
   phong_truyen_thong: [{ x: 74, y: 124, pose: 'idle', facing: 1 }, { x: 150, y: 150, pose: 'read', facing: 1 }, { x: 226, y: 124, pose: 'idle', facing: -1 }, { x: 180, y: 152, pose: 'talk', facing: -1 }],
   nha_the_chat: [{ x: 46, y: 140, pose: 'racket', facing: 1 }, { x: 128, y: 146, pose: 'racket', facing: -1 }, { x: 250, y: 126, pose: 'talk', facing: -1 }, { x: 226, y: 126, pose: 'talk', facing: 1 }],
   cong_phu: [],
+  phong_clb: [],
 };
 export const ROOM_SPOTS = Object.fromEntries(Object.entries(OLD_SPOTS).map(([type, spots]) => [type, type === 'san_the_duc' ? spots : spots.map((s) => moved(type as RoomTypeId, s))])) as unknown as Record<RoomTypeId, readonly Spot[]>;
+
+const at = (x: number, y: number, pose: SpotPose, facing: 1 | -1 = 1): Spot => ({ x, y, pose, facing });
+/** Chỗ của từng người trong phòng câu lạc bộ, theo kích thước thật của phòng; chỗ đầu là của giáo viên cố vấn. */
+export const SOCIETY_SPOTS: Readonly<Record<SocietyId, readonly Spot[]>> = {
+  the_thao: [at(134, 142, 'talk', -1), at(66, 160, 'sit_side'), at(96, 160, 'sit_side', -1), at(128, 180, 'racket'), at(174, 184, 'racket', -1), at(34, 184, 'talk'), at(222, 154, 'idle', -1)],
+  my_thuat: [at(146, 142, 'talk', -1), at(98, 174, 'write', -1), at(120, 144, 'idle'), at(176, 180, 'read', -1), at(34, 178, 'idle'), at(134, 188, 'talk'), at(222, 184, 'talk', -1)],
+  co: [at(132, 144, 'talk'), at(48, 172, 'sit_side'), at(112, 172, 'sit_side', -1), at(140, 176, 'sit_side'), at(204, 176, 'sit_side', -1), at(84, 144, 'idle'), at(176, 146, 'idle', -1), at(224, 158, 'talk', -1)],
+  sach: [at(130, 144, 'talk', -1), at(60, 174, 'sit_side'), at(198, 174, 'sit_side', -1), at(104, 146, 'read'), at(166, 146, 'read', -1), at(152, 188, 'read'), at(104, 188, 'talk')],
+  thien_nguyen: [at(144, 144, 'talk', -1), at(96, 172, 'idle'), at(118, 144, 'talk'), at(170, 146, 'idle', -1), at(196, 178, 'talk', -1), at(130, 188, 'talk'), at(222, 166, 'read', -1)],
+  phat_thanh: [at(128, 142, 'talk'), at(78, 172, 'sit_side'), at(182, 172, 'sit_side', -1), at(100, 144, 'read'), at(160, 144, 'read', -1), at(222, 182, 'talk', -1), at(36, 184, 'read')],
+  am_nhac: [at(120, 144, 'talk'), at(106, 174, 'wave', -1), at(94, 146, 'idle'), at(186, 144, 'wave', -1), at(128, 184, 'wave'), at(72, 180, 'wave'), at(224, 186, 'talk', -1)],
+  ky_nang: [at(80, 160, 'talk'), at(112, 154, 'push'), at(150, 152, 'talk', -1), at(52, 180, 'read'), at(182, 182, 'talk', -1), at(126, 188, 'idle'), at(226, 178, 'idle', -1)],
+  nau_an: [at(130, 146, 'talk', -1), at(94, 146, 'push'), at(160, 146, 'push', -1), at(66, 142, 'back'), at(60, 180, 'idle'), at(196, 178, 'talk', -1), at(112, 188, 'talk')],
+  truyen_thong: [at(142, 146, 'talk'), at(66, 142, 'wave'), at(128, 180, 'idle', -1), at(176, 178, 'back'), at(222, 184, 'talk', -1), at(48, 146, 'idle'), at(78, 184, 'talk', -1)],
+  vu_dao: [at(222, 178, 'talk', -1), at(80, 152, 'wave'), at(114, 152, 'wave'), at(148, 152, 'wave'), at(182, 152, 'wave'), at(96, 180, 'wave'), at(130, 180, 'wave'), at(164, 180, 'wave')],
+  tranh_bien: [at(128, 144, 'talk'), at(50, 168, 'talk'), at(206, 168, 'talk', -1), at(98, 146, 'idle'), at(158, 146, 'idle', -1), at(66, 188, 'read'), at(184, 188, 'read', -1)],
+  ngoai_ngu: [at(126, 144, 'talk'), at(84, 176, 'sit_side'), at(168, 176, 'sit_side', -1), at(152, 146, 'talk', -1), at(98, 146, 'read'), at(210, 184, 'talk', -1), at(44, 184, 'talk')],
+  khkt: [at(146, 146, 'talk', -1), at(86, 182, 'sit_side'), at(124, 182, 'sit_side', -1), at(210, 184, 'push', -1), at(108, 144, 'idle'), at(48, 176, 'read'), at(158, 186, 'talk')],
+  lich_su: [at(128, 144, 'talk'), at(92, 172, 'sit_side'), at(170, 176, 'sit_side', -1), at(222, 182, 'wave', -1), at(78, 184, 'push', -1), at(160, 146, 'idle', -1), at(98, 144, 'read')],
+  thien_van: [at(144, 146, 'talk'), at(60, 176, 'sit_side'), at(158, 184, 'idle'), at(104, 146, 'read'), at(146, 180, 'read', -1), at(222, 186, 'talk', -1), at(46, 150, 'read')],
+};
 
 /** Chỗ trò chuyện, đọc sách ngoài sân và trên hành lang; các trò chơi nhóm nằm trong `play.ts`. */
 export const YARD_SPOTS: readonly Spot[] = [

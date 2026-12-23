@@ -12,6 +12,7 @@ import { stuckAtGate, gateLoad } from './gates';
 import { bestRoom, isAbsent } from './learning';
 import { litter } from './policies';
 import { postPower } from './posts';
+import { didDeed, societyPower } from './societyCore';
 import { newRng } from './rng';
 import { compareClass } from './scheduler';
 import { calendarOf, dayKindOf, weekdayIndex } from './timetable';
@@ -82,7 +83,7 @@ export function youthMonth(state: SchoolState, what: 'bao_tuong' | 'dan_gian'): 
   const ranked = classes.map(([id, mates]) => ({ id, score: power(id, mates) + (what === 'bao_tuong' ? mean(mates.map((s) => s.mastery[4] ?? 5)) / 2 : mean(mates.map((s) => s.conduct)) / 25) + rng.range(0, 3) })).sort((a, b) => b.score - a.score);
   const points = { ...state.emulation.points };
   ranked.slice(0, 3).forEach((c, i) => { points[c.id] = (points[c.id] ?? 0) + 6 - i * 2; });
-  const next = { ...state, happiness: clamp(state.happiness + 0.4, 0, 100), emulation: { ...state.emulation, points }, students: warm(state, () => ({ bond: what === 'dan_gian' ? 0.6 : 0.3, conduct: 0 })) };
+  const next = { ...state, happiness: clamp(state.happiness + 0.4 + (what === 'bao_tuong' ? societyPower(state, 'my_thuat') * 0.4 : societyPower(state, 'lich_su') * 0.6), 0, 100), emulation: { ...state.emulation, points }, students: warm(state, () => ({ bond: what === 'dan_gian' ? 0.6 : 0.3, conduct: 0 })) };
   const winner = ranked[0]?.id ?? '';
   return { state: postNotice(next, what === 'bao_tuong' ? 'bao_tuong' : 'tro_choi_dan_gian', rng, {}, { lop: winner }), feed: [{ icon: 'le', text: what === 'bao_tuong' ? `Thi báo tường Tháng Thanh niên: lớp ${winner} đạt giải Nhất.` : `Trò chơi dân gian: lớp ${winner} thắng kéo co, nhảy bao bố.`, tone: 'tot' }] };
 }
@@ -106,11 +107,11 @@ export function labourDay(state: SchoolState): Out {
   const id = labourClass(state);
   if (!id) return { state, feed: [] };
   const students = warm(state, (c) => (c === id ? { bond: GAME_CONFIG.relations.labour, conduct: U.labourConduct } : { bond: 0, conduct: 0 }));
-  return { state: { ...state, students, labour: { turns: { ...state.labour.turns, [id]: state.date }, next: null, sessions: state.labour.sessions + 1 } }, feed: [{ icon: 'xay', text: `Lớp ${id} lao động: ${newRng(state, 32).pick(TASKS)}.`, tone: 'trung_tinh' }] };
+  return { state: { ...state, students, deeds: didDeed(state, 'lao_dong'), labour: { turns: { ...state.labour.turns, [id]: state.date }, next: null, sessions: state.labour.sessions + 1 } }, feed: [{ icon: 'xay', text: `Lớp ${id} lao động: ${newRng(state, 32).pick(TASKS)}.`, tone: 'trung_tinh' }] };
 }
 /** Tổng vệ sinh toàn trường trước ngày lễ lớn hoặc trước khi đón khách. */
 export function bigCleaning(state: SchoolState): Out {
-  return { state: { ...state, students: warm(state, () => ({ bond: 0.2, conduct: 0.4 })), labour: { ...state.labour, sessions: state.labour.sessions + 2 } }, feed: [{ icon: 'xay', text: 'Tổng vệ sinh toàn trường.', tone: 'trung_tinh' }] };
+  return { state: { ...state, deeds: didDeed(state, 'lao_dong'), students: warm(state, () => ({ bond: 0.2, conduct: 0.4 })), labour: { ...state.labour, sessions: state.labour.sessions + 2 } }, feed: [{ icon: 'xay', text: 'Tổng vệ sinh toàn trường.', tone: 'trung_tinh' }] };
 }
 /** Phần tiền bảo trì đỡ được nhờ các buổi lao động trong tháng. */
 export const labourSaving = (state: Pick<SchoolState, 'labour' | 'posts' | 'teachers' | 'level'>): number => Math.min(U.savingMax, state.labour.sessions * U.saving * (1 + postPower(state, 'doan') * 0.5));

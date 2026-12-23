@@ -175,6 +175,19 @@ export const GAME_CONFIG = {
   rules: { minLevel: 2, hardshipShare: 0.4, teacherAllowance: 400_000 },
   /** `max` nhóm lúc đầu, thêm một nhóm ở mỗi cấp trong `more`. */
   clubs: { minLevel: 3, max: 2, more: [7, 12] },
+  /**
+   * Câu lạc bộ chính thức. `joy`, `fame`, `conduct`: phần góp vào Hạnh phúc, Uy tín, Hạnh kiểm khi câu lạc bộ mạnh ở mức 1; tổng có trần.
+   * Mỗi buổi: mỗi em thân thêm với `partners` bạn, sức học và dấu hiệu năng khiếu nhích lên ở môn của câu lạc bộ.
+   */
+  societies: {
+    minLevel: 11, perStudent: 2, perAdvisor: 2, least: 4, base: 14, first: 0.98, second: 1.2, steadyDays: 120,
+    joy: { the_thao: 1, my_thuat: 0.3, co: 0.35, sach: 0.4, thien_nguyen: 0.3, phat_thanh: 0.9, am_nhac: 1.5, ky_nang: 0.4, nau_an: 0.8, truyen_thong: 0.3, vu_dao: 1.6, tranh_bien: 0.2, ngoai_ngu: 0.3, khkt: 0.2, lich_su: 0.4, thien_van: 0.9 }, joyMax: 5,
+    fame: { thien_nguyen: 0.9, phat_thanh: 0.4, truyen_thong: 0.3, ngoai_ngu: 0.6, khkt: 0.5, lich_su: 1.1 }, fameMax: 3,
+    conduct: { the_thao: 0.6, thien_nguyen: 1.4, ky_nang: 1.1 },
+    partners: 3, bond: 1.1, warm: { vu_dao: 1.8, sach: 0.75, co: 1.2, thien_van: 1.5 }, shyBond: 1.7, friendsMax: 26,
+    lift: 0.016, ceiling: 8.6, insight: 2.2, sharp: { khkt: 1.5, ngoai_ngu: 1.6, thien_van: 1.4 }, sessionJoy: 0.05, weekendJoy: 0.5,
+    word: 0.35, decor: 0.12, yearbook: 0.3, sick: 0.85, sporty: 0.92, quarrel: 0.75, complaint: 0.45, garden: 0.25, fair: [6_000_000, 25_000], examCalm: 0.8,
+  },
   /** Cá tính đổi theo thời gian: hai môn cao vượt `skew` điểm là học lệch; mỗi em nghỉ `rest` ngày giữa hai lần đổi; còn lại là khả năng mỗi tháng. */
   traits: { skew: 1.15, rest: 120, debate: 0.3, mentor: 0.12, closeFrom: 68, inspireFrom: 62, replace: 0.35, open: 0.05, fall: 1.2 },
   contest: { minimum: 7.6, prizes: [9.35, 8.95, 8.6, 8.25] },

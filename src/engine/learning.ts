@@ -19,6 +19,7 @@ import { lasts } from './lasting';
 import { examLift } from './exams';
 import { isCold, isHot, isRaining, weatherToday } from './weather';
 import { bellsOf } from './bells';
+import { S as CLB, societyOn } from './societyCore';
 import { teachingLift } from './posts';
 import { service } from './workers';
 import { fileLines, writeLine } from './classBook';
@@ -48,7 +49,7 @@ export function isAbsent(state: SchoolState, student: Student): boolean {
   const care = 1 - Math.max(roomEffect(state, 'phong_y_te', E.clinic) / 100, 0) * (0.5 + 0.6 * service(state, 'y_te'));
   const season = coldSick(state, w.temp) * (isCold(w) || w.rain !== null ? GAME_CONFIG.absence.sickSeason : 1);
   const fit = 1 - roomEffect(state, 'san_the_duc', E.courtHealth) / 100;
-  return roll < GAME_CONFIG.absence.daily * Math.max(0.2, 1 + sumTraitPercent(student.traits, 'absence') / 100) * season * cupboard * care * fit * (rents(student) ? LODGING.absence : 1) * (state.clubs.includes('the_thao') ? 0.8 : 1);
+  return roll < GAME_CONFIG.absence.daily * Math.max(0.2, 1 + sumTraitPercent(student.traits, 'absence') / 100) * season * cupboard * care * fit * (rents(student) ? LODGING.absence : 1) * (state.clubs.includes('the_thao') ? 0.8 : 1) * (societyOn(state, 'ky_nang') ? CLB.sick : 1) * (societyOn(state, 'the_thao') ? CLB.sporty : 1);
 }
 
 // ---------------------------------------------------------------------------

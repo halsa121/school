@@ -1,5 +1,6 @@
 import { GAME_CONFIG } from '../config/gameConfig';
 import type { ClassId, FeedItem, SchoolState, Student } from '../types';
+import { didDeed } from './societyCore';
 import { addDays } from '../utils/date';
 import { clamp } from '../utils/format';
 import { bellsOf } from './bells';
@@ -38,6 +39,7 @@ export function flagCeremony(state: SchoolState): { state: SchoolState; feed: Fe
   return {
     state: {
       ...state,
+      deeds: books.clean.length > 0 ? didDeed(state, 'tuan_sach') : state.deeds,
       happiness: clamp(state.happiness + 0.15 + (books.clean.length ? GAME_CONFIG.classBook.cleanJoy : 0), 0, 100),
       emulation: { points, patrol: {}, flagClass: leader, lastSummary: { date: state.date, leader, praise, remind, indoors, clean: books.clean, table: ranked.map((c) => ({ classId: c.id, book: c.book, patrol: c.patrol, other: c.other, total: Math.round(c.points) })) } },
       students: state.students.map((s) => {

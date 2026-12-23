@@ -9,7 +9,7 @@ export const TOPIC_OF: Readonly<Record<string, Topic>> = {
   o_tro: 'o_tro', o_tro_tien_dien: 'o_tro', o_tro_mong_ky_tuc: 'o_tro', vao_ky_tuc: 'o_tro', o_ky_tuc: 'o_tro',
   don_cong: 'cong_truong', cong_phu: 'cong_truong', phong_doan: 'co_so', phat_thanh: 'co_so', tham_van: 'co_so', doi_tuyen: 'hoc_tap', lo_nang_khieu: 'hoc_tap', xuong: 'co_so', vuon: 'co_so', truyen_thong: 'co_so', nha_the_chat: 'co_so', hoc_toi: 'hoc_tap',
 };
-export const topicOf = (templateId: string): Topic => TOPIC_OF[templateId] ?? (templateId.startsWith('nv_') ? 'nhan_vien' : 'chung');
+export const topicOf = (templateId: string): Topic => TOPIC_OF[templateId] ?? (templateId.startsWith('clb_') ? 'le_hoi' : null) ?? (templateId.startsWith('nv_') ? 'nhan_vien' : 'chung');
 /** Chủ đề tế nhị: người bình luận hay giấu tên. */
 export const SENSITIVE: ReadonlySet<Topic> = new Set(['tinh_cam', 'ky_luat']);
 

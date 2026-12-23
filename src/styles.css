@@ -977,3 +977,28 @@ body:has(.countdown) .toasts { top: 102px; }
 .worker-modal { max-width: 420px; }
 .worker-card { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; }
 .worker-line { margin: 10px 0 0; padding: 8px 12px; background: var(--paper-2, #fff6dc); border-left: 4px solid #e0a93c; }
+
+/* Câu lạc bộ chính thức */
+.society-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; align-items: start; }
+.society { border: 2px solid #8d6552; border-radius: 4px; background: #fffaf0; min-width: 0; }
+.society.is-open { grid-column: 1 / -1; }
+.society-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 12px; background: none; border: 0; text-align: left; }
+.society-head b { min-width: 0; }
+.society-tag { flex: none; padding: 1px 8px; border-radius: 3px; background: #eadcc4; font-size: 13px; color: var(--ink-soft); }
+.society-tag.is-good, .society-tag.is-new { background: #d8ebc6; color: #2c5a2d; }
+.society-tag.is-new { background: #ffe9a8; color: #6b4a10; }
+.society-tag.is-bad { background: #f8d5c8; color: #932824; }
+.society-tag.is-off { opacity: 0.75; }
+.society-body { display: grid; gap: 10px; padding: 4px 12px 12px; }
+.society-row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: end; }
+.society-row label { display: grid; gap: 2px; font-size: 13px; color: var(--ink-soft); min-width: 0; flex: 1 1 220px; }
+.society-row select { width: 100%; color: var(--ink); font-size: 14px; }
+.need-list { display: grid; gap: 4px; font-size: 14px; }
+.need-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: baseline; }
+.need-list small { color: var(--ink-soft); }
+.need-list b { color: var(--red); font-size: 13px; }
+.need-list .is-done b { color: var(--green); }
+.honour { display: grid; gap: 10px; }
+.honour-list { display: grid; gap: 8px; max-height: 320px; overflow-y: auto; font-size: 14px; }
+.honour-list ul { margin-top: 2px; padding-left: 12px; }
+.room-preview.is-small { max-width: 300px; }

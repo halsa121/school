@@ -4,6 +4,7 @@ import { academicStartYear, buildAcademicCalendar, getTetHoliday, hungKingsDay }
 import type { FeedItem, ISODate, SchoolState } from '../types';
 import { addDays, diffDays } from '../utils/date';
 import { clamp, formatVND } from '../utils/format';
+import { didDeed, fairIncome, societyPower } from './societyCore';
 import { spend, type ActionResult } from './actions';
 import { reputationChange, withReputation } from './fame';
 import { bellsOf } from './bells';
@@ -88,7 +89,7 @@ export function speechAt(state: Pick<SchoolState, 'seed' | 'place' | 'date'>, mi
   return f && f.day === state.date && f.def.speech.length > 0 && minute >= first && minute < first + 90 ? f.def.speech : null;
 }
 
-export const prepCost = (state: Pick<SchoolState, 'students' | 'posts' | 'teachers' | 'level'>, tier: Tier): number => { const { base, perStudent } = GAME_CONFIG.festival; return Math.round((((base[tier] ?? 0) + (perStudent[tier] ?? 0) * state.students.length) * (1 - festivalDiscount(state))) / 10_000) * 10_000; };
+export const prepCost = (state: Pick<SchoolState, 'students' | 'posts' | 'teachers' | 'level'> & Partial<Pick<SchoolState, 'societies'>>, tier: Tier): number => { const { base, perStudent } = GAME_CONFIG.festival; return Math.round((((base[tier] ?? 0) + (perStudent[tier] ?? 0) * state.students.length) * (1 - festivalDiscount(state))) / 10_000) * 10_000; };
 /** Còn được chọn mức chuẩn bị hay không. */
 export function prepOpen(state: Pick<SchoolState, 'date' | 'festivity' | 'students'>): FestivalDate | null {
   const f = festivalOn(state.date);
@@ -104,11 +105,17 @@ export function prepareFestival(state: SchoolState, tier: Tier): ActionResult {
 /** Hết ngày lễ: chuẩn bị chu đáo thì cả trường vui hơn. */
 export function closeFestival(state: SchoolState): { state: SchoolState; feed: FeedItem[] } {
   const f = festivalOn(state.date), tier = f ? chosenTier(state, f) ?? 0 : 0;
-  if (!f || f.day !== state.date || tier === 0) return { state, feed: [] };
+  if (!f || f.day !== state.date) return { state, feed: [] };
+  // Hội chợ gói bánh: gian hàng của câu lạc bộ Ẩm thực góp doanh thu vào quỹ.
+  const fair = f.def.id === 'cho_xuan', stall = fair ? fairIncome(state) : 0;
+  const open: SchoolState = fair ? { ...(stall > 0 ? spend(state, 'su_kien', 'Gian hàng CLB Ẩm thực', -stall) : state), deeds: didDeed(state, 'hoi_cho') } : state;
+  // Giỗ Tổ, 22/12 có câu lạc bộ Lịch sử dựng lại tích xưa.
+  const lore = f.def.id === 'gio_to' || f.def.id === 'quan_doi' ? societyPower(state, 'lich_su') : 0;
+  if (tier === 0 && lore === 0) return { state: open, feed: [] };
   const { happiness, reputation } = GAME_CONFIG.festival;
   return {
-    state: { ...state, happiness: clamp(state.happiness + (happiness[tier] ?? 0), 0, 100), reputation: withReputation(state, reputationChange(reputation[tier] ?? 0)) },
-    feed: [{ icon: 'le', text: tier === 2 ? `${f.def.name} linh đình, phụ huynh đi ngang cũng dừng lại xem.` : `${f.def.name} gọn gàng, ấm cúng, các em rất vui.`, tone: 'tot' }],
+    state: { ...open, happiness: clamp(state.happiness + (happiness[tier] ?? 0) + lore, 0, 100), reputation: withReputation(state, reputationChange((reputation[tier] ?? 0) + lore)) },
+    feed: tier === 0 ? [] : [{ icon: 'le', text: tier === 2 ? `${f.def.name} linh đình, phụ huynh đi ngang cũng dừng lại xem.` : `${f.def.name} gọn gàng, ấm cúng, các em rất vui.`, tone: 'tot' }],
   };
 }
 export const daysTo = (state: Pick<SchoolState, 'date'>, f: FestivalDate): number => diffDays(state.date, f.day);

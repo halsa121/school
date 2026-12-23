@@ -8,6 +8,7 @@ import { LIBRARY } from './library';
 import { paintLogo } from './logo';
 import { Px, finePx, type Hex } from './px';
 import { R } from './ramps';
+import { SOCIETIES } from '../data/societies';
 import { paintRoom } from './rooms';
 import * as Art from './scenery';
 import * as Ride from './vehicles';
@@ -22,6 +23,10 @@ function roomSprites(): Record<string, NamedSprite[]> {
   const sheets: Record<string, NamedSprite[]> = {};
   for (const type of ROOM_TYPE_IDS) {
     if (type === 'san_the_duc') continue;
+    if (type === 'phong_clb') for (const { id } of SOCIETIES) sheets[`phong_${type}_${id}`] = ROOM_DEFS[type].levels.flatMap(({ level }) => {
+      const art = paintRoom(type, level, id);
+      return [{ name: `phong/${type}_${id}/${level}`, px: art.base }, ...art.props.map((p, i) => ({ name: `phong/${type}_${id}/${level}/do_dac_${i}`, px: p.sprite }))];
+    });
     sheets[`phong_${type}`] = ROOM_DEFS[type].levels.flatMap(({ level }) => {
       const art = paintRoom(type, level);
       return [{ name: `phong/${type}/${level}`, px: art.base }, ...art.props.map((p, i) => ({ name: `phong/${type}/${level}/do_dac_${i}`, px: p.sprite }))];

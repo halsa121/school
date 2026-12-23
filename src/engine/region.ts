@@ -6,6 +6,7 @@ import { clamp } from '../utils/format';
 import { reputationChange, withReputation } from './fame';
 import { mean } from './grades';
 import { hashId } from './hash';
+import { activeSocieties } from './societyCore';
 import { directRivals, leaders, schoolsIn, type LocalSchool } from './localSchools';
 import { getProvince } from './place';
 import { bestRoom } from './learning';
@@ -92,7 +93,7 @@ export function appealOf(state: SchoolState): Appeal {
   const A = R.appeal, { group } = scaleOf(state.place.provinceId), rooms = state.rooms.filter((r) => r.type === 'phong_hoc'), cool = rooms.length ? rooms.filter((r) => r.level >= GAME_CONFIG.cooling.from).length / rooms.length : 0;
   const teaching = state.teachers.length ? mean(state.teachers.map((t) => t.stats.chuyenMon)) : 50, far = group === 4 ? 1.6 : group === 3 ? 1.2 : 1;
   const parts = [
-    { name: 'Nhóm chiều', value: state.clubs.length * A.club }, { name: 'Phòng điều hòa', value: cool * A.cooling }, { name: 'Giảng dạy', value: clamp((teaching - 60) * A.teaching, -4, 7) },
+    { name: 'Nhóm chiều, câu lạc bộ', value: state.clubs.length * A.club + Math.min(4, activeSocieties(state).length * 0.5) }, { name: 'Phòng điều hòa', value: cool * A.cooling }, { name: 'Giảng dạy', value: clamp((teaching - 60) * A.teaching, -4, 7) },
     { name: 'Ký túc xá', value: bestRoom(state, 'ky_tuc_xa') > 0 ? A.dorm * far : 0 },
   ].map((p) => ({ ...p, value: Math.round(p.value * 10) / 10 }));
   return { total: Math.round(parts.reduce((sum, p) => sum + p.value, 0) * 10) / 10, parts };

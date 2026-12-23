@@ -1,5 +1,6 @@
 import { DEPARTMENTS, POSTS, departmentOf, type PostDef } from '../data/posts';
 import type { PostId, SchoolState, SubjectGroup, Teacher } from '../types';
+import { S as CLB, societyOn } from './societyCore';
 import { clamp } from '../utils/format';
 import { isStaff, isTeaching } from './careers';
 
@@ -38,9 +39,9 @@ export const teachingLift = (state: PostState, group: SubjectGroup): number => h
 /** Hệ số lên tay nghề của một thầy cô. */
 export const careerLift = (state: PostState, t: Teacher): number => 1 + headPower(state, t.subjectGroup) * 0.4 + postPower(state, 'hieu_pho_cm') * 0.2;
 /** Ngày lễ đỡ tốn 15–25% khi có người phụ trách Đoàn, thêm 5% khi có Hiệu phó Phong trào. */
-export function festivalDiscount(state: PostState): number {
+export function festivalDiscount(state: PostState & Partial<Pick<SchoolState, 'societies'>>): number {
   const union = postPower(state, 'doan');
-  return (union > 0 ? 0.15 + 0.1 * union : 0) + (postHolder(state, 'hieu_pho_pt') ? 0.05 : 0);
+  return (union > 0 ? 0.15 + 0.1 * union : 0) + (postHolder(state, 'hieu_pho_pt') ? 0.05 : 0) + (state.societies && societyOn({ societies: state.societies }, 'my_thuat') ? CLB.decor : 0);
 }
 export const upkeepDiscount = (state: PostState): number => postPower(state, 'hieu_pho_pt') * 0.1;
 export const postsJoy = (state: PostState): number => postPower(state, 'hieu_pho_pt') * 2.5 + postPower(state, 'doan');

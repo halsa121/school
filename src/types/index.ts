@@ -404,7 +404,8 @@ export type RoomTypeId =
   | 'vuon_sinh_hoc'
   | 'phong_truyen_thong'
   | 'nha_the_chat'
-  | 'cong_phu';
+  | 'cong_phu'
+  | 'phong_clb';
 /** Cổng phụ chỉ mở lúc đông người qua lại, hoặc mở suốt ngày học. */
 export type GateMode = 'cao_diem' | 'suot_ngay';
 /** L: ô rộng, S: ô hẹp, SAN: khoảng sân ngoài trời. */
@@ -446,6 +447,8 @@ export interface Room {
   slot: string;
   classId: ClassId | null;
   builtOn: ISODate;
+  /** Câu lạc bộ đang dùng phòng này; chỉ có ở Phòng câu lạc bộ. */
+  club?: SocietyId;
 }
 
 // ---------------------------------------------------------------------------
@@ -732,6 +735,8 @@ export type ConfessionCondition =
   | { kind: 'rule'; rule: RuleId }
   | { kind: 'policy'; is: PolicyTest; cold?: true }
   | { kind: 'club' }
+  /** Câu lạc bộ này đang hoạt động. */
+  | { kind: 'society'; id: SocietyId }
   /** Sáng nay cổng trường đang ùn. */
   | { kind: 'gateJam' }
   /** Nhân viên của một nhóm việc: thiếu người, làm ẩu, hay làm tốt. */
@@ -999,6 +1004,26 @@ export interface BookLine {
 export interface BookWeek { monday: ISODate; lines: BookLine[] }
 /** Nhóm sinh hoạt tự phát buổi chiều. */
 export type ClubId = 'van_nghe' | 'the_thao' | 'doi_ban' | 'tranh_bien' | 'ngoai_ngu' | 'khoa_hoc';
+/** Mười sáu câu lạc bộ chính thức, từ Cấp 11. */
+export type SocietyId = 'the_thao' | 'my_thuat' | 'co' | 'sach' | 'thien_nguyen' | 'phat_thanh' | 'am_nhac' | 'ky_nang' | 'nau_an' | 'truyen_thong' | 'vu_dao' | 'tranh_bien' | 'ngoai_ngu' | 'khkt' | 'lich_su' | 'thien_van';
+export type SocietyBudget = 'gon' | 'vua' | 'rong';
+export interface Society {
+  /** Ngày thành lập. */
+  since: ISODate;
+  advisorId: string | null;
+  /** Chủ nhiệm câu lạc bộ: học sinh khối 11 hoặc 12. */
+  leaderId: string | null;
+  members: string[];
+  budget: SocietyBudget;
+  /** Vì sao đang tạm ngưng; rỗng là đang hoạt động. */
+  paused: string[];
+  /** Hoạt động liền mạch từ ngày nào; `null` khi đang tạm ngưng. */
+  steadySince: ISODate | null;
+  /** Số buổi đã sinh hoạt. */
+  sessions: number;
+}
+/** Những việc trường đã từng làm, đếm số lần. */
+export type DeedId = 'lao_dong' | 'tuan_sach' | 'suc_khoe' | 'hoi_cho' | 'truc_tuyen' | 'van_nghe' | 'chuong_vang';
 export type OpenDayScale = 'nho' | 'vua' | 'lon';
 
 export type ConcernId = 'diem_tut' | 'mon_yeu' | 'hoc_tot' | 'hanh_kiem' | 'ap_luc' | 'hoc_phi' | 'ban_ron' | 'nghi_nhieu' | 'tien_bo' | 'xa_nha';
@@ -1169,6 +1194,10 @@ export interface SchoolState {
   nightClasses: NightClass[];
   /** Cảnh trí đã mua: tượng, hồ cá, bảng vàng, giỏ hoa… */
   sights: SightId[];
+  societies: Partial<Record<SocietyId, Society>>;
+  deeds: Partial<Record<DeedId, number>>;
+  /** Lần gần nhất căn tin bị lập biên bản vệ sinh an toàn thực phẩm. */
+  foodFault: ISODate | null;
   lastReport: DailyReport | null;
   /** Mốc đầu ngày để tính chênh lệch cho báo cáo. */
   dayStart: { happiness: number; knowledge: number; conduct: number; reputation: number; wordOfMouth: number };

@@ -1,6 +1,7 @@
 import { GAME_CONFIG } from '../config/gameConfig';
 import { CLUBS, OFFICER_ROLES, RULES, SPEECH_TOPICS, type RuleDef } from '../data/classLife';
 import { academicStartYear } from '../data/calendarVN';
+import { SOCIETIES } from '../data/societies';
 import { getTrait, sumEffect } from '../data/traits';
 import { bellsOf } from './bells';
 import { dayKindOf } from './timetable';
@@ -211,6 +212,8 @@ export function toggleClub(state: SchoolState, club: ClubId): ActionResult {
   const { minLevel } = GAME_CONFIG.clubs, max = clubSlots(state.level), name = CLUBS.find((c) => c.id === club)?.name ?? '';
   if (state.clubs.includes(club)) return { state: { ...state, clubs: state.clubs.filter((c) => c !== club) }, ok: true, message: `Nhóm ${name} tạm nghỉ.` };
   if (state.level < minLevel) return { state, ok: false, message: `Mở khóa ở Cấp ${minLevel}.` };
+  const official = SOCIETIES.find((s) => s.replaces === club && state.societies[s.id]);
+  if (official) return { state, ok: false, message: `${official.name} đã thay cho nhóm này.` };
   if (state.clubs.length >= max) return { state, ok: false, message: `Trường chỉ đủ chỗ cho ${max} nhóm mỗi chiều.` };
   return { state: { ...state, clubs: [...state.clubs, club] }, ok: true, message: `Nhóm ${name} bắt đầu sinh hoạt từ chiều nay.` };
 }

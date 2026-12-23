@@ -29,7 +29,7 @@ import { LION } from '../engine/festivalScene';
 import type { Stall } from '../engine/vendors';
 import { isRaining, weatherToday } from '../engine/weather';
 import { roofBase, bagSpot, EDGE, FLOOR_STRIDE, NOTICE_BOARD, ROOM_H, ROOM_SPOTS, SHED_DOOR, shedDoorX, BOARD, LOBBY_SLOT, SLOT_WIDTH, SLAB, SLOTS, WALKWAY, WASH_TROUGH, WORLD, YARD_SLOT, frameRight, frameTop, getSlot, inFrame, roomRect, stairBays, worldWidth, type Rect, type Slot } from '../engine/worldLayout';
-import type { ClassId, Appearance, Person, Room, RoomLevel, RoomTypeId, SchoolState } from '../types';
+import type { ClassId, Appearance, Person, Room, RoomLevel, RoomTypeId, SchoolState, SocietyId } from '../types';
 import { todayKind } from '../engine/dayEngine';
 import { bellsOf } from '../engine/bells';
 import { PRINCIPAL_ID, principalAt, principalLook } from '../engine/principal';
@@ -221,14 +221,14 @@ export class SchoolRenderer {
     const month = Number(state.date.slice(5, 7));
     const court = state.rooms.find((r) => countsAs(r.type, 'san_the_duc'))?.level ?? 0;
     const golden = state.level >= 18;
-    const key = [assetState.version, golden, month, state.grounds.floors, state.grounds.columns, stairBays(state.grounds).length, state.sights.includes('goc_quet_voi'), state.rooms.map((r) => `${r.id}${r.type}${r.level}${r.slot}`).join()].join('|');
+    const key = [assetState.version, golden, month, state.grounds.floors, state.grounds.columns, stairBays(state.grounds).length, state.sights.includes('goc_quet_voi'), state.rooms.map((r) => `${r.id}${r.type}${r.club ?? ''}${r.level}${r.slot}`).join()].join('|');
     if (key === this.key) return;
     this.key = key;
     this.frameSlots = SLOTS.filter((slot) => inFrame(slot, state.grounds));
     this.roomProps.clear();
     for (const room of state.rooms) {
       if (room.type === 'san_the_duc') continue;
-      const { x, y } = roomRect(room), name = `phong/${room.type}/${room.level}`;
+      const { x, y } = roomRect(room), name = artName(room);
       this.roomProps.set(room.id, paintRoomOnce(room).props.map((p, i) => ({ image: asset(`${name}/do_dac_${i}`, () => p.sprite), x: x + p.x, y: y + p.y, baseline: y + p.baseline })));
     }
 
@@ -330,10 +330,10 @@ export class SchoolRenderer {
 
   /** Phòng vắng người thì dùng một tấm ghép sẵn, đỡ phải xếp từng cái bàn. */
   private flatRoom(room: Room): HTMLCanvasElement {
-    const key = `${assetState.version}|${room.type}|${room.level}`;
+    const key = `${assetState.version}|${artName(room)}`;
     let canvas = flatRooms.get(key);
     if (!canvas) {
-      const art = paintRoomOnce(room), name = `phong/${room.type}/${room.level}`, base = asset(name, () => art.base);
+      const art = paintRoomOnce(room), name = artName(room), base = asset(name, () => art.base);
       const [sheet, ctx] = newCanvas(base.width, base.height), k = densityOf(base);
       markDensity(sheet, k);
       ctx.setTransform(k, 0, 0, k, 0, 0);
@@ -511,7 +511,7 @@ export class SchoolRenderer {
     const drawRoom = (room: Room, rect: Rect) => {
       const inside = zones.get(`room:${room.id}`) ?? [], games = scene.games.filter((g) => g.zone === `room:${room.id}`);
       const empty = inside.length === 0 && games.length === 0 && !(isShed(room.type) && scene.parked.size > 0) && room.type !== 'can_tin' && boss?.roomId !== room.id && !(room.type === 'phong_giao_vien' && scene.visit) && !bags.has(room.classId ?? '');
-      stamp(pen, empty ? this.flatRoom(room) : asset(`phong/${room.type}/${room.level}`, () => paintRoomOnce(room).base), rect.x, rect.y);
+      stamp(pen, empty ? this.flatRoom(room) : asset(artName(room), () => paintRoomOnce(room).base), rect.x, rect.y);
       pen.save();
       pen.beginPath();
       pen.rect(rect.x, rect.y, rect.w, rect.h);
@@ -1142,13 +1142,16 @@ export class SchoolRenderer {
 
 }
 
+type RoomFace = Pick<Room, 'type' | 'level' | 'club'>;
+/** Tên hình của một phòng; Phòng câu lạc bộ mỗi câu lạc bộ một hình. */
+const artName = (room: RoomFace): string => `phong/${room.type}${room.club ? `_${room.club}` : ''}/${room.level}`;
 const flatRooms = new Map<string, HTMLCanvasElement>();
 const roomArt = new Map<string, ReturnType<typeof paintRoom>>();
 /** Nội thất của một loại phòng ở một bậc chỉ cần vẽ một lần. */
-export function paintRoomOnce(room: Pick<Room, 'type' | 'level'>): ReturnType<typeof paintRoom> {
-  const key = `${room.type}-${room.level}`;
+export function paintRoomOnce(room: RoomFace): ReturnType<typeof paintRoom> {
+  const key = artName(room);
   let art = roomArt.get(key);
-  if (!art) roomArt.set(key, (art = paintRoom(room.type, room.level)));
+  if (!art) roomArt.set(key, (art = paintRoom(room.type, room.level, room.club)));
   return art;
 }
 
@@ -1195,7 +1198,7 @@ export const roomPreviewWidth = (type: RoomTypeId): number => SLOT_WIDTH[ROOM_DE
 /** Hình xem trước vẽ gấp đôi để chữ trên biển đọc được. */
 export const PREVIEW_SCALE = 2;
 /** Vẽ phòng trống kèm đồ đạc để xem trước trong bảng. */
-export function drawRoomPreview(canvas: HTMLCanvasElement, type: RoomTypeId, level: RoomLevel, at: { floor: number; column: number }): void {
+export function drawRoomPreview(canvas: HTMLCanvasElement, type: RoomTypeId, level: RoomLevel, at: { floor: number; column: number }, club?: SocietyId): void {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   ctx.imageSmoothingEnabled = false;
@@ -1208,9 +1211,9 @@ export function drawRoomPreview(canvas: HTMLCanvasElement, type: RoomTypeId, lev
     stamp(ctx, asset(`canh/luoi_${level}`, () => Art.paintNet(level)), 113, 36);
     return;
   }
-  const art = paintRoomOnce({ type, level });
-  stamp(ctx, asset(`phong/${type}/${level}`, () => art.base), 0, 0);
-  art.props.forEach((p, i) => stamp(ctx, asset(`phong/${type}/${level}/do_dac_${i}`, () => p.sprite), p.x, p.y));
+  const face: RoomFace = club ? { type, level, club } : { type, level }, art = paintRoomOnce(face), name = artName(face);
+  stamp(ctx, asset(name, () => art.base), 0, 0);
+  art.props.forEach((p, i) => stamp(ctx, asset(`${name}/do_dac_${i}`, () => p.sprite), p.x, p.y));
   const line = banner(ctx, type, at.floor, at.column, 0, 0);
   if (line) drawSignTexts(ctx, [line], PREVIEW_SCALE, 0, 0);
 }

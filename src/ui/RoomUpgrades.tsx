@@ -21,7 +21,7 @@ function UpgradeCard({ room, school }: { room: Room; school: SchoolState }) {
   return (
     <article className="upgrade-card">
       <header className="room-head"><h3>{getRoomTitle(room)} <span className="level-tag">Bậc {room.level}/10</span></h3><InfoButton page={roomGuide(room.type)} /></header>
-      <RoomPreview slot={room.slot} type={room.type} level={level} />
+      <RoomPreview slot={room.slot} type={room.type} level={level} club={room.club} />
       <div className="room-levels" role="group" aria-label="Xem nội thất theo bậc phòng">
         {def.levels.map((l) => <button key={l.level} type="button" className={l.level <= room.level ? 'is-done' : ''} aria-pressed={level === l.level} aria-label={`Bậc ${l.level}, ${l.name}`} onClick={() => setLevel(l.level)}>{l.level}</button>)}
         <span><b>Bậc {shown.level}: {shown.name}</b>{shown.level === room.level ? ' (đang dùng)' : shown.level > room.level ? `, mở từ Cấp trường ${shown.requiredSchoolLevel}` : ''}</span>

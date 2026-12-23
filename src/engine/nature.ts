@@ -7,6 +7,7 @@ import { diffDays } from '../utils/date';
 import { clubMembers } from './classLife';
 import { conductOf, mean, standingOf } from './grades';
 import { hashId } from './hash';
+import { societyOn } from './societyCore';
 import { Rng } from './rng';
 
 const T = GAME_CONFIG.traits;
@@ -95,7 +96,7 @@ const line = (name: string, { drop, add, why }: Change): { text: string; tone: T
   const old = drop ? getTrait(drop).name : '', now = add ? getTrait(add).name : '';
   const more = now ? ` Dạo này em có thêm nét mới: ${now}.` : '';
   switch (why) {
-    case 'tranh_bien': return { text: `Sau mấy tháng ở nhóm Tranh biện, ${name} không còn "${old}" nữa.${more}`, tone: 'tot' };
+    case 'tranh_bien': return { text: `Sau mấy tháng tập Tranh biện, ${name} không còn "${old}" nữa.${more}`, tone: 'tot' };
     case 'chu_nhiem': return { text: `Được thầy cô chủ nhiệm kèm riêng, ${name} bỏ dần được tật "${old}".${more}`, tone: 'tot' };
     case 'tien_bo': return { text: `${name} học lên hẳn, nét "${old}" cũng mờ đi.${more}`, tone: 'tot' };
     case 'sa_sut': return { text: `${name} học sút kéo dài${old ? `, không còn "${old}" như trước` : ''}.${more}`, tone: 'xau' };
@@ -106,7 +107,7 @@ const line = (name: string, { drop, add, why }: Change): { text: string; tone: T
 /** Mỗi em được xét lại mỗi tháng một lần, rải đều các ngày trong tháng; thay đổi thì chậm và hiếm. */
 export function growTraits(state: SchoolState): { state: SchoolState; feed: FeedItem[] } {
   const day = Number(state.date.slice(8)), feed: FeedItem[] = [];
-  const debate = state.clubs.includes('tranh_bien') ? new Set(clubMembers(state, 'tranh_bien').map((s) => s.id)) : null;
+  const debate = societyOn(state, 'tranh_bien') ? new Set(state.societies.tranh_bien?.members) : state.clubs.includes('tranh_bien') ? new Set(clubMembers(state, 'tranh_bien').map((s) => s.id)) : null;
   const homeroom = new Map(state.teachers.flatMap((t) => (t.homeroomClass ? [[t.homeroomClass, t] as const] : [])));
   let touched = false;
   const students = state.students.map((s): Student => {

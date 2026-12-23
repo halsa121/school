@@ -68,5 +68,12 @@ export function trophies(state: Pick<SchoolState, 'students' | 'alumni'>): { id:
   const old = state.alumni.flatMap((a) => a.records.flatMap((r) => r.awards.map((title) => ({ id: a.studentId, name: a.fullName, title, year: r.year }))));
   return [...now, ...old].sort((a, b) => b.year - a.year);
 }
+/** Các giải từ cấp Tỉnh trở lên của trường. */
+export function provinceAwards(state: Pick<SchoolState, 'students' | 'alumni' | 'place'>): ReturnType<typeof trophies> {
+  const names = CONTESTS.filter((c) => c.weight >= 1).map((c) => placeName(state, c));
+  return trophies(state).filter((t) => /^(Giải|Huy)/.test(t.title) && (names.some((n) => t.title.includes(n)) || t.title.includes('kỳ thi Học sinh Giỏi')));
+}
 /** Trường từng có giải cấp Tỉnh trở lên chưa. */
-export const hasProvinceAward = (state: Pick<SchoolState, 'students' | 'alumni' | 'place'>): boolean => { const names = CONTESTS.filter((c) => c.weight >= 1).map((c) => placeName(state, c)); return trophies(state).some((t) => /^(Giải|Huy)/.test(t.title) && (names.some((n) => t.title.includes(n)) || t.title.includes('kỳ thi Học sinh Giỏi'))); };
+export const hasProvinceAward = (state: Pick<SchoolState, 'students' | 'alumni' | 'place'>): boolean => provinceAwards(state).length > 0;
+/** Huy chương các kỳ thi cụm chuyên. */
+export const clusterMedals = (state: Pick<SchoolState, 'students' | 'alumni'>): ReturnType<typeof trophies> => { const names = CONTESTS.filter((c) => c.zone).map((c) => c.name); return trophies(state).filter((t) => t.title.startsWith('Huy chương') && names.some((n) => t.title.includes(n))); };

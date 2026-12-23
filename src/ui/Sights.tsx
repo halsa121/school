@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { paintSight, sightArt } from '../art/sights';
 import { SIGHTS, SIGHT_GROUPS, SIGHT_UPKEEP, getSight, type SightGroup, type SightId } from '../data/sights';
+import { honourRoll } from '../engine/honours';
 import { buySight, ownsSight, removeSight, sightJoy, sightProblem } from '../engine/sights';
 import { asset } from '../render/assets';
 import { game, useGame } from '../state/store';
@@ -54,6 +55,20 @@ export function SightShop({ school }: { school: SchoolState }) {
   );
 }
 
+/** Bảng vàng ở sảnh: từng khóa, ai đạt danh hiệu gì. */
+function HonourRoll({ school }: { school: SchoolState }) {
+  const roll = honourRoll(school), [from, setFrom] = useState<number | null>(null), shown = roll.find((c) => c.from === from) ?? roll[0];
+  if (!shown) return <p>Chưa có tên nào. Khung kính vẫn đang chờ.</p>;
+  return (
+    <section className="honour">
+      <div className="segmented segmented-wrap" role="group" aria-label="Chọn khóa">{roll.map((c) => <button key={c.from} type="button" aria-pressed={c === shown} onClick={() => setFrom(c.from)}>Khóa {c.from}–{c.to}</button>)}</div>
+      <ul className="honour-list">
+        {shown.people.map((p) => <li key={p.id}><button type="button" className="link" onClick={() => { game.openSight(null); game.openBook(p.id); }}>{p.name}</button>{p.classId && <small className="muted"> {p.classId}</small>}<ul>{p.honours.map((h) => <li key={h.text + h.when}><b>{h.text}</b> <small className="muted">{h.when}</small></li>)}</ul></li>)}
+      </ul>
+    </section>
+  );
+}
+
 /** Bấm vào một món trong khuôn viên. */
 export function SightModal() {
   const id = useGame((s) => s.openSightId), school = useGame((s) => s.school);
@@ -64,6 +79,7 @@ export function SightModal() {
       <h2>{def.name}</h2>
       <SightPicture id={id} />
       <p>{def.about}</p>
+      {id === 'bang_vang' && <HonourRoll school={school} />}
       <dl className="facts">
         <div><dt>Hạnh phúc</dt><dd>{joyText(def.joy)}</dd></div>
         <div><dt>Giữ gìn</dt><dd>{formatVND(Math.round((def.cost * SIGHT_UPKEEP) / 1000) * 1000)}/tháng</dd></div>
