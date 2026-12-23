@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { getSchoolLevel } from '../data/schoolLevels';
 import { gateLoad } from '../engine/gates';
-import { changeUniforms, renameProblem, renameSchool, uniformProblem } from '../engine/manage';
+import { changeUniforms, renameProblem, renameSchool, uniformProblem, withAoDai } from '../engine/manage';
 import { COMPETITION, placeInfo } from '../engine/place';
 import { dressLabel } from '../engine/wardrobe';
 import { game } from '../state/store';
@@ -13,14 +13,14 @@ import { UniformDesigner } from './UniformDesigner';
 
 function UniformSection({ school }: { school: SchoolState }) {
   const [draft, setDraft] = useState<UniformConfig>(school.uniforms);
-  const locked = uniformProblem(school) !== null, changed = JSON.stringify(draft) !== JSON.stringify(school.uniforms);
+  const locked = uniformProblem(school) !== null, shown = locked ? withAoDai(school.uniforms, draft) : draft, changed = JSON.stringify(shown) !== JSON.stringify(school.uniforms);
   return (
     <section>
       <h2>Đồng phục</h2>
-      <UniformDesigner value={locked ? school.uniforms : draft} onChange={setDraft} disabled={locked} />
+      <UniformDesigner value={shown} onChange={setDraft} disabled={locked} />
       <div className="button-row">
-        <button type="button" className="btn btn-primary" disabled={locked || !changed} onClick={() => game.run((s) => changeUniforms(s, draft))}>{locked ? 'Đổi mẫu mở vào tháng 6' : 'Đổi đồng phục toàn trường'}</button>
-        {!locked && changed && <button type="button" className="btn" onClick={() => setDraft(school.uniforms)}>Giữ mẫu cũ</button>}
+        <button type="button" className="btn btn-primary" disabled={!changed} onClick={() => game.run((s) => changeUniforms(s, shown))}>{locked ? (changed ? 'Đổi áo dài sáng Thứ 2' : 'Đổi mẫu mở vào tháng 6') : 'Đổi đồng phục toàn trường'}</button>
+        {changed && <button type="button" className="btn" onClick={() => setDraft(school.uniforms)}>Giữ mẫu cũ</button>}
       </div>
     </section>
   );

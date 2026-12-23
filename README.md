@@ -12,7 +12,7 @@ Bắt đầu ngày 01/09/2026 với 180 triệu đồng, một dãy nhà hai t�
 4. **Mùa hè:** phải có đủ phòng học trước 05/08. Kịp thì mở tuyển sinh khối 10; trễ thì lớp không có phòng phải chuyển trường và năm đó không có khối 10. Từ Cấp 6 trường tổ chức thi tuyển.
 5. **Học bạ** ba năm được giữ cả sau khi học sinh ra trường.
 6. **Lớp học:** ba chức cán sự; từ Cấp 2 chốt nội quy đầu mỗi học kỳ; từ Cấp 3 mở tối đa hai nhóm sinh hoạt chiều; sơ đồ quan hệ lớp, hội bạn thân. Họp phụ huynh ngày 28/12 và 30/05, Hiệu trưởng chọn câu trả lời. Từ Cấp 5 có ngày hội tuyển sinh.
-7. **Hội thoại:** thầy cô giảng bài và học sinh trò chuyện bằng bong bóng chữ trên cảnh. Bấm Dự giờ để nghe trọn tiết, Nghe trò chuyện vào giờ nghỉ, hoặc mời một em lên phòng Hiệu trưởng. Lời thoại nằm ở `data/lectures.ts`, `data/dialogues.ts` và `data/meeting.ts`.
+7. **Hội thoại:** thầy cô giảng bài và học sinh trò chuyện bằng bong bóng chữ trên cảnh. Bấm Dự giờ để nghe trọn tiết, Nghe trò chuyện vào giờ nghỉ, hoặc mời một em lên phòng Hiệu trưởng. Lời giảng ở `data/lectures.ts`, `lecturesMore.ts`, `lessonTalk.ts` (theo môn); chuyện trò ở `dialogues.ts`, `placeChats.ts` (theo nơi chốn, giờ giấc, môn vừa học), `examChats.ts`; họp phụ huynh ở `meeting.ts`.
 8. **Xây dựng:** lán xe và Cổng phụ chỉ đặt được ở Tầng 1, Vườn sinh học ở tầng trên cùng, các phòng khác đặt tầng nào cũng được. Cứ thêm 5 ô về bên phải thì phải xây một cầu thang rồi mới mở rộng tiếp. Mỗi phòng có 10 bậc, mỗi bậc đổi hình; vết nứt chỉ có ở Bậc 1.
 
 ## Uy tín, thành tích, truyền miệng
@@ -76,7 +76,7 @@ public/sprites/          sprite thay thế
 - Thêm họ, đệm, tên: sửa danh sách trong `src/data/namesVN.ts`. Người Kinh có bốn dạng tên (họ + đệm + tên, họ + họ + đệm + tên, họ + đệm + đệm + tên, họ + tên); các dân tộc khác chỉ có họ + đệm + tên hoặc họ + tên.
 - Thêm kiểu tóc: khai báo một dòng trong `HAIR_STYLES` (`src/data/looks.ts`) và một dòng hình dáng trong `CUTS` (`src/art/hair.ts`).
 - Ba bộ đồng phục (chính khóa, thể dục, mùa đông) do người chơi chọn riêng áo, quần nam, quần hoặc váy nữ và màu; danh mục ở `src/data/uniforms.ts`, cách vẽ ở `src/art/outfits.ts`. Đổi được vào mỗi dịp hè trong Trường, thẻ Thông tin.
-- Sáng Thứ 2 nữ mặc áo dài trắng nếu chọn, ngày có Thể dục mặc đồ thể dục, Thứ 6 áo lớp, Thứ 6 đầu tháng và tuần 26/3 áo xanh thanh niên, dưới 20°C mặc bộ mùa đông. Quy tắc nằm ở `src/engine/wardrobe.ts`.
+- Sáng Thứ 2 nữ mặc áo dài nếu chọn (chín màu, đổi lúc nào cũng được), ngày có Thể dục mặc đồ thể dục, Thứ 6 áo lớp, Thứ 6 đầu tháng và tuần 26/3 áo xanh thanh niên, dưới 20°C mặc bộ mùa đông. Quy tắc nằm ở `src/engine/wardrobe.ts`.
 
 ## Tổ bộ môn
 
@@ -87,6 +87,17 @@ Bảy tổ: Toán, Khoa học tự nhiên, Ngữ văn, Khoa học xã hội, Ngo
 `ActorSystem.route` (`src/engine/actors.ts`) đưa mọi người qua sảnh, hành lang và cầu thang. Mỗi vế thang có hai làn, người sau bước cách người trước một nhịp (`STAIRS`). Khi hàng ở chân thang còn dài (`QUEUE_WAIT`), các em khác ở yên trong lớp hoặc ngoài sân đợi vãn. Trường đông (`CROWD`) thì mọi người rảo bước, lớp có tiết đầu ngoài sân đứng đợi luôn dưới sân, gần hết giờ nghỉ thì lên lớp sớm vài phút, nên vào tiết là ngồi đủ. Trường có nhiều cầu thang thì mọi người tự chia nhau đi.
 
 Xe đạp, xe máy vào nhà gửi xe bằng cửa sau (`SHED_DOOR` ở `src/engine/worldLayout.ts`), tan học ra lại lối đó, không chạy qua sân hay vỉa hè.
+
+## Bản 4
+
+| Phần | Tệp trong `src/engine` |
+| --- | --- |
+| Lịch thi cuối kỳ (sáng thi tối đa 2 môn, chiều nghỉ), chia phòng thi | `exams.ts`, `bells.ts` |
+| Hậu quả thật của lựa chọn sự kiện: sửa điểm, cho nghỉ, đổi chỗ, cấm bóng | `consequences.ts`, `lasting.ts` |
+| Sổ đầu bài, lịch trực nhật, đổi phòng cho lớp: mở khi bấm vào phòng học | `classBook.ts`, `activities.ts`, `building.ts` |
+| Đội hình theo lớp dưới sân, biển lớp, ghế nhựa | `lineup.ts`, `festivalScene.ts` |
+| Hành lang và lan can trước các phòng | `worldLayout.ts` (`WALKWAY`, `hallLine`) |
+| Ngày nghỉ trống tự chạy x100 | `autoSpeed.ts` |
 
 ## Bản 3
 
@@ -122,7 +133,7 @@ Tên và ranh giới 3.321 phường, xã, đặc khu lấy từ [thanglequoc/vi
 
 ## Huy hiệu trường
 
-Mười hai mẫu, chọn ở màn hình mở đầu, đổi được trong Trường, thẻ Thông tin. Thêm mẫu mới: khai báo tên trong `src/data/logos.ts` và hình vẽ 32×32 trong `src/art/logo.ts`.
+Hai mươi bốn mẫu, chọn ở màn hình mở đầu, đổi được trong Trường, thẻ Thông tin. Thêm mẫu mới: khai báo tên trong `src/data/logos.ts` và hình vẽ 32×32 trong `src/art/logo.ts`.
 
 ## Độ mịn của hình
 

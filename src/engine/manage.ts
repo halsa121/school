@@ -1,5 +1,5 @@
 import { GAME_CONFIG } from '../config/gameConfig';
-import { cleanUniforms } from '../data/uniforms';
+import { UNIFORM_COLORS, cleanUniforms } from '../data/uniforms';
 import type { SchoolState, UniformConfig } from '../types';
 import type { ActionResult } from './actions';
 import { hasFeature } from './progression';
@@ -10,10 +10,18 @@ const isSummer = (date: string): boolean => date.slice(5, 7) >= '06' && date.sli
 export const uniformProblem = (state: Pick<SchoolState, 'date' | 'uniformsUnset'>): string | null =>
   isSummer(state.date) || state.uniformsUnset ? null : 'Đang trong năm học, đồng phục chỉ đổi được vào dịp nghỉ hè (tháng 6 đến tháng 8).';
 
+/** Giữ nguyên bộ đang mặc, chỉ lấy phần áo dài của bản nháp. */
+export const withAoDai = (now: UniformConfig, draft: UniformConfig): UniformConfig => cleanUniforms({ ...now, main: { ...now.main, aoDai: draft.main.aoDai, aoDaiMonday: draft.main.aoDaiMonday } });
+
 export function changeUniforms(state: SchoolState, uniforms: UniformConfig): ActionResult {
-  const problem = uniformProblem(state);
-  if (problem) return { state, ok: false, message: problem };
-  const next: SchoolState = { ...state, uniforms: cleanUniforms(uniforms) };
+  const problem = uniformProblem(state), wanted = cleanUniforms(uniforms);
+  if (problem) {
+    // Áo dài sáng Thứ 2 là chuyện riêng, trong năm học vẫn đổi được.
+    const only = withAoDai(state.uniforms, wanted);
+    if (JSON.stringify(only) !== JSON.stringify(wanted) || JSON.stringify(only) === JSON.stringify(state.uniforms)) return { state, ok: false, message: problem };
+    return { state: { ...state, uniforms: only }, ok: true, message: only.main.aoDaiMonday ? `Từ sáng Thứ 2 tới, nữ sinh mặc áo dài ${UNIFORM_COLORS[only.main.aoDai].label.toLowerCase()}.` : 'Từ sáng Thứ 2 tới, nữ sinh mặc đồng phục chính khóa.' };
+  }
+  const next: SchoolState = { ...state, uniforms: wanted };
   delete next.uniformsUnset;
   return { state: next, ok: true, message: 'Cả trường đổi sang đồng phục mới.' };
 }

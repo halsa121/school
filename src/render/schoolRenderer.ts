@@ -402,7 +402,7 @@ export class SchoolRenderer {
       // Đứng quay lưng thì ghế ở phía sau, gần người xem hơn; đi đường thì xách ghế bên hông.
       if (a.stool && there && !sitting && a.pose === 'back') this.stool(pen, hue, x, y + 5);
       else if (a.stool && !there) this.stool(pen, hue, x + 11 * a.facing, y - 11 - (Math.floor(a.animTime * fps) % 4 > 1 ? 1 : 0));
-      if (a.sign) this.classSign(pen, a.sign, x + (there && a.pose === 'back' ? 0 : 11 * a.facing), y - (there ? 0 : 6) + (there && a.pose === 'back' ? -4 : 0), !whole, there && a.pose === 'back');
+      if (a.sign) this.classSign(pen, a.sign, x + (there ? (a.pose === 'back' ? 0 : 11) : 11 * a.facing), y - (there ? 0 : 6) + (there && a.pose === 'back' ? -4 : 0), !whole, there && a.pose === 'back');
       if (a.snack && !a.vehicle) this.snack(pen, a, a.snack, x, y);
       if (leading && a.vehicle) this.mount(pen, a.personId, a.vehicle, x + 17 * a.facing, ground + 1, a.facing < 0, Math.floor(a.animTime * 4));
       if (a.prop && !under && a.route.length === 0) this.heldProp(pen, a, a.prop, x, y, time);

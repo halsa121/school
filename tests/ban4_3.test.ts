@@ -3,6 +3,7 @@ import { paintLogo } from '../src/art/logo';
 import { paintCharacter } from '../src/art/character';
 import { LOGO_IDS } from '../src/data/logos';
 import { AO_DAI_COLORS, DEFAULT_UNIFORMS, cleanUniforms, uniformHex } from '../src/data/uniforms';
+import { changeUniforms } from '../src/engine/manage';
 import { makeSchool } from './helpers';
 
 const girl = makeSchool().students.find((s) => s.gender === 'nu')!, boy = makeSchool().students.find((s) => s.gender === 'nam')!;
@@ -13,6 +14,11 @@ describe('đồ họa đồng phục và huy hiệu', () => {
   it('áo dài sáng Thứ 2 đổi màu theo lựa chọn; bản lưu cũ là màu trắng', () => {
     const looks = AO_DAI_COLORS.map((aoDai) => worn(girl, { aoDai }, 'ao_dai_trang').data.join()); expect(new Set(looks).size).toBe(AO_DAI_COLORS.length);
     const { aoDai: _x, ...old } = DEFAULT_UNIFORMS.main; expect(cleanUniforms({ ...DEFAULT_UNIFORMS, main: old }).main.aoDai).toBe('trang'); expect(cleanUniforms({ main: { aoDai: 'hong' } }).main.aoDai).toBe('hong'); expect(uniformHex('hong')).toBeGreaterThan(0);
+  });
+  it('màu áo dài đổi được giữa năm học, các món khác vẫn phải đợi hè', () => {
+    const s = { ...makeSchool(), date: '2026-10-10' }, main = s.uniforms.main; delete s.uniformsUnset;
+    const pink = changeUniforms(s, { ...s.uniforms, main: { ...main, aoDai: 'hong' } }); expect(pink.ok).toBe(true); expect(pink.state.uniforms.main.aoDai).toBe('hong'); expect(pink.message).toContain('hồng');
+    expect(changeUniforms(s, { ...s.uniforms, main: { ...main, aoDai: 'hong', color: 'xanh_nhat' } }).ok).toBe(false); expect(changeUniforms(s, s.uniforms).ok).toBe(false);
   });
   it('vải là phẳng: ít sắc độ hơn hẳn kiểu lấm tấm cũ, quần, váy, tất vẫn khác nhau', () => {
     for (const who of [girl, boy]) expect(colors(worn(who, {}, 'dp_chinh_khoa'))).toBeLessThan(75);
