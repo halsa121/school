@@ -7,7 +7,7 @@ import { DRILL_MAX, dutyPair, gateTeacher, isDrillDay, parentVisit, remindPair, 
 import { clubMembers, clubTime, driveDays, groupByClass, inConflict, seatMap, slipOf } from './classLife';
 import { todayKind } from './dayEngine';
 import { castShow, showNow, stageUp, type FestProp } from './festivalScene';
-import { festivalOn, speechAt } from './festive';
+import { bandOn, festivalOn, speechAt } from './festive';
 import { ceremonyIndoors } from './flagCeremony';
 import { tripCrew, tripNow, type TripStage } from './dayOff';
 import { isAbsent } from './learning';
@@ -641,13 +641,14 @@ export class ActorSystem {
     // Trong tiết thì ngồi chấm bài, giờ nghỉ thì uống trà; bàn máy tính luôn có người soạn bài.
     const inLesson = phase === 'lesson' || phase === 'afternoon';
     const deskTask = (i: number): TaskId | undefined => (i === 0 ? 'soan_bai' : i > 2 ? undefined : inLesson ? 'cham_bai' : phase === 'break' || phase === 'lunch' ? 'uong_tra' : undefined);
+    const deskPose = (task: TaskId | undefined) => (task === 'cham_bai' ? { pose: 'mark' as const } : {});
     const placeStaff = (teachers: Teacher[]) => teachers.forEach((t, n) => {
       const i = this.visit && n >= 1 ? n + 2 : n;
       if (office && chair && t === teaGuest) { plan.set(t.id, inRoom(office, chair)); return; }
       const spots = ROOM_SPOTS.phong_giao_vien;
       const spot = spots[i % spots.length];
       const task = deskTask(i);
-      if (staffRoom && spot) plan.set(t.id, inRoom(staffRoom, { ...spot, x: spot.x + Math.floor(i / spots.length) * 9, ...(task ? { task } : {}) }));
+      if (staffRoom && spot) plan.set(t.id, inRoom(staffRoom, { ...spot, x: spot.x + Math.floor(i / spots.length) * 9, ...(task ? { task, ...deskPose(task) } : {}) }));
     });
 
     if (phase === 'closed') return plan;
@@ -671,6 +672,9 @@ export class ActorSystem {
         else if (!indoors) { plan.set(t.id, { x: few ? 124 - (row % 6) * 20 : 374 + (row % 9) * 20, y: (few ? 486 : 476) + Math.floor(row / (few ? 6 : 9)) * 9, zone: 'yard', pose: this.seated ? 'sit_side' : 'idle', facing: few ? 1 : -1, stool: true }); row++; }
       }
       if (indoors) placeStaff(state.teachers.filter((t) => !plan.has(t.id)));
+      // Trống khai trường: một bạn lớp cuối hàng đứng đánh, lúc nghe phát biểu thì dừng dùi.
+      const band = indoors ? null : bandOn(state), drummer = onYard.at(-1)?.[1].find((s) => plan.has(s.id) && !plan.get(s.id)?.sign);
+      if (band && drummer) plan.set(drummer.id, { ...band.drum, zone: 'yard', pose: 'drum', facing: 1, ...(this.seated ? { still: 0 } : {}) });
       return plan;
     }
 
@@ -782,6 +786,9 @@ export class ActorSystem {
     const drill = phase === 'break' && this.schoolDay && !wet && !this.show && !this.stage && isDrillDay(state.date);
     if (drill) this.drillPlan(state, plan, classes);
     const pool = this.rng.shuffle(present.filter((s) => !plan.has(s.id)));
+    // Trống khiêng ra sân thì có bạn đánh, dịp múa lân có thêm bạn chập chũm chọe.
+    const band = wet || drill || this.show ? null : bandOn(state);
+    if (band) for (const [spot, pose] of [[band.drum, 'drum'], [band.cymbal, 'cymbal']] as const) { const s = spot && pool.pop(); if (s) plan.set(s.id, { ...spot, zone: 'yard', pose, facing: 1 }); }
     const court = state.rooms.find((r) => countsAs(r.type, 'san_the_duc')), gym = state.rooms.find((r) => r.type === 'nha_the_chat');
     const join = (kind: GameKind, id: string, zone: Zone, x: number, y: number, prefer?: Student['gender'], costume?: Costume): boolean => {
       const { players } = GAMES[kind];

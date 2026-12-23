@@ -30,6 +30,7 @@ import { PRINCIPAL_ID, principalAt, principalLook } from '../engine/principal';
 import type { Speech } from '../engine/talks';
 import { CHAR_H, CHAR_W, FOOT_Y, MID_X, asset, assetState, bubbleSprite, characterSprite, readySprite, setCharacterDetail, setPaintBudget, outlineOf, pixelText, heightOf, stamp, widthOf } from './assets';
 import { GRIP, bannerSprite, chalkSprite, decorBox, decorToday, festSprite, isTool, toolSprite } from './festive';
+import { DRUM } from '../engine/festive';
 import { CLASS_SIGN, STACK_MAX, STOOL, STOOL_COLORS, UNDER, paintClassSign, paintStool, paintStoolStack, paintBasketball, paintHandSign, paintHoop, paintNoticeBoard, paintWashTrough } from '../art/tools';
 import type { ToolId } from '../data/activities';
 import { GUEST_ID } from '../engine/activities';
@@ -388,8 +389,8 @@ export class SchoolRenderer {
       if (a.vehicle && !leading) this.mount(pen, a.personId, a.vehicle, x, ground, a.facing < 0, Math.floor(a.animTime * fps));
       const under = a.prop && isTool(a.prop) && UNDER.has(a.prop) && (a.dining || a.route.length === 0);
       if (under) this.heldProp(pen, a, a.prop as ToolId, x, y, time);
-      const there = a.route.length === 0, sitting = a.pose.startsWith('sit') || a.pose.startsWith('sleep'), hue = a.stool ? stoolHue(classOf(person)) : 0;
-      if (a.stool && there && (sitting || a.pose !== 'back')) this.stool(pen, hue, x - (sitting ? (a.pose === 'sit_side' ? 3 * a.facing : 0) : 0), y + (sitting ? 1 : -3));
+      const there = a.route.length === 0, sitting = a.pose.startsWith('sit') || a.pose.startsWith('sleep'), hue = a.stool ? stoolHue(classOf(person)) : 0, fromBehind = a.pose === 'sit_back';
+      if (a.stool && there && !fromBehind && (sitting || a.pose !== 'back')) this.stool(pen, hue, x - (sitting ? (a.pose === 'sit_side' ? 3 * a.facing : 0) : 0), y + (sitting ? 1 : -3));
       pen.fillStyle = 'rgba(98,70,76,.26)';
       if (!a.vehicle && (a.pose === 'sit_floor' || (!a.pose.includes('sit') && !a.pose.includes('sleep')))) { pen.fillRect(x - 11, y - 1, 23, 1); pen.fillRect(x - 13, y, 27, 1); pen.fillRect(x - 8, y + 1, 17, 1); }
       if (focus(this.hovered) || focus(this.selected)) this.sprite(pen, outlineOf(sprite), x, y, a.facing < 0, 2);
@@ -401,7 +402,8 @@ export class SchoolRenderer {
       if (outdoors && a.route.length > 0 && !a.vehicle) drawSplash(pen, now.get('vung_nuoc') ?? 0, x, y, a.animTime);
       if (outdoors && now.has('ret_buot')) drawBreath(pen, x, y - (person.kind === 'teacher' ? 3 : 0), a.facing, a.animTime + hashId(a.personId, 64) * 5);
       // Đứng quay lưng thì ghế ở phía sau, gần người xem hơn; đi đường thì xách ghế bên hông.
-      if (a.stool && there && !sitting && a.pose === 'back') this.stool(pen, hue, x, y + 5);
+      if (a.stool && there && fromBehind) this.stool(pen, hue, x, y + 1);
+      else if (a.stool && there && !sitting && a.pose === 'back') this.stool(pen, hue, x, y + 5);
       else if (a.stool && !there) this.stool(pen, hue, x + 11 * a.facing, y - 11 - (Math.floor(a.animTime * fps) % 4 > 1 ? 1 : 0));
       if (a.sign) this.classSign(pen, a.sign, x + (there ? (a.pose === 'back' ? 0 : 11) : 11 * a.facing), y - (there ? 0 : 6) + (there && a.pose === 'back' ? -4 : 0), !whole, there && a.pose === 'back');
       if (a.snack && !a.vehicle) this.snack(pen, a, a.snack, x, y);
@@ -417,7 +419,8 @@ export class SchoolRenderer {
     };
     // Đồ trang trí của dịp lễ, xếp chung lớp với người và cây cối.
     const fest = decorToday(state);
-    const dress = (at: 'san' | 'cong' | 'sanh'): Layered[] => (fest?.items ?? []).filter((d) => d.at === at && !(d.idle && scene.show)).map((d) => ({ baseline: d.sort ?? (at === 'cong' ? 698 : d.base), draw: () => { const picture = festSprite(d.art, time), box = decorBox(picture, d); if (visible(box.x, widthOf(picture))) stamp(ctx, picture, box.x, box.y); } }));
+    const drummed = actors.some((a) => (a.destination?.pose ?? a.pose) === 'drum');
+    const dress = (at: 'san' | 'cong' | 'sanh'): Layered[] => (fest?.items ?? []).filter((d) => d.at === at && !(d.idle && scene.show) && (d.art !== DRUM || drummed)).map((d) => ({ baseline: d.sort ?? (at === 'cong' ? 698 : d.base), draw: () => { const picture = festSprite(d.art, time), box = decorBox(picture, d); if (visible(box.x, widthOf(picture))) stamp(ctx, picture, box.x, box.y); } }));
     const zones = new Map<string, Actor[]>();
     for (const a of actors) { if (a.zone === 'away') continue; const list = zones.get(a.zone); if (list) list.push(a); else zones.set(a.zone, [a]); }
     const inZone = (test: (zone: string) => boolean) => [...zones].flatMap(([zone, list]) => (test(zone) ? list : []));

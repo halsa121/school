@@ -53,6 +53,11 @@ export function nightInterest(s: Student, n: Pick<NightClass, 'subject' | 'paid'
 }
 
 const overlaps = (a: NightDays, b: NightDays): boolean => NIGHT_DAYS[a].days.some((d) => NIGHT_DAYS[b].days.includes(d));
+/** Bao nhiêu em sẽ đăng ký nếu mở thêm lớp này. */
+export function nightKeen(state: SchoolState, d: NightDraft): number {
+  const id = 'toi-moi';
+  return enroll({ ...state, nightClasses: [...state.nightClasses, { id: `toi-${Math.max(0, ...state.nightClasses.map((n) => Number(n.id.slice(4)))) + 1}`, ...d, teacherId: id, roomId: id, students: [], sessions: 0 }] }).nightClasses.find((n) => n.teacherId === id)?.students.length ?? 0;
+}
 /** Cho học sinh tự đăng ký: mỗi em nhiều nhất hai lớp, không trùng buổi. */
 export function enroll(state: SchoolState): SchoolState {
   if (state.nightClasses.length === 0) return state;

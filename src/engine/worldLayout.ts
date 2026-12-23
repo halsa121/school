@@ -113,7 +113,7 @@ export const hallLine = (floor: number): number => floorBaseline(floor) + (floor
 export const hallSpread = (floor: number): number => (floor > 1 ? 7 : 3);
 export const floorBaseline = (floor: number): number => WORLD.groundY - (floor - 1) * FLOOR_STRIDE;
 
-export type SpotPose = 'sit_back' | 'sit_side' | 'read' | 'idle' | 'racket' | 'run' | 'talk' | 'wave' | 'write' | 'sit_chat' | 'back' | 'sweep' | 'push';
+export type SpotPose = 'mark' | 'sit_back' | 'sit_side' | 'read' | 'idle' | 'racket' | 'run' | 'talk' | 'wave' | 'write' | 'sit_chat' | 'back' | 'sweep' | 'push';
 export interface Spot {
   /** Tâm nhân vật và đường chân, tính từ góc trên trái của phòng. */
   x: number;
@@ -194,8 +194,8 @@ const OLD_SPOTS: Record<RoomTypeId, readonly Spot[]> = {
   phong_hoc: [],
   phong_giao_vien: [
     { x: 58, y: 118, pose: 'sit_side', facing: 1 },
-    { x: 172, y: 150, pose: 'sit_side', facing: 1 },
-    { x: 262, y: 150, pose: 'sit_side', facing: -1 },
+    { x: 178, y: 150, pose: 'sit_side', facing: 1 },
+    { x: 250, y: 150, pose: 'sit_side', facing: -1 },
     { x: 146, y: 126, pose: 'read', facing: 1 },
     { x: 214, y: 122, pose: 'idle', facing: -1 },
     { x: 126, y: 120, pose: 'read', facing: 1 },

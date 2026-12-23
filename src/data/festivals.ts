@@ -53,7 +53,7 @@ const stage = (art: string): Decor => ({ art, x: 196, base: 478, sort: STAGE_SOR
 
 export const FESTIVALS_IN_YEAR: readonly FestivalDef[] = [
   { id: 'khai_giang', name: 'Lễ Khai giảng', main: 'Đánh trống khai trường', before: 4, after: 2, banner: 'CHÀO MỪNG NĂM HỌC MỚI', chalk: { text: 'CHÀO NĂM HỌC MỚI', color: 0xf2a3bd }, show: null,
-    decor: [stage('phong_khai_giang'), FLAGS, { art: 'trong_truong_hoa', x: 336, base: 490, tier: 0, at: 'san', eve: true }, ...STRINGS, { art: 'chum_bong', x: 546, base: 606, tier: 1, at: 'san' }, { art: 'ghe_do', x: 440, base: 490, tier: 2, at: 'san', eve: true }, { art: 'bat_che', x: 440, base: 494, tier: 2, at: 'san', eve: true }],
+    decor: [stage('phong_khai_giang'), FLAGS, { art: 'trong_truong_hoa', x: 610, base: 496, tier: 0, at: 'san', eve: true }, ...STRINGS, { art: 'chum_bong', x: 546, base: 606, tier: 1, at: 'san' }, { art: 'ghe_do', x: 440, base: 490, tier: 2, at: 'san', eve: true }, { art: 'bat_che', x: 440, base: 494, tier: 2, at: 'san', eve: true }],
     speech: ['Chào mừng các em trở lại trường!', 'Năm học này, thầy trò mình cùng cố gắng nhé.', 'Các em lớp 10, từ hôm nay đây là nhà của các em.', 'Hôm nay cũng là sinh nhật của trường mình đấy các em.', 'Tôi xin đánh trống khai trường. Tùng! Tùng! Tùng!'], shouts: [],
     pitch: 'Trống trường đã căng lại mặt. Phông, cờ và bóng bay thì còn chờ Hiệu trưởng quyết.' },
   { id: 'trung_thu', name: 'Trung thu', main: 'Múa lân, rước đèn', before: 5, after: 0, banner: 'VUI HỘI TRĂNG RẰM', chalk: { text: 'VUI TRUNG THU', color: 0xf9cf4a }, show: 'mua_lan',

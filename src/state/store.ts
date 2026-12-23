@@ -23,7 +23,7 @@ export type PanelId =
   | 'lich' | 'goc_tam_su' | 'cuu_hs' | 'tu_cup' | 'ngay_nghi' | 'quan_ly' | 'cai_dat';
 
 export type StaffTab = 'gv' | 'chuc_vu' | 'ho_so' | 'nv';
-export type ClassTab = 'cho_ngoi' | 'can_su' | 'quan_he' | 'thi_dua' | 'phu_huynh' | 'noi_quy' | 'nhom' | 'doan';
+export type ClassTab = 'thi_dua' | 'phu_huynh' | 'noi_quy' | 'nhom' | 'doan';
 /** Đoạn hội thoại người chơi muốn nghe. */
 export type DialogueRequest = { kind: 'du_gio'; classId: ClassId } | { kind: 'tro_chuyen'; studentId: string } | { kind: 'nghe_lom'; ids: [string, string]; turn: number } | { kind: 'hang_quan'; vendorId: string };
 
@@ -66,6 +66,9 @@ export interface GameStore {
   classTab: ClassTab;
   staffTab: StaffTab;
   openRoomId: string | null;
+  /** Phòng đang chọn trong thẻ Nâng cấp phòng của bảng Xây dựng, và thẻ đang mở. */
+  upgradeRoomId: string | null;
+  buildTab: 'xay' | 'nang';
   /** Sổ đầu bài của lớp nào đang mở, và phòng để quay lại khi gấp sổ. */
   classBook: { classId: ClassId; roomId: string | null } | null;
   dialogue: DialogueRequest | null;
@@ -118,9 +121,11 @@ function initialStore(): GameStore {
     openPersonId: null,
     openBookId: null,
     classId: null,
-    classTab: 'cho_ngoi',
+    classTab: 'thi_dua',
     staffTab: 'gv',
     openRoomId: null,
+    upgradeRoomId: null,
+    buildTab: 'xay',
     classBook: null,
     dialogue: null,
     principal: 'nam',
@@ -236,7 +241,7 @@ export const game = {
   openClassTab: (classTab: ClassTab) => set({ classTab, panel: 'lop_hoc', placing: null, buildSlot: null }),
   openStaffTab: (staffTab: StaffTab) => set({ staffTab, panel: 'nhan_su', placing: null, buildSlot: null }),
   openRoom: (openRoomId: string | null) => set({ openRoomId, openPersonId: null, openBookId: null, panel: null }),
-  openPanel: (panel: PanelId | null) => set({ panel, placing: null, buildSlot: null }),
+  openPanel: (panel: PanelId | null) => set({ panel, placing: null, buildSlot: null, buildTab: 'xay' }),
 
   // --- Thời gian ------------------------------------------------------------
   setSpeed(speed: number): void {
@@ -306,7 +311,11 @@ export const game = {
   closeOutcome: () => set({ outcome: null }),
 
   // --- Xây dựng -------------------------------------------------------------
-  selectSlot: (slotId: string) => set({ panel: 'xay_dung', buildSlot: slotId, placing: null, openRoomId: null, openPersonId: null }),
+  /** Mở bảng Xây dựng ngay ở phần nâng cấp của phòng này. */
+  openUpgrade: (upgradeRoomId: string) => set({ upgradeRoomId, buildTab: 'nang', panel: 'xay_dung', placing: null, buildSlot: null, openRoomId: null, openPersonId: null }),
+  pickUpgrade: (upgradeRoomId: string) => set({ upgradeRoomId }),
+  openBuildTab: (buildTab: 'xay' | 'nang') => set({ buildTab, buildSlot: null }),
+  selectSlot: (slotId: string) => set({ buildTab: 'xay', panel: 'xay_dung', buildSlot: slotId, placing: null, openRoomId: null, openPersonId: null }),
   startPlacing: (type: RoomTypeId) => set({ placing: type, panel: null, buildSlot: null }),
   cancelPlacing: () => set({ placing: null }),
   build(type: RoomTypeId, slotId: string): void {

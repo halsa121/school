@@ -2,7 +2,7 @@ import type { Costume, Pose } from '../art/character';
 import { STAGE_SORT, type ShowKind } from '../data/festivals';
 import type { ClassId, SchoolState, Student, Teacher } from '../types';
 import { groupByClass } from './classLife';
-import { decorOn, showAt } from './festive';
+import { bandOn, decorOn, showAt } from './festive';
 import { hashId } from './hash';
 import { lineUp, pickEven, signBearer, type LineArea } from './lineup';
 import { compareClass } from './scheduler';
@@ -34,7 +34,7 @@ const ARTISTS = ['da_tai_nghe_thuat', 'dau_tau_phong_trao', 'hoa_dong'];
 const WATCH: readonly Pose[] = ['cheer', 'idle', 'wave', 'idle', 'talk', 'cheer'];
 
 /** Chia vai cho một hoạt động. Cùng một ngày, cùng một lượt thì luôn ra cùng kết quả. */
-export function castShow(state: Pick<SchoolState, 'date' | 'officers'>, show: { kind: ShowKind; turn: number }, present: readonly Student[], teachers: readonly Teacher[]): ShowCast {
+export function castShow(state: Pick<SchoolState, 'date' | 'officers' | 'place' | 'festivity' | 'saturdayMorningClasses'>, show: { kind: ShowKind; turn: number }, present: readonly Student[], teachers: readonly Teacher[]): ShowCast {
   const { kind, turn } = show, spots: ShowSpot[] = [];
   const classes = [...groupByClass(present)].sort((a, b) => compareClass(a[0], b[0])), turnClass = classes[turn % Math.max(1, classes.length)]?.[1] ?? [];
   const queue = [...present].sort((a, b) => hashId(a.id + state.date, 61) - hashId(b.id + state.date, 61));
@@ -75,9 +75,9 @@ export function castShow(state: Pick<SchoolState, 'date' | 'officers'>, show: { 
       break;
     }
     case 'mua_lan': {
-      const drummer = take(1)[0], lantern = state.date.slice(5, 7) === '09' || state.date.slice(5, 7) === '10';
-      if (drummer) spots.push({ id: drummer.id, x: 222, y: 568, pose: 'racket', facing: 1 });
-      take(1).forEach((s) => spots.push({ id: s.id, x: 194, y: 574, pose: 'cheer', facing: 1 }));
+      const band = bandOn(state), lantern = state.date.slice(5, 7) === '09' || state.date.slice(5, 7) === '10';
+      if (band) take(1).forEach((s) => spots.push({ id: s.id, ...band.drum, pose: 'drum', facing: 1 }));
+      if (band?.cymbal) for (const s of take(1)) spots.push({ id: s.id, ...band.cymbal, pose: 'cymbal', facing: 1 });
       staff(3, 40, 512);
       crowd(Math.min(75, Math.ceil(queue.length * 0.7)), { x: 282, y: 478, w: 280, gapX: 20, gapY: 11, depth: 6, front: 'duoi' }, LION.x, lantern ? { prop: 'den_cam_tay' } : {});
       break;

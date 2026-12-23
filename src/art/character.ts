@@ -23,7 +23,9 @@ export type Pose = 'idle' | 'walk' | 'run' | 'cheer' | 'read' | 'teach' | 'racke
   /** Ngồi bệt xuống sân, khoanh chân; khung 0–1 ngồi yên, khung 2–3 giơ tay. */
   | 'sit_floor'
   /** Cầm ô: đứng và đi, một tay nắm cán ô trước ngực. */
-  | 'umbrella' | 'umbrella_walk';
+  | 'umbrella' | 'umbrella_walk'
+  /** Ngồi bàn chấm bài; đánh trống bằng hai dùi; chập chũm chọe. */
+  | 'mark' | 'drum' | 'cymbal';
 export const POSE_FRAMES: Record<Pose, { count: number; fps: number }> = {
   idle: { count: 4, fps: 2.5 },
   walk: { count: 8, fps: 11 },
@@ -58,6 +60,9 @@ export const POSE_FRAMES: Record<Pose, { count: number; fps: number }> = {
   snack: { count: 4, fps: 1.4 },
   umbrella: { count: 4, fps: 2.5 },
   umbrella_walk: { count: 8, fps: 11 },
+  mark: { count: 4, fps: 3 },
+  drum: { count: 4, fps: 7 },
+  cymbal: { count: 4, fps: 6 },
 };
 
 /** Bàn tay của các tư thế khai báo bằng số: [x, y, độ gập khuỷu] so với cổ; `far` là tay phía xa. */
@@ -72,6 +77,10 @@ const HANDS: Partial<Record<Pose, (f: number) => { far: Pt3; near: Pt3 }>> = {
   sit_floor: (f) => ({ far: f % 4 < 2 ? [8, 13, 3] : [12, -10, 3], near: [-7, 13, -3] }),
   umbrella: () => ({ far: [10, 0, 4], near: [-7, 12, -1] }),
   umbrella_walk: (f) => ({ far: [10, 0, 4], near: [-6 + Math.round(Math.sin((f / 8) * Math.PI * 2) * 4), 12, -1] }),
+  // Tay cầm bút đưa qua đưa lại trên tờ bài, tay kia giữ mép giấy.
+  mark: (f) => ({ far: [14 + ([0, 1, 3, 1][f % 4] ?? 0), 8 + (f % 2), 1], near: [10, 11, -1] }),
+  drum: (f) => (f % 4 < 2 ? { far: [12, -5 + (f % 2) * 2, 3], near: [10, 6, 0] } : { far: [12, 5, 1], near: [9, -4 + (f % 2) * 2, 2] }),
+  cymbal: (f) => { const gap = [0, 3, 6, 3][f % 4] ?? 0; return { far: [8 + gap, 4 - gap / 2, 3], near: [2 - gap, 5 - gap / 2, -3] }; },
   hold_up: (f) => ({ far: [10, -3 - (f % 4 === 1 ? 1 : 0), 3], near: [-8, 12, -1] }),
 };
 type Pt3 = readonly [number, number, number];
@@ -156,7 +165,7 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpressi
   const back = pose === 'sit_back' || pose === 'sleep_back' || pose === 'back' || pose === 'walk_back' || pose === 'write';
   const moving = pose === 'walk' || pose === 'run' || pose === 'walk_back' || pose === 'push' || pose === 'hands_back' || pose === 'umbrella_walk';
   /** Ngồi ghế nhìn ngang. */
-  const seated = pose === 'sit_side' || pose === 'eat';
+  const seated = pose === 'sit_side' || pose === 'eat' || pose === 'mark';
   /** Ngồi hẳn xuống đất: khoanh chân ngồi chơi, hoặc với tay chơi ô ăn quan. */
   const grounded = pose === 'sit_floor' || pose === 'squat';
   const hands = HANDS[pose]?.(frame);
@@ -170,11 +179,11 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpressi
   const bob = moving ? Math.round(Math.abs(Math.cos(t)) * (run ? 2 : 1)) - 1 : pose !== 'bike' && pose !== 'jump' && frame % 4 === 2 ? 1 : 0;
   const jump = pose === 'cheer' ? [0, 4, 6, 3][frame % 4] ?? 0 : pose === 'jump' ? [0, 3, 7, 8, 5, 1][frame % 6] ?? 0 : 0;
   const cx = MID_X;
-  const hipY = (seated || pose === 'ride' ? FOOT_Y - 14 : pose === 'bike' ? FOOT_Y - 24 : grounded ? FOOT_Y - 5 : sitting ? FOOT_Y - 19 : FOOT_Y - 17 - look.tall) - jump;
+  const hipY = (seated || pose === 'ride' ? FOOT_Y - 14 : pose === 'bike' ? FOOT_Y - 24 : grounded ? FOOT_Y - 5 : pose === 'sit_chat' ? FOOT_Y - 16 : sitting ? FOOT_Y - 19 : FOOT_Y - 17 - look.tall) - jump;
   const neckY = hipY - 14 + bob;
   const hx = cx + (run ? 2 : pose === 'bike' || pose === 'squat' ? 1 : 0);
   const headX = hx + (pose === 'sleep_back' ? 3 : 0);
-  const headY = neckY - 7 + (pose === 'sleep_back' ? 5 : pose === 'read' || pose === 'sit_side' ? 1 : 0);
+  const headY = neckY - 7 + (pose === 'sleep_back' ? 5 : pose === 'read' || pose === 'sit_side' || pose === 'mark' ? 1 : 0);
   const sway = Math.round(-swing * 1.4 + (pose === 'idle' && frame === 1 ? -1 : 0));
   const f4 = frame % 4;
 
@@ -212,11 +221,30 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpressi
       return;
     }
     if (seated || pose === 'ride') {
+      if (seated) {
+        // Chân phía xa duỗi ra trước một chút nên vẫn thấy cả hai chân.
+        shoe(px, look, cx + 9, FOOT_Y, 6);
+        const bare = look.legs !== 'quan' && !look.tights, dark = look.legs === 'quan' ? bottom : look.tights ?? bottom;
+        px.part(bare ? skin.line : (dark[0] as Hex), (p) => tube(p, cx + 9, hipY + 1, 4, cx + 11, FOOT_Y - 4, look.legs === 'quan' ? 5 : 3.4, bare ? (_, y) => (y > FOOT_Y - 8 ? tone(look.socks, 3.4) : skin.shade) : tone(dark, 2.4)));
+      }
       shoe(px, look, cx + 5, FOOT_Y, 6);
       folded((p, fill) => tube(p, cx - 3, hipY + 1, 5, cx + 7, hipY + 1, skirt ? 6 : 5, fill), (p, fill) => tube(p, cx + 7, hipY + 1, look.legs === 'quan' ? 5 : 4, cx + 7, FOOT_Y - 4, look.legs === 'quan' ? 6 : 3.4, fill));
       return;
     }
-    if (sitting) { px.part(bottom[0] as Hex, (p) => p.rect(cx - 5 - (skirt ? 1 : 0), hipY - 1, skirt ? 13 : 11, 9, skirt ? skirtFill(look, cx, hipY) : weave(bottom, cx, hipY, seed, () => 2.8))); return; }
+    if (sitting) {
+      // Ngồi quay mặt ra hoặc quay lưng: hai bắp chân buông xuống dưới mặt ghế, bàn chân chạm đất.
+      const knee = hipY + (back ? 7 : 5), wide = look.legs === 'quan' ? 5 : 3.6, spread = back ? 3 : 4;
+      for (const side of [-1, 1]) shoe(px, look, cx + side * spread - (side < 0 ? 3 : 2), FOOT_Y, 6);
+      const cloth2 = look.legs === 'quan' ? bottom : look.tights;
+      px.part(cloth2 ? (cloth2[0] as Hex) : skin.line, (p) => { for (const side of [-1, 1]) tube(p, cx + 0.5 + side * spread, knee, wide, cx + 0.5 + side * spread, FOOT_Y - 4, wide, cloth2 ? tone(cloth2, back ? 2.6 : 3.4) : (_, y) => (y > FOOT_Y - 8 ? tone(look.socks, 4.2) : back ? skin.shade : skin.base)); });
+      if (!back) {
+        px.part(bottom[0] as Hex, (p) => p.poly(skirt ? [[cx - 6, hipY - 1], [cx + 7, hipY - 1], [cx + 8, hipY + 8], [cx - 7, hipY + 8]] : [[cx - 5, hipY - 1], [cx + 6, hipY - 1], [cx + 8, hipY + 6], [cx + 7, hipY + 8], [cx - 6, hipY + 8], [cx - 7, hipY + 6]], skirt ? skirtFill(look, cx, hipY) : weave(bottom, cx, hipY, seed, (_, y) => (y > hipY + 4 ? 4.6 : 3.4))));
+        if (!skirt) px.path([[cx, hipY + 3], [cx, hipY + 8]], tone(bottom, 1.4));
+        return;
+      }
+      px.part(bottom[0] as Hex, (p) => p.rect(cx - 5 - (skirt ? 1 : 0), hipY - 1, skirt ? 13 : 11, 9, skirt ? skirtFill(look, cx, hipY) : weave(bottom, cx, hipY, seed, () => 2.8)));
+      return;
+    }
     const lift = (phase: number) => (moving ? Math.max(0, Math.cos(phase)) * (run ? 6 : 3) : 0);
     const spread = pose === 'racket' || pose === 'throw' ? 3 : 0;
     const stride = run ? 8 : 5;
@@ -398,6 +426,13 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpressi
     px.part(0x3b5d86, (p) => { p.ellipse(rx, ry, 3.4, 4.2, (x, y) => ((x + y) % 2 ? 0xf0f3f6 : 0xbdd0df)); });
     px.line(rx - 1, ry + 5, hx + 13, ry + 8, 0x8a5a3c);
   }
+  if (pose === 'drum' && hands) for (const [x, y] of [hands.far, hands.near]) { px.line(hx + x, neckY + y, hx + x + 8, neckY + y + (y < 0 ? -3 : 3), 0x8a5a3c); px.line(hx + x, neckY + y - 1, hx + x + 8, neckY + y + (y < 0 ? -4 : 2), 0xe0b070); }
+  if (pose === 'cymbal' && hands) for (const [i, [x, y]] of [hands.far, hands.near].entries()) {
+    const [u, v] = [hx + x + (i ? 2 : -1), neckY + y];
+    px.part(0x7a4a1c, (p) => p.ellipse(u, v, 2.6, 7, (_, q) => (q < v - 2 ? 0xffe89a : q < v + 3 ? 0xf2c14a : 0xcf9430)));
+    px.rect(u - (i ? 1 : -1), v - 1, 1, 3, 0xb8342b);
+  }
+  if (pose === 'mark' && hands) { const [x, y] = hands.far; px.line(hx + x, neckY + y + 2, hx + x + 3, neckY + y - 5, 0xd8342c, 1); px.line(hx + x + 1, neckY + y + 1, hx + x + 4, neckY + y - 5, 0xf47a68, 1); }
   if (pose === 'teach') { const d = [0, 2, 4, 2][f4] ?? 0; px.line(hx - 14, neckY - 2 + d, hx - 20, neckY - 8 + d, 0xb98356); }
   layer('phu_kien');
   return px;

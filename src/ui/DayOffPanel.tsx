@@ -1,14 +1,11 @@
 import { useState } from 'react';
-import { GAME_CONFIG } from '../config/gameConfig';
 import { getTrip, type OffKind } from '../data/dayOff';
-import { getSubject } from '../data/subjects';
 import { cancelTrip, offDaysAhead, planTrip, tripCost, tripProblem, tripsFor } from '../engine/dayOff';
-import { NIGHT_DAYS, NIGHT_PATTERNS, NIGHT_SUBJECTS, closeNight, nightProblem, nightTeachers, nightTitle, openNight, type NightDraft } from '../engine/night';
-import { bellsOf } from '../engine/bells';
 import { game } from '../state/store';
-import type { Grade, SchoolState } from '../types';
+import type { SchoolState } from '../types';
 import { formatDate, formatMinute, weekdayName } from '../utils/date';
 import { formatVND } from '../utils/format';
+import { NightTable } from './NightTable';
 
 const KIND: Record<OffKind, string> = { cuoi_tuan: 'Cuối tuần', le: 'Nghỉ lễ', tet: 'Nghỉ Tết', he: 'Nghỉ hè' };
 const DAYS_SHOWN = 8;
@@ -50,48 +47,6 @@ function Trips({ school }: { school: SchoolState }) {
   );
 }
 
-const GRADES: readonly Grade[] = [10, 11, 12];
-/** Mở lớp tối theo môn, khối và buổi; các em tự đăng ký. */
-function Nights({ school }: { school: SchoolState }) {
-  const [draft, setDraft] = useState<NightDraft>({ subject: 'toan', grade: 10, days: 't246', paid: true });
-  const problem = nightProblem(school, draft), teacher = nightTeachers(school, draft.subject, draft.days)[0], start = formatMinute(bellsOf(school).night);
-  const set = (patch: Partial<NightDraft>) => setDraft({ ...draft, ...patch });
-  return (
-    <>
-      <section>
-        <h3>Mở lớp mới</h3>
-        <div className="night-form">
-          <div className="segmented segmented-wrap" role="group" aria-label="Môn">{NIGHT_SUBJECTS.map((id) => <button key={id} type="button" aria-pressed={draft.subject === id} onClick={() => set({ subject: id })}>{getSubject(id).short}</button>)}</div>
-          <div className="segmented segmented-wrap" role="group" aria-label="Khối">{GRADES.map((g) => <button key={g} type="button" aria-pressed={draft.grade === g} onClick={() => set({ grade: g })}>Khối {g}</button>)}</div>
-          <div className="segmented segmented-wrap" role="group" aria-label="Buổi học">{NIGHT_PATTERNS.map((d) => <button key={d} type="button" aria-pressed={draft.days === d} onClick={() => set({ days: d })}>{NIGHT_DAYS[d].name}</button>)}</div>
-          <div className="segmented segmented-wrap" role="group" aria-label="Học phí"><button type="button" aria-pressed={draft.paid} onClick={() => set({ paid: true })}>{formatVND(GAME_CONFIG.night.fee)} mỗi buổi</button><button type="button" aria-pressed={!draft.paid} onClick={() => set({ paid: false })}>Miễn phí</button></div>
-        </div>
-        <div className="button-row">
-          <button type="button" className="btn btn-primary" disabled={problem !== null} onClick={() => game.run((s) => openNight(s, draft))}>Mở lớp {nightTitle(draft)}</button>
-          <span className="muted">{problem ?? (teacher ? `${teacher.fullName} dạy, ${start}–21:00` : '')}</span>
-        </div>
-      </section>
-      <section>
-        <h3>Đang dạy</h3>
-        {school.nightClasses.length === 0 ? <p>Chưa có lớp tối nào.</p> : (
-          <ul className="trips">
-            {school.nightClasses.map((n) => {
-              const t = school.teachers.find((x) => x.id === n.teacherId), room = school.rooms.find((r) => r.id === n.roomId);
-              return (
-                <li key={n.id} className="trip">
-                  <h4>{nightTitle(n)}</h4><span>{NIGHT_DAYS[n.days].name}</span>
-                  <p>{t ? <button type="button" className="link" onClick={() => game.openPerson(t.id)}>{t.fullName}</button> : 'Chưa có thầy cô'}, phòng {room?.classId ?? 'chưa xếp'}, {n.students.length} em, đã dạy {n.sessions} buổi{n.paid ? '' : ', miễn phí'}</p>
-                  <button type="button" className="btn" onClick={() => game.run((s) => closeNight(s, n.id))}>Đóng lớp</button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
-    </>
-  );
-}
-
 export function DayOffPanel({ school }: { school: SchoolState }) {
   const [tab, setTab] = useState<'nghi' | 'toi'>('nghi');
   return (
@@ -100,7 +55,7 @@ export function DayOffPanel({ school }: { school: SchoolState }) {
         <button type="button" role="tab" aria-selected={tab === 'nghi'} aria-pressed={tab === 'nghi'} onClick={() => setTab('nghi')}>Ngày nghỉ</button>
         <button type="button" role="tab" aria-selected={tab === 'toi'} aria-pressed={tab === 'toi'} onClick={() => setTab('toi')}>Học thêm tối</button>
       </div>
-      {tab === 'nghi' ? <Trips school={school} /> : <Nights school={school} />}
+      {tab === 'nghi' ? <Trips school={school} /> : <NightTable school={school} />}
     </>
   );
 }

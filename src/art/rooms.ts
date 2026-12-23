@@ -136,14 +136,12 @@ const phongGiaoVien: Painter = (px, w, lv, art, level) => {
   F.officeChair(px, 58, 119, R.steelBlue);
   // Bộ bàn ghế tiếp khách: ghế gỗ, ghế nệm, rồi ghế da.
   const seat = (p: Px, x: number, base: number, dir: 1 | -1) => (lv === 1 ? F.chairSide(p, x, base, dir, R.wood) : F.armchair(p, x, base, dir, lv === 2 ? R.leafCool : R.brick));
-  prop(art, 150, 98, 34, 60, 128, (p) => seat(p, 158, 134, 1));
-  prop(art, 150, 114, 34, 46, 144, (p) => seat(p, 158, 150, 1));
+  prop(art, 156, 114, 34, 46, 144, (p) => seat(p, 164, 150, 1));
   prop(art, 184, 104, 62, 52, 146, (p) => {
     F.table(p, 192, 150, 44, 22, 14, lv === 3 ? R.woodDark : R.wood, 3);
-    p.ellipse(214, 119, 5, 2, R.leaf[1], INK); p.part(INK, (q) => { q.rect(203, 118, 5, 4, 0xffffff); q.rect(222, 121, 5, 4, 0xffffff); q.poly([[210, 118], [218, 118], [216, 110], [212, 110]], R.leafCool[1]); });
+    p.part(INK, (q) => { q.rect(207, 116, 4, 3, 0xffffff); q.rect(225, 116, 4, 3, 0xffffff); q.poly([[214, 118], [222, 118], [220, 110], [216, 110]], R.leafCool[1]); });
   });
-  prop(art, 244, 98, 36, 60, 128, (p) => seat(p, 254, 134, -1));
-  prop(art, 244, 114, 36, 46, 144, (p) => seat(p, 254, 150, -1));
+  prop(art, 232, 114, 36, 46, 144, (p) => seat(p, 242, 150, -1));
 };
 
 /** Bàn lớn quay ra cửa, tủ kính đựng cúp và bộ bàn ghế uống trà tiếp phụ huynh. */

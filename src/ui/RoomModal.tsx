@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { roomGuide } from '../data/guide';
 import { ROOM_DEFS, getRoomTitle } from '../data/rooms';
 import { dutyPair } from '../engine/activities';
-import { demolishProblem, demolishRefund, demolishRoom, openSlots, roomTypeProblem, setRoomClass, upgradeAll, upgradeProblem, upgradeRoom } from '../engine/building';
+import { setRoomClass } from '../engine/building';
 import { GATE_MODES, gateLoad, setGateMode } from '../engine/gates';
-import { getSlot } from '../engine/worldLayout';
+import { RANK_LABEL, formatMark, standingOf } from '../engine/grades';
+import { ROOM_H, getSlot } from '../engine/worldLayout';
 import { PREVIEW_SCALE, drawRoomPreview, roomPreviewWidth } from '../render/schoolRenderer';
 import { game, useGame } from '../state/store';
 import { mondayOf } from '../engine/classBook';
@@ -14,6 +15,8 @@ import { dayKindOf } from '../engine/timetable';
 import { addDays, formatDate } from '../utils/date';
 import type { ClassId, GateMode, Room, RoomLevel, RoomTypeId, SchoolState } from '../types';
 import { formatVND } from '../utils/format';
+import { OfficersPanel, SeatingPlan } from './ClassPanel';
+import { RelationMap } from './RelationMap';
 import { Modal, Portrait } from './common';
 import { InfoButton } from './Info';
 
@@ -22,7 +25,7 @@ export function RoomPreview({ type, level, slot, className = '' }: { type: RoomT
   useEffect(() => {
     if (ref.current) drawRoomPreview(ref.current, type, level, slot ? getSlot(slot) : { floor: 2, column: 0 });
   }, [type, level, slot]);
-  return <canvas ref={ref} className={`pixel room-preview ${className}`} width={roomPreviewWidth(type) * PREVIEW_SCALE} height={160 * PREVIEW_SCALE} role="img" aria-label={`${ROOM_DEFS[type].name} bậc ${level}`} />;
+  return <canvas ref={ref} className={`pixel room-preview ${className}`} width={roomPreviewWidth(type) * PREVIEW_SCALE} height={ROOM_H * PREVIEW_SCALE} role="img" aria-label={`${ROOM_DEFS[type].name} bậc ${level}`} />;
 }
 
 /** Giờ mở và người trực của một cổng phụ. */
@@ -59,24 +62,39 @@ function DutyRoster({ school, classId }: { school: SchoolState; classId: ClassId
     </table>
   );
 }
-/** Những việc của riêng phòng học: sổ sách, lịch trực, và giao phòng cho lớp khác. */
-function ClassroomTools({ school, room }: { school: SchoolState; room: Room }) {
-  const [duty, setDuty] = useState(false), { classId } = room, classes = activeClasses(school);
+type RoomTab = 'lop' | 'cho_ngoi' | 'can_su' | 'quan_he';
+const ROOM_TABS: readonly { id: RoomTab; label: string }[] = [{ id: 'lop', label: 'Lớp học' }, { id: 'cho_ngoi', label: 'Chỗ ngồi' }, { id: 'can_su', label: 'Cán sự' }, { id: 'quan_he', label: 'Quan hệ' }];
+
+/** Thẻ đầu của phòng học: sổ sách, lịch trực, học sinh, và giao phòng cho lớp khác. */
+function ClassroomHome({ school, room }: { school: SchoolState; room: Room }) {
+  const [duty, setDuty] = useState(false), { classId } = room, classes = activeClasses(school), students = classId ? school.students.filter((s) => s.classId === classId) : [];
+  const homeroom = school.teachers.find((t) => classId !== null && t.homeroomClass === classId), best = [...students].sort((a, b) => standingOf(b).average - standingOf(a).average)[0], capacity = ROOM_DEFS.phong_hoc.levels[room.level - 1]?.capacity ?? 0;
   return (
-    <section className="room-tools">
-      {classId && <button type="button" className="btn btn-small" onClick={() => game.openClassBook(classId)}>Xem Sổ đầu bài</button>}
-      {classId && <button type="button" className="btn btn-small" aria-pressed={duty} onClick={() => setDuty(!duty)}>Lịch trực nhật</button>}
-      {classId && <button type="button" className="btn btn-small" onClick={() => { game.selectClass(classId); game.openRoom(null); game.openClassTab('cho_ngoi'); }}>Sơ đồ chỗ ngồi</button>}
-      {classes.length > 0 && (
-        <label className="combo-pick">Phòng của lớp
-          <select value={classId ?? ''} onChange={(e) => { const next = classes.find((c) => c === e.target.value); if (next) game.run((s) => setRoomClass(s, room.id, next)); }}>
-            {!classId && <option value="">Chưa có</option>}
-            {classes.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
-        </label>
-      )}
+    <>
+      <section className="room-tools">
+        {classId && <button type="button" className="btn btn-small" onClick={() => game.openClassBook(classId)}>Xem Sổ đầu bài</button>}
+        {classId && <button type="button" className="btn btn-small" aria-pressed={duty} onClick={() => setDuty(!duty)}>Lịch trực nhật</button>}
+        {classes.length > 0 && (
+          <label className="combo-pick">Phòng của lớp
+            <select value={classId ?? ''} onChange={(e) => { const next = classes.find((c) => c === e.target.value); if (next) game.run((s) => setRoomClass(s, room.id, next)); }}>
+              {!classId && <option value="">Chưa có</option>}
+              {classes.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </label>
+        )}
+      </section>
       {duty && classId && <DutyRoster school={school} classId={classId} />}
-    </section>
+      <dl className="facts facts-wide">
+        <div><dt>Sĩ số</dt><dd>{classId ? `${students.length}/${capacity} học sinh` : 'Trống, sẵn sàng đón lớp mới'}</dd></div>
+        {homeroom && <div><dt>Chủ nhiệm</dt><dd><button type="button" className="link" onClick={() => game.openPerson(homeroom.id)}>{homeroom.fullName}</button></dd></div>}
+        {best && <div><dt>Dẫn đầu lớp</dt><dd><button type="button" className="link" onClick={() => game.openPerson(best.id)}>{best.fullName}</button>, {RANK_LABEL[standingOf(best).rank]} {formatMark(standingOf(best).average)}</dd></div>}
+      </dl>
+      {students.length > 0 && (
+        <div className="faces" aria-label={`Học sinh lớp ${classId}`}>
+          {students.map((s) => <button key={s.id} type="button" className="face" title={s.fullName} aria-label={`Mở hồ sơ ${s.fullName}`} onClick={() => game.openPerson(s.id)}><Portrait look={s.appearance} scale={2} crop="head" /></button>)}
+        </div>
+      )}
+    </>
   );
 }
 
@@ -85,89 +103,44 @@ export function RoomModal() {
   const school = useGame((s) => s.school);
   const room = school?.rooms.find((r) => r.id === id);
   if (!school || !room) return null;
-  return <RoomDetails key={room.id + room.level} room={room} school={school} />;
+  return <RoomDetails key={room.id} room={room} school={school} />;
 }
 
 function RoomDetails({ room, school }: { room: Room; school: SchoolState }) {
-  const [level, setLevel] = useState<RoomLevel>(room.level);
-  const [asking, setAsking] = useState(false);
-  const def = ROOM_DEFS[room.type];
-  const current = def.levels[room.level - 1];
-  const shown = def.levels[level - 1];
-  if (!current || !shown) return null;
-  const next = def.levels.at(room.level);
-  const sameType = school.rooms.filter((r) => r.type === room.type).length;
-  const students = room.classId ? school.students.filter((s) => s.classId === room.classId) : [];
-  const homeroom = school.teachers.find((t) => room.classId !== null && t.homeroomClass === room.classId);
-  const blocked = next ? upgradeProblem(school, room) : null;
-  const locked = demolishProblem(school, room);
-  const gymCost = ROOM_DEFS.nha_the_chat.levels[0]?.cost ?? 0, gymProblem = roomTypeProblem(school, 'nha_the_chat') ?? (school.fund < gymCost ? `Cần ${formatVND(gymCost)}.` : openSlots(school).some((s) => s.size === 'L') ? null : 'Cần một ô rộng còn trống trong nhà.');
-  const usage =
-    room.type === 'phong_hoc' ? (room.classId ? `${students.length}/${current.capacity} học sinh` : 'Trống, sẵn sàng đón lớp mới')
-      : room.type === 'nha_ve_sinh' || room.type === 'lan_xe' ? `${school.students.length}/${current.capacity} học sinh sử dụng`
-        : room.type === 'phong_giao_vien' ? `${school.teachers.length}/${current.capacity} giáo viên`
-          : room.type === 'phong_hieu_truong' ? `Tiếp được ${current.capacity} khách` : room.type === 'cong_phu' ? `Đón ${current.capacity} em mỗi sáng` : `Sức chứa ${current.capacity}`;
-
+  const [tab, setTab] = useState<RoomTab>('lop'), { classId } = room;
+  const current = ROOM_DEFS[room.type].levels[room.level - 1];
+  if (!current) return null;
+  const usage = room.type === 'nha_ve_sinh' || room.type === 'lan_xe' ? `${school.students.length}/${current.capacity} học sinh sử dụng`
+    : room.type === 'phong_giao_vien' || room.type === 'lan_xe_gv' ? `${school.teachers.length}/${current.capacity} giáo viên`
+      : room.type === 'phong_hieu_truong' ? `Tiếp được ${current.capacity} khách` : room.type === 'cong_phu' ? `Đón ${current.capacity} em mỗi sáng` : `Sức chứa ${current.capacity}`;
+  const classes = activeClasses(school), inClass = room.type === 'phong_hoc' && classId !== null;
   return (
-    <Modal label={getRoomTitle(room)} onClose={() => game.openRoom(null)}>
+    <Modal label={getRoomTitle(room)} onClose={() => game.openRoom(null)} className={inClass ? 'class-modal' : ''}>
       <header className="room-head">
         <h2>{getRoomTitle(room)} <span className="level-tag">Bậc {room.level}/10</span></h2>
-        <InfoButton page={roomGuide(room.type)} />
+        <InfoButton key={tab} page={inClass && tab !== 'lop' ? `lop_${tab}` : roomGuide(room.type)} />
+        <button type="button" className="btn btn-small" onClick={() => game.openUpgrade(room.id)}>Nâng cấp</button>
       </header>
-      {room.type === 'phong_hoc' && <ClassroomTools school={school} room={room} />}
-      {room.type === 'cong_phu' && <GateControls school={school} id={room.id} />}
-      <RoomPreview slot={room.slot} type={room.type} level={level} />
-      <div className="room-levels" role="group" aria-label="Xem nội thất theo bậc phòng">
-        {def.levels.map((l) => (
-          <button key={l.level} type="button" className={l.level <= room.level ? 'is-done' : ''} aria-pressed={level === l.level} aria-label={`Bậc ${l.level}, ${l.name}`} onClick={() => setLevel(l.level)}>{l.level}</button>
-        ))}
-        <span><b>Bậc {shown.level}: {shown.name}</b>{shown.level === room.level ? ' (đang dùng)' : shown.level > room.level ? `, mở từ Cấp trường ${shown.requiredSchoolLevel}` : ''}</span>
-      </div>
-      <dl className="facts facts-wide">
-        <div><dt>Đang dùng</dt><dd>{usage}</dd></div>
-        {homeroom && <div><dt>Chủ nhiệm</dt><dd><button type="button" className="link" onClick={() => game.openPerson(homeroom.id)}>{homeroom.fullName}</button></dd></div>}
-        <div><dt>Tác dụng bậc {level}</dt><dd>{shown.effect}</dd></div>
-        <div><dt>Bảo trì bậc {level}</dt><dd>{formatVND(shown.monthlyMaintenance)}/tháng</dd></div>
-      </dl>
-      {students.length > 0 && (
-        <section>
-          <h3>Học sinh lớp {room.classId}</h3>
-          <div className="faces">
-            {students.map((s) => (
-              <button key={s.id} type="button" className="face" title={s.fullName} aria-label={`Mở hồ sơ ${s.fullName}`} onClick={() => game.openPerson(s.id)}>
-                <Portrait look={s.appearance} scale={2} crop="head" />
-              </button>
-            ))}
-          </div>
-        </section>
+      {inClass && (
+        <div className="segmented subtabs" role="tablist" aria-label={`Lớp ${classId}`}>
+          {ROOM_TABS.map((t) => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} aria-pressed={tab === t.id} onClick={() => setTab(t.id)}>{t.label}</button>)}
+        </div>
       )}
-      <footer className="profile-actions">
-        {next ? (
-          <button type="button" className="btn btn-primary" disabled={blocked !== null} onClick={() => game.run((s) => upgradeRoom(s, room.id))}>
-            Nâng lên bậc {next.level}: {next.name}
-            <small>{blocked ?? formatVND(next.cost)}</small>
-          </button>
-        ) : <p className="muted">Phòng đã ở bậc cao nhất.</p>}
-        {next && sameType > 1 && (
-          <button type="button" className="btn" onClick={() => game.run((s) => upgradeAll(s, room.type))}>
-            Nâng cả {sameType} {def.name.toLowerCase()} thêm một bậc
-          </button>
-        )}
-        {room.type === 'san_the_duc' && school.level >= (ROOM_DEFS.nha_the_chat.levels[0]?.requiredSchoolLevel ?? 0) && (
-          <button type="button" className="btn btn-gold" disabled={gymProblem !== null} onClick={() => { game.openRoom(null); game.startPlacing('nha_the_chat'); }}>
-            Nâng thành Nhà Thể chất Đa năng
-            <small>{gymProblem ?? `${formatVND(gymCost)}, chọn một ô rộng trong nhà`}</small>
-          </button>
-        )}
-        <button type="button" className={`btn ${asking ? 'btn-danger' : ''}`} disabled={locked !== null} onClick={() => {
-          if (!asking) { setAsking(true); return; }
-          game.openRoom(null);
-          game.run((s) => demolishRoom(s, room.id));
-        }}>
-          {asking ? 'Xác nhận thanh lý phòng này' : 'Thanh lý phòng'}
-          <small>{locked ?? `Thu lại ${formatVND(demolishRefund(room))}`}</small>
-        </button>
-      </footer>
+      {inClass && tab === 'cho_ngoi' && <SeatingPlan school={school} classId={classId} classes={classes} />}
+      {inClass && tab === 'can_su' && <OfficersPanel school={school} classId={classId} classes={classes} />}
+      {inClass && tab === 'quan_he' && <RelationMap school={school} classId={classId} />}
+      {room.type === 'phong_hoc' && (!inClass || tab === 'lop') && <ClassroomHome school={school} room={room} />}
+      {room.type === 'cong_phu' && <GateControls school={school} id={room.id} />}
+      {room.type !== 'phong_hoc' && (
+        <>
+          <RoomPreview slot={room.slot} type={room.type} level={room.level} />
+          <dl className="facts facts-wide">
+            <div><dt>Đang dùng</dt><dd>{usage}</dd></div>
+            <div><dt>Tác dụng</dt><dd>{current.effect}</dd></div>
+            <div><dt>Bảo trì</dt><dd>{formatVND(current.monthlyMaintenance)}/tháng</dd></div>
+          </dl>
+        </>
+      )}
     </Modal>
   );
 }

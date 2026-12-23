@@ -34,12 +34,12 @@ export const TOOLS: Readonly<Record<ToolId, LibraryItem>> = {
     p.part(INK, (q) => { q.poly([[8, 8], [24, 8], [27, 20], [5, 20]], ramp[2] as Hex); q.poly([[12, 13], [20, 13], [21, 20], [11, 20]], ramp[4] as Hex); q.rect(7, 5, 18, 4, ramp[0] as Hex); });
     p.poly([[32, 11], [38, 11], [37, 20], [33, 20]], 0xc98f4a, INK_SOFT); p.rect(33, 12, 4, 2, 0xf4f9fb); p.line(36, 11, 38, 6, 0x4f9ad0, 1);
   }, { line: 0.6 })),
-  bai_cham: moving('bai_cham', 'Tập bài thi và bút đỏ', 34, 22, 4, 3, (p, f) => {
-    for (let i = 0; i < 6; i++) p.rect(20 + (i % 2), 17 - i * 2, 12, 2, i % 2 ? 0xfdfbf4 : 0xd9cdb8);
-    p.poly([[4, 13], [15, 13], [17, 20], [3, 20]], 0xfdfbf4, 0xb8a890);
-    for (const y of [15, 17]) p.rect(6, y, 7, 0.5, 0x8fa3b0);
-    p.path([[11, 16], [12, 18], [15, 14]], 0xe0382f);
-    p.line(7 + (f % 2) * 2, 16, 11 + (f % 2) * 2, 7, 0xd8342c, 1.6);
+  // Tờ bài nằm ngay dưới tay cầm bút, chồng bài đã chấm xếp phía trong bàn.
+  bai_cham: moving('bai_cham', 'Tập bài thi đang chấm', 26, 18, 4, 3, (p, f) => {
+    for (let i = 0; i < 5; i++) p.rect(15 + (i % 2), 10 - i * 1.5, 9, 1.5, i % 2 ? 0xfdfbf4 : 0xd9cdb8);
+    p.poly([[4, 9], [14, 9], [12, 16], [1, 16]], 0xfdfbf4, 0xb8a890);
+    for (const y of [10.5, 12, 13.5]) p.rect(5 - (y - 10) * 0.4, y, 6, 0.5, 0x8fa3b0);
+    if (f > 1) p.path([[8, 11], [9, 13], [12, 10]], 0xe0382f);
   }),
   // Ấm chén đã có sẵn trên bàn, đây chỉ là hơi nóng bốc lên.
   hoi_tra: clip('hoi_tra', 'Hơi trà nóng', 6, 4, (f) => object(16, 24, (p) => {
@@ -53,7 +53,7 @@ export const TOOLS: Readonly<Record<ToolId, LibraryItem>> = {
   }),
 };
 /** Phần chìm xuống dưới người: ghế vẽ trước, người ngồi lên trên. */
-export const UNDER: ReadonlySet<ToolId> = new Set(['ghe_nhua']);
+export const UNDER: ReadonlySet<ToolId> = new Set(['ghe_nhua', 'bai_cham']);
 
 /** Bảng tin có mái ngói cạnh cột cờ. */
 export const paintNoticeBoard = (): Px => object(76, 92, (p) => {
