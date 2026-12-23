@@ -116,6 +116,19 @@ Bản lưu cũ tự nâng cấp khi mở: em ở xa chuyển sang ở trọ, cá
 
 Ảnh kỷ yếu không nằm trong bản lưu: kiểu ảnh suy ra từ khóa và tên lớp, người trong ảnh lấy từ Sổ Cựu học sinh, cả tấm được vẽ khi mở album.
 
+## Bản 7: Cấp 11 đến 15
+
+| Phần | Tệp |
+| --- | --- |
+| 16 câu lạc bộ, phòng câu lạc bộ | `data/societies.ts`, `engine/societies.ts`, `societyCore.ts` |
+| Quỹ đất, năm hạng Ký túc xá, khu chung, xét duyệt, xe buýt | `data/campus.ts`, `engine/campus*.ts`, `render/campusRenderer.ts` |
+| Đội tuyển ba cấp, chỉ tiêu, đặc cách, kiểm tra bù | `data/teams.ts`, `engine/teamCore.ts`, `teams.ts` |
+| Lớp chọn mũi nhọn, đề tài Khoa học Kỹ thuật, Chứng chỉ Ngoại ngữ | `data/elite.ts`, `engine/elite.ts`, `research.ts`, `language.ts` |
+| Tuyển thẳng, điểm cộng xét tuyển kết hợp | `engine/direct.ts`, `advantage.ts`, `wishes.ts` |
+| Quỹ Học bổng Cựu học sinh, cựu học sinh về dạy | `engine/alumniNet.ts` |
+| Kiểm định cấp Tỉnh, Cờ Thi đua, điều kiện lên Cấp 15 | `engine/inspection.ts` |
+| Nâng cấp bản lưu cũ cho các phần trên | `engine/v4State.ts` |
+
 ## Bản 4
 
 | Phần | Tệp trong `src/engine` |

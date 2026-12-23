@@ -1076,7 +1076,8 @@ body:has(.countdown) .toasts { top: 102px; }
 /* Mũi nhọn, KHKT, chứng chỉ, tuyển thẳng */
 .stream-pick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .topics, .learners { display: grid; gap: 8px; }
-.topics li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.topics { margin-top: 12px; }
+.topics li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding-bottom: 8px; border-bottom: 1px solid #dcc59a; }
 .learners { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 .learners li { display: grid; grid-template-columns: auto minmax(0, 1fr) 70px 34px; gap: 8px; align-items: center; }
 .learners progress { width: 100%; height: 8px; accent-color: var(--green); }

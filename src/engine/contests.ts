@@ -27,7 +27,9 @@ const eligible = (state: SchoolState, c: ContestDef, s: Student): boolean => s.c
 
 /** Kỳ thi trong trường và dưới cấp Tỉnh thì cử thẳng mỗi môn một đến ba em; ba kỳ thi lớn thì đội tuyển đã qua vòng chọn đi thi. giải ghi vào học bạ. Giải càng lớn tiếng vang càng xa. */
 export function runContest(state: SchoolState, contest: ContestDef, rng: Rng): { state: SchoolState; feed: FeedItem[] } {
-  const { minimum, prizes } = GAME_CONFIG.contest, name = placeName(state, contest);
+  const { minimum, prizes, eliteFrom, eliteBar } = GAME_CONFIG.contest, name = placeName(state, contest);
+  // Trường đã ngang tầm trường Chuyên thì thi tỉnh ở bảng Chuyên, mốc giải cao hơn.
+  const bar = contest.bar + (contest.id === 'tinh' && state.level >= eliteFrom ? eliteBar : 0);
   const team = Math.min(3, 1 + Math.floor(activeClassIds(state).length / 3)), roster = state.students.filter((s) => eligible(state, contest, s));
   const kind = kindOf(contest), year = academicStartYear(state.date), squads = kind && state.teams.held[kind] === year ? state.teams.squads.filter((q) => q.kind === kind && !q.done) : null;
   const won: { student: Student; title: string; place: number }[] = [];
@@ -39,7 +41,7 @@ export function runContest(state: SchoolState, contest: ContestDef, rng: Rng): {
     for (const student of best) {
       const steady = sumEffect(student.traits, 'steady', (e) => e.value), luck = (rng.next() + rng.next() - 1) * 0.9;
       const score = (student.mastery[index] ?? 0) + (steady > 0 ? Math.max(0, luck) + steady : luck) + Math.sign(driveDays(student, state.date)) * 0.15 + student.potential.tier * 0.05 + (kind && squads ? (prep.get(student.id) ?? 0) * TEAM_DEFS[kind].lift : coach) + (student.insight.stage === 2 && student.best === id ? GAME_CONFIG.insight.coach : 0);
-      const place = prizes.findIndex((from) => score >= from + contest.bar), prize = contest.prizes[place];
+      const place = prizes.findIndex((from) => score >= from + bar), prize = contest.prizes[place];
       if (prize) won.push({ student, title: `${prize} môn ${getSubject(id).name}, ${name}`, place });
     }
   });

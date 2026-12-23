@@ -82,7 +82,10 @@ describe('Cuộc thi Khoa học Kỹ thuật', () => {
     const s = school('2028-01-20'), one = startProject({ ...s, date: '2027-10-10' }, topicsOf({ ...s, date: '2027-10-10' })[0]!.id).state;
     const ready = (progress: number, mark: number): SchoolState => ({ ...one, date: '2028-01-20', research: { ...one.research, projects: one.research.projects.map((p) => ({ ...p, progress })) }, students: one.students.map((x) => (one.research.projects[0]!.members.includes(x.id) ? { ...x, mastery: x.mastery.map(() => mark) } : x)) });
     expect(fairScore(ready(1, 8), projectsOf(ready(1, 8))[0]!, 'tinh')).toBeGreaterThan(fairScore(ready(0.2, 8), projectsOf(ready(0.2, 8))[0]!, 'tinh') + 1.5);
-    const won = fairToday(ready(1, 9.8)); expect(projectsOf(won.state)[0]!.stage).toBe('quoc_gia');
+    // Đội rất mạnh vẫn có năm trắng tay: tìm một trường mà cả hai vòng đều có giải.
+    const both = Array.from({ length: 60 }, (_, seed) => ({ ...ready(1, 9.8), seed })).map((x) => { const a = fairToday(x); return { won: a, end: fairToday({ ...a.state, date: '2028-03-22' }) }; });
+    const lucky = both.find((x) => x.end.state.students.some((k) => directRight(k)))!; expect(both.filter((x) => x.end.state.students.some((k) => directRight(k))).length).toBeLessThan(55);
+    const { won } = lucky; expect(projectsOf(won.state)[0]!.stage).toBe('quoc_gia');
     expect(trophies(won.state).filter((t) => t.title.includes('Khoa học Kỹ thuật cấp Tỉnh'))).toHaveLength(2);
     expect(won.state.students.some((x) => directRight(x))).toBe(false);
     const last = fairToday({ ...won.state, date: '2028-03-22' }).state; expect(projectsOf(last)[0]!.stage).toBe('xong');
@@ -100,7 +103,7 @@ describe('Chứng chỉ Ngoại ngữ', () => {
     const id = Object.keys(on.state.language.prep)[0]!, club = { ...on.state, societies: { ...on.state.societies, ngoai_ngu: { ...on.state.societies.khkt!, members: [id] } } };
     expect(courseDay(club).language.prep[id]!).toBeGreaterThan(courseDay(on.state).language.prep[id]!);
     const kid = strong.students[0]!; expect(bandOf(strong, kid, 1)).toBeGreaterThan(bandOf(strong, kid, 0)); expect(bandOf(strong, kid, 1) * 2 % 1).toBe(0);
-    const day = certDay({ ...on.state, date: '2027-11-21', language: { open: true, prep: { [id]: 0.8 } } }).state.students.find((x) => x.id === id)!; expect(bestBand(day)).toBeGreaterThanOrEqual(6.5); expect(day.certs).toHaveLength(1);
+    const day = certDay({ ...on.state, date: '2027-11-21', language: { open: true, prep: { [id]: 0.8 } } }).state.students.find((x) => x.id === id)!; expect(bestBand(day)).toBeGreaterThanOrEqual(6); expect(day.certs).toHaveLength(1);
   });
   it('quy đổi điểm Tiếng Anh; trường top đầu cho thay môn thấp nhất trừ môn chính', () => {
     const marks = SCORED_SUBJECTS.map((_, i) => (i === anh ? 6 : 7)), cert = { points: 0, parts: [], band: 7 };

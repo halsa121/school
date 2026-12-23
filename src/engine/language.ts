@@ -45,7 +45,7 @@ export function courseMonth(state: SchoolState): SchoolState {
 }
 /** Bậc điểm từ 3,0 tới 9,0, lẻ nửa bậc. */
 export function bandOf(state: Pick<SchoolState, 'date'>, s: Student, prep: number): number {
-  return Math.max(3, Math.min(9, Math.round((2.3 + (s.mastery[ANH] ?? 5) * 0.52 + prep * 1.05 + (hashId(s.id + state.date, 480) - 0.5) * 0.9) * 2) / 2));
+  return Math.max(3, Math.min(9, Math.round((1.2 + (s.mastery[ANH] ?? 5) * 0.5 + prep * 1.1 + (hashId(s.id + state.date, 480) - 0.5) * 0.9) * 2) / 2));
 }
 export function certDay(state: SchoolState): { state: SchoolState; feed: FeedItem[] } {
   if (!CERT_DATES.includes(state.date.slice(5)) || Object.keys(state.language.prep).length === 0) return { state, feed: [] };
