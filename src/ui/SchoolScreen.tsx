@@ -1,0 +1,413 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { IconName } from '../art/icons';
+import { GAME_CONFIG } from '../config/gameConfig';
+import { SPEECH_TOPICS } from '../data/classLife';
+import type { GuideId } from '../data/guide';
+import { ROOM_DEFS, getRoomTitle } from '../data/rooms';
+import { getSchoolLevel } from '../data/schoolLevels';
+import { chooseSpeech, clubMembers, clubTime, rulesPending, speechPending } from '../engine/classLife';
+import { blockReason, todayKind } from '../engine/dayEngine';
+import { describeEffects, fillEventText, getEvent } from '../engine/eventsEngine';
+import { formatMark } from '../engine/grades';
+import { computeIndicators } from '../engine/indicators';
+import { isAbsent } from '../engine/learning';
+import { levelUpStatus } from '../engine/progression';
+import { deadlineCountdown } from '../engine/summer';
+import { isFlagPeriod, lessonsAt, periodAt, phaseAt, phaseLabel, schoolWeek } from '../engine/timetable';
+import { weatherNow, weatherToday } from '../engine/weather';
+import type { HitTarget } from '../render/schoolRenderer';
+import { actorSystem, game, getStore, toast, useGame, type PanelId } from '../state/store';
+import type { SchoolState } from '../types';
+import { formatDate, formatMinute, weekdayName } from '../utils/date';
+import { formatSignedVND, formatVND, shortMoney } from '../utils/format';
+import { Icon, Modal, Portrait } from './common';
+import { InfoButton } from './Info';
+import { AdmissionPanel } from './AdmissionPanel';
+import { ClassPanel } from './ClassPanel';
+import { BookPanel } from './HocBa';
+import { Logo } from './LogoPicker';
+import { ManagePanel } from './ManagePanel';
+import { MeetingDialog } from './MeetingDialog';
+import { AlumniPanel, BuildPanel, CalendarPanel, FinancePanel, LevelPanel, Roadmap, SettingsPanel, StaffPanel, WhisperPanel } from './Panels';
+import { SceneCanvas } from './SceneCanvas';
+import { TimetablePanel } from './TimetablePanel';
+
+// ---------------------------------------------------------------------------
+// HUD
+// ---------------------------------------------------------------------------
+
+/** Bảng nhỏ mở ra từ một nút: chạm ra ngoài hoặc nhấn Esc thì đóng. */
+function useMenu() {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (event: PointerEvent) => { if (!ref.current?.contains(event.target as Node)) setOpen(false); };
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') { event.stopPropagation(); setOpen(false); } };
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', escape, true);
+    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', escape, true); };
+  }, [open]);
+  return { open, setOpen, ref };
+}
+
+function Clock({ school }: { school: SchoolState }) {
+  const minute = useGame((s) => Math.floor(s.minute));
+  const kind = todayKind(school), weather = weatherToday(school), sky = weatherNow(weather, minute);
+  return (
+    <div className="hud-box hud-clock" title={`${school.name}, ${kind === 'summer' ? 'nghỉ hè' : `tuần ${schoolWeek(school.date)}`}`}>
+      <Logo id={school.logo} />
+      <span>
+        <b>{weekdayName(school.date)}, <span className="num">{formatMinute(minute)}</span></b>
+        <span className="hud-sub"><span className="hud-phase">{phaseLabel(minute, kind, school.afternoonMode === 'tu_do', school.date)}</span> | <span className="num">{formatDate(school.date)}</span></span>
+      </span>
+      <span className="hud-weather" title={`${sky.label}, ${weather.temp}°C`}><Icon name={sky.icon} /><b className="num">{weather.temp}°C</b><span className="visually-hidden">{sky.label}</span></span>
+    </div>
+  );
+}
+
+interface StatItem { icon: IconName; label: string; short: string; full: string; tone?: string; main?: boolean }
+/** Thanh chỉ số gọn: bốn số hay nhìn nhất, bấm vào thì xổ đủ bảy mục kèm tên. */
+function Stats({ items }: { items: readonly StatItem[] }) {
+  const { open, setOpen, ref } = useMenu();
+  return (
+    <div className="hud-stats" ref={ref}>
+      <button type="button" className="hud-box" aria-expanded={open} aria-label={`Chỉ số của trường: ${items.filter((i) => i.main).map((i) => `${i.label} ${i.full}`).join(', ')}`} onClick={() => setOpen(!open)}>
+        {items.filter((i) => i.main).map((i) => <span key={i.icon} className={`hud-stat ${i.tone ?? ''}`} title={i.label}><Icon name={i.icon} /><span className="num">{i.short}</span></span>)}
+        <span className="hud-more" aria-hidden>{open ? '▴' : '▾'}</span>
+      </button>
+      {open && (
+        <dl className="hud-list">
+          {items.map((i) => <div key={i.icon} className={i.tone ?? ''}><dt><Icon name={i.icon} />{i.label}</dt><dd className="num">{i.full}</dd></div>)}
+        </dl>
+      )}
+    </div>
+  );
+}
+
+function SpeedButtons() {
+  const speed = useGame((s) => s.speed);
+  return (
+    <div className="speeds" role="group" aria-label="Tốc độ thời gian">
+      <button type="button" className="hud-btn" aria-label={speed === 0 ? 'Chạy tiếp' : 'Tạm dừng'} aria-pressed={speed === 0} onClick={game.togglePause}>{speed === 0 ? '▶' : 'II'}</button>
+      {GAME_CONFIG.speedMultipliers.slice(1).map((m, i) => (
+        <button key={m} type="button" className="hud-btn num" aria-label={`Tốc độ ${m} lần`} title={`Tốc độ ${m} lần (phím ${i + 1})`} aria-pressed={speed === i + 1} onClick={() => game.setSpeed(i + 1)}>{m}x</button>
+      ))}
+    </div>
+  );
+}
+
+function Hud({ school }: { school: SchoolState }) {
+  const { achievement, happiness } = computeIndicators(school);
+  const caps = getSchoolLevel(school.level).caps;
+  const seats = school.rooms.filter((r) => r.classId).length * caps.maxStudentsPerClass;
+  const summer = todayKind(school) === 'summer';
+  const held = useGame((s) => s.outcome !== null) || blockReason(school) !== null;
+  return (
+    <header className="hud">
+      <Clock school={school} />
+      <Stats items={[
+        { icon: 'tien', label: 'Ngân quỹ', short: shortMoney(school.fund), full: formatVND(school.fund), tone: school.fund < 0 ? 'is-bad' : 'is-money', main: true },
+        { icon: 'sao', label: 'Uy tín', short: String(Math.round(school.reputation)), full: `${formatMark(school.reputation)}/100`, main: true },
+        { icon: 'vui', label: 'Hạnh phúc', short: String(Math.round(happiness)), full: `${Math.round(happiness)}/100`, main: true },
+        { icon: 'hoc_sinh', label: 'Sĩ số', short: `${school.students.length}/${seats}`, full: `${school.students.length}/${seats} học sinh`, main: true },
+        { icon: 'gv', label: 'Giáo viên', short: String(school.teachers.length), full: `${school.teachers.length} thầy cô` },
+        { icon: 'thi', label: 'Thành tích', short: achievement === null ? 'Chưa thi' : formatMark(achievement), full: achievement === null ? 'Chưa thi' : `${formatMark(achievement)}/10` },
+        { icon: 'truyen_mieng', label: 'Truyền miệng', short: String(Math.round(school.wordOfMouth)), full: `${Math.round(school.wordOfMouth)}/100` },
+      ]} />
+      <div className="hud-right">
+        <SpeedButtons />
+        <div className="hud-skips" role="group" aria-label="Tua nhanh">
+          {!summer && <button type="button" className="hud-btn" disabled={held} aria-label="Qua ngày mới" title="Qua ngày mới" onClick={game.skipToTomorrow}>Ngày mới</button>}
+          <button type="button" className="hud-btn" disabled={held} aria-label={summer ? 'Qua nhanh mùa hè đến 01/09' : 'Tua tới sự kiện'} title={summer ? 'Qua nhanh mùa hè đến 01/09' : 'Tua tới sự kiện gần nhất'} onClick={summer ? game.skipSummer : game.skipToEvent}>{summer ? 'Qua hè' : 'Sự kiện'}</button>
+          <InfoButton page="chung" className="hud-btn" />
+        </div>
+      </div>
+    </header>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Thanh công cụ & bảng
+// ---------------------------------------------------------------------------
+
+/** Mọi việc quản lý trường nằm chung một cửa sổ, mỗi việc một thẻ. */
+const SCHOOL_TABS: readonly { id: PanelId; label: string }[] = [
+  { id: 'quan_ly', label: 'Thông tin' },
+  { id: 'lop_hoc', label: 'Lớp học' },
+  { id: 'nhan_su', label: 'Nhân sự' },
+  { id: 'tuyen_sinh', label: 'Tuyển sinh' },
+  { id: 'nang_cap', label: 'Nâng cấp' },
+];
+const inSchool = (id: PanelId | null): boolean => SCHOOL_TABS.some((t) => t.id === id);
+const MAIN: readonly { id: PanelId; label: string }[] = [
+  { id: 'quan_ly', label: 'Trường' },
+  { id: 'xay_dung', label: 'Xây dựng' },
+  { id: 'thoi_khoa_bieu', label: 'Lịch dạy' },
+  { id: 'hoc_ba', label: 'Học bạ' },
+];
+/** Những mục ít mở hơn, gom trong nút "Thêm". */
+const MORE: readonly { id: PanelId; label: string }[] = [
+  { id: 'tai_chinh', label: 'Tài chính' },
+  { id: 'lich', label: 'Lịch và thời tiết' },
+  { id: 'goc_tam_su', label: 'Góc tâm sự học đường' },
+  { id: 'cuu_hs', label: 'Sổ Cựu học sinh' },
+  { id: 'cai_dat', label: 'Cài đặt và bản lưu' },
+];
+/** Tên đầy đủ trên đầu cửa sổ, khi nút phải viết ngắn. */
+const LONG_TITLE: Partial<Record<PanelId, string>> = { hoc_ba: 'Học bạ học sinh', thoi_khoa_bieu: 'Thời khóa biểu' };
+
+function badgesOf(school: SchoolState): ReadonlySet<PanelId> {
+  const on = new Set<PanelId>();
+  if (levelUpStatus(school).ready) on.add('nang_cap');
+  if (school.admission?.status === 'open') on.add('tuyen_sinh');
+  if (deadlineCountdown(school)) on.add('xay_dung');
+  if (speechPending(school) || rulesPending(school)) on.add('lop_hoc');
+  if (school.fund < 0) on.add('tai_chinh');
+  return on;
+}
+const Badge = () => <span className="badge num">!</span>;
+
+function Toolbar({ school }: { school: SchoolState }) {
+  const panel = useGame((s) => s.panel), badges = badgesOf(school);
+  const { open, setOpen, ref } = useMenu();
+  const shown = (id: PanelId) => (id === 'quan_ly' ? inSchool(panel) : panel === id);
+  const flagged = (id: PanelId) => (id === 'quan_ly' ? SCHOOL_TABS.some((t) => badges.has(t.id)) : badges.has(id));
+  const toggle = (id: PanelId) => { setOpen(false); game.openPanel(shown(id) ? null : id); };
+  return (
+    <nav className="toolbar" aria-label="Quản lý trường" ref={ref}>
+      {MAIN.map((item) => (
+        <button key={item.id} type="button" className="tool" aria-pressed={shown(item.id)} onClick={() => toggle(item.id)}>
+          <Icon name={item.id} />
+          <span>{item.label}</span>
+          {flagged(item.id) && <Badge />}
+        </button>
+      ))}
+      <button type="button" className="tool" aria-expanded={open} aria-pressed={open || MORE.some((item) => item.id === panel)} onClick={() => setOpen(!open)}>
+        <span className="tool-dots" aria-hidden><i /><i /><i /></span>
+        <span>Thêm</span>
+        {MORE.some((item) => badges.has(item.id)) && !open && <Badge />}
+      </button>
+      {open && (
+        <div className="more-menu">
+          {MORE.map((item) => (
+            <button key={item.id} type="button" aria-pressed={panel === item.id} onClick={() => toggle(item.id)}>
+              <Icon name={item.id} />
+              <span>{item.label}</span>
+              {badges.has(item.id) && <Badge />}
+            </button>
+          ))}
+        </div>
+      )}
+    </nav>
+  );
+}
+
+const PANELS: Record<PanelId, (props: { school: SchoolState }) => ReactNode> = {
+  xay_dung: BuildPanel, nhan_su: StaffPanel, tuyen_sinh: AdmissionPanel, hoc_ba: BookPanel, lop_hoc: ClassPanel, thoi_khoa_bieu: TimetablePanel, nang_cap: LevelPanel, tai_chinh: FinancePanel,
+  lich: CalendarPanel, goc_tam_su: WhisperPanel, cuu_hs: AlumniPanel, quan_ly: ManagePanel, cai_dat: SettingsPanel,
+};
+
+function PanelWindow({ school }: { school: SchoolState }) {
+  const panel = useGame((s) => s.panel), classTab = useGame((s) => s.classTab);
+  const ref = useRef<HTMLElement>(null), grouped = inSchool(panel), opened = panel !== null;
+  useEffect(() => { if (opened) ref.current?.focus(); }, [opened]);
+  if (!panel) return null;
+  const title = grouped ? 'Quản lý trường' : LONG_TITLE[panel] ?? [...MAIN, ...MORE].find((i) => i.id === panel)?.label ?? '';
+  const Body = PANELS[panel], badges = badgesOf(school);
+  const guide: GuideId = panel === 'lop_hoc' ? `lop_${classTab}` : panel;
+  return (
+    <section ref={ref} className={`window ${grouped ? 'has-tabs' : ''}`} tabIndex={-1} aria-label={title}>
+      <header className="window-head"><Icon name={grouped ? 'quan_ly' : panel} /><h2>{title}</h2><InfoButton key={guide} page={guide} className="hud-btn">{panel === 'nang_cap' && <Roadmap school={school} />}</InfoButton><button type="button" className="hud-btn" onClick={() => game.openPanel(null)}>Đóng</button></header>
+      {grouped && (
+        <div className="window-tabs" role="tablist" aria-label="Quản lý trường">
+          {SCHOOL_TABS.map((t) => <button key={t.id} type="button" role="tab" aria-selected={panel === t.id} onClick={() => game.openPanel(t.id)}>{t.label}{badges.has(t.id) && <Badge />}</button>)}
+        </div>
+      )}
+      <div className="window-body" key={panel}><Body school={school} /></div>
+    </section>
+  );
+}
+
+/** Dòng tin chạy ở góc trái, giống nhật ký trường. */
+function Feed() {
+  const feed = useGame((s) => s.feed);
+  return (
+    <ul className="feed" aria-live="off">
+      {feed.slice(-3).map((f) => <li key={f.id} className={`feed-${f.tone}`}><Icon name={f.icon === 'nguoi' ? 'hoc_sinh' : f.icon === 'xay' ? 'xay_dung' : f.icon} /><span>{f.text}</span></li>)}
+    </ul>
+  );
+}
+
+/** Nút nhỏ góc phải theo giờ trong ngày: dự giờ khi đang có tiết, nghe trò chuyện khi nghỉ. */
+function MomentButton({ school }: { school: SchoolState }) {
+  const minute = useGame((s) => Math.floor(s.minute / 5) * 5);
+  const period = periodAt(minute, todayKind(school));
+  if (period === null) return <ListenButton school={school} minute={minute} />;
+  if (isFlagPeriod(school.date, period)) return <button type="button" className="hud-btn moment" onClick={() => game.openClassTab('thi_dua')}>Xem điểm thi đua</button>;
+  const lessons = period >= 5 && school.afternoonMode === 'tu_do' ? [] : lessonsAt(school, school.date, period).filter((l) => l.teacher);
+  const lesson = lessons[Math.floor(minute / 30) % Math.max(1, lessons.length)];
+  if (!lesson) return <ListenButton school={school} minute={minute} />;
+  return <button type="button" className="hud-btn moment" onClick={() => game.openDialogue({ kind: 'du_gio', classId: lesson.classId })}>Dự giờ {lesson.classId}</button>;
+}
+
+/** Giờ nghỉ: ghé tai nghe hai em đang chơi với nhau. */
+function ListenButton({ school, minute }: { school: SchoolState; minute: number }) {
+  const phase = phaseAt(minute, todayKind(school), school.afternoonMode === 'tu_do');
+  const club = clubTime(school, minute);
+  if (!club && !['break', 'lunch', 'free', 'afternoon'].includes(phase)) return null;
+  const listen = () => {
+    const joined = new Set(club ? school.clubs.flatMap((c) => clubMembers(school, c).map((s) => s.id)) : []);
+    const here = school.students.filter((s) => s.classId && !isAbsent(school, s) && (!club || joined.has(s.id)));
+    const lead = here.filter((s) => s.friends.some((f) => here.some((o) => o.id === f.studentId)))[Math.floor(Math.random() * here.length)] ?? here.find((s) => s.friends.length > 0);
+    const others = lead?.friends.filter((f) => here.some((o) => o.id === f.studentId)) ?? [], other = others[Math.floor(Math.random() * others.length)];
+    if (lead && other) game.openDialogue({ kind: 'nghe_lom', ids: [lead.id, other.studentId], turn: Math.floor(Math.random() * 40) });
+    else toast('Các em đang chơi ngoài sân, chưa ai trò chuyện.');
+  };
+  return <button type="button" className="hud-btn moment" onClick={listen}>Nghe trò chuyện</button>;
+}
+
+/** Đầu tháng: chọn chủ đề phát biểu dưới cờ. Không dừng đồng hồ, bỏ qua thì để sau. */
+function SpeechCard({ school }: { school: SchoolState }) {
+  const [hidden, setHidden] = useState('');
+  const month = school.date.slice(0, 7), panel = useGame((s) => s.panel);
+  if (!speechPending(school) || hidden === month || panel) return null;
+  return (
+    <aside className="speech-card" aria-label="Chủ đề phát biểu dưới cờ">
+      <p className="speech-head"><b>Tháng {Number(month.slice(5))} nói gì dưới cờ?</b><InfoButton page="lop_thi_dua" /></p>
+      {SPEECH_TOPICS.map((t) => <button key={t.id} type="button" className="btn btn-small" onClick={() => game.run((s) => chooseSpeech(s, t.id))}>{t.name}</button>)}
+      <button type="button" className="link" onClick={() => setHidden(month)}>Để sau</button>
+    </aside>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Hộp thoại bắt buộc: sự kiện, kết quả, báo cáo, đóng cửa
+// ---------------------------------------------------------------------------
+
+function EventDialog({ school }: { school: SchoolState }) {
+  const outcome = useGame((s) => s.outcome);
+  const active = school.eventQueue[0];
+  if (outcome) return (
+    <Modal label={outcome.title} className="event-modal">
+      <h2>{outcome.title}</h2>
+      <p className="event-text">{outcome.text}</p>
+      <button type="button" className="btn btn-primary btn-big" autoFocus onClick={game.closeOutcome}>Tiếp tục ngày làm việc</button>
+    </Modal>
+  );
+  if (!active) return null;
+  const event = getEvent(active.eventId);
+  const people = [...school.students.filter((s) => active.studentIds.includes(s.id)), ...school.teachers.filter((t) => active.teacherIds.includes(t.id))];
+  return (
+    <Modal key={active.eventId} label={event.title} className="event-modal">
+      <header className="event-head">
+        {people.length > 0 && <div className="event-people">{people.map((p) => <figure key={p.id}><Portrait look={p.appearance} scale={2} anim="idle" expression={p.kind === 'student' ? 'buon' : 'binh_thuong'} /><figcaption>{p.fullName}</figcaption></figure>)}</div>}
+        <div><h2>{fillEventText(school, active, event.title)}</h2><p className="event-text">{fillEventText(school, active, event.description)}</p></div>
+      </header>
+      <div className="choices">
+        {event.choices.map((c) => (
+          <button key={c.id} type="button" className="btn choice" onClick={() => game.chooseEvent(c.id)}>
+            <b>{fillEventText(school, active, c.label)}</b>
+            <span className="choice-effects">{describeEffects(c.effects).map((e, i) => <span key={i} className={e.good ? 'good' : 'bad'}>{e.text}</span>)}</span>
+          </button>
+        ))}
+      </div>
+    </Modal>
+  );
+}
+
+const signed = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(1).replace('.', ',')}`;
+const signed2 = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(2).replace('.', ',')}`;
+function ReportDialog({ school }: { school: SchoolState }) {
+  const r = school.lastReport;
+  if (!r) return null;
+  const rows: [string, string, boolean][] = [
+    ['Thu', formatSignedVND(r.income), true], ['Chi', formatVND(-r.expense), r.expense === 0], ['Ngân quỹ', formatVND(school.fund), school.fund >= 0],
+    ['Sức học toàn trường', signed2(r.knowledgeDelta), r.knowledgeDelta >= 0], ['Hạnh phúc', signed(r.happinessDelta), r.happinessDelta >= 0], ['Rèn luyện', signed(r.conductDelta), r.conductDelta >= 0], ...(Math.abs(r.wordOfMouthDelta) >= 0.05 ? [['Truyền miệng', signed(r.wordOfMouthDelta), r.wordOfMouthDelta >= 0] as [string, string, boolean]] : []), ['Uy tín', signed2(r.reputationDelta), r.reputationDelta >= 0],
+  ];
+  return (
+    <Modal label="Báo cáo cuối ngày" onClose={game.closeReport} className="event-modal">
+      <h2>Báo cáo 21:00, {weekdayName(r.date).toLowerCase()} {formatDate(r.date)}</h2>
+      <dl className="ledger">{rows.map(([k, v, good]) => <div key={k} className={good ? 'ok' : 'no'}><dt>{k}</dt><dd className="num">{v}</dd></div>)}</dl>
+    </Modal>
+  );
+}
+
+function GameOverDialog({ school }: { school: SchoolState }) {
+  return (
+    <Modal label="Trường đóng cửa" className="event-modal">
+      <h2>{school.name} phải đóng cửa</h2>
+      <p className="event-text">Ngân quỹ âm {GAME_CONFIG.bankruptcyDays} ngày liên tiếp. Trường đã trụ được {school.counters.schoolDays} ngày dạy học, giải quyết {school.counters.resolvedEvents} sự kiện và đạt Cấp {school.level}.</p>
+      <div className="button-row">
+        <button type="button" className="btn btn-primary" onClick={game.reset}>Mở trường mới</button>
+        <label className="btn file-btn">Mở bản lưu cũ<input type="file" accept=".json,application/json" onChange={(e) => { const file = e.target.files?.[0]; if (file) void file.text().then((t) => game.importText(t)); }} /></label>
+      </div>
+    </Modal>
+  );
+}
+
+// ---------------------------------------------------------------------------
+
+function useShortcuts(): void {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('input, select, textarea, dialog') || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.key === ' ') {
+        event.preventDefault();
+        game.togglePause();
+      } else if (/^[1-5]$/.test(event.key)) game.setSpeed(Number(event.key));
+      else if (event.key === 'Escape') {
+        if (getStore().placing) game.cancelPlacing();
+        else game.openPanel(null);
+      }
+    };
+    const onHide = () => { if (document.visibilityState === 'hidden') game.autoSave(); };
+    addEventListener('keydown', onKey);
+    document.addEventListener('visibilitychange', onHide);
+    return () => {
+      removeEventListener('keydown', onKey);
+      document.removeEventListener('visibilitychange', onHide);
+    };
+  }, []);
+}
+
+const readLive = () => {
+  const { school, minute } = getStore();
+  return school ? { state: school, minute } : null;
+};
+const liveSpeed = () => (game.isHeld() ? 0 : GAME_CONFIG.speedMultipliers[getStore().speed] ?? 0);
+
+export function SchoolScreen({ school }: { school: SchoolState }) {
+  const personId = useGame((s) => s.openPersonId);
+  const roomId = useGame((s) => s.openRoomId);
+  const slotId = useGame((s) => s.buildSlot);
+  const placing = useGame((s) => s.placing);
+  const showReport = useGame((s) => s.showReport);
+  useShortcuts();
+  const blocked = blockReason(school), countdown = deadlineCountdown(school);
+  useEffect(() => { if (blocked === 'admission') game.openPanel('tuyen_sinh'); }, [blocked]);
+  const selected: HitTarget | null = personId ? { type: 'person', id: personId } : roomId ? { type: 'room', id: roomId } : slotId ? { type: 'slot', id: slotId } : null;
+  const onPick = (target: HitTarget) => {
+    if (target.type === 'person') game.openPerson(target.id);
+    else if (target.type === 'room') game.openRoom(target.id);
+    else if (placing) game.build(placing, target.id);
+    else game.selectSlot(target.id);
+  };
+  return (
+    <main className="school">
+      <SceneCanvas interactive actors={actorSystem} read={readLive} speed={liveSpeed} onTick={game.tick} selected={selected} placing={placing} onPick={onPick} label={`Khuôn viên ${school.name}, ${school.rooms.map(getRoomTitle).join(', ')}`} />
+      <Hud school={school} />
+      {placing && <div className="hud-box placing-bar"><span>Đặt <b>{ROOM_DEFS[placing].name}</b></span><button type="button" className="hud-btn" onClick={game.cancelPlacing}>Hủy đặt</button></div>}
+      {school.fund < 0 && <button type="button" className="alert-bar" onClick={() => game.openPanel('tai_chinh')}>Quỹ âm {Math.max(1, school.counters.consecutiveNegativeDays)}/{GAME_CONFIG.bankruptcyDays} ngày. Trường có thể phải đóng cửa.</button>}
+      {blocked === 'admission' && <div className="alert-bar">Ngày cuối hè: hãy chốt danh sách lớp 10 trước khi vào năm học mới.</div>}
+      {countdown && blocked !== 'admission' && <button type="button" className="alert-bar countdown" onClick={() => game.openPanel('xay_dung')}>Còn {countdown.days} ngày để xây phòng học cho khối mới!</button>}
+      <Feed />
+      <SpeechCard school={school} />
+      <MomentButton school={school} />
+      <Toolbar school={school} />
+      <PanelWindow school={school} />
+      {blocked === 'game_over' ? <GameOverDialog school={school} /> : showReport ? <ReportDialog school={school} /> : blocked === 'meeting' ? <MeetingDialog school={school} /> : <EventDialog school={school} />}
+    </main>
+  );
+}

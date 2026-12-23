@@ -1,0 +1,60 @@
+import { PARKING_NOTE, proverbAt } from '../data/proverbs';
+import type { RoomLevel, RoomTypeId } from '../types';
+
+/**
+ * Biển và băng chữ trong cảnh. Tấm biển vẽ cùng cảnh nên tối theo đêm; chữ VT323 vẽ sau cùng, đúng độ nét của màn hình,
+ * vì ép chữ vào lưới pixel của cảnh làm nét bị méo.
+ */
+export interface SignText { text: string; /** Giữa dòng chữ và chân chữ, tọa độ thế giới. */ cx: number; base: number; size: number; color: string; /** Màu chữ khi trời tối, nếu màu ban ngày bị chìm. */ night?: string }
+
+/** VT323 là chữ đều nét: mỗi chữ rộng 0,4 cỡ chữ. Dấu mũ, dấu sắc trên chữ hoa vươn cao 0,96; chân chữ và dấu nặng xuống 0,2. */
+const ADVANCE = 0.4;
+const RISE = 0.96, DROP = 0.2;
+/** Chân chữ để cả dòng, tính cả dấu, nằm giữa khung từ `top` cao `h`. */
+export const baselineIn = (top: number, h: number, size: number): number => top + (h + (RISE - DROP) * size) / 2;
+/** Cỡ chữ lớn nhất mà dấu trên, dấu dưới không chạm mép khung cao `h`. */
+export const sizeIn = (h: number): number => h / (RISE + DROP);
+/** Phông khai báo trong trang được phóng 110%. */
+const FACE_SCALE = 1.1;
+export const textWidth = (text: string, size: number): number => [...text].length * ADVANCE * size;
+export const fitText = (text: string, width: number, max: number): number => Math.min(max, width / ([...text].length * ADVANCE));
+
+const PLATE_SIZE = Math.min(16, sizeIn(19));
+/** Biển tên phòng nền kem. */
+export function plate(ctx: CanvasRenderingContext2D, text: string, cx: number, y: number): SignText {
+  const w = Math.ceil(textWidth(text, PLATE_SIZE)) + 14, x = Math.round(cx - w / 2);
+  ctx.fillStyle = 'rgba(70,45,55,.22)'; ctx.fillRect(x + 1, y + 22, w - 2, 1);
+  ctx.fillStyle = '#80604f'; ctx.fillRect(x, y + 1, w, 20); ctx.fillRect(x + 1, y, w - 2, 22);
+  ctx.fillStyle = '#fdf4df'; ctx.fillRect(x + 1, y + 1, w - 2, 20);
+  ctx.fillStyle = '#ecdcbb'; ctx.fillRect(x + 1, y + 20, w - 2, 1);
+  return { text, cx: x + w / 2, base: baselineIn(y + 1, 19, PLATE_SIZE), size: PLATE_SIZE, color: '#4a3230', night: '#1d1220' };
+}
+
+/** Bề cao băng chữ, kể cả viền. */
+export const BAND = 16;
+/** Băng chữ đỏ: tục ngữ trên bảng lớp học, lời nhắc ở nhà gửi xe. `x`, `y` là góc trên trái của phòng. */
+export function banner(ctx: CanvasRenderingContext2D, type: RoomTypeId, level: RoomLevel, floor: number, column: number, x: number, y: number): SignText | null {
+  if (type !== 'phong_hoc' && type !== 'lan_xe') return null;
+  const school = type === 'phong_hoc', text = school ? proverbAt(floor, column) : PARKING_NOTE;
+  const size = fitText(text, school ? 176 : 138, sizeIn(BAND - 2)), w = Math.ceil(textWidth(text, size)) + 10;
+  const left = Math.round(x + (school ? 154 : 100) - w / 2), top = y + (school ? 22 : 51), led = !school && level >= 8;
+  ctx.fillStyle = 'rgba(70,45,55,.25)'; ctx.fillRect(left + 1, top + BAND, w, 1);
+  ctx.fillStyle = led ? '#2b2f3a' : !school && level === 1 ? '#7d4a2a' : '#bb342d'; ctx.fillRect(left, top, w, BAND);
+  ctx.fillStyle = led ? '#3b4252' : '#fff6e0'; ctx.fillRect(left + 1, top + 1, w - 2, BAND - 2);
+  return { text, cx: left + w / 2, base: baselineIn(top + 1, BAND - 2, size), size, ...(led ? { color: '#7fe08a' } : { color: '#b3261f', night: '#6d0a12' }) };
+}
+
+/** `scale`: số điểm ảnh của `ctx` cho một đơn vị cảnh; `x`, `y`: vị trí cảnh nằm ở góc trên trái. */
+export function drawSignTexts(ctx: CanvasRenderingContext2D, signs: readonly SignText[], scale: number, x: number, y: number, dark = false): void {
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'left';
+  for (const s of signs) {
+    const size = s.size * scale;
+    ctx.font = `400 ${size / FACE_SCALE}px VT323, monospace`;
+    ctx.fillStyle = dark && s.night ? s.night : s.color;
+    ctx.fillText(s.text, Math.round((s.cx - x) * scale - textWidth(s.text, size) / 2), Math.round((s.base - y) * scale));
+  }
+  ctx.restore();
+}

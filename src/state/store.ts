@@ -1,0 +1,387 @@
+import { useSyncExternalStore } from 'react';
+import { GAME_CONFIG } from '../config/gameConfig';
+import { DEFAULT_LOGO, type LogoId } from '../data/logos';
+import { DEFAULT_UNIFORMS } from '../data/uniforms';
+import type { ActionResult } from '../engine/actions';
+import { ActorSystem } from '../engine/actors';
+import { buildRoom } from '../engine/building';
+import { advanceTime, blockReason, skipSummer, skipToNextEvent, skipToTomorrow, type AdvanceResult } from '../engine/dayEngine';
+import { fillEventText, getEvent, resolveEvent } from '../engine/eventsEngine';
+import { generateStudentApplicants, generateTeacherCandidates, suggestStudents, suggestTeachers } from '../engine/recruitment';
+import { DEFAULT_PLACE } from '../engine/place';
+import { newRng, randomSeed } from '../engine/rng';
+import { createSchool, validateNewSchool } from '../engine/school';
+import { clearSave, parseSave, readSave, writeSave } from '../engine/storage';
+import type { ClassId, FeedItem, Gender, Place, RoomTypeId, SchoolState, Student, Teacher, UniformConfig } from '../types';
+
+/** Năm bước mở đầu rồi vào trường. */
+/** Màn hình mở đầu rồi tới từng hộp thoại mở trường, xong hộp này mới sang hộp kia. */
+export type Phase = 'title' | 'name' | 'place' | 'uniform' | 'uniform_sport' | 'uniform_winter' | 'students' | 'teachers' | 'review' | 'school';
+export type PanelId =
+  | 'xay_dung' | 'nhan_su' | 'tuyen_sinh' | 'hoc_ba' | 'lop_hoc' | 'thoi_khoa_bieu' | 'nang_cap' | 'tai_chinh'
+  | 'lich' | 'goc_tam_su' | 'cuu_hs' | 'quan_ly' | 'cai_dat';
+
+export type ClassTab = 'cho_ngoi' | 'can_su' | 'quan_he' | 'thi_dua' | 'phu_huynh' | 'noi_quy' | 'nhom';
+/** Đoạn hội thoại người chơi muốn nghe. */
+export type DialogueRequest = { kind: 'du_gio'; classId: ClassId } | { kind: 'tro_chuyen'; studentId: string } | { kind: 'nghe_lom'; ids: [string, string]; turn: number };
+
+export interface Toast {
+  id: number;
+  text: string;
+  ok: boolean;
+}
+
+export interface GameStore {
+  phase: Phase;
+  schoolName: string;
+  schoolLogo: LogoId;
+  place: Place;
+  uniforms: UniformConfig;
+  studentSeed: number;
+  teacherSeed: number;
+  applicants: Student[];
+  candidates: Teacher[];
+  selectedStudentIds: string[];
+  selectedTeacherIds: string[];
+  homeroomTeacherId: string | null;
+  /** Dữ liệu trường; chỉ đổi khi có việc xảy ra, không đổi theo từng phút trôi. */
+  school: SchoolState | null;
+  /** Phút hiện tại trong ngày, cập nhật liên tục. */
+  minute: number;
+  /** Chỉ số trong GAME_CONFIG.speedMultipliers; 0 = tạm dừng. */
+  speed: number;
+  panel: PanelId | null;
+  /** Ô đang chọn khi mở bảng Xây dựng từ một ô trống. */
+  buildSlot: string | null;
+  placing: RoomTypeId | null;
+  openPersonId: string | null;
+  /** Cuốn học bạ đang mở: mã học sinh hoặc cựu học sinh. */
+  openBookId: string | null;
+  /** Lớp đang xem, dùng chung cho Học bạ, Lớp học và Thời khóa biểu. */
+  classId: ClassId | null;
+  classTab: ClassTab;
+  openRoomId: string | null;
+  dialogue: DialogueRequest | null;
+  /** Hiệu trưởng là thầy hay cô. */
+  principal: Gender;
+  feed: (FeedItem & { id: number })[];
+  /** Kết quả sự kiện vừa giải quyết, chờ người chơi đọc xong. */
+  outcome: { title: string; text: string } | null;
+  settings: { pauseOnReport: boolean };
+  /** Báo cáo 21:00 đang mở. */
+  showReport: boolean;
+  hasSave: boolean;
+  savedAt: string | null;
+  toasts: Toast[];
+}
+
+const SETTINGS_KEY = 'thpt_vn_settings';
+function readSettings(): GameStore['settings'] {
+  try {
+    return { pauseOnReport: (JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}') as { pauseOnReport?: unknown }).pauseOnReport === true };
+  } catch {
+    return { pauseOnReport: false };
+  }
+}
+
+function initialStore(): GameStore {
+  const studentSeed = randomSeed();
+  const teacherSeed = randomSeed();
+  const save = readSave();
+  return {
+    phase: 'title',
+    schoolName: GAME_CONFIG.defaultSchoolName,
+    schoolLogo: DEFAULT_LOGO,
+    place: DEFAULT_PLACE,
+    uniforms: DEFAULT_UNIFORMS,
+    studentSeed,
+    teacherSeed,
+    applicants: generateStudentApplicants(studentSeed, { place: DEFAULT_PLACE }),
+    candidates: generateTeacherCandidates(teacherSeed, 0, DEFAULT_PLACE),
+    selectedStudentIds: [],
+    selectedTeacherIds: [],
+    homeroomTeacherId: null,
+    school: null,
+    minute: GAME_CONFIG.dayStartMinute,
+    speed: 1,
+    panel: null,
+    buildSlot: null,
+    placing: null,
+    openPersonId: null,
+    openBookId: null,
+    classId: null,
+    classTab: 'cho_ngoi',
+    openRoomId: null,
+    dialogue: null,
+    principal: 'nam',
+    feed: [],
+    outcome: null,
+    settings: readSettings(),
+    showReport: false,
+    hasSave: save?.ok ?? false,
+    savedAt: save?.ok ? save.data.savedAt : null,
+    toasts: [],
+  };
+}
+
+let store = initialStore();
+const listeners = new Set<() => void>();
+
+/** NPC sống ngoài React vì đổi vị trí 30 lần mỗi giây. */
+export const actorSystem = new ActorSystem();
+
+export const getStore = (): GameStore => store;
+
+function set(patch: Partial<GameStore>): void {
+  store = { ...store, ...patch };
+  listeners.forEach((listener) => listener());
+}
+
+export function useGame<T>(selector: (s: GameStore) => T): T {
+  return useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    () => selector(store),
+  );
+}
+
+let toastId = 0;
+let feedId = 0;
+let lastAutoSave = 0;
+/** Lần ghi gần nhất mất bao lâu; trường càng đông càng ghi thưa để không giật hình. */
+let saveCost = 0;
+let resumeSpeed = 1;
+
+export function toast(text: string, ok = true): void {
+  const item: Toast = { id: ++toastId, text, ok };
+  set({ toasts: [...store.toasts.slice(-1), item] });
+  setTimeout(() => set({ toasts: store.toasts.filter((t) => t.id !== item.id) }), 3800);
+}
+
+/** Trường ở đúng phút hiện tại, dùng khi lưu hoặc tính thời gian. */
+const liveSchool = (): SchoolState | null => (store.school ? { ...store.school, minuteOfDay: store.minute } : null);
+
+const withIds = (items: readonly FeedItem[]) => items.map((f) => ({ ...f, id: ++feedId }));
+
+function save(): boolean {
+  const school = liveSchool();
+  if (!school) return false;
+  const start = performance.now(), ok = writeSave(school);
+  saveCost = performance.now() - start;
+  lastAutoSave = Date.now();
+  if (ok) set({ hasSave: true, savedAt: new Date().toISOString() });
+  return ok;
+}
+
+function apply(result: AdvanceResult): void {
+  const { state, feed, daysClosed } = result;
+  const before = store.school;
+  if (!before) return;
+  const keys = Object.keys(state) as (keyof SchoolState)[];
+  const changed = feed.length > 0 || daysClosed > 0 || keys.some((key) => key !== 'minuteOfDay' && state[key] !== before[key]);
+  set({
+    minute: state.minuteOfDay,
+    ...(changed ? { school: state, feed: [...store.feed, ...withIds(feed)].slice(-5) } : {}),
+    ...(daysClosed > 0 && store.settings.pauseOnReport ? { showReport: true } : {}),
+  });
+  if (daysClosed > 0 && Date.now() - lastAutoSave > Math.max(1500, saveCost * 60)) save();
+}
+
+function enter(school: SchoolState): void {
+  actorSystem.reset();
+  set({ school, minute: school.minuteOfDay, phase: 'school', schoolName: school.name, schoolLogo: school.logo, place: school.place, uniforms: school.uniforms, speed: 1, panel: null, placing: null, buildSlot: null, openPersonId: null, openBookId: null, classId: null, openRoomId: null, dialogue: null, principal: school.principal, feed: [], outcome: null, showReport: false });
+}
+
+export const game = {
+  setSchoolName: (schoolName: string) => set({ schoolName: schoolName.slice(0, GAME_CONFIG.maxSchoolNameLength) }),
+  /** Chọn huy hiệu; đang chơi thì đổi luôn trên cổng và lưu lại. */
+  setLogo(logo: LogoId): void {
+    set({ schoolLogo: logo });
+    const school = liveSchool();
+    if (school) { set({ school: { ...school, logo } }); save(); }
+  },
+  /** Đổi địa bàn thì tên, quê quán, dân tộc của hồ sơ cũng đổi theo. */
+  setPlace(place: Place): void {
+    set({
+      place, selectedStudentIds: [], selectedTeacherIds: [], homeroomTeacherId: null,
+      applicants: generateStudentApplicants(store.studentSeed, { place }), candidates: generateTeacherCandidates(store.teacherSeed, 0, place),
+    });
+  },
+  /** Chọn thầy hay cô Hiệu trưởng; đang chơi thì đổi luôn. */
+  setPrincipal(principal: Gender): void {
+    set({ principal });
+    const school = liveSchool();
+    if (school) { set({ school: { ...school, principal } }); save(); }
+  },
+  openDialogue: (dialogue: DialogueRequest | null) => set({ dialogue }),
+  setUniforms: (uniforms: UniformConfig) => set({ uniforms }),
+  goTo: (phase: Phase) => set({ phase, openPersonId: null, openRoomId: null }),
+  openPerson: (openPersonId: string | null) => set({ openPersonId, openRoomId: null, openBookId: null }),
+  openBook: (openBookId: string | null) => set({ openBookId, openPersonId: null, openRoomId: null }),
+  selectClass: (classId: ClassId) => set({ classId }),
+  openClassTab: (classTab: ClassTab) => set({ classTab, panel: 'lop_hoc', placing: null, buildSlot: null }),
+  openRoom: (openRoomId: string | null) => set({ openRoomId, openPersonId: null, openBookId: null, panel: null }),
+  openPanel: (panel: PanelId | null) => set({ panel, placing: null, buildSlot: null }),
+
+  // --- Thời gian ------------------------------------------------------------
+  setSpeed(speed: number): void {
+    if (speed > 0) resumeSpeed = speed;
+    set({ speed });
+  },
+  togglePause: () => game.setSpeed(store.speed === 0 ? resumeSpeed : 0),
+  /** Có việc cần người chơi đọc hoặc quyết định thì đồng hồ đứng yên. */
+  isHeld: (): boolean => !store.school || store.outcome !== null || store.showReport || store.dialogue !== null || blockReason(store.school) !== null,
+  tick(seconds: number): void {
+    const school = liveSchool();
+    if (!school || store.speed === 0 || game.isHeld()) return;
+    apply(advanceTime(school, seconds));
+  },
+  skipSummer(): void {
+    const school = liveSchool();
+    if (!school) return;
+    const result = skipSummer(school);
+    apply(result);
+    save();
+    if (!blockReason(result.state)) toast('Đã qua hè. Lương và bảo trì ba tháng đã được chi đủ.');
+  },
+  skipToTomorrow(): void {
+    const school = liveSchool();
+    if (!school || game.isHeld()) return;
+    apply(skipToTomorrow(school));
+    save();
+  },
+  skipToEvent(): void {
+    const school = liveSchool();
+    if (!school || game.isHeld()) return;
+    const result = skipToNextEvent(school);
+    apply(result);
+    save();
+    if (result.reached) toast(`Đã tua tới ${result.reached}.`);
+  },
+  setPauseOnReport(pauseOnReport: boolean): void {
+    set({ settings: { ...store.settings, pauseOnReport } });
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(store.settings));
+    } catch {
+      toast('Trình duyệt không cho lưu cài đặt.', false);
+    }
+  },
+  closeReport: () => set({ showReport: false }),
+  openReport: () => set({ showReport: true }),
+
+  // --- Sự kiện --------------------------------------------------------------
+  chooseEvent(choiceId: string): void {
+    const school = liveSchool();
+    const active = school?.eventQueue[0];
+    if (!school || !active) return;
+    const event = getEvent(active.eventId);
+    const choice = event.choices.find((c) => c.id === choiceId);
+    if (!choice) return;
+    const title = fillEventText(school, active, event.title);
+    const result = resolveEvent(school, choice, newRng(school, 31 + school.counters.resolvedEvents));
+    if (result.ok) set({ school: result.state, outcome: { title, text: result.message } });
+  },
+  closeOutcome: () => set({ outcome: null }),
+
+  // --- Xây dựng -------------------------------------------------------------
+  selectSlot: (slotId: string) => set({ panel: 'xay_dung', buildSlot: slotId, placing: null, openRoomId: null, openPersonId: null }),
+  startPlacing: (type: RoomTypeId) => set({ placing: type, panel: null, buildSlot: null }),
+  cancelPlacing: () => set({ placing: null }),
+  build(type: RoomTypeId, slotId: string): void {
+    const count = store.school?.rooms.length ?? 0;
+    game.run((s) => buildRoom(s, type, slotId));
+    if ((store.school?.rooms.length ?? 0) > count) set({ placing: null, panel: null, buildSlot: null });
+  },
+
+  // --- Lưu trữ --------------------------------------------------------------
+  saveNow: () => (save() ? toast('Đã lưu trường.') : toast('Trình duyệt chặn lưu trữ. Hãy dùng nút Xuất tệp bản lưu.', false)),
+  autoSave: () => { if (store.school && !store.school.gameOver) save(); },
+  exportState: () => liveSchool(),
+  load(): void {
+    const result = readSave();
+    if (result?.ok) enter(result.data.school);
+    else toast(result ? result.errors[0] ?? 'Bản lưu bị hỏng.' : 'Chưa có bản lưu nào.', false);
+  },
+  importText(text: string): string[] {
+    const result = parseSave(text);
+    if (!result.ok) return result.errors;
+    enter(result.data.school);
+    save();
+    toast(`Đã mở ${result.data.school.name}.`);
+    return [];
+  },
+  reset(): void {
+    clearSave();
+    store = { ...initialStore(), toasts: [] };
+    listeners.forEach((listener) => listener());
+  },
+  toTitle: () => set({ phase: 'title', school: null, panel: null, hasSave: readSave()?.ok ?? false }),
+
+  // --- Tuyển sinh đầu game --------------------------------------------------
+  toggleStudent(id: string): void {
+    const { max } = GAME_CONFIG.studentsToRecruit;
+    const chosen = store.selectedStudentIds;
+    if (chosen.includes(id)) set({ selectedStudentIds: chosen.filter((x) => x !== id) });
+    else if (chosen.length >= max) toast(`Lớp 10A1 chỉ có ${max} chỗ. Bỏ chọn một bạn trước nhé.`, false);
+    else set({ selectedStudentIds: [...chosen, id] });
+  },
+  toggleTeacher(id: string): void {
+    const { max } = GAME_CONFIG.teachersToRecruit;
+    const chosen = store.selectedTeacherIds;
+    if (chosen.includes(id)) {
+      set({ selectedTeacherIds: chosen.filter((x) => x !== id), homeroomTeacherId: store.homeroomTeacherId === id ? null : store.homeroomTeacherId });
+    } else if (chosen.length >= max) toast(`Trường chỉ ký được ${max} giáo viên ở Cấp 1.`, false);
+    else set({ selectedTeacherIds: [...chosen, id] });
+  },
+  /** Chọn GVCN; tự chọn luôn giáo viên đó nếu còn suất. */
+  setHomeroom(id: string): void {
+    if (!store.selectedTeacherIds.includes(id)) game.toggleTeacher(id);
+    if (store.selectedTeacherIds.includes(id)) set({ homeroomTeacherId: id });
+  },
+  suggestStudents: () => set({ selectedStudentIds: suggestStudents(store.applicants) }),
+  clearStudents: () => set({ selectedStudentIds: [] }),
+  suggestTeachers(): void {
+    const { ids, homeroomId } = suggestTeachers(store.candidates);
+    set({ selectedTeacherIds: ids, homeroomTeacherId: homeroomId });
+  },
+  clearTeachers: () => set({ selectedTeacherIds: [], homeroomTeacherId: null }),
+  rerollStudents(seed = randomSeed()): void {
+    set({ studentSeed: seed, applicants: generateStudentApplicants(seed, { place: store.place }), selectedStudentIds: [] });
+  },
+  rerollTeachers(seed = randomSeed()): void {
+    set({ teacherSeed: seed, candidates: generateTeacherCandidates(seed, 0, store.place), selectedTeacherIds: [], homeroomTeacherId: null });
+  },
+  startSchool(): void {
+    const input = {
+      seed: store.studentSeed,
+      name: store.schoolName,
+      logo: store.schoolLogo,
+      place: store.place,
+      uniforms: store.uniforms,
+      principal: store.principal,
+      students: store.applicants.filter((s) => store.selectedStudentIds.includes(s.id)),
+      teachers: store.candidates.filter((t) => store.selectedTeacherIds.includes(t.id)),
+      homeroomTeacherId: store.homeroomTeacherId ?? '',
+    };
+    const problems = validateNewSchool(input);
+    if (problems[0]) {
+      toast(problems[0], false);
+      return;
+    }
+    enter(createSchool(input));
+    save();
+  },
+
+  /** Chạy một hành động của engine và báo kết quả cho người chơi. */
+  run(action: (state: SchoolState) => ActionResult): boolean {
+    const school = liveSchool();
+    if (!school) return false;
+    const result = action(school);
+    if (result.ok) set({ school: result.state });
+    if (result.reaction) actorSystem.react(result.reaction.personId, result.reaction.emote);
+    if (result.message) toast(result.message, result.ok);
+    return result.ok;
+  },
+};

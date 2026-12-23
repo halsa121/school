@@ -1,0 +1,49 @@
+import type { FamilyBackground, FamilyBackgroundId } from '../types';
+
+/** Năm nhóm gia cảnh. */
+export const FAMILY_BACKGROUNDS: readonly FamilyBackground[] = [
+  {
+    id: 'tri_thuc',
+    label: 'Tri thức kỳ vọng cao',
+    details: ['Mẹ là dược sĩ, bố làm kỹ sư xây dựng', 'Bố mẹ đều dạy học, tối nào cũng hỏi bài', 'Bố là bác sĩ, mong con nối nghề', 'Mẹ làm ở viện nghiên cứu, nhà đầy sách'],
+    tuitionRange: { min: 3_300_000, max: 3_450_000 },
+    weight: 20,
+  },
+  {
+    id: 'kinh_doanh',
+    label: 'Khá giả kinh doanh',
+    details: ['Gia đình có chuỗi cửa hàng vật liệu xây dựng', 'Bố mẹ buôn bán bận rộn, hay ăn cơm một mình', 'Nhà có khách sạn nhỏ gần khu du lịch', 'Bố mẹ mở xưởng may, xe hàng ra vào suốt ngày'],
+    tuitionRange: { min: 3_400_000, max: 3_500_000 },
+    weight: 13,
+  },
+  {
+    id: 'binh_di',
+    label: 'Bình dị đầm ấm',
+    details: ['Nhà bán bún đầu ngõ, sáng nào cũng phụ mẹ dọn hàng', 'Bố làm thợ điện, mẹ may gia công tại nhà', 'Gia đình làm vườn, cuối tuần về phụ thu hoạch', 'Bố mẹ mở tiệm sửa xe gần chợ', 'Bố mẹ là công nhân viên, nhà gần trường'],
+    tuitionRange: { min: 3_150_000, max: 3_350_000 },
+    weight: 40,
+  },
+  {
+    id: 'vuot_kho',
+    label: 'Khó khăn vượt khó',
+    details: ['Sống với bà ngoại, mẹ làm công nhân xa nhà', 'Bố chạy xe ôm, ba anh em cùng đi học', 'Mẹ bán vé số nuôi hai chị em ăn học', 'Nhà mới bị bão làm tốc mái, vừa học vừa phụ gia đình'],
+    tuitionRange: { min: 3_000_000, max: 3_100_000 },
+    weight: 17,
+  },
+  {
+    id: 'tu_lap',
+    label: 'Tự lập sớm',
+    details: ['Bố mẹ đi làm xa, tự nấu cơm và chăm em nhỏ', 'Ở trọ cùng anh trai, chiều phụ quán ăn', 'Sống với ông bà, tự lo sách vở từ lớp 6'],
+    tuitionRange: { min: 3_050_000, max: 3_250_000 },
+    weight: 10,
+  },
+];
+
+export function getFamilyBackground(id: FamilyBackgroundId): FamilyBackground {
+  const found = FAMILY_BACKGROUNDS.find((f) => f.id === id);
+  if (!found) throw new Error(`Không có gia cảnh ${id}`);
+  return found;
+}
+
+/** Nhóm gia cảnh trong bản lưu cũ. */
+export const LEGACY_FAMILY: Readonly<Record<string, FamilyBackgroundId>> = { kho_khan: 'vuot_kho', binh_dan: 'binh_di', trung_luu: 'tri_thuc', kha_gia: 'kinh_doanh' };

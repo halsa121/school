@@ -1,0 +1,108 @@
+import type { Costume } from '../art/outfits';
+import { WINTER_OUTFITS, type Accessory, type WinterOutfit } from '../data/looks';
+import type { Appearance, ClassId, Person, SchoolState, Student, UniformConfig } from '../types';
+import { hashId } from './hash';
+import { dayKindOf, hasSportOn } from './timetable';
+import { isCold, weatherToday } from './weather';
+
+/** Thứ trong tuần, 1 là Thứ 2, 0 là Chủ nhật. */
+const weekday = (date: string): number => new Date(`${date}T00:00:00Z`).getUTCDay();
+
+/** Ngày cả trường mặc áo Đoàn: tuần kỷ niệm 26/3 và buổi sinh hoạt Đoàn vào Thứ 6 đầu tháng. */
+export function isUnionDay(date: string): boolean {
+  const [month, day] = [Number(date.slice(5, 7)), Number(date.slice(8, 10))];
+  return (month === 3 && day >= 23 && day <= 28) || (weekday(date) === 5 && day <= 7);
+}
+
+export type DressCode = 'chao_co' | 'ao_doan' | 'ao_lop' | 'chinh_khoa';
+export const DRESS_RULE = 'Ngày thường mặc đồng phục chính khóa, ngày có tiết Thể dục mặc đồ thể dục, Thứ 6 áo lớp, Thứ 6 đầu tháng và tuần 26/3 áo xanh thanh niên.';
+export const WINTER_RULE = 'Hôm nào dưới 20°C cả trường tự chuyển sang đồng phục mùa đông.';
+export function dressCode(date: string): DressCode {
+  const day = weekday(date);
+  if (day === 1 || date.endsWith('-09-05')) return 'chao_co';
+  if (isUnionDay(date)) return 'ao_doan';
+  return day === 5 || day === 6 ? 'ao_lop' : 'chinh_khoa';
+}
+
+type WearState = Pick<SchoolState, 'seed' | 'place' | 'date' | 'uniforms' | 'timetables' | 'saturdayMorningClasses'>;
+/** Câu mô tả hôm nay cả trường mặc gì. */
+export function dressLabel(state: WearState): string {
+  if (isCold(weatherToday(state))) return 'đồng phục mùa đông vì trời dưới 20°C';
+  switch (dressCode(state.date)) {
+    case 'chao_co': return state.uniforms.main.aoDaiMonday ? 'nữ áo dài trắng, nam đồng phục chính khóa để chào cờ' : 'đồng phục chính khóa để chào cờ';
+    case 'ao_doan': return 'áo xanh thanh niên';
+    case 'ao_lop': return 'áo lớp';
+    case 'chinh_khoa': return 'đồng phục chính khóa; lớp có tiết Thể dục mặc đồ thể dục';
+  }
+}
+
+const WINTER_CHOICES: readonly WinterOutfit[] = ['dong_gio', 'dong_gile', 'dong_vest', 'dong_phao', 'dong_phao', 'dong_len'];
+/** Áo ấm riêng của từng em, mặc vào ngày nghỉ. */
+export const winterOutfitOf = (person: { id: string }): WinterOutfit => WINTER_CHOICES[Math.floor(hashId(person.id, 5) * WINTER_CHOICES.length)] as WinterOutfit;
+export const winterLabel = (person: { id: string }): string => WINTER_OUTFITS[winterOutfitOf(person)].label;
+
+const SUMMER_ITEMS: readonly Accessory[] = ['ao_chong_nang', 'non_la', 'quat_nhua'];
+/** Tóc búi, tóc dựng trên đỉnh đầu thì không đội mũ len. */
+const HIGH_HAIR = /cao|chum|cang_cua|dinh|dung|bui|quiff|mao_ga|vuot_nguoc|pompadour/;
+
+/** Khoác đồng phục của trường lên một ngoại hình; cùng đầu vào luôn trả về cùng một đối tượng để kho hình nhận ra. */
+const dressed = new WeakMap<UniformConfig, WeakMap<Appearance, Appearance>>();
+export function inUniform(look: Appearance, uniform: UniformConfig): Appearance {
+  let table = dressed.get(uniform);
+  if (!table) dressed.set(uniform, (table = new WeakMap()));
+  let out = table.get(look);
+  if (!out) table.set(look, (out = { ...look, uniform }));
+  return out;
+}
+const wrapped = new WeakMap<Appearance, Appearance>();
+/** Trời lạnh thì cất đồ chống nắng, thêm khăn, mũ và găng len. */
+function warmly(person: Person): Appearance {
+  let look = wrapped.get(person.appearance);
+  if (!look) {
+    const accessories = person.appearance.accessories.filter((a) => !SUMMER_ITEMS.includes(a));
+    if (hashId(person.id, 11) < 0.5) accessories.push('khan_len');
+    if (person.kind === 'student') {
+      if (hashId(person.id, 12) < 0.28 && !HIGH_HAIR.test(person.appearance.hairStyle)) accessories.push('mu_len');
+      if (hashId(person.id, 13) < 0.3) accessories.push('gang_tay');
+    }
+    look = { ...person.appearance, accessories };
+    wrapped.set(person.appearance, look);
+  }
+  return look;
+}
+
+export interface Wardrobe {
+  cold: boolean;
+  look: (person: Person) => Appearance;
+  /** Bộ đồ mặc tới trường. Áo dài chào cờ chỉ mặc buổi sáng. */
+  outfit: (person: Person, minute: number) => Costume;
+  /** Đồ thay trong tiết học ngoài trời hoặc trò chơi. */
+  activity: (costume: Costume) => Costume;
+}
+
+let last: { state: WearState; wardrobe: Wardrobe } | null = null;
+/** Tủ đồ của cả trường trong ngày. */
+export function wardrobeOf(state: WearState): Wardrobe {
+  const p = last?.state;
+  if (last && p && p.date === state.date && p.uniforms === state.uniforms && p.timetables === state.timetables && p.place === state.place && p.seed === state.seed) return last.wardrobe;
+  const { date, uniforms } = state;
+  const cold = isCold(weatherToday(state)), code = dressCode(date), kind = dayKindOf(date, state.saturdayMorningClasses);
+  const resting = kind === 'off' || kind === 'summer';
+  const sports = new Map<ClassId | null, boolean>();
+  const sporty = (s: Student) => { let on = sports.get(s.classId); if (on === undefined) sports.set(s.classId, (on = hasSportOn(state, s.classId, date))); return on; };
+  const wardrobe: Wardrobe = {
+    cold,
+    look: (person) => { const look = cold ? warmly(person) : person.appearance; return person.kind === 'student' ? inUniform(look, uniforms) : look; },
+    outfit: (person, minute) => {
+      if (person.kind === 'teacher') return cold && person.appearance.outfit === 'gv_so_mi' ? 'gv_vest' : person.appearance.outfit;
+      if (resting) return cold ? winterOutfitOf(person) : person.appearance.outfit;
+      if (cold) return sporty(person) ? 'dp_the_duc_dong' : 'dp_mua_dong';
+      if (code === 'chao_co' && uniforms.main.aoDaiMonday && person.gender === 'nu' && minute < 690) return 'ao_dai_trang';
+      if (sporty(person)) return 'dp_the_duc';
+      return code === 'ao_doan' ? 'ao_doan' : code === 'ao_lop' ? 'ao_lop' : 'dp_chinh_khoa';
+    },
+    activity: (costume) => (costume === 'the_duc' ? (cold ? 'dp_the_duc_dong' : 'dp_the_duc') : costume === 'ao_clb' && cold ? 'dp_the_duc_dong' : costume),
+  };
+  last = { state, wardrobe };
+  return wardrobe;
+}

@@ -1,0 +1,38 @@
+/** Thành ngữ, tục ngữ về học trò, thầy cô và lòng kiên trì, treo trên bảng các phòng học. Mỗi câu tối đa 38 chữ cái để còn đọc được. */
+export const PROVERBS: readonly string[] = [
+  'Tiên học lễ, hậu học văn',
+  'Không thầy đố mày làm nên',
+  'Có công mài sắt, có ngày nên kim',
+  'Học ăn, học nói, học gói, học mở',
+  'Muốn con hay chữ thì yêu lấy thầy',
+  'Có chí thì nên',
+  'Đi một ngày đàng, học một sàng khôn',
+  'Tôn sư trọng đạo',
+  'Kiến tha lâu cũng đầy tổ',
+  'Học đi đôi với hành',
+  'Mồng một tết cha, mồng ba tết thầy',
+  'Nước chảy đá mòn',
+  'Học một biết mười',
+  'Trọng thầy mới được làm thầy',
+  'Thua keo này, bày keo khác',
+  'Có cày có thóc, có học có chữ',
+  'Uống nước nhớ nguồn',
+  'Thất bại là mẹ thành công',
+  'Muốn biết phải hỏi, muốn giỏi phải học',
+  'Chớ thấy sóng cả mà ngã tay chèo',
+  'Dốt đến đâu học lâu cũng biết',
+  'Cần cù bù thông minh',
+  'Ăn vóc học hay',
+  'Chân cứng đá mềm',
+  'Người không học như ngọc không mài',
+  'Lửa thử vàng, gian nan thử sức',
+  'Một kho vàng không bằng một nang chữ',
+  'Năng nhặt chặt bị',
+  'Văn ôn, võ luyện',
+  'Trăm hay không bằng tay quen',
+  'Học thầy không tày học bạn',
+  'Luyện mãi thành tài, miệt mài tất giỏi',
+];
+/** Mỗi phòng học giữ một câu theo chỗ của phòng; phòng cạnh nhau và phòng trên dưới luôn khác câu. */
+export const proverbAt = (floor: number, column: number): string => PROVERBS[((floor - 1) * 7 + column) % PROVERBS.length] ?? '';
+export const PARKING_NOTE = 'Để xe ngay ngắn, gọn gàng.';

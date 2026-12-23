@@ -1,0 +1,198 @@
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { getRoomTitle } from '../data/rooms';
+import type { ActorSystem } from '../engine/actors';
+import { FixedStepLoop } from '../engine/clock';
+import { WORLD } from '../engine/worldLayout';
+import { clearTextCache } from '../render/assets';
+import { ZOOM_STEPS } from '../render/camera';
+import { SchoolRenderer, type HitTarget } from '../render/schoolRenderer';
+import type { RoomTypeId, SchoolState } from '../types';
+
+interface Live {
+  state: SchoolState;
+  minute: number;
+}
+interface Props {
+  actors: ActorSystem;
+  /** Đọc trạng thái mới nhất mỗi khung hình, không kéo React vào vòng lặp. */
+  read: () => Live | null;
+  /** Hệ số tốc độ của mô phỏng; 0 = đứng yên. */
+  speed: () => number;
+  onTick?: (seconds: number) => void;
+  interactive?: boolean;
+  selected?: HitTarget | null;
+  placing?: RoomTypeId | null;
+  onPick?: (target: HitTarget) => void;
+  label: string;
+}
+
+const DRAG_THRESHOLD = 5;
+
+export function SceneCanvas({ actors, read, speed, onTick, interactive = false, selected = null, placing = null, onPick, label }: Props) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const rendererRef = useRef<SchoolRenderer | null>(null);
+  const calls = useRef({ read, speed, onTick });
+  calls.current = { read, speed, onTick };
+  const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const [step, setStep] = useState(1);
+  const [tip, setTip] = useState<{ x: number; y: number; text: string } | null>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const wrap = wrapRef.current;
+    if (!canvas || !wrap) return;
+    const renderer = new SchoolRenderer(canvas);
+    rendererRef.current = renderer;
+    const fit = () => renderer.resize(wrap.clientWidth, wrap.clientHeight, devicePixelRatio || 1);
+    fit();
+    renderer.camera.x = renderer.camera.viewWidth >= 1150 ? 0 : interactive ? WORLD.corridorX : 90;
+    renderer.camera.clampToWorld();
+    // Khung vẽ không tự gọi phông chữ như trang web nên phải tải trước rồi vẽ lại các biển tên.
+    void Promise.all(['400 16px VT323', '200 14px Geologica', '400 14px Geologica'].map((font) => document.fonts.load(font, 'Trường học ế 1'))).catch(() => []).then(() => { clearTextCache(); renderer.fontsReady = true; });
+
+    let pending = 0;
+    /** Máy vẽ không kịp thì giãn nhịp vẽ, mô phỏng vẫn chạy đủ. */
+    let cost = 0, drawnAt = 0;
+    const loop = new FixedStepLoop(
+      (dt) => {
+        const live = calls.current.read();
+        if (live) actors.step(dt, live.state);
+        pending += dt;
+      },
+      (time) => {
+        if (pending > 0) calls.current.onTick?.(pending);
+        pending = 0;
+        const rate = calls.current.speed();
+        loop.speedMultiplier = rate;
+        actors.animRate = rate > 2 ? 2 / rate : 1;
+        actors.talkRate = rate > 0 ? 1 / rate : 1;
+        const live = calls.current.read();
+        if (!live) return;
+        actors.sync(live.state, live.minute);
+        if (time - drawnAt < (cost > 40 ? 0.09 : cost > 14 ? 0.045 : cost > 9 ? 0.03 : 0)) return;
+        drawnAt = time;
+        const start = performance.now();
+        renderer.render(live.state, actors, live.minute, time);
+        cost = cost * 0.85 + (performance.now() - start) * 0.15;
+      },
+    );
+    loop.start();
+    const observer = new ResizeObserver(fit);
+    observer.observe(wrap);
+
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      renderer.camera.zoomBy(event.deltaY < 0 ? 1 : -1, event.clientX - rect.left, event.clientY - rect.top);
+      setStep(renderer.camera.step);
+      setTip(null);
+    };
+    if (interactive) canvas.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      loop.stop();
+      observer.disconnect();
+      canvas.removeEventListener('wheel', onWheel);
+      rendererRef.current = null;
+    };
+  }, [actors, interactive]);
+
+  useEffect(() => {
+    if (rendererRef.current) rendererRef.current.selected = selected;
+  }, [selected]);
+  useEffect(() => {
+    const renderer = rendererRef.current;
+    if (!renderer) return;
+    renderer.placing = placing;
+    const live = calls.current.read();
+    if (live) renderer.focusPlacement(live.state);
+  }, [placing]);
+
+  const localPoint = (event: PointerEvent<HTMLCanvasElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+  };
+
+  const describe = (target: HitTarget, state: SchoolState): string => {
+    if (target.type === 'person') return [...state.students, ...state.teachers].find((p) => p.id === target.id)?.fullName ?? '';
+    if (target.type === 'slot') return placing ? 'Xây ở đây' : 'Ô trống, bấm để xây';
+    const room = state.rooms.find((r) => r.id === target.id);
+    return room ? `${getRoomTitle(room)}, bậc ${room.level}` : '';
+  };
+
+  const onPointerDown = (event: PointerEvent<HTMLCanvasElement>) => {
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drag.current = { x: event.clientX, y: event.clientY, moved: false };
+  };
+
+  const onPointerMove = (event: PointerEvent<HTMLCanvasElement>) => {
+    const renderer = rendererRef.current;
+    const live = read();
+    if (!renderer || !live) return;
+    const start = drag.current;
+    if (start) {
+      const dx = event.clientX - start.x, dy = event.clientY - start.y;
+      if (!start.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+      drag.current = { x: event.clientX, y: event.clientY, moved: true };
+      renderer.camera.panByScreen(dx, dy);
+      renderer.hovered = null;
+      setTip(null);
+      return;
+    }
+    if (event.pointerType === 'touch') return;
+    const point = localPoint(event);
+    const target = renderer.hitTest(point.x, point.y, live.state);
+    renderer.hovered = target;
+    event.currentTarget.style.cursor = target ? 'pointer' : 'grab';
+    const anchor = target && renderer.anchorOf(target, live.state);
+    setTip(target && anchor ? { x: anchor.x, y: Math.max(anchor.y, 84), text: describe(target, live.state) } : null);
+  };
+
+  const onPointerUp = (event: PointerEvent<HTMLCanvasElement>) => {
+    const start = drag.current;
+    drag.current = null;
+    const live = read();
+    if (!start || start.moved || !rendererRef.current || !live) return;
+    const point = localPoint(event);
+    const target = rendererRef.current.hitTest(point.x, point.y, live.state);
+    if (target) onPick?.(target);
+  };
+
+  const clearHover = () => {
+    if (rendererRef.current) rendererRef.current.hovered = null;
+    setTip(null);
+  };
+  const zoom = (direction: 1 | -1) => {
+    rendererRef.current?.camera.zoomBy(direction);
+    setStep(rendererRef.current?.camera.step ?? 1);
+    clearHover();
+  };
+  const onKeyDown = (event: KeyboardEvent) => {
+    const moves: Record<string, [number, number]> = { ArrowLeft: [90, 0], ArrowRight: [-90, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] };
+    const move = moves[event.key];
+    if (!move) return;
+    event.preventDefault();
+    rendererRef.current?.camera.panByScreen(...move);
+    clearHover();
+  };
+
+  return (
+    <div ref={wrapRef} className="scene">
+      <canvas
+        ref={canvasRef}
+        className="scene-canvas"
+        role="img"
+        aria-label={`${label}. Dùng phím mũi tên để di chuyển khung nhìn.`}
+        tabIndex={interactive ? 0 : -1}
+        {...(interactive ? { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: () => { drag.current = null; }, onPointerLeave: clearHover, onKeyDown } : {})}
+      />
+      {tip && <div className="scene-tip" style={{ left: tip.x, top: tip.y }}>{tip.text}</div>}
+      {interactive && (
+        <div className="zoom-tools">
+          <button type="button" className="hud-btn" aria-label="Phóng to" disabled={step === ZOOM_STEPS.length - 1} onClick={() => zoom(1)}>+</button>
+          <button type="button" className="hud-btn" aria-label="Thu nhỏ" disabled={step === 0} onClick={() => zoom(-1)}>−</button>
+        </div>
+      )}
+    </div>
+  );
+}

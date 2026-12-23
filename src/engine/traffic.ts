@@ -1,0 +1,118 @@
+import type { Appearance, Student, Teacher } from '../types';
+import { hashId } from './hash';
+
+/** Cách tới trường. Không đổi suốt thời gian học, suy ra từ mã học sinh và hoàn cảnh gia đình. */
+export type Transport = 'xe_dap' | 'xe_dien' | 'xe_buyt' | 'bo_me' | 'xe_may' | 'di_bo';
+export const TRANSPORT_LABEL: Record<Transport, string> = { xe_dap: 'Tự đạp xe', xe_dien: 'Xe máy điện', xe_buyt: 'Xe buýt đưa đón', bo_me: 'Bố mẹ chở', xe_may: 'Xe máy', di_bo: 'Đi bộ' };
+
+export { hashId };
+
+const HABITS: Record<Student['family']['backgroundId'], readonly (readonly [Transport, number])[]> = {
+  vuot_kho: [['xe_dap', 0.6], ['xe_buyt', 0.9], ['di_bo', 1]],
+  binh_di: [['xe_dap', 0.36], ['xe_dien', 0.45], ['xe_buyt', 0.75], ['bo_me', 0.95], ['di_bo', 1]],
+  tri_thuc: [['xe_dap', 0.16], ['xe_dien', 0.32], ['xe_buyt', 0.6], ['bo_me', 1]],
+  kinh_doanh: [['xe_dien', 0.2], ['xe_buyt', 0.35], ['bo_me', 1]],
+  tu_lap: [['xe_dap', 0.5], ['xe_dien', 0.6], ['xe_buyt', 0.8], ['di_bo', 1]],
+};
+export function transportOf(person: Student | Teacher): Transport {
+  const roll = hashId(person.id, 77);
+  if (person.kind === 'teacher') return roll < 0.75 ? 'xe_may' : 'di_bo';
+  return HABITS[person.family.backgroundId].find(([, upTo]) => roll < upTo)?.[0] ?? 'di_bo';
+}
+
+/** Phương tiện tự lái, gửi ở lán xe. */
+export type OwnVehicle = 'xe_dap' | 'xe_dien' | 'xe_may';
+export function ownVehicleOf(person: Student | Teacher): OwnVehicle | null {
+  const way = transportOf(person);
+  return way === 'xe_dap' || way === 'xe_dien' || way === 'xe_may' ? way : null;
+}
+
+/** Xe chở người dừng ở lề đường trước cổng: xe buýt trường hoặc xe máy của bố mẹ. */
+export interface Vehicle {
+  id: string;
+  kind: 'xe_buyt' | 'bo_me';
+  /** Thả học sinh buổi sáng hay đón về buổi chiều. */
+  job: 'tha' | 'don';
+  x: number;
+  y: number;
+  stopX: number;
+  phase: 'toi' | 'dung' | 'di';
+  delay: number;
+  timer: number;
+  /** Người sẽ lên hoặc xuống xe. */
+  passengers: string[];
+  /** Người đang ngồi trên xe. */
+  aboard: string[];
+  driver: Appearance;
+  /** Trường càng rộng xe chạy từ xa càng nhanh để vẫn kịp giờ. */
+  haste: number;
+}
+
+/** Xe đi sát lề phía trường, từ phải sang trái như luật đi bên phải. */
+export const BUS_LANE_Y = 770;
+export const SCOOTER_LANE_Y = 758;
+export const CURB_Y = 736;
+export const BUS_SEATS = 14;
+const BUS_SPEED = 270, SCOOTER_SPEED = 230;
+/** Lề đường trước cổng chỉ đủ chỗ cho chừng này xe; các em còn lại đi bộ từ trạm gần đó. */
+const MAX_BUSES = 5, MAX_SCOOTERS = 34;
+
+const HAIR: readonly Appearance['hairColor'][] = ['den', 'nau_dam', 'nau_sang'];
+const SHIRTS: readonly Appearance['outfitColor'][] = ['teal', 'red', 'purple', 'blue'];
+/** Diện mạo người lớn đi đường (bố mẹ, tài xế, khách qua lại), cố định theo mã. */
+export function adultLook(id: string): Appearance {
+  const dad = hashId(id, 3) < 0.5;
+  return {
+    gender: dad ? 'nam' : 'nu', hairStyle: dad ? 'nam_re_gon' : 'nu_ngang_vai_thang', fringe: dad ? 'mai_nam_cheo' : 'ngoi_lech',
+    hairColor: HAIR[Math.floor(hashId(id, 4) * HAIR.length)] ?? 'den', skin: hashId(id, 5) < 0.5 ? 'vang' : 'ngam',
+    outfit: 'gv_so_mi', outfitColor: SHIRTS[Math.floor(hashId(id, 6) * SHIRTS.length)] ?? 'blue', accessories: [],
+  };
+}
+
+/** Lập đội xe cho một buổi sáng hoặc một buổi tan trường. */
+export function dispatch(students: readonly Student[], job: Vehicle['job'], edge: number): Vehicle[] {
+  const fleet: Vehicle[] = [];
+  const make = (id: string, kind: Vehicle['kind'], stopX: number, delay: number, passengers: string[]): Vehicle => ({
+    id, kind, job, x: edge + 90, y: kind === 'xe_buyt' ? BUS_LANE_Y : SCOOTER_LANE_Y, stopX, phase: 'toi', delay, timer: 0, passengers, aboard: job === 'tha' ? [...passengers] : [], driver: adultLook(id), haste: Math.max(1, edge / 2600),
+  });
+  const by = (t: Transport) => students.filter((s) => transportOf(s) === t);
+  const riders = by('xe_buyt');
+  for (let i = 0; i < MAX_BUSES && i * BUS_SEATS < riders.length; i++) fleet.push(make(`buyt-${i}`, 'xe_buyt', 500 + i * 172, i * 1.2, riders.slice(i * BUS_SEATS, (i + 1) * BUS_SEATS).map((s) => s.id)));
+  by('bo_me').slice(0, MAX_SCOOTERS).forEach((s, i) => fleet.push(make(`bo-me-${s.id}`, 'bo_me', 178 + ((i * 47) % 200), 1.5 + (i % 9) * 1.9 + hashId(s.id, 8) * 1.5, [s.id])));
+  return fleet;
+}
+
+/** Nơi đứng chờ hoặc bước xuống của người thứ `index` trên xe. */
+export const curbSpot = (v: Vehicle, index: number): { x: number; y: number } => ({ x: v.stopX - (v.kind === 'xe_buyt' ? 62 - (index % 5) * 15 : 12), y: CURB_Y - (index % 3) * 3 });
+
+/**
+ * Cho đội xe chạy một bước. `release` được gọi mỗi khi có người xuống xe;
+ * `giveUp` khi xe phải đi mà vẫn còn người chưa kịp lên.
+ */
+export function stepFleet(fleet: Vehicle[], dt: number, release: (id: string, v: Vehicle, index: number) => void, giveUp: (id: string) => void): Vehicle[] {
+  for (const v of fleet) {
+    if (v.delay > 0) { v.delay -= dt; continue; }
+    const top = (v.kind === 'xe_buyt' ? BUS_SPEED : SCOOTER_SPEED) * v.haste;
+    if (v.phase === 'toi') {
+      const left = v.x - v.stopX;
+      // Phanh dần khi gần tới chỗ dừng.
+      v.x = Math.max(v.stopX, v.x - Math.min(top, 26 + left * 1.7) * dt);
+      if (v.x - v.stopX < 0.5) { v.x = v.stopX; v.phase = 'dung'; v.timer = 0; }
+    } else if (v.phase === 'dung') {
+      v.timer += dt;
+      if (v.job === 'tha') {
+        const next = v.aboard[0];
+        if (next && v.timer > 0.55) { const index = v.passengers.indexOf(next); v.aboard.shift(); v.timer = 0; release(next, v, index); }
+        else if (!next && v.timer > 1.3) { v.phase = 'di'; v.timer = 0; }
+      } else if (v.aboard.length >= v.passengers.length ? v.timer > 1 : v.timer > 75) {
+        v.passengers.filter((id) => !v.aboard.includes(id)).forEach(giveUp);
+        v.phase = 'di';
+        v.timer = 0;
+      }
+    } else {
+      v.timer += dt;
+      v.x -= Math.min(top, 20 + v.timer * 150) * dt;
+    }
+  }
+  return fleet.filter((v) => v.x > -180);
+}
