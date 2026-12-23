@@ -41,6 +41,7 @@ import { growthOf, seniorFame, staminaCap, watchTeachers } from './careers';
 import { refreshTeacherMarket, settleCareers } from './staff';
 import { fillWorkerMarket, refreshWorkerMarket, seasonWorkers, service, workersFame, workersJoy, workersPay } from './workers';
 import { admitSeniors, mockDue, runMock, seniorsOf } from './wishes';
+import { dormDay, dormIncome, lodgerConduct, rentDay } from './lodging';
 import { admissionCapacity, enforceDeadline, openAdmissionIfReady, roomNeed } from './summer';
 import { calendarOf, dayKindOf, entriesOn, isExamDay, isFlagPeriod, papersOn, type DayKind } from './timetable';
 import { isHot, weatherToday } from './weather';
@@ -61,7 +62,7 @@ const isLearningDay = (kind: DayKind) => kind === 'school' || kind === 'half' ||
 export function conductTarget(state: SchoolState, student: Student, classBonus: number): number {
   const C = GAME_CONFIG.conduct;
   const own = sumEffect(student.traits, 'conductDaily', (e) => e.value) * 20;
-  return C.base + (hashId(student.id, 17) * 2 - 1) * C.spread + own + classBonus + state.level * 0.25 + (student.fondness - 50) * 0.06 + (state.clubs.includes('the_thao') ? 1.5 : 0) + (student.unionSince ? GAME_CONFIG.union.memberConduct : 0);
+  return C.base + (hashId(student.id, 17) * 2 - 1) * C.spread + own + classBonus + state.level * 0.25 + (student.fondness - 50) * 0.06 + (state.clubs.includes('the_thao') ? 1.5 : 0) + (student.unionSince ? GAME_CONFIG.union.memberConduct : 0) + lodgerConduct(state, student);
 }
 function classConduct(state: SchoolState, classId: ClassId, mates: readonly Student[]): number {
   const C = GAME_CONFIG.conduct;
@@ -274,8 +275,8 @@ function openDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed:
       if (aid > 0) next = spend(next, 'hoc_phi', 'Quỹ học phí vượt khó', aid);
       feed.push({ icon: 'tien', text: `Thu học phí tháng ${Number(month)}: +${formatVND(income)}`, tone: 'tot' });
     }
-    const dorm = bestRoom(next, 'ky_tuc_xa');
-    if (dorm > 0 && kind !== 'summer') next = spend(next, 'hoc_phi', 'Phí ký túc xá', -Math.round(scaled(GAME_CONFIG.dormIncomePerBed, dorm) / 1000) * 1000 * Math.min(next.students.length, ROOM_DEFS.ky_tuc_xa.levels[dorm - 1]?.capacity ?? 0));
+    const dorm = kind === 'summer' ? 0 : dormIncome(next);
+    if (dorm > 0) next = spend(next, 'hoc_phi', 'Phí ký túc xá', -dorm);
     next = sponsorships(next, rng, feed);
     next = refreshWorkerMarket(refreshTeacherMarket({ ...next, workers: seasonWorkers(next.workers) }));
   }
@@ -309,6 +310,11 @@ function openDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed:
     const gift = Math.round((next.students.length * 250_000 * (0.6 + next.reputation / 100)) / 100_000) * 100_000;
     next = spend(next, 'tai_tro', 'Quà tri ân 20/11 từ phụ huynh', -gift);
     next = { ...next, teachers: next.teachers.map((t) => ({ ...t, stats: { ...t.stats, haiLong: clamp(t.stats.haiLong + 6, 0, 100) } })) };
+  }
+  if (kind !== 'summer') {
+    const beds = dormDay(day === '05' ? rentDay(next) : next);
+    next = beds.state;
+    feed.push(...beds.feed);
   }
   next = openExamPlan(next);
   const careers = settleCareers(fillWorkerMarket(next));

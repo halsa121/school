@@ -30,7 +30,8 @@ import { postsOf } from '../engine/posts';
 import { CONTRACTS, ageOf, contractName, isStaff } from '../engine/careers';
 import { game, useGame } from '../state/store';
 import { winterLabel } from '../engine/wardrobe';
-import { TRANSPORT_LABEL, transportOf } from '../engine/traffic';
+import { homeText } from '../engine/lodging';
+import { wayText } from '../engine/traffic';
 import { OFFICER_ROLES } from '../data/classLife';
 import { crewName } from '../engine/crew';
 import { WorkerModal } from './WorkerModal';
@@ -151,7 +152,8 @@ function StudentProfile({ student, school }: { student: Student; school: SchoolS
             ['Dân tộc', ethnicityLabel(student.ethnicity)],
             ['Quê quán', student.hometown],
             ['Áo ấm riêng', winterLabel(student)],
-            ['Đến trường', TRANSPORT_LABEL[transportOf(student)]],
+            ['Chỗ ở', homeText(school, student)],
+            ['Đến trường', wayText(student)],
             ['Học phí', `${formatVND(student.monthlyTuition)}/tháng`],
             ['Với chủ nhiệm', `${fondnessLabel(student.fondness)} (${Math.round(student.fondness)}/100)`],
             ...(crush ? [['Tình cảm', <>{ROMANCE_STAGES[romance?.stage ?? 1]}: <button type="button" className="link" onClick={() => game.openPerson(crush.id)}>{crush.fullName}</button></>] as [string, ReactNode]] : []),

@@ -2,7 +2,8 @@ import { KINH, MINORITIES, type Ethnicity } from '../data/ethnicities';
 import { FEMALE_GIVEN_NAMES, FEMALE_MIDDLE_NAMES, KINH_SURNAMES, MALE_GIVEN_NAMES, MALE_MIDDLE_NAMES } from '../data/namesVN';
 import { PROVINCES_34 } from '../data/provinces34';
 import type { Gender, Place } from '../types';
-import { getProvince, wardsOf } from './place';
+import { scaleOf, type ScaleGroup } from '../data/provinceScale';
+import { DAILY_KM, getProvince, wardKm, wardsOf, type Ward } from './place';
 import type { Rng } from './rng';
 
 
@@ -100,10 +101,26 @@ export function createName(rng: Rng, gender: Gender, used: Set<string>, place: P
     if (soundsRight(words) && !used.has(words.slice(-2).join(' '))) break;
   }
   used.add(words.slice(-2).join(' '));
-  // Phần lớn là người trong tỉnh, nhiều em ở ngay phường, xã có trường.
-  const wards = wardsOf(place.provinceId).filter((w) => !w.closed);
-  const roll = rng.next();
-  const home = roll < 0.3 ? wards[Math.min(place.ward, wards.length - 1)] : rng.pick(wards);
-  const hometown = roll < 0.86 && home ? `${home.name}, ${province.name}` : rng.pick(PROVINCES_34).name;
-  return { fullName: words.join(' '), ethnicity: ethnicity.id, hometown };
+  return { fullName: words.join(' '), ethnicity: ethnicity.id, hometown: createHometown(rng, place) };
+}
+
+/** Tỉ lệ người từ xã xa trong tỉnh và từ tỉnh khác, theo bốn nhóm quy mô. Miền núi ít trường nên nhiều em phải đi học xa. */
+const FROM_AFAR: Record<ScaleGroup, { far: number; other: number }> = { 1: { far: 0.03, other: 0.15 }, 2: { far: 0.05, other: 0.1 }, 3: { far: 0.08, other: 0.1 }, 4: { far: 0.2, other: 0.12 } };
+/** Quê quán: phần lớn ở phường, xã có trường và quanh đó, một ít ở xã xa hoặc tỉnh bạn. */
+function createHometown(rng: Rng, place: Place): string {
+  const province = getProvince(place.provinceId), wards = wardsOf(place.provinceId).filter((w) => !w.closed), { far, other } = FROM_AFAR[scaleOf(place.provinceId).group];
+  const roll = rng.next(), pick = rng.next(), name = (w: Ward) => `${w.name}, ${province.name}`;
+  if (roll > 1 - other) {
+    // Tỉnh cùng miền thì gần hơn, đông người sang học hơn.
+    const list = PROVINCES_34.filter((p) => p.id !== province.id).flatMap((p) => (p.region === province.region ? [p, p, p, p] : [p])), from = list[Math.floor(pick * list.length)] ?? province;
+    const theirs = wardsOf(from.id).filter((w) => !w.closed), at = theirs[Math.floor(rng.next() * theirs.length)];
+    return at ? `${at.name}, ${from.name}` : from.name;
+  }
+  const own = wards.find((w) => w.index === place.ward) ?? wards[0];
+  if (!own) return province.name;
+  if (roll < 0.34) return name(own);
+  const distant = roll > 1 - other - far, pool = wards.filter((w) => (wardKm(province.id, place.ward, w.index) > DAILY_KM) === distant);
+  // Càng gần trường càng nhiều em.
+  const around = distant ? pool : [...pool].sort((a, b) => wardKm(province.id, place.ward, a.index) - wardKm(province.id, place.ward, b.index));
+  return name(around[Math.floor((distant ? pick : pick * pick) * around.length)] ?? own);
 }

@@ -1,10 +1,12 @@
 import type { Appearance, Gender, Student, Teacher } from '../types';
 import { hashId } from './hash';
+import { addDays, diffDays } from '../utils/date';
+import { calendarOf } from './timetable';
 import { STREET_GATE_X } from './worldLayout';
 
 /** Cách tới trường. Không đổi suốt thời gian học, suy ra từ mã học sinh và hoàn cảnh gia đình. */
 export type Transport = 'xe_dap' | 'xe_dien' | 'xe_buyt' | 'bo_me' | 'xe_may' | 'di_bo';
-export const TRANSPORT_LABEL: Record<Transport, string> = { xe_dap: 'Tự đạp xe', xe_dien: 'Xe máy điện', xe_buyt: 'Xe buýt đưa đón', bo_me: 'Bố mẹ chở', xe_may: 'Xe máy', di_bo: 'Đi bộ' };
+export const TRANSPORT_LABEL: Record<Transport, string> = { xe_dap: 'Tự đạp xe', xe_dien: 'Xe đạp điện', xe_buyt: 'Xe buýt', bo_me: 'Bố mẹ đưa đón', xe_may: 'Xe máy', di_bo: 'Đi bộ' };
 
 export { hashId };
 
@@ -18,8 +20,23 @@ const HABITS: Record<Student['family']['backgroundId'], readonly (readonly [Tran
 export function transportOf(person: Student | Teacher): Transport {
   const roll = hashId(person.id, 77);
   if (person.kind === 'teacher') return roll < 0.75 ? 'xe_may' : 'di_bo';
+  // Xa nhà thì đi về từ phòng trọ, chặng ngắn: không bao giờ có bố mẹ đưa đón. Ở Ký túc xá thì ở ngay trong trường.
+  if (person.lodging) return person.lodging.kind === 'ky_tuc' || roll < 0.6 ? 'di_bo' : roll < 0.88 ? 'xe_dap' : 'xe_dien';
   return HABITS[person.family.backgroundId].find(([, upTo]) => roll < upTo)?.[0] ?? 'di_bo';
 }
+
+/** Dòng "Đến trường" trong hồ sơ. */
+export function wayText(student: Student): string {
+  if (student.lodging?.kind === 'ky_tuc') return 'Ở ngay trong trường';
+  const way = TRANSPORT_LABEL[transportOf(student)];
+  return student.lodging ? `${way} từ phòng trọ` : way;
+}
+/** Bố mẹ ở xa chỉ lên trường vào ngày khai giảng, và đón con về ăn Tết, nghỉ hè. */
+export function farParentsDay(date: string, job: Vehicle['job']): boolean {
+  if (job === 'tha') return date.endsWith('-09-05');
+  return calendarOf(addDays(date, 1)).some((e) => (e.id === 'tet_nguyen_dan' || e.id === 'nghi_he') && diffDays(date, e.start) > 0 && diffDays(date, e.start) <= 3);
+}
+const visitsToday = (date: string, job: Vehicle['job'], s: Student): boolean => s.lodging !== undefined && transportOf(s) === 'di_bo' && hashId(s.id + date, 169) < 0.6 && farParentsDay(date, job);
 
 /** Phương tiện tự lái, gửi ở lán xe. */
 export type OwnVehicle = 'xe_dap' | 'xe_dien' | 'xe_may';
@@ -71,12 +88,12 @@ export function adultLook(id: string, gender?: Gender): Appearance {
 }
 
 /** Lập đội xe cho một buổi sáng hoặc một buổi tan trường. */
-export function dispatch(students: readonly Student[], job: Vehicle['job'], edge: number, gateOf: (s: Student) => number = () => STREET_GATE_X): Vehicle[] {
+export function dispatch(students: readonly Student[], job: Vehicle['job'], edge: number, date: string, gateOf: (s: Student) => number = () => STREET_GATE_X): Vehicle[] {
   const fleet: Vehicle[] = [];
   const make = (id: string, kind: Vehicle['kind'], stopX: number, delay: number, passengers: string[]): Vehicle => ({
     id, kind, job, x: edge + 90, y: kind === 'xe_buyt' ? BUS_LANE_Y : SCOOTER_LANE_Y, stopX, phase: 'toi', delay, timer: 0, passengers, aboard: job === 'tha' ? [...passengers] : [], driver: adultLook(id), haste: Math.max(1, edge / 2600),
   });
-  const by = (t: Transport) => students.filter((s) => transportOf(s) === t);
+  const by = (t: Transport) => students.filter((s) => (visitsToday(date, job, s) ? 'bo_me' : transportOf(s)) === t);
   // Bố mẹ và xe buýt thả ở cổng gần lớp em nhất; ở cổng phụ xe dừng thưa hai bên lối vào.
   const near = new Map<number, Student[]>();
   for (const s of by('bo_me')) near.set(gateOf(s), [...(near.get(gateOf(s)) ?? []), s]);

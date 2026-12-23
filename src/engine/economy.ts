@@ -1,3 +1,4 @@
+import { strapped } from './lodging';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { ROOM_DEFS, cooled } from '../data/rooms';
 import type { Room, SchoolState, Student, Teacher } from '../types';
@@ -39,7 +40,7 @@ export function monthlyOperatingCost(students: readonly Student[], level: number
 
 /** Phần học phí trường miễn giảm mỗi tháng cho các em có hoàn cảnh khó khăn. */
 export const hardshipAid = (students: readonly Student[]): number =>
-  Math.round(students.reduce((sum, s) => (s.family.backgroundId === 'vuot_kho' ? sum + s.monthlyTuition : sum), 0) * GAME_CONFIG.rules.hardshipShare);
+  Math.round(students.reduce((sum, s) => (s.family.backgroundId === 'vuot_kho' || strapped(s) ? sum + s.monthlyTuition : sum), 0) * GAME_CONFIG.rules.hardshipShare);
 
 export interface YearProjection {
   operating: number;

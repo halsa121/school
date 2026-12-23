@@ -1,3 +1,4 @@
+import { dormGradeName } from './lodging';
 import type { Room, RoomDef, RoomLevel, RoomLevelDef, RoomTypeId, SlotSize } from '../types';
 import { GAME_CONFIG } from '../config/gameConfig';
 
@@ -141,9 +142,9 @@ export const ROOM_DEFS: Record<RoomTypeId, RoomDef> = {
     effect: (lv) => `Tiếng Anh tiến bộ nhanh hơn ${percent(E.lab, lv)}`,
   }),
   ky_tuc_xa: define('ky_tuc_xa', {
-    name: 'Ký túc xá', sign: 'KÝ TÚC XÁ', size: 'L', functional: true, opens: 15, build: 200, upgrades: 820, upkeep: [3.5, 6, 11], capacity: [16, 30, 60], stages: ['Giường tầng', 'Phòng bốn người', 'Căn hộ học sinh'],
-    description: 'Giường tầng cho học sinh ở xa.',
-    effect: (lv, cap) => `Uy tín lên nhanh hơn, thu ${money(GAME_CONFIG.dormIncomePerBed, lv)} mỗi giường mỗi tháng, ${cap} giường`,
+    name: 'Ký túc xá', sign: 'KÝ TÚC XÁ', size: 'L', functional: true, opens: 12, build: 200, upgrades: 820, upkeep: [3.5, 6, 11], capacity: [16, 30, 60], stages: ['Giường tầng', 'Phòng bốn người', 'Căn hộ học sinh'],
+    description: 'Giường tầng cho học sinh ở xa, 22:00 thầy cô Quản nhiệm đi điểm danh.',
+    effect: (lv, cap) => `Uy tín lên nhanh hơn, ${cap} giường hạng ${dormGradeName(lv)}, thu ${money(GAME_CONFIG.dormIncomePerBed, lv)} mỗi giường mỗi tháng`,
   }),
   hoi_truong: define('hoi_truong', {
     name: 'Hội trường lớn', sign: 'HỘI TRƯỜNG', size: 'L', functional: true, opens: 15, build: 240, upgrades: 940, upkeep: [3.8, 6.6, 12], capacity: [100, 400, 1200], stages: ['Hội trường', 'Nhà hát trường', 'Trung tâm hội nghị'],

@@ -1,3 +1,4 @@
+import { strapped } from './lodging';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { SCORED_SUBJECTS, getSubject } from '../data/subjects';
 import { getConcern, type MeetingReply } from '../data/meeting';
@@ -27,7 +28,8 @@ export function concernsOf(student: Student): ConcernId[] {
   const out: ConcernId[] = [];
   if (average < 5.8) out.push('diem_tut');
   if (student.conduct < 52) out.push('hanh_kiem');
-  if (home === 'vuot_kho') out.push('hoc_phi');
+  if (home === 'vuot_kho' || strapped(student)) out.push('hoc_phi');
+  if (student.lodging) out.push('xa_nha');
   if (student.absences >= 5) out.push('nghi_nhieu');
   if (average >= 5.8 && lowMark < 5.5) out.push('mon_yeu');
   if (average >= 8) out.push('hoc_tot');

@@ -54,7 +54,8 @@ export function parentVisit(state: SchoolState, period: number, present: readonl
   if (period !== (hashId(state.date, 104) < 0.5 ? 3 : 4) || hashId(state.date, 105) > 0.55) return null;
   const hosts = state.teachers.filter((t) => t.homeroomClass && !teaching.has(t.id)), teacher = hosts[Math.floor(hashId(state.date, 106) * hosts.length)];
   if (!teacher) return null;
-  const mates = present.filter((s) => s.classId === teacher.homeroomClass);
+  // Phụ huynh ở tỉnh xa không ghé ngày thường được.
+  const mates = present.filter((s) => s.classId === teacher.homeroomClass && !s.lodging);
   const topicOf = (s: Student): ParentVisit['topic'] => (slipOf(state, s) ? 'muon' : extremes(s).lowMark < 5.5 || standingOf(s).average < 6 ? 'yeu' : 'kha');
   // Nhà nào có chuyện cần nói thì tới trước.
   const urgent = mates.filter((s) => topicOf(s) !== 'kha'), pool = urgent.length > 0 && hashId(state.date, 107) < 0.7 ? urgent : mates;

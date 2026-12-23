@@ -195,6 +195,8 @@ export interface FamilyBackground {
   id: FamilyBackgroundId;
   label: string;
   details: string[];
+  /** Hoàn cảnh của em xa nhà, đang ở trọ hoặc Ký túc xá. */
+  away: string[];
   tuitionRange: { min: number; max: number };
   weight: number;
 }
@@ -210,6 +212,9 @@ export interface Friendship {
   /** Thiện cảm 0–100. */
   affinity: number;
 }
+
+/** Chỗ ở của học sinh xa nhà. `priority`: giường Ký túc xá suất ưu tiên, đóng nửa phí. */
+export interface Lodging { kind: 'o_tro' | 'ky_tuc'; since: ISODate; priority?: true }
 
 export interface Student {
   kind: 'student';
@@ -267,6 +272,8 @@ export interface Student {
   restUntil?: ISODate;
   /** Đang nhuộm tóc. */
   dyed?: boolean;
+  /** Nhà xa: ở trọ quanh trường hoặc Ký túc xá. Nhà gần thì không có mục này. */
+  lodging?: Lodging;
   /** Môn giỏi nhất: học vào nhanh hơn, điểm tối đa cũng cao hơn. */
   best?: SubjectId;
 }
@@ -692,6 +699,8 @@ export type ConfessionCondition =
   /** Có em vừa bị điểm dưới 5 hoặc trung bình dưới 5. */
   | { kind: 'lowMarks' }
   | { kind: 'highMarks' }
+  /** Có em đang ở trọ hoặc ở Ký túc xá. */
+  | { kind: 'lodging'; where: 'o_tro' | 'ky_tuc'; noDorm?: true; hot?: true }
   /** Lớp có từ hai môn kiểm tra trong tuần này trở lên. */
   | { kind: 'examNow' }
   | { kind: 'romance'; stage: number }
@@ -959,7 +968,7 @@ export interface BookWeek { monday: ISODate; lines: BookLine[] }
 export type ClubId = 'van_nghe' | 'the_thao' | 'doi_ban';
 export type OpenDayScale = 'nho' | 'vua' | 'lon';
 
-export type ConcernId = 'diem_tut' | 'mon_yeu' | 'hoc_tot' | 'hanh_kiem' | 'ap_luc' | 'hoc_phi' | 'ban_ron' | 'nghi_nhieu' | 'tien_bo';
+export type ConcernId = 'diem_tut' | 'mon_yeu' | 'hoc_tot' | 'hanh_kiem' | 'ap_luc' | 'hoc_phi' | 'ban_ron' | 'nghi_nhieu' | 'tien_bo' | 'xa_nha';
 export interface MeetingSpeaker { studentId: string; concern: ConcernId; /** Câu trả lời đã chọn, `null` khi chưa tới lượt. */ replyId: string | null }
 /** Phiên họp phụ huynh cuối học kỳ; đang mở thì đồng hồ dừng. */
 export interface ParentMeeting {

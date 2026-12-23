@@ -1,3 +1,5 @@
+import { LODGING } from '../data/lodging';
+import { rents } from './lodging';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { academicStartYear, semesterIndex } from '../data/calendarVN';
 import { countsAs, scaled } from '../data/rooms';
@@ -45,7 +47,7 @@ export function isAbsent(state: SchoolState, student: Student): boolean {
   const care = 1 - Math.max(roomEffect(state, 'phong_y_te', E.clinic) / 100, 0) * (0.5 + 0.6 * service(state, 'y_te'));
   const season = coldSick(state, w.temp) * (isCold(w) || w.rain !== null ? GAME_CONFIG.absence.sickSeason : 1);
   const fit = 1 - roomEffect(state, 'san_the_duc', E.courtHealth) / 100;
-  return roll < GAME_CONFIG.absence.daily * Math.max(0.2, 1 + sumTraitPercent(student.traits, 'absence') / 100) * season * cupboard * care * fit * (state.clubs.includes('the_thao') ? 0.8 : 1);
+  return roll < GAME_CONFIG.absence.daily * Math.max(0.2, 1 + sumTraitPercent(student.traits, 'absence') / 100) * season * cupboard * care * fit * (rents(student) ? LODGING.absence : 1) * (state.clubs.includes('the_thao') ? 0.8 : 1);
 }
 
 // ---------------------------------------------------------------------------

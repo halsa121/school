@@ -1,3 +1,4 @@
+import { settleHome } from './lodging';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { FAMILY_BACKGROUNDS } from '../data/families';
 import { getSchoolLevel } from '../data/schoolLevels';
@@ -129,7 +130,7 @@ export function generateStudentApplicants(seed: number, options: CohortOptions =
       lastEncouragedOn: null,
       lastRemindedOn: null,
     };
-  });
+  }).map((s) => settleHome(s, place, `${cohortYear}-08-05`));
 }
 
 /** Bài thi tuyển sinh lớp 10: Toán, Ngữ văn, Tiếng Anh, làm tròn tới 0,25 điểm. */

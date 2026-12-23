@@ -29,6 +29,7 @@ import { lasts } from './lasting';
 import { newRng, type Rng } from './rng';
 import { roleStatus } from './workers';
 import { truancy } from './gates';
+import { inDorm, lodgerTruancy, rents, strapped } from './lodging';
 import { keepYearbook } from './wishes';
 import { cheatRisk } from './exams';
 import { calendarOf, isExamDay } from './timetable';
@@ -73,7 +74,11 @@ function castEvent(state: SchoolState, event: GameEvent, rng: Rng): ActiveEvent 
     if (leads.length === 0) return null;
     const first = rng.pick(leads);
     studentIds = [first.id, rng.pick(others(first)).id];
-  } else if (event.involves.students === 1) studentIds = [rng.pick(students).id];
+  } else if (event.involves.students === 1) {
+    // Xin giảm học phí thì phần nhiều là nhà có con ở trọ.
+    const first = event.id === 'xin_mien_giam' && rng.chance(0.65) ? students.filter(strapped) : [];
+    studentIds = [rng.pick(first.length > 0 ? first : students).id];
+  }
   const pool = [...teachers], teacherIds: string[] = [];
   while (teacherIds.length < event.involves.teachers) teacherIds.push((pool.splice(rng.int(0, pool.length - 1), 1)[0] as Teacher).id);
   return { eventId: event.id, studentIds, teacherIds };
@@ -148,7 +153,7 @@ export function triggerDueEvents(state: SchoolState, rng: Rng): SchoolState {
 export function rollRandomEvent(state: SchoolState, rng: Rng): SchoolState {
   if (state.eventQueue.length > 0 || eventsThisWeek(state) >= GAME_CONFIG.events.perWeek) return state;
   // Phòng Tham vấn gỡ rối từ sớm nên vi phạm và xích mích ít đi; cổng bỏ trống thì trốn tiết nhiều hơn.
-  const calm = 1 - scaled(GAME_CONFIG.roomEffects.counsel, state.rooms.find((r) => r.type === 'phong_tam_ly')?.level ?? 0) / 100, skip = truancy(state), cheat = cheatRisk(state);
+  const calm = 1 - scaled(GAME_CONFIG.roomEffects.counsel, state.rooms.find((r) => r.type === 'phong_tam_ly')?.level ?? 0) / 100, skip = truancy(state) * lodgerTruancy(state.students), cheat = cheatRisk(state);
   const pool = EVENTS.filter((e) => e.trigger.weight > 0 && isEligible(state, e)).map((event) => ({ event, weight: event.trigger.weight * (event.trigger.duringExam && event.involves.students > 0 ? cheat : event.id === 'vp_tron_tiet' ? skip : event.id.startsWith('vp_') || event.trigger.pair === 'xich_mich' ? calm : 1) * (event.side ? 0.6 : 1) * (event.trigger.likelyWhen && isLikely(state, event.trigger.likelyWhen) ? 2.5 : 1) }));
   // Người phù hợp không có mặt thì thử câu chuyện khác.
   while (pool.length > 0) {
@@ -378,6 +383,7 @@ function confessionHolds(state: SchoolState, c: ConfessionCondition): boolean {
     case 'club': return state.clubs.length > 0;
     case 'worker': return roleStatus(state, c.role).mood === c.mood;
     case 'gateJam': return state.gateJam !== null;
+    case 'lodging': return state.students.some((s) => s.classId !== null && (c.where === 'o_tro' ? rents(s) : inDorm(s))) && !(c.noDorm && state.rooms.some((r) => r.type === 'ky_tuc_xa')) && !(c.hot && !isHot(weatherToday(state)));
     case 'called': return false;
   }
 }
@@ -411,6 +417,7 @@ function leadOf(state: SchoolState, c: ConfessionCondition, rng: Rng): Lead {
     // Không nêu tên em bị điểm thấp, chỉ Hiệu trưởng thấy đường dẫn.
     case 'lowMarks': return about(lowMark(state));
     case 'highMarks': return about(highMark(state));
+    case 'lodging': { const list = state.students.filter((s) => s.classId && (c.where === 'o_tro' ? rents(s) : inDorm(s))); return list.length > 0 ? { student: rng.pick(list) } : {}; }
     case 'teacherTrait': return byTeacher(state.teachers.find((t) => t.traits.includes(c.trait)));
     case 'teacherLowStamina': return byTeacher(state.teachers.find((t) => t.stats.doBen <= c.value));
     case 'fondness': { const cls = fondClass(state, c.value); return byTeacher(state.teachers.find((t) => t.homeroomClass !== null && t.homeroomClass === cls)); }

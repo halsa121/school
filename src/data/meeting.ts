@@ -94,6 +94,15 @@ export const CONCERNS: readonly Concern[] = [
     ],
   },
   {
+    id: 'xa_nha', mood: 'buon',
+    texts: ['Tôi đi xe từ bốn giờ sáng mới kịp giờ họp. {con} ở một mình trên này, gọi về lúc nào cũng nói ổn, mà giọng thì tôi nghe ra hết.', 'Nhà xa quá, hai ba tháng tôi mới gặp {con} một lần. Cháu ăn uống, ngủ nghê ra sao trường có biết không?'],
+    replies: [
+      { id: 'tham_tro', text: 'Mỗi tháng {gvcn} sẽ ghé chỗ ở của cháu một lần, rồi gọi về kể cho gia đình nghe.', answer: 'Trời ơi, được vậy thì đêm nay tôi ngủ ngon. Cảm ơn nhà trường nhiều lắm.', reputation: 2.75, drive: 8, conduct: 4 },
+      { id: 'nhom_dong_huong', text: 'Trường gom các em xa nhà thành một nhóm, cuối tuần nấu ăn chung cho đỡ nhớ.', answer: 'Hay quá, để tôi gửi lên ít cá khô cho tụi nhỏ.', reputation: 2.25, drive: 9, likes: ['binh_di', 'vuot_kho'] },
+      { id: 'tu_lo', text: 'Cháu lớn rồi, tập tự lo cho quen. Gia đình đừng gọi nhiều quá.', answer: 'Vâng... mà mười lăm tuổi thì đã lớn gì đâu ạ.', reputation: -1.5, drive: -5 },
+    ],
+  },
+  {
     id: 'tien_bo', mood: 'vui',
     texts: ['Dạo này {con} vui hẳn, về nhà kể chuyện trường suốt bữa cơm. Tôi đến chỉ để cảm ơn thôi.', '{con} mới khoe với tôi là thích đi học. Lần đầu tiên trong đời cháu nói câu đó.'],
     replies: [

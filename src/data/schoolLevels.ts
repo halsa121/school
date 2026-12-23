@@ -275,7 +275,7 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
     name: 'Trường Cầm Kỳ Thi Họa',
     stage: 3,
     stageName: 'Tiếng Thơm Bay Xa',
-    description: 'Hành lang treo đầy tranh, chiều nào cũng nghe tiếng đàn.',
+    description: 'Hành lang treo đầy tranh, em ở xa sắp có giường trong trường.',
     conditions: [
       { metric: 'fund', min: 7_100 * TR },
       { metric: 'reputation', min: 65 },
@@ -286,7 +286,7 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
       { metric: 'resolvedEvents', min: 110 },
     ],
     upgradeCost: 3_910 * TR,
-    unlocks: [{ kind: 'room', room: 'phong_nghe_thuat', label: 'Phòng Âm nhạc / Mỹ thuật' }, { kind: 'cap', label: 'Hiệu phó Phong trào và Cơ sở vật chất' }, { kind: 'room', room: 'xuong_cong_nghe', label: 'Xưởng Thực hành Công nghệ & Sáng tạo' }],
+    unlocks: [{ kind: 'room', room: 'ky_tuc_xa', label: 'Ký túc xá' }, { kind: 'room', room: 'phong_nghe_thuat', label: 'Phòng Âm nhạc / Mỹ thuật' }, { kind: 'cap', label: 'Hiệu phó Phong trào và Cơ sở vật chất' }, { kind: 'room', room: 'xuong_cong_nghe', label: 'Xưởng Thực hành Công nghệ & Sáng tạo' }],
     caps: { maxFloors: 10, maxColumns: 14, maxTeachers: 39, maxStudentsPerClass: 22, maxClassesPerGrade: 8 },
     tuition: { min: 7.5 * TR, max: 8.4 * TR },
   },
@@ -346,7 +346,7 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
     name: 'Đất Học Trăm Miền',
     stage: 3,
     stageName: 'Tiếng Thơm Bay Xa',
-    description: 'Học sinh tỉnh bạn khăn gói đến học, trường cần cả ký túc xá.',
+    description: 'Học sinh tỉnh bạn khăn gói đến học, lễ khai giảng phải kê thêm ghế.',
     conditions: [
       { metric: 'fund', min: 10_150 * TR },
       { metric: 'reputation', min: 79 },
@@ -359,7 +359,6 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
     ],
     upgradeCost: 5_580 * TR,
     unlocks: [
-      { kind: 'room', room: 'ky_tuc_xa', label: 'Ký túc xá' },
       { kind: 'room', room: 'hoi_truong', label: 'Hội trường lớn' },
     ],
     caps: { maxFloors: 12, maxColumns: 16, maxTeachers: 54, maxStudentsPerClass: 22, maxClassesPerGrade: 11 },

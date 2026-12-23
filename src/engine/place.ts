@@ -103,3 +103,41 @@ export function placeInfo(place: Place): PlaceInfo {
   }
   return info;
 }
+
+type Centers = { at: (readonly [number, number] | null)[]; km: number };
+const centers = new Map<string, Centers>();
+/** Tâm từng phường, xã trên bản đồ ô vuông và số km ứng với một ô. */
+function centersOf(provinceId: string): Centers {
+  let found = centers.get(provinceId);
+  if (!found) {
+    const province = getProvince(provinceId), wards = wardsOf(provinceId), grid = decodeCells(province), sum = wards.map(() => [0, 0, 0] as [number, number, number]);
+    let filled = 0;
+    grid.forEach((value, i) => { const s = value > 0 ? sum[value - 1] : undefined; if (!s) return; filled++; s[0] += i % province.width; s[1] += Math.floor(i / province.width); s[2]++; });
+    found = { km: Math.sqrt(wards.reduce((n, w) => n + w.area, 0) / Math.max(1, filled)), at: sum.map(([x, y, n], i) => (n === 0 || province.insets.includes(i) ? null : [x / n, y / n])) };
+    centers.set(provinceId, found);
+  }
+  return found;
+}
+/** Khoảng cách đường chim bay giữa hai phường, xã cùng tỉnh, tính bằng km; đảo xa thì coi như rất xa. */
+export function wardKm(provinceId: string, a: number, b: number): number {
+  if (a === b) return 0;
+  const { at, km } = centersOf(provinceId), p = at[a], q = at[b];
+  return p && q ? Math.hypot(p[0] - q[0], p[1] - q[1]) * km : 200;
+}
+/** Xa hơn chừng này thì không đi về trong ngày được. */
+export const DAILY_KM = 28;
+
+const homes = new Map<string, boolean>();
+/** Nhà ở tỉnh khác, hoặc ở xã quá xa trường. `hometown` là "Phường, Tỉnh" hoặc chỉ tên tỉnh. */
+export function livesFar(place: Place, hometown: string): boolean {
+  const key = `${place.provinceId}-${place.ward}|${hometown}`;
+  let far = homes.get(key);
+  if (far === undefined) {
+    const own = getProvince(place.provinceId).name, cut = hometown.lastIndexOf(', '), province = hometown.slice(cut < 0 ? 0 : cut + 2), ward = cut < 0 ? null : hometown.slice(0, cut);
+    const near = ward === null ? [] : wardsOf(place.provinceId).filter((w) => w.name === ward).map((w) => wardKm(place.provinceId, place.ward, w.index));
+    far = province !== own ? hometown !== '' : near.length > 0 && Math.min(...near) > DAILY_KM;
+    if (homes.size > 4000) homes.clear();
+    homes.set(key, far);
+  }
+  return far;
+}

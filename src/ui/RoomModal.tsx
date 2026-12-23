@@ -1,3 +1,4 @@
+import { admitToDorm, dormKeeper, dormOf } from '../engine/lodging';
 import { useEffect, useRef, useState } from 'react';
 import { roomGuide } from '../data/guide';
 import { ROOM_DEFS, getRoomTitle } from '../data/rooms';
@@ -98,6 +99,24 @@ function ClassroomHome({ school, room }: { school: SchoolState; room: Room }) {
   );
 }
 
+/** Ai đang ở, ai nộp đơn; đơn được xét mỗi thứ Hai, hoặc xét ngay tại đây. */
+function DormPanel({ school }: { school: SchoolState }) {
+  const dorm = dormOf(school), keeper = dormKeeper(school);
+  if (!dorm) return null;
+  const waiting = dorm.applicants, ready = waiting.filter((a) => a.ok).length;
+  return (
+    <section className="stack">
+      <dl className="facts facts-wide">
+        <div><dt>Hạng</dt><dd>{dorm.grade.name}</dd></div>
+        <div><dt>Đang ở</dt><dd>{dorm.residents.length}/{dorm.beds} giường</dd></div>
+        <div><dt>Đơn xin vào</dt><dd>{waiting.length} em ở trọ, {ready} em đạt điều kiện</dd></div>
+        <div><dt>Quản nhiệm</dt><dd>{keeper?.fullName ?? 'Chưa có ai'}</dd></div>
+      </dl>
+      <button type="button" className="btn btn-primary" disabled={ready === 0 || dorm.free <= 0} onClick={() => game.run(admitToDorm)}>Xếp giường cho em đạt điều kiện</button>
+    </section>
+  );
+}
+
 export function RoomModal() {
   const id = useGame((s) => s.openRoomId);
   const school = useGame((s) => s.school);
@@ -130,6 +149,7 @@ function RoomDetails({ room, school }: { room: Room; school: SchoolState }) {
       {inClass && tab === 'can_su' && <OfficersPanel school={school} classId={classId} classes={classes} />}
       {inClass && tab === 'quan_he' && <RelationMap school={school} classId={classId} />}
       {room.type === 'phong_hoc' && (!inClass || tab === 'lop') && <ClassroomHome school={school} room={room} />}
+      {room.type === 'ky_tuc_xa' && <DormPanel school={school} />}
       {room.type === 'cong_phu' && <GateControls school={school} id={room.id} />}
       {room.type !== 'phong_hoc' && (
         <>

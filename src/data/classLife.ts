@@ -22,7 +22,7 @@ export interface RuleDef {
 /** Ba chính sách chốt một lần cho mỗi học kỳ. */
 export const RULES: readonly RuleDef[] = [
   { id: 'bo_tro_t7', name: 'Học bổ trợ sáng Thứ 7', note: 'Cả trường học thêm sáng Thứ 7, làm bài kiểm tra chắc tay hơn.', level: 2, conduct: 0, happiness: -2, teacher: -2, test: 0.12, reputation: 0, cost: 'Giáo viên tốn thêm Độ bền' },
-  { id: 'quy_vuot_kho', name: 'Quỹ miễn giảm học phí vượt khó', note: 'Giảm 40% học phí cho học sinh có hoàn cảnh khó khăn.', level: 4, conduct: 0, happiness: 1, teacher: 0, test: 0, reputation: 5, cost: 'Trích quỹ mỗi tháng' },
+  { id: 'quy_vuot_kho', name: 'Quỹ miễn giảm học phí vượt khó', note: 'Giảm 40% học phí cho em có hoàn cảnh khó khăn và em tự lập phải ở trọ. Em ở trọ cũng đỡ lo tiền phòng.', level: 4, conduct: 0, happiness: 1, teacher: 0, test: 0, reputation: 5, cost: 'Trích quỹ mỗi tháng' },
   { id: 'phu_cap_gv', name: 'Phụ cấp chấm bài và trà nước', note: 'Mỗi thầy cô 400.000 đồng một tháng, ấm trà lúc nào cũng nóng.', level: 2, conduct: 0, happiness: 0, teacher: 7, test: 0, reputation: 0, cost: '400.000 đ mỗi giáo viên mỗi tháng' },
 ];
 

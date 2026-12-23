@@ -9,6 +9,7 @@ import { addDays, diffDays } from '../utils/date';
 import { clamp } from '../utils/format';
 import type { ActionResult } from './actions';
 import { mean, standingOf } from './grades';
+import { lodgerSlip } from './lodging';
 import { hashId } from './hash';
 import { repairTimetables } from './scheduler';
 import { CLASS_SEATS } from './worldLayout';
@@ -248,7 +249,7 @@ export function chooseSpeech(state: SchoolState, topic: SpeechTopic): ActionResu
 
 /** Hôm nay em có ngủ gật hay đi muộn không; cùng ngày luôn cho cùng kết quả. */
 export function slipOf(state: Pick<SchoolState, 'date' | 'policies' | 'seating'>, student: Student): 'ngu_gat' | 'di_muon' | null {
-  const chance = (what: 'ngu_gat' | 'di_muon') => 1 + sumEffect(student.traits, 'slip', (e) => (e.what === what ? e.percent : 0));
+  const chance = (what: 'ngu_gat' | 'di_muon') => 1 + sumEffect(student.traits, 'slip', (e) => (e.what === what ? e.percent : 0)) + lodgerSlip(student, what);
   const front = (seatMap(state.seating).get(student.id)?.seat ?? 99) < FRONT_SEATS;
   if (hashId(student.id + state.date, 21) * 100 < chance('di_muon') ) return 'di_muon';
   if (hashId(student.id + state.date, 22) * 100 < chance('ngu_gat') * (front ? 0.5 : 1) * (state.policies.dien_thoai === 'thu' ? 0.7 : 1)) return 'ngu_gat';
