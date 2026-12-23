@@ -50,13 +50,14 @@ export const SPORT_BOTTOMS: Record<SportBottom, { label: string }> = { quan_soc:
 
 export const TOP_COLORS: readonly UniformColor[] = ['trang', 'kem', 'xanh_nhat', 'hong', 'vang', 'xanh_than', 'xam_ghi', 'xanh_bien', 'xanh_la', 'do_do', 'den'];
 export const BOTTOM_COLORS: readonly UniformColor[] = ['xanh_than', 'xam_ghi', 'den', 'xanh_bien', 'nau', 'do_do', 'xanh_la', 'kem', 'trang'];
+export const AO_DAI_COLORS: readonly UniformColor[] = ['trang', 'hong', 'tim', 'xanh_nhat', 'xanh_ngoc', 'vang', 'kem', 'xanh_bien', 'do_do'];
 export const TIE_COLORS: readonly UniformColor[] = ['do_co', 'xanh_than', 'do_do', 'xanh_bien', 'xanh_la', 'vang', 'tim', 'den', 'trang'];
 export const SPORT_COLORS: readonly UniformColor[] = ['xanh_bien', 'do_co', 'xanh_la', 'xanh_ngoc', 'cam', 'vang', 'tim', 'hong', 'xanh_than', 'trang'];
 export const WINTER_COLORS: readonly UniformColor[] = ['xanh_than', 'xanh_bien', 'do_do', 'do_co', 'xanh_la', 'xam_ghi', 'den', 'nau', 'tim', 'trang', 'kem', 'vang'];
 
 /** Bộ mặc định gọn đẹp, cũng là bộ gán cho bản lưu cũ. */
 export const DEFAULT_UNIFORMS: UniformConfig = {
-  main: { top: 'so_mi', color: 'trang', tie: 'do_co', boy: 'quan_tay', girl: 'vay_xep_ly', bottom: 'xanh_than', badge: 'xanh_bien', aoDaiMonday: true },
+  main: { top: 'so_mi', color: 'trang', tie: 'do_co', boy: 'quan_tay', girl: 'vay_xep_ly', bottom: 'xanh_than', badge: 'xanh_bien', aoDaiMonday: true, aoDai: 'trang' },
   sport: { top: 'polo', color: 'xanh_bien', boy: 'quan_soc', girl: 'quan_soc', bottom: 'xanh_than' },
   winter: { top: 'ao_gio', color: 'xanh_than', second: 'trang', boy: 'quan_tay', girl: 'quan_tay', bottom: 'xanh_than' },
 };
@@ -74,7 +75,7 @@ export function cleanUniforms(raw: unknown): UniformConfig {
     main: {
       top: pick(MAIN_TOPS, main.top ?? main.style, D.main.top), color: color(main.color, D.main.color), tie: color(main.tie, D.main.tie),
       boy: pick(BOY_BOTTOMS, main.boy, D.main.boy), girl: pick(GIRL_BOTTOMS, main.girl, D.main.girl), bottom, badge: color(main.badge, D.main.badge),
-      aoDaiMonday: typeof main.aoDaiMonday === 'boolean' ? main.aoDaiMonday : D.main.aoDaiMonday,
+      aoDaiMonday: typeof main.aoDaiMonday === 'boolean' ? main.aoDaiMonday : D.main.aoDaiMonday, aoDai: color(main.aoDai, D.main.aoDai),
     },
     sport: { top: pick(SPORT_TOPS, sport.top ?? sport.style, D.sport.top), color: color(sport.color, D.sport.color), boy: pick(SPORT_BOTTOMS, sport.boy, D.sport.boy), girl: pick(SPORT_BOTTOMS, sport.girl, D.sport.girl), bottom: color(sport.bottom, D.sport.bottom) },
     winter: {

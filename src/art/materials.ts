@@ -51,6 +51,9 @@ export const weave = (ramp: Ramp, ox: number, oy: number, seed: number, light: (
   return tone(ramp, Math.max(1, light(x, y) + n));
 };
 
+/** Vải may sẵn, là phẳng: chỉ có mảng sáng tối, không có hạt. */
+export const flat = (ramp: Ramp, light: (x: number, y: number) => number): Fill => (x, y) => tone(ramp, Math.max(1, light(x, y)));
+
 /** Ống vải mềm giữa hai điểm, rộng `w0` ở đầu và `w1` ở cuối. */
 export function tube(p: Px, x0: number, y0: number, w0: number, x1: number, y1: number, w1: number, fill: Fill): void {
   const steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 1.5));

@@ -1011,7 +1011,7 @@ export type SportBottom = 'quan_soc' | 'quan_tron' | 'quan_lung';
 /** Mỗi bộ chọn riêng áo, quần nam và quần hoặc váy nữ. */
 export interface UniformConfig {
   /** Đồng phục chính khóa. */
-  main: { top: MainTop; color: UniformColor; tie: UniformColor; boy: BoyBottom; girl: GirlBottom; bottom: UniformColor; badge: UniformColor; aoDaiMonday: boolean };
+  main: { top: MainTop; color: UniformColor; tie: UniformColor; boy: BoyBottom; girl: GirlBottom; bottom: UniformColor; badge: UniformColor; aoDaiMonday: boolean; /** Màu áo dài nữ sinh mặc sáng Thứ 2. */ aoDai: UniformColor };
   /** Đồng phục thể dục. */
   sport: { top: SportTop; color: UniformColor; boy: SportBottom; girl: SportBottom; bottom: UniformColor };
   /** Đồng phục mùa đông. */

@@ -12,6 +12,18 @@ export const SCHOOL_LOGOS = {
   khue_van_cac: { label: 'Khuê Văn Các' },
   mam_cay: { label: 'Mầm cây' },
   nguyen_tu: { label: 'Nguyên tử' },
+  trong_truong: { label: 'Trống trường' },
+  chim_lac: { label: 'Chim Lạc' },
+  dia_cau: { label: 'Quả địa cầu' },
+  thuyen_buom: { label: 'Thuyền ra khơi' },
+  nui_song: { label: 'Núi và sông' },
+  con_cu: { label: 'Cú mèo đọc sách' },
+  hoa_dao: { label: 'Hoa đào' },
+  hoa_mai: { label: 'Hoa mai' },
+  tre_xanh: { label: 'Tre xanh' },
+  la_ban: { label: 'La bàn' },
+  but_long: { label: 'Bút lông' },
+  goc_bang: { label: 'Gốc bàng' },
 } as const;
 export type LogoId = keyof typeof SCHOOL_LOGOS;
 export const LOGO_IDS = Object.keys(SCHOOL_LOGOS) as LogoId[];

@@ -1,7 +1,7 @@
 import { OUTDOOR_ACCESSORIES, TIED_HAIR } from '../data/looks';
 import type { Appearance, FaceExpression } from '../types';
 import { accent, bow, hairBack, hairBehind, hairFront } from './hair';
-import { WHITE, cloth, tone, tube, weave, type Skin } from './materials';
+import { WHITE, cloth, flat, tone, tube, weave, type Skin } from './materials';
 import { arm, chestItems, garmentDetails, hoodieOf, leg, lookOf, scarf, shoe, skirtFill, standingSkirt, sunHoodie, woolHat, type Costume, type Torso } from './outfits';
 import { Px, mixHex, type Hex, type Pt } from './px';
 
@@ -181,12 +181,12 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpressi
   const skirt = look.legs === 'vay';
   const drawLegs = () => {
     const { bottom, skin } = look;
-    const limb = (x: number, foot: Pt, tint: number, far: boolean) => leg(px, look, x, hipY, foot[0], foot[1], FOOT_Y, back, tint, far);
+    const limb = (x: number, foot: Pt, far: boolean) => leg(px, look, x, hipY, foot[0], foot[1], FOOT_Y, back, far);
     if (pose === 'bike') {
       const pedal = (phase: number): Pt => [cx + 2 + Math.cos(phase) * 4, FOOT_Y - 6 + Math.sin(phase) * 4];
-      limb(cx - 2, pedal(t + Math.PI), seed, true);
-      limb(cx - 3, pedal(t), seed + 1, false);
-      if (skirt) px.part(bottom[0] as Hex, (p) => p.poly([[cx - 6, hipY - 2], [cx + 4, hipY - 2], [cx + 6, hipY + 7], [cx - 1, hipY + 10], [cx - 8, hipY + 8]], skirtFill(look, cx, hipY, seed)));
+      limb(cx - 2, pedal(t + Math.PI), true);
+      limb(cx - 3, pedal(t), false);
+      if (skirt) px.part(bottom[0] as Hex, (p) => p.poly([[cx - 6, hipY - 2], [cx + 4, hipY - 2], [cx + 6, hipY + 7], [cx - 1, hipY + 10], [cx - 8, hipY + 8]], skirtFill(look, cx, hipY)));
       return;
     }
     /** Đùi rồi bắp chân; mặc váy hoặc quần đùi thì bắp chân để trần, đi tất. */
@@ -195,14 +195,14 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpressi
       if (look.legs === 'quan') { px.part(bottom[0] as Hex, (p) => { thigh(p, fill); calf(p, fill); }); return; }
       const { tights } = look;
       px.part(tights ? (tights[0] as Hex) : skin.line, (p) => calf(p, (x, y) => (tights ? tone(tights, x > cx + 7 ? 2.8 : 3.8) : y > FOOT_Y - 7 ? tone(look.socks, 4.4) : x > cx + 7 ? skin.shade : skin.base)));
-      px.part(bottom[0] as Hex, (p) => thigh(p, skirt ? skirtFill(look, cx, hipY, seed) : fill));
+      px.part(bottom[0] as Hex, (p) => thigh(p, skirt ? skirtFill(look, cx, hipY) : fill));
     };
     if (grounded) {
       if (skirt) {
         // Mặc váy thì gập chân sang một bên, vạt váy phủ kín gối.
         shoe(px, look, cx + 12, FOOT_Y, 6);
         px.part(look.tights ? (look.tights[0] as Hex) : skin.line, (p) => tube(p, cx + 4, FOOT_Y - 2, 4, cx + 14, FOOT_Y - 2, 4, look.tights ? tone(look.tights, 3.4) : (x, y) => (x > cx + 11 ? tone(look.socks, 4.4) : y > FOOT_Y - 2 ? skin.shade : skin.base)));
-        px.part(bottom[0] as Hex, (p) => p.poly([[cx - 6, hipY - 1], [cx + 7, hipY - 1], [cx + 12, FOOT_Y - 3], [cx + 10, FOOT_Y + 1], [cx - 9, FOOT_Y + 1], [cx - 11, FOOT_Y - 2]], skirtFill(look, cx, hipY, seed)));
+        px.part(bottom[0] as Hex, (p) => p.poly([[cx - 6, hipY - 1], [cx + 7, hipY - 1], [cx + 12, FOOT_Y - 3], [cx + 10, FOOT_Y + 1], [cx - 9, FOOT_Y + 1], [cx - 11, FOOT_Y - 2]], skirtFill(look, cx, hipY)));
         return;
       }
       // Hai đùi mở sang hai bên, cẳng chân bắt chéo phía trước, mũi giày ló ra dưới gối.
@@ -216,12 +216,12 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpressi
       folded((p, fill) => tube(p, cx - 3, hipY + 1, 5, cx + 7, hipY + 1, skirt ? 6 : 5, fill), (p, fill) => tube(p, cx + 7, hipY + 1, look.legs === 'quan' ? 5 : 4, cx + 7, FOOT_Y - 4, look.legs === 'quan' ? 6 : 3.4, fill));
       return;
     }
-    if (sitting) { px.part(bottom[0] as Hex, (p) => p.rect(cx - 5 - (skirt ? 1 : 0), hipY - 1, skirt ? 13 : 11, 9, skirt ? skirtFill(look, cx, hipY, seed) : weave(bottom, cx, hipY, seed, () => 2.8))); return; }
+    if (sitting) { px.part(bottom[0] as Hex, (p) => p.rect(cx - 5 - (skirt ? 1 : 0), hipY - 1, skirt ? 13 : 11, 9, skirt ? skirtFill(look, cx, hipY) : weave(bottom, cx, hipY, seed, () => 2.8))); return; }
     const lift = (phase: number) => (moving ? Math.max(0, Math.cos(phase)) * (run ? 6 : 3) : 0);
     const spread = pose === 'racket' || pose === 'throw' ? 3 : 0;
     const stride = run ? 8 : 5;
-    limb(cx - 2, [cx - 3 - spread - swing * stride, FOOT_Y - lift(t + Math.PI) - jump], seed, false);
-    limb(cx + 3, [cx + 4 + spread + swing * stride + lift6 * 9, FOOT_Y - lift(t) - jump - lift6 * 10], seed + 1, true);
+    limb(cx - 2, [cx - 3 - spread - swing * stride, FOOT_Y - lift(t + Math.PI) - jump], false);
+    limb(cx + 3, [cx + 4 + spread + swing * stride + lift6 * 9, FOOT_Y - lift(t) - jump - lift6 * 10], true);
   };
 
   const [x0, x1] = [hx - 5 - look.loose, hx + 6 + look.loose];
@@ -229,24 +229,34 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpressi
   const drawTorso = () => {
     const c = look.top, white = c === WHITE ? 0.9 : 0;
     const standing = skirt && !sitting;
-    if (standing && look.outer) standingSkirt(px, look, hx, hipY, swing + (pose === 'jump' || pose === 'cheer' ? jump / 9 : 0), seed);
+    if (standing && look.outer) standingSkirt(px, look, hx, hipY, swing + (pose === 'jump' || pose === 'cheer' ? jump / 9 : 0));
     // Sáng hắt từ trên bên phải, nếp gấp chéo về phía eo trái.
-    const fill = weave(c, hx, neckY, seed + 5, (x, y) => 3.4 + white + (x - hx) * 0.16 - Math.max(0, y - neckY - 8) * 0.12 - ((x - hx + (y - neckY) * 0.6) % 9 > 7.4 ? 0.8 : 0));
+    const fill = look.knit ? weave(c, hx, neckY, seed + 5, (x, y) => 3.4 + white + (x - hx) * 0.16 - Math.max(0, y - neckY - 8) * 0.12 - ((x - hx + (y - neckY) * 0.6) % 9 > 7.4 ? 0.8 : 0))
+      : flat(c, (x, y) => {
+        // Vải là phẳng: sườn trái khuất sáng, ngực phải bắt sáng, vài nếp nhăn ngắn ở eo.
+        const u = Math.round(x - hx), v = Math.round(y - neckY), waist = Math.round(hipY - neckY);
+        const crease = (u === -2 && v >= waist - 5 && v <= waist - 3) || (u === -1 && v === waist - 2) || (u === 4 && v >= waist - 3 && v <= waist - 1);
+        return 4 + white * 1.3 - (u <= -5 ? 1.4 : u === -4 ? 0.7 : u >= 6 ? 0.8 : 0) + (u >= 2 && u <= 4 && v < 8 ? 0.7 : 0) - (crease ? 1 : 0);
+      });
     px.part(c[0] as Hex, (p) => {
       if (look.dress && !sitting) {
         const hem = FOOT_Y - 6 - jump, sw = swing * 2.2;
-        p.poly([[x0 + 1, neckY], [x1 - 1, neckY], [x1 - 0.4, neckY + 3], [x1 - 1.6, hipY - 5], [x1, hipY], [x1 - 0.4 + sw, hem - 2], [x1 - 2.4 + sw, hem + 1], [x0 + 1.4 + sw, hem + 1], [x0 - 0.4 + sw, hem - 2], [x0, hipY], [x0 + 1.6, hipY - 5], [x0 + 0.4, neckY + 3]], fill);
-      } else p.poly([[x0 + 1, neckY], [x1 - 1, neckY], [x1, neckY + 2], [x1, hipY + 1], [x1 - 3, hipY + 2], [x0 + 4, hipY + 3], [x0, hipY + 2], [x0, neckY + 2]], fill);
+        // Chít eo; từ eo xuống xẻ tà nên thấy ống quần lụa ở hai bên.
+        p.poly([[x0 + 1, neckY], [x1 - 1, neckY], [x1 - 0.4, neckY + 3], [x1 - 1.8, hipY - 4], [x1 - 0.6, hipY], [x1 - 2 + sw, hem], [x1 - 3 + sw, hem + 1], [x0 + 3 + sw, hem + 1], [x0 + 2 + sw, hem], [x0 + 0.6, hipY], [x0 + 1.8, hipY - 4], [x0 + 0.4, neckY + 3]], fill);
+      } else if (look.belt) p.poly([[x0 + 1, neckY], [x1 - 1, neckY], [x1, neckY + 2], [x1 - 0.4, hipY - 1], [x1 - 1, hipY], [x0 + 1, hipY], [x0 + 0.4, hipY - 1], [x0, neckY + 2]], fill);
+      else p.poly([[x0 + 1, neckY], [x1 - 1, neckY], [x1, neckY + 2], [x1, hipY + 1], [x1 - 1, hipY + 2], [x0 + 1, hipY + 2], [x0, hipY + 1], [x0, neckY + 2]], fill);
     });
     // Tà áo dài bay ra sau khi ngồi trên xe.
     if (look.dress && riding) px.part(c[0] as Hex, (p) => p.poly([[x0 + 2, hipY - 1], [x0 - 3 - (frame % 2), hipY + 4], [x0 - 7 - (frame % 3), hipY + 10], [x0 - 2, hipY + 11], [x0 + 4, hipY + 3]], fill));
     if (look.dress && !sitting && !back) {
-      px.path([[x0 + 2, hipY - 2], [x0 + 2 + swing, hipY + 4], [x0 + 1 + swing * 2, FOOT_Y - 8 - jump]], tone(c, 2.6));
-      px.path([[hx + 1, neckY + 1], [hx + 3, neckY + 4], [hx + 4, neckY + 7]], tone(c, 1.6));
-      px.rect(hx - 1, neckY, 4, 1, tone(c, 5.5));
+      // Vạt trước: một nếp sáng ở giữa; cổ đứng, hàng cúc bấm chéo sang nách.
+      px.path([[hx + 1, hipY], [hx + 1 + swing, hipY + 4], [hx + 1 + swing * 2, FOOT_Y - 7 - jump]], tone(c, c === WHITE ? 6 : 5.2));
+      px.path([[hx + 2, neckY + 2], [hx + 3, neckY + 3], [hx + 4, neckY + 5], [hx + 5, neckY + 7]], tone(c, 1.8));
+      px.rect(hx - 1, neckY - 1, 5, 2, tone(c, 4.8)); px.rect(hx - 1, neckY + 1, 5, 1, tone(c, 2)); px.dot(hx + 1, neckY, tone(c, 2));
     }
     garmentDetails(px, torso);
-    if (standing && !look.outer) standingSkirt(px, look, hx, hipY, swing + (pose === 'jump' || pose === 'cheer' ? jump / 9 : 0), seed);
+    if (look.belt && !grounded) { px.rect(hx - 5, hipY, 11, 1, 0x2a211f); if (!back) px.rect(hx, hipY, 2, 1, 0xd8c48c); }
+    if (standing && !look.outer) standingSkirt(px, look, hx, hipY, swing + (pose === 'jump' || pose === 'cheer' ? jump / 9 : 0));
     if (hoodie) sunHoodie(px, torso);
     else chestItems(px, torso);
     if (has('khan_len')) scarf(px, torso, sway);
