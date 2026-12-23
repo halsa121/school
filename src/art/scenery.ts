@@ -23,6 +23,20 @@ function stairs(px: Px, x: number, base: number, w: number, h: number, dir: 1 | 
   }
 }
 
+/** Thành cầu thang đứng ngay trên đầu các bậc: dầm nghiêng ôm sát mép bậc, song sắt cắm vào dầm, tay vịn chạy song song, hai đầu có trụ. */
+function banister(px: Px, x: number, base: number, w: number, h: number, steps: number): void {
+  const tall = 25, rise = h / steps, run = (w / steps) * 0.55, foot = (i: number): Pt => [x + run * i, base - rise * i], [topX, topY] = foot(steps);
+  // Mặt bên của vế thang: mỗi bậc một khấc, liền với bậc.
+  px.poly([[x - 5, base], [x + 1, base], [topX + 1, topY], [topX - 5, topY]], (i, j) => ditherRamp([R.stone[1], R.stone[2]], 0.35 + smoothNoise(i / 6, j / 9, 5) * 0.4, i, j), INK);
+  // Song sắt: cứ một bậc rưỡi một thanh, chân cắm vào dầm.
+  for (let i = 1; i < steps; i += 1.5) { const [a, b] = foot(i); px.rect(a - 2, b - tall + 2, 1, tall, R.steelBlue[1]); px.rect(a - 1, b - tall + 2, 0.5, tall, R.steelBlue[3]); }
+  // Tay vịn gỗ chạy từ trụ chân lên trụ đầu.
+  px.poly([[x - 4, base - tall], [x + 1, base - tall], [topX + 1, topY - tall], [topX - 4, topY - tall]], (i) => (hash2(Math.round(i), 1, 2) > 0.8 ? R.wood[2] : R.wood[1]) as Hex, INK);
+  px.box(topX - 5, topY - tall - 3, 6, tall + 5, (i) => (i < topX - 2 ? R.wallCream[1] : R.wallCream[3]) as Hex, INK);
+  px.box(x - 6, base - tall - 4, 8, tall + 6, (i) => (i < x - 3 ? R.wallCream[0] : i < x ? R.wallCream[1] : R.wallCream[3]) as Hex, INK);
+  px.box(x - 7, base - tall - 6, 10, 3, R.wallCream[0], INK); px.box(x - 7, base - 2, 10, 5, R.stone[1], INK);
+}
+
 /** Bụi hoa giấy rủ trên tường rào. */
 const BLOSSOM: Ramp = [0xffc3cf, 0xf79db2, 0xe77896, 0xc9587d, 0x99406a];
 
@@ -194,8 +208,8 @@ export const GATE_ORIGIN = { x: 0, y: 548 } as const;
 export const GATE_SIGN = { cx: 245.5, y: 591, w: 176 } as const;
 /** Tâm huy hiệu trường trên đỉnh dầm, tọa độ thế giới. */
 export const GATE_LOGO = { cx: 245, cy: 572 } as const;
-/** Hàng rào chạy từ đầu sân tới sát tường tòa nhà. */
-const GATE_W = WORLD.corridorX - 10, FENCE_POSTS = [50, 480, 541, 602, 663, 724, 785, GATE_W - 14];
+/** Hàng rào chạy từ đầu sân, ngàm thẳng vào cột góc của tòa nhà. */
+const COLUMN = WORLD.corridorX - 8, GATE_W = WORLD.corridorX + 12, FENCE_POSTS = [50, 480, 541, 602, 663, 724, 785];
 export function paintGate(golden: boolean): Px {
   const px = finePx(GATE_W, 156);
   const base = 149, mid = 245;
@@ -224,8 +238,10 @@ export function paintGate(golden: boolean): Px {
   };
   const stoneFoot = (x: number, w: number, h: number) => px.box(x - 2, base - h, w + 4, h + 1, (i, j) => ((j - base + h) % 7 === 0 || (i + (Math.floor((j - base + h) / 7) % 2) * 6) % 12 === 0 ? R.stone[3] : j < base - h + 3 ? R.stone[0] : R.stone[1]) as Hex, INK);
   const post = (x: number) => { plaster(x, 95, 12, base - 95); px.rect(x + 3, 101, 6, 20, R.wallCream[1]); px.rect(x + 3, 101, 1, 20, R.wallCream[3]); stoneFoot(x, 12, 14); cap(x, 95, 12, 5); };
-  fence(0, 118); fence(418, GATE_W - 4);
+  fence(0, 118); fence(418, COLUMN + 1);
   for (const x of FENCE_POSTS) post(x);
+  // Chân cột góc ốp cùng thứ đá với trụ rào, trên có gờ vôi, nên tường rào chạy liền vào nhà.
+  stoneFoot(COLUMN, 15, 14); px.box(COLUMN - 1, base - 18, 17, 5, R.wallCream[0], INK);
 
   // Cánh cổng sắt mở vào sân: đầu xa cao hơn và ngắn lại theo phối cảnh.
   const leaf = (hinge: number, free: number) => {
@@ -282,7 +298,24 @@ export function paintGate(golden: boolean): Px {
   // Hoa giấy rủ trên rào.
   foliage(px, [[20, 101, 22, 10], [90, 100, 20, 9], [8, 114, 12, 8], [100, 112, 9, 7]], R.leaf, 13, { density: 0.42, accent: BLOSSOM, accentRate: 0.5 });
   // Mỗi nhịp rào một bụi, bụi to bụi nhỏ cho khỏi đều tăm tắp.
-  for (const [i, x] of [446, 514, 574, 636, 696, 757, 816].entries()) foliage(px, [[x, 101, 20 - (i % 3) * 2, 9], [x + (i % 2 ? 10 : -8), 112, 10, 7]], R.leaf, 29 + i * 7, { density: 0.42, accent: BLOSSOM, accentRate: 0.5 });
+  for (const [i, x] of [446, 514, 574, 636, 696, 757, 822].entries()) foliage(px, [[x, 101, 20 - (i % 3) * 2, 9], [x + (i % 2 ? 10 : -8), 112, 10, 7]], R.leaf, 29 + i * 7, { density: 0.42, accent: BLOSSOM, accentRate: 0.5 });
+  // Bụi cuối leo lên cột góc.
+  foliage(px, [[846, 92, 9, 8], [851, 80, 6, 7]], R.leaf, 83, { density: 0.42, accent: BLOSSOM, accentRate: 0.5 });
+  return soften(px);
+}
+
+/** Bồn cây ở góc nhà: bó vỉa ôm đầu bậc thềm, che chỗ tường rào gặp thềm nhà. */
+export const CORNER_BED = { x: WORLD.corridorX - 88, y: 678, base: 717 } as const;
+export function paintCornerBed(): Px {
+  const px = finePx(76, 44), top = 28, end = 72;
+  /** Đầu trái bo tròn. */
+  const left = (y: number) => 3 + 9 * (1 - Math.sqrt(Math.max(0, 1 - ((y - top) / 14) ** 2)));
+  for (let y = top; y < 41; y++) px.rect(left(y), y, end - left(y), 1, (x) => (y < top + 3 ? R.stone[0] : Math.round(x) % 15 === 0 ? R.stone[3] : y < top + 7 ? R.stone[1] : R.stone[2]) as Hex);
+  for (let y = top; y < 41; y++) { px.rect(left(y) - 1, y, 1, 1, INK); }
+  px.rect(3, top - 1, end - 3, 1, INK); px.rect(12, 41, end - 12, 1, INK); px.rect(end, top, 1, 13, INK);
+  px.rect(7, top, end - 11, 1, R.wood[3]);
+  foliage(px, [[14, 22, 11, 7], [33, 19, 14, 9], [52, 17, 14, 11], [65, 21, 8, 8]], R.leaf, 47, { density: 0.5, accent: BLOSSOM, accentRate: 0.22 });
+  for (let i = 0; i < 15; i++) { const x = 7 + i * 4.4, h = 4 + hash2(i, 3, 5) * 5; px.line(x, top, x - 2, top - h, R.leaf[1]); px.line(x + 1, top, x + 3, top - h + 1, R.leaf[2]); }
   return soften(px);
 }
 
@@ -370,18 +403,14 @@ function corridor(px: Px, seed: number): void {
   // Khoảng mở nhìn ra sân.
   px.box(x + 14, y + 26, 32, 88, (i, j) => (j > y + 78 ? (hash2(i >> 1, j >> 1, 3) > 0.5 ? R.leaf[1] : R.leaf[2]) : 0xd6eaf0), INK); px.box(x + 46, y, 10, 130, R.wallCream[0], INK);
   // Sàn.
-  px.poly([[x + 12, y + 126], [x + w, y + 126], [x + w, y + ROOM_H], [x, y + ROOM_H]], (i, j) => ditherRamp([R.floorGrey[0], R.floorGrey[1], R.floorGrey[2]], 0.7 - (j - y - 126) / 92, i, j));
+  px.poly([[x, y + 126], [x + w, y + 126], [x + w, y + ROOM_H], [x, y + ROOM_H]], (i, j) => ditherRamp([R.floorGrey[0], R.floorGrey[1], R.floorGrey[2]], 0.7 - (j - y - 126) / 92, i, j));
   for (const d of [12, 28, 47]) for (let i = 0; i < w; i++) px.tint(x + i, y + 126 + d, R.floorGrey[4], 0.5);
   for (let i = 0; i < 8; i++) px.line(x + 24 + i * 23, y + 127, x + 2 + i * 27, y + ROOM_H - 1, R.floorGrey[3]);
   px.line(x, y + 126, x + w, y + 126, INK_SOFT);
   // Gầm cầu thang phía trên và bậc thang.
   px.poly([[x + 60, y], [x + 134, y], [x + 120, y + 70], [x + 84, y + 70]], (i, j) => ditherRamp([R.stone[1], R.stone[2], R.stone[3]], (j - y) / 72, i, j), INK);
   stairs(px, x + 124, y + 150, 66, 122, 1, 19);
-  px.rect(x + 123, y + 28, 1, 122, INK);
-  // Tay vịn.
-  px.poly([[x + 114, y + 156], [x + 120, y + 156], [x + 146, y + 24], [x + 140, y + 24]], R.steelBlue[2], INK);
-  for (let i = 0; i < 11; i++) px.line(x + 116 + i * 2.6, y + 146 - i * 12, x + 116 + i * 2.6, y + 159 - i * 12, INK);
-  px.box(x + 112, y + 120, 8, 40, R.steelBlue[2], INK);
+  banister(px, x + 124, y + 150, 66, 122, 19);
   px.grain(x, y, w, 126, R.wallCream[4], 0.18, 12, seed + 3);
 }
 

@@ -252,6 +252,7 @@ export class SchoolRenderer {
       put('tram_xe_buyt', Ride.paintBusStop, 432, 654, 714),
       { ...put(`cay_via_he${lime ? '_voi' : ''}`, () => limed(Art.paintStreetTree(3)), -14, 548, 712), sways: true },
       put('bon_hoa', Art.paintPlantBox, 92, 664, 709),
+      put('bon_goc_nha', Art.paintCornerBed, Art.CORNER_BED.x, Art.CORNER_BED.y, Art.CORNER_BED.base),
     ];
   }
 

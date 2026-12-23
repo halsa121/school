@@ -54,24 +54,31 @@ describe('đi lại trong trường', () => {
     const scene = play(tall, 526, 580, () => undefined);
     expect(scene.actors.filter((a) => a.route.length > 0).length).toBe(0);
   }, 30_000);
-  it('xe vào và ra bằng cửa sau nhà gửi xe, không chạy qua sân hay vỉa hè', () => {
-    const sheds = new Map(small.rooms.filter((r) => r.type.startsWith('lan_xe')).map((r) => [`room:${r.id}` as string, r] as const)), staff = new Set(small.teachers.map((t) => t.id)), rode = new Set<string>();
+  it('xe đi qua cổng trường, chéo sân rồi vào và ra bằng cửa sau nhà gửi xe', () => {
+    const sheds = new Map(small.rooms.filter((r) => r.type.startsWith('lan_xe')).map((r) => [`room:${r.id}` as string, r] as const)), staff = new Set(small.teachers.map((t) => t.id)), rode = new Set<string>(), gated = new Set<string>();
     const look = ({ actors }: ActorSystem): void => {
       for (const a of actors) if (a.vehicle) {
         if (a.zone === 'away') continue;
+        if (a.zone === 'walk' || a.zone === 'yard') {
+          // Ngoài cổng thì chạy dưới lòng đường, vào sân thì phải lọt đúng khoảng cửa.
+          if (a.y > 686 && a.y < 730) { expect(a.x).toBeGreaterThan(170); expect(a.x).toBeLessThan(330); gated.add(a.personId); }
+          continue;
+        }
         const shed = sheds.get(a.zone) as Room, rect = roomRect(shed);
         expect(shed.type).toBe(staff.has(a.personId) ? 'lan_xe_gv' : 'lan_xe');
         rode.add(a.personId);
-        if (a.y < rect.y + SHED_DOOR.sill) expect(Math.abs(a.x - rect.x - shedDoorX(rect.w))).toBeLessThanOrEqual(SHED_DOOR.w + 10);
+        if (a.y > rect.y + SHED_DOOR.sill && !(a.route[0]?.act)) expect(a.x).toBeGreaterThan(rect.x);
       }
     };
     const owners = [...small.students, ...small.teachers].filter((p) => ownVehicleOf(p) !== null && !(p.kind === 'student' && isAbsent(small, p)));
     const scene = play(small, 375, 440, look);
     expect(rode.size).toBe(owners.length);
     expect(scene.parked.size).toBe(owners.length);
-    rode.clear();
+    expect(gated.size).toBe(owners.length);
+    rode.clear(); gated.clear();
     play(small, 1000, 1100, look, play(small, 940, 1000, () => undefined, scene));
     expect(rode.size).toBe(owners.length);
+    expect(gated.size).toBe(owners.length);
     expect(scene.parked.size).toBe(0);
     expect(scene.actors.every((a) => a.zone === 'away' && a.vehicle === null)).toBe(true);
   }, 30_000);

@@ -139,6 +139,8 @@ const OFTEN: ReadonlySet<PhenomenonId> = new Set(['gio_mua', 'vung_nuoc', 'nang_
 /** Hàng đợi ở chân cầu thang: hai người một hàng ngang, nối dài ra phía họ đi tới. */
 const QUEUE = { step: 15, back: 11 } as const;
 const GATE: Waypoint[] = [{ x: 245, y: 716, zone: 'walk' }, { x: 245, y: 686, zone: 'yard' }];
+/** Xe chạy sát lề phải của đường, rẽ qua cổng, chéo qua sân rồi vòng ra sau tòa nhà tới ngõ của nhà xe. `behind` đã khuất sau tường nhà. */
+const RIDE_WAY = { road: 752, turn: 196, behind: { x: WORLD.corridorX + 24, y: 522 }, hidden: 5200, lead: 7 } as const;
 /** Đứng ngoài hàng rào hoặc trên vỉa hè trước tòa nhà. */
 const outsideFence = (w: Waypoint): boolean => w.zone === 'walk' && w.y >= 705;
 /** Mỗi quầy phục vụ chừng này khách trong một đợt. */
@@ -578,18 +580,18 @@ export class ActorSystem {
     const way = transportOf(person);
     if (bus) { actor.aboard = bus.id; actor.route = []; return; }
     if (wheels && shed && (way === 'xe_dap' || way === 'xe_dien' || way === 'xe_may')) {
-      // Xe chạy theo ngõ sau tòa nhà, vào lán bằng cửa ở vách sau rồi dắt xuống chỗ dựng.
+      // Qua cổng trường trước, chéo sân ra ngõ sau tòa nhà, vào lán bằng cửa ở vách sau rồi dắt xuống chỗ dựng.
       const slot = this.parkingOf(person.id, shed), rect = roomRect(shed), zone: Zone = `room:${shed.id}`, side = hashId(person.id, 21) < 0.5 ? -1 : 1;
       const door = rect.x + shedDoorX(rect.w) + side * 9, leg = (x: number, y: number, pace: number): Waypoint => ({ x, y: rect.y + y, zone, speed: pace, transit: true });
       actor.vehicle = way;
-      actor.x = door + side * SHED_DOOR.w;
-      actor.y = rect.y + SHED_DOOR.lane;
+      Object.assign(actor, this.rideWay(person.id, RIDE_SPEED[way])[0]);
       actor.route = [
+        ...this.rideWay(person.id, RIDE_SPEED[way]).slice(1), leg(door - SHED_DOOR.w, SHED_DOOR.lane, RIDE_WAY.hidden),
         { ...leg(door, SHED_DOOR.lane, RIDE_SPEED[way] * 0.55), gate: `cua_sau_${side}` }, leg(door, SHED_DOOR.sill + 8, 70),
         { ...leg(slot.x, slot.y - rect.y, 62), act: 'park' },
         ...this.route({ ...slot, zone }, place),
       ];
-      actor.delay = tardy ? Math.max(0, this.bells.review - LATE_BEFORE - 3 - this.minute + this.rng.range(0, 6)) : this.rng.range(0, 5 + this.spread);
+      actor.delay = tardy ? Math.max(0, this.bells.review - LATE_BEFORE - 3 - RIDE_WAY.lead - this.minute + this.rng.range(0, 6)) : this.rng.range(0, Math.max(3, 5 + this.spread - RIDE_WAY.lead));
       return;
     }
     if (tardy) {
@@ -603,6 +605,16 @@ export class ActorSystem {
     this.fromFar(actor, stop ?? place);
     actor.route = stop ? [stop, ...this.comeIn(stop, place)] : this.route(actor, place);
     actor.delay = this.rng.range(0, this.spread);
+  }
+
+  /** Đường xe từ ngoài phố tới khi khuất sau tòa nhà; chiều về thì đi ngược lại. Mỗi người lệch nhau một chút cho khỏi trùng vết. */
+  private rideWay(personId: string, speed: number): Waypoint[] {
+    const drift = hashId(personId, 164) * 2 - 1, x = STREET_GATE_X + drift * 34, road = RIDE_WAY.road + drift * 5;
+    const at = (px: number, y: number, zone: Zone, pace: number): Waypoint => ({ x: px, y, zone, speed: speed * pace, transit: true });
+    return [
+      { x: AWAY.x, y: road, zone: 'away', speed, transit: true }, at(RIDE_WAY.turn + drift * 30, road, 'walk', 1), at(x, 716, 'walk', 0.7), at(x, 686, 'yard', 0.7),
+      at(x + 150, 634 + drift * 16, 'yard', 1), at(RIDE_WAY.behind.x, RIDE_WAY.behind.y + drift * 12, 'yard', 1.15),
+    ];
   }
 
   /** Ra khỏi trường rồi thì về theo đầu đường gần hơn. */
@@ -619,11 +631,12 @@ export class ActorSystem {
     if (wheels && shed && this.parked.has(person.id)) {
       const way = ownVehicleOf(person) ?? 'xe_dap';
       const slot = this.parkingOf(person.id, shed), zone: Zone = `room:${shed.id}`, rect = roomRect(shed), side = hashId(person.id, 21) < 0.5 ? -1 : 1, door = rect.x + shedDoorX(rect.w) + side * 9;
-      const lane = rect.y + SHED_DOOR.lane;
+      const lane = rect.y + SHED_DOOR.lane, out = this.rideWay(person.id, RIDE_SPEED[way]).reverse();
       actor.route = [
         ...this.route(actor, { ...slot, zone }).slice(0, -1), { ...slot, zone, act: 'mount', ride: way },
         { x: door, y: rect.y + SHED_DOOR.sill + 8, zone, speed: 70 }, { x: door, y: lane, zone, speed: 60 },
-        { x: door + side * SHED_DOOR.w, y: lane, zone, speed: RIDE_SPEED[way] * 0.6 }, { x: door + side * SHED_DOOR.w, y: lane, zone: 'away' },
+        { x: door - SHED_DOOR.w, y: lane, zone, speed: RIDE_SPEED[way] * 0.6 },
+        ...out.map((w, i) => ({ ...w, speed: i === 0 ? RIDE_WAY.hidden : out[i - 1]?.speed ?? RIDE_SPEED[way], transit: false })),
       ];
       return;
     }
