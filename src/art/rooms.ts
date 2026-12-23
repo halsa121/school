@@ -8,7 +8,7 @@ import { INK, INK_SOFT, R } from './ramps';
 import { soften } from './soften';
 import * as New from './roomsNew';
 import { Layout, RoomPx } from './roomKit';
-import { Px, finePx, hash2, mixHex, type Hex, type Ramp } from './px';
+import { Px, finePx, hash2, mixHex, roundCorners, type Hex, type Ramp } from './px';
 
 /** Đồ đạc cần xếp lớp trước / sau nhân vật theo `baseline`. */
 export interface Prop {
@@ -203,6 +203,8 @@ const nhaVeSinh: Painter = (px, w, lv, art, level) => {
       if (level >= 4) F.heart(px, x + 11.5, 77, 2.6, mixHex(door[0] as Hex, 0xffffff, 0.6));
     }
   });
+  // Thảm chân êm trước dãy buồng, có chấm hoa nhỏ.
+  if (level >= 5) F.group(px, () => { const c = lv === 3 ? 0xbfe0a0 : 0xf9c6d0; px.part(INK_SOFT, (p) => p.poly(roundCorners([[45, 109], [111, 109], [109, 122], [40, 122]], 4), c)); px.path(roundCorners([[47.5, 111], [108.5, 111], [106.5, 120], [43.5, 120]], 3), 0xfffaf0, 0.75, true); for (let i = 0; i < 4; i++) F.star(px, 53 + i * 15, 115.6, 1.8, 0xfffaf0); });
   // Gương và bồn rửa.
   if (level === 1) F.group(px, () => { F.mirror(px, 122, 48, 22, 24, R.metal[2]); px.curve([[127, 50], [131, 57], [130, 62], [136, 68]], R.metal[3], 0.5); });
   else F.mirror(px, lv < 3 ? 118 : 116, lv < 3 ? 44 : 40, lv < 3 ? 52 : 56, lv < 3 ? 28 : 31, lv === 2 ? R.blue[1] : lv === 3 ? R.gold[1] : R.metal[1]);
