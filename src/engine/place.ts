@@ -1,4 +1,4 @@
-import { scaleOf } from '../data/provinceScale';
+import { scaleOf, type ScaleGroup } from '../data/provinceScale';
 import { PROVINCES_34, type ProvinceDef } from '../data/provinces34';
 import type { Place, Region } from '../types';
 import { hashId } from './hash';
@@ -13,6 +13,8 @@ export interface Ward {
   area: number;
   /** Số trường THPT đang có, do trò chơi mô phỏng theo loại đơn vị và diện tích. */
   highSchools: number;
+  /** Nhóm quy mô của cả tỉnh. */
+  scale: ScaleGroup;
   /** Đảo tiền tiêu, không mở trường tư thục trong trò chơi. */
   closed: boolean;
 }
@@ -44,7 +46,7 @@ export function wardsOf(provinceId: string): Ward[] {
       const roll = hashId(`${provinceId}-${name}`, 34), closed = NO_SCHOOL.includes(name);
       // Phường nội đô đông trường; xã vùng xa có khi chưa có trường nào.
       const highSchools = closed ? 0 : kind === 'phuong' ? 1 + Math.floor(roll * (area < 12 ? 4.6 : 3.2)) : kind === 'xa' ? (roll < 0.42 ? 0 : roll < 0.9 ? 1 : 2) : roll < 0.5 ? 0 : 1;
-      return { index, name, kind, fullName: `${label} ${name}`, area, highSchools, closed };
+      return { index, name, kind, fullName: `${label} ${name}`, area, highSchools, scale: scaleOf(provinceId).group, closed };
     });
     list = fitScale(list, scaleOf(provinceId).schools - 1);
     wardLists.set(provinceId, list);
@@ -76,12 +78,16 @@ const symbol = (code: number): number => SYMBOLS.get(code) ?? 0;
 
 export type Competition = 0 | 1 | 2 | 3;
 export const COMPETITION: readonly { label: string; note: string }[] = [
-  { label: 'Rất thấp', note: 'Chưa có trường nào, uy tín dễ lên nhưng ít hồ sơ hơn.' },
+  { label: 'Rất thấp', note: 'Gần đây chưa có trường nào, uy tín dễ lên nhưng ít hồ sơ hơn.' },
   { label: 'Vừa phải', note: 'Có trường bạn trong vùng, hồ sơ đều đặn.' },
   { label: 'Cao', note: 'Phụ huynh có nhiều lựa chọn, uy tín lên chậm hơn.' },
   { label: 'Gay gắt', note: 'Trường san sát, hồ sơ nhiều nhưng phải nổi bật mới được nhớ tên.' },
 ];
-export const competitionOf = (ward: Ward): Competition => (ward.highSchools === 0 ? 0 : ward.highSchools === 1 ? 1 : ward.highSchools <= 3 ? 2 : 3);
+/** Mật độ trường ngay tại phường, xã; đô thị đặc biệt gắt thêm một nấc, miền núi không bao giờ tới mức gay gắt. */
+export function competitionOf(ward: Ward): Competition {
+  const near = ward.highSchools === 0 ? 0 : ward.highSchools === 1 ? 1 : ward.highSchools <= 3 ? 2 : 3;
+  return (ward.scale === 1 ? Math.min(3, near + 1) : ward.scale === 4 ? Math.min(2, near) : near) as Competition;
+}
 
 export interface PlaceInfo {
   province: ProvinceDef;

@@ -54,7 +54,7 @@ export function ManagePanel({ school }: { school: SchoolState }) {
           <div><dt>Địa chỉ</dt><dd>{info.ward.fullName}, {info.province.fullName}</dd></div>
           <div><dt>Hôm nay</dt><dd>{formatDate(school.date)}, mặc {dressLabel(school)}</dd></div>
           <div><dt>Toàn tỉnh</dt><dd>{scale.schools} trường THPT, {SCALE_NAME[scale.group].toLocaleLowerCase('vi')}</dd></div>
-          <div><dt>Đối thủ gần trường</dt><dd>{mixText(directRivals(school.place))}. Cạnh tranh {COMPETITION[info.competition]?.label.toLowerCase()}</dd></div>
+          <div><dt>Đối thủ</dt><dd>{mixText(directRivals(school.place))}. Cạnh tranh {COMPETITION[info.competition]?.label.toLowerCase()}</dd></div>
           <div><dt>Cổng trường</dt><dd>{load.gates.length} cổng, đủ chỗ cho {load.capacity} em mỗi sáng{load.jam > 0 ? <span className="bad-text">, đang dồn ứ: {load.causes.join(', ')}</span> : ''}</dd></div>
           <div><dt>Thi thố</dt><dd>{info.contest.replace(/^k/, 'K')}</dd></div>
         </dl>

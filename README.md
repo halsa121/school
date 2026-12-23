@@ -11,7 +11,7 @@ Bắt đầu ngày 01/09/2026 với 180 triệu đồng, một dãy nhà hai t�
 3. **Thời tiết** theo ba miền ảnh hưởng tới chào cờ, sân chơi, sức học buổi chiều và số em nghỉ ốm. Hôm nào dưới 20°C cả trường mặc đồng phục mùa đông.
 4. **Mùa hè:** phải có đủ phòng học trước 05/08. Kịp thì mở tuyển sinh khối 10; trễ thì lớp không có phòng phải chuyển trường và năm đó không có khối 10. Từ Cấp 6 trường tổ chức thi tuyển.
 5. **Học bạ** ba năm được giữ cả sau khi học sinh ra trường.
-6. **Lớp học:** ba chức cán sự; từ Cấp 2 chốt nội quy đầu mỗi học kỳ; từ Cấp 3 mở tối đa hai nhóm sinh hoạt chiều; sơ đồ quan hệ lớp, hội bạn thân. Họp phụ huynh ngày 28/12 và 30/05, Hiệu trưởng chọn câu trả lời. Từ Cấp 5 có ngày hội tuyển sinh.
+6. **Lớp học:** ba chức cán sự; từ Cấp 2 chốt nội quy đầu mỗi học kỳ; từ Cấp 3 mở hai nhóm sinh hoạt chiều, thêm một nhóm ở Cấp 7 và Cấp 12; sơ đồ quan hệ lớp, hội bạn thân. Họp phụ huynh ngày 28/12 và 30/05, Hiệu trưởng chọn câu trả lời. Từ Cấp 5 có ngày hội tuyển sinh.
 7. **Hội thoại:** thầy cô giảng bài và học sinh trò chuyện bằng bong bóng chữ trên cảnh. Bấm Dự giờ để nghe trọn tiết, Nghe trò chuyện vào giờ nghỉ, hoặc mời một em lên phòng Hiệu trưởng. Lời giảng ở `data/lectures.ts`, `lecturesMore.ts`, `lessonTalk.ts` (theo môn); chuyện trò ở `dialogues.ts`, `placeChats.ts` (theo nơi chốn, giờ giấc, môn vừa học), `examChats.ts`; họp phụ huynh ở `meeting.ts`.
 8. **Xây dựng:** lán xe và Cổng phụ chỉ đặt được ở Tầng 1, Vườn sinh học ở tầng trên cùng, các phòng khác đặt tầng nào cũng được. Cứ thêm 5 ô về bên phải thì phải xây một cầu thang rồi mới mở rộng tiếp. Mỗi phòng có 10 bậc, mỗi bậc đổi hình; vết nứt chỉ có ở Bậc 1.
 
@@ -88,6 +88,17 @@ Bảy tổ: Toán, Khoa học tự nhiên, Ngữ văn, Khoa học xã hội, Ngo
 
 Xe đạp, xe máy vào nhà gửi xe bằng cửa sau (`SHED_DOOR` ở `src/engine/worldLayout.ts`), tan học ra lại lối đó, không chạy qua sân hay vỉa hè.
 
+## Luật chơi và dữ liệu thực tế
+
+| Phần | Nội dung | Tệp chính |
+|---|---|---|
+| Ở trọ | Em ở tỉnh khác hoặc xã xa trên 35 km thuê trọ gần trường, tốn tiền phòng, dễ muộn học hơn; có Ký túc xá (Cấp 12) thì xếp giường theo năm hạng | `data/lodging.ts`, `engine/lodging.ts` |
+| Cá tính | Sinh theo ba bước: tính cách nền và gia cảnh, năng lực và điểm, rồi chọn trong 38 cá tính hợp với cả hai. Mỗi tháng xét lại một lần, đổi chậm | `data/traitFit.ts`, `engine/nature.ts` |
+| Tiềm năng | Chưa bộc lộ → có dấu hiệu nổi trội → lộ rõ môn giỏi nhất, bậc và định hướng. Ngưỡng nằm ở `GAME_CONFIG.insight` | `data/insight.ts`, `engine/insight.ts` |
+| Trường cạnh tranh | Mỗi tỉnh có tổng số trường, số đối thủ trực tiếp và cơ cấu Chuyên, tốp đầu, đại trà, tư thục riêng. Con số là ước lượng, sửa ở `PROVINCE_SCALE` | `data/provinceScale.ts`, `engine/localSchools.ts`, `engine/region.ts` |
+
+Bản lưu cũ tự nâng cấp khi mở: em ở xa chuyển sang ở trọ, cá tính trái hẳn được thay, tiềm năng chỉ giữ cho em từng có giải hoặc học nổi bật lâu dài, bảng xếp hạng tính lại trên toàn tỉnh.
+
 ## Bản 5
 
 | Phần | Tệp |
@@ -118,7 +129,7 @@ Xe đạp, xe máy vào nhà gửi xe bằng cửa sau (`SHED_DOOR` ở `src/eng
 | Phần | Tệp trong `src/engine` |
 | --- | --- |
 | Giờ học theo tỉnh và mùa | `bells.ts` |
-| Thi lớp 10, trường đối thủ, xếp hạng khu vực | `academicYear.ts`, `region.ts` |
+| Thi lớp 10, trường đối thủ, xếp hạng toàn tỉnh | `academicYear.ts`, `localSchools.ts`, `region.ts` |
 | Tổ hợp môn, thi thử, ba nguyện vọng lớp 12, Bảng Vàng | `wishes.ts`, `fame.ts` |
 | Đoàn trường, lao động, Sổ đầu bài, nội quy, kỷ luật | `union.ts`, `classBook.ts`, `policies.ts` |
 | Giao lưu liên trường, lộ trình Học sinh Giỏi | `friendly.ts`, `contests.ts` |

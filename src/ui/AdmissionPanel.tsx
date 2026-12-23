@@ -113,10 +113,10 @@ function RivalCutoffs({ school }: { school: SchoolState }) {
       <p>Sức hút ngoài Uy tín: <b className="num">{appeal.total > 0 ? '+' : appeal.total < 0 ? '−' : ''}{String(Math.abs(appeal.total)).replace('.', ',')}</b>{parts.length > 0 && ` (${parts.join(', ')})`}</p>
       <div className="table-scroll rival-table">
         <table>
-          <thead><tr><th>Trường</th><th>Loại hình</th><th>Sàn năm trước</th><th>Uy tín</th></tr></thead>
+          <thead><tr><th>Trường</th><th>Sàn năm trước</th><th>Uy tín</th><th>Loại hình</th></tr></thead>
           <tbody>
-            <tr className="is-pass"><td>{school.name}</td><td>{KIND_NAME.tu_thuc}</td><td className="num">{last ? cutoffText(last.value) : 'Chưa có'}</td><td className="num">{Math.round(school.admission?.basis?.reputation ?? school.reputation)}</td></tr>
-            {now.map((r) => <tr key={r.name}><td>{r.name}</td><td>{KIND_NAME[r.kind]}</td><td className="num">{cutoffText(r.last)}</td><td className="num">{r.reputation}</td></tr>)}
+            <tr className="is-pass"><td>{school.name}</td><td className="num">{last ? cutoffText(last.value) : 'Chưa có'}</td><td className="num">{Math.round(school.admission?.basis?.reputation ?? school.reputation)}</td><td>{KIND_NAME.tu_thuc}</td></tr>
+            {now.map((r) => <tr key={r.name}><td>{r.name}</td><td className="num">{cutoffText(r.last)}</td><td className="num">{r.reputation}</td><td>{KIND_NAME[r.kind]}</td></tr>)}
           </tbody>
         </table>
       </div>

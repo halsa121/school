@@ -535,6 +535,7 @@ tbody tr:hover { background: var(--paper-2); }
 .ratio-bar span { min-width: 4px; }
 .ratio ul { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; }
 .dot { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border: 2px solid rgb(74 53 48 / .5); vertical-align: -1px; }
+.rank-line { margin-top: 4px; font-size: 17px; font-weight: 700; color: var(--red, #a83a32); }
 .class-bar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 10px 14px; }
 .class-select { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; }
 .class-select input { width: 100%; min-width: 120px; min-height: 40px; }

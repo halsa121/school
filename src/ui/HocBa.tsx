@@ -13,6 +13,7 @@ import { formatDate } from '../utils/date';
 import { ClassPicker, useClass } from './ClassPicker';
 import { Logo } from './LogoPicker';
 import { insightText } from '../engine/insight';
+import { homeText } from '../engine/lodging';
 import { Modal, Portrait, TraitTag } from './common';
 import { InfoButton } from './Info';
 
@@ -295,8 +296,9 @@ function Book({ id, owner, school }: { id: string; owner: Owner; school: SchoolS
                 <div><dt>Giới tính</dt><dd>{genderLabel[owner.gender]}</dd></div>
                 <div><dt>Dân tộc</dt><dd>{ethnicityLabel(owner.ethnicity)}</dd></div>
                 <div><dt>Quê quán</dt><dd>{owner.hometown}</dd></div>
+                {person && <div><dt>Chỗ ở</dt><dd>{homeText(school, person)}</dd></div>}
                 <div><dt>Khóa học</dt><dd>{owner.cohort}{now && `, đang học lớp ${now.classId}`}</dd></div>
-                <div><dt>Tiềm năng</dt><dd>{talent ? <><b>{talent.label}</b>{talent.line && <span className="light"> {talent.line}</span>}</> : owner.potential}</dd></div>
+                <div><dt>Tiềm năng</dt><dd>{talent ? <><b>{talent.label}{talent.line && '.'}</b>{talent.line && <span className="light"> {talent.line}</span>}</> : owner.potential}</dd></div>
                 {talent?.best && <div><dt>Môn giỏi nhất</dt><dd>{talent.best}</dd></div>}
                 {talent?.side && <div><dt>Môn phụ trợ</dt><dd>{talent.side}</dd></div>}
                 {person?.unionSince && <div><dt>Đoàn viên</dt><dd>Kết nạp ngày {formatDate(person.unionSince)}</dd></div>}

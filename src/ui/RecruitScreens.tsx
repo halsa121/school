@@ -42,7 +42,7 @@ export function PlacePopup() {
         <p>Cả {info.province.name} có <b className="num">{scale.schools}</b> trường THPT, riêng nơi này <b className="num">{info.ward.highSchools}</b>. <b>Cạnh tranh tuyển sinh: {competition?.label.toLowerCase()}.</b></p>
         <dl className="facts">
           <div><dt>Quy mô</dt><dd>{SCALE_NAME[scale.group]}</dd></div>
-          <div><dt>Đối thủ gần trường</dt><dd>{mixText(rivals)}</dd></div>
+          <div><dt>Đối thủ</dt><dd>{mixText(rivals)}</dd></div>
           <div><dt>Gần nhất</dt><dd>{rivals.slice(0, 3).map((r) => r.name).join(', ')}</dd></div>
           <div><dt>Kỳ thi</dt><dd>{info.contest.replace(/^k/, 'K')}</dd></div>
           <div><dt>Dân tộc</dt><dd>{info.province.minority < 1 ? 'Hầu hết là người Kinh' : `Khoảng ${Math.round(info.province.minority)}% học sinh là người dân tộc thiểu số`}</dd></div>
