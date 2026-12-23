@@ -92,7 +92,7 @@ export function crewAt(state: SchoolState, minute: number): CrewPost[] {
     const mop: Spot = { job: 'lau_nha', ...hall(floor, `${w.id}${block}`), pose: 'sweep', facing: 1, prop: 'cay_lau', ...wearing(wet ? 'lc_bo_la' : apron) };
     const sweep: Spot = { job: 'quet_san', x: 330 + i * 40, y: 640 + (i % 3) * 8, zone: 'yard', patrol: [330 + i * 30, 560 + i * 30], pose: 'sweep', facing: 1, prop: 'choi_tre', ...wearing(cold ? 'lc_bo_xam' : 'lc_ao_thuong') };
     if (trade === 'tho' && !late) { const room = state.rooms.filter((r) => getSlot(r.slot).floor >= 1 && r.type !== 'san_the_duc')[Math.floor(hashId(`${state.date}${block}`, 155) * state.rooms.length) % Math.max(1, state.rooms.length)]; const f = room ? getSlot(room.slot).floor : 1, x = room ? Math.min(right, roomRect(room).x + 96) : WORLD.corridorX + 240; add(w, { job: 'sua_chua', x, y: hallLine(f), zone: `hall:${f}`, pose: 'hold_up', facing: 1, prop: 'hop_do_nghe', ...wearing('lc_ka_ki') }); return; }
-    if (trade === 'vuon' && !wet && !resting) { const x = [300, 560, 40][block % 3] ?? 300; add(w, { job: 'tuoi_cay', x, y: 456, zone: 'yard', pose: 'sweep', facing: 1, prop: 'binh_tuoi', ...wearing('lc_lam_vuon') }); return; }
+    if (trade === 'vuon' && !wet && !resting) { const x = [300, 700, 120][block % 3] ?? 300; add(w, { job: 'tuoi_cay', x, y: 456, zone: 'yard', pose: 'sweep', facing: 1, prop: 'binh_tuoi', ...wearing('lc_lam_vuon') }); return; }
     // Trước giờ học và sau giờ tan thì quét lá ngoài sân, trong giờ thì lau hành lang.
     add(w, !wet && (early || late) && trade === 'don' && i % 2 === 0 ? sweep : mop);
   });

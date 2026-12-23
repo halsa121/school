@@ -6,6 +6,7 @@ import { ActorSystem } from '../src/engine/actors';
 import { happinessTarget } from '../src/engine/dayEngine';
 import { buySight, removeSight, sightJoy, sightProblem, sightUpkeep } from '../src/engine/sights';
 import { parseSave, serialize } from '../src/engine/storage';
+import { paintStowedBag } from '../src/art/stowed';
 import { CLASS_SEATS, DESK_W, bagSpot, classroomDesks } from '../src/engine/worldLayout';
 import { makeSchool } from './helpers';
 
@@ -41,5 +42,9 @@ describe('Bản 5, đợt 3', () => {
     const spots = Array.from({ length: CLASS_SEATS }, (_, i) => bagSpot(i)), desks = classroomDesks(CLASS_SEATS);
     expect(new Set(spots.map((p) => `${p?.x},${p?.y}`)).size).toBe(CLASS_SEATS);
     spots.forEach((p, i) => { const d = desks[i >> 1]; if (!p || !d) throw new Error('thiếu chỗ'); expect(p.x).toBeGreaterThan(d.x - 9); expect(p.x).toBeLessThan(d.x + DESK_W + 13); });
+    // Treo lên hẳn: dưới đáy ba lô còn một khoảng trống rồi mới tới bóng đổ trên sàn.
+    const bag = paintStowedBag(1, 0, 0), solid = (y: number) => Array.from({ length: bag.pw }, (_, x) => (bag.data[y * bag.pw + x] ?? 0) >>> 24).filter((a) => a > 200).length;
+    const rows = Array.from({ length: bag.ph }, (_, y) => y).filter((y) => solid(y) > 0);
+    expect((rows.at(-1) ?? 0) / bag.ph).toBeLessThan(0.85);
   });
 });

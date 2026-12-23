@@ -93,7 +93,7 @@ Xe đạp, xe máy vào nhà gửi xe bằng cửa sau (`SHED_DOOR` ở `src/eng
 | Phần | Tệp |
 | --- | --- |
 | Mặt bằng mới: Tầng 1 chỉ còn sảnh và hai nhà xe, phòng rộng 256 và 384, chuyển bản lưu cũ | `src/engine/worldLayout.ts`, `src/engine/storage.ts` |
-| Chi tiết trong lớp, ba lô để ở chỗ ngồi | `src/art/classroom.ts`, `src/art/stowed.ts` |
+| Chi tiết trong lớp, ba lô treo hông bàn | `src/art/classroom.ts`, `src/art/stowed.ts` |
 | 27 món cảnh trí mua cho trường | `src/data/sights.ts`, `src/art/sights.ts` |
 | Đồ và nghề của bảo vệ, căng tin, lao công, y tế | `src/engine/crew.ts`, `src/art/staffGear.ts` |
 | 49 cảnh sinh hoạt của học sinh, khai báo bằng dữ liệu | `src/data/moments.ts`, `src/engine/moments.ts`, `src/art/props.ts` |
@@ -153,7 +153,7 @@ Hai mươi bốn mẫu, chọn ở màn hình mở đầu, đổi được trong
 
 Phòng, tòa nhà, cảnh vật và xe vẽ ở lưới mịn: mỗi đơn vị cảnh có 2 × 2 điểm ảnh (`DETAIL` và `finePx` trong `src/art/px.ts`). Tọa độ khi vẽ vẫn tính bằng đơn vị cảnh. Nhân vật vẽ ở lưới thường rồi làm mịn bằng `smoothDouble`.
 
-Hai cây trên sân và cây vỉa hè nằm ở `src/art/trees.ts`: `limb` vẽ thân, cành, rễ theo đường cong, `crown` ghép tán từ nhiều chùm lá. Cây và cột cờ đứng ở hàng `BACK_ROW` trong `schoolRenderer.ts`, sát hàng rào cuối sân.
+Hai cây trên sân và cây vỉa hè nằm ở `src/art/trees.ts`: `limb` vẽ thân, cành, rễ theo đường cong, `crown` ghép tán từ nhiều chùm lá. Cây và cột cờ đứng ở hàng `BACK_ROW` trong `schoolRenderer.ts`, sát hàng rào cuối sân, cân giữa sân nhờ `BACK_LEFT`. Hàng rào mặt tiền chạy từ cổng tới sát tường tòa nhà (`paintGate`).
 
 Tên và mô tả 20 cấp trường nằm ở `src/data/schoolLevels.ts`, tục ngữ treo ở lớp học nằm ở `src/data/proverbs.ts`.
 
@@ -161,9 +161,9 @@ Tên và mô tả 20 cấp trường nằm ở `src/data/schoolLevels.ts`, tục
 
 23 hàng quán thay nhau bán ở ba khoảng vỉa hè trước hàng rào (trường dưới Cấp 4 thì hai). Danh sách, thực đơn và lời rao nằm ở `src/data/vendors.ts`; `src/engine/vendors.ts` chọn ai bán hôm nào từ ngày và thời tiết nên không phải lưu vào bản lưu.
 
-- Bán trước giờ vào học, lúc tan trường và buổi tối có lớp học thêm, giờ dọn hàng theo mùa. Có Cổng phụ thì quầy chia bớt sang đó. Ngày bão không có ai bán.
+- Bán trước giờ vào học, nghỉ trưa, lúc tan trường và buổi tối có lớp học thêm, giờ dọn hàng theo mùa. Có Cổng phụ thì quầy chia bớt sang đó. Hàng đã bán buổi sáng thì trưa và chiều nhường chỗ cho hàng khác (`sold` trong `postsOf`). Ngày bão không có ai bán.
 - Trời nóng nhiều nước mía, kem, chè; trời lạnh nhiều khoai nướng, bánh bao; mưa thì có áo mưa và người bán khoác áo mưa; ngày lễ có bóng bay, kẹo bông.
-- Học sinh đi bộ hoặc được bố mẹ thả sớm ghé mua, cầm quà trên tay, vẫn kịp giờ vào lớp.
+- Học sinh đi bộ hoặc được bố mẹ thả sớm ghé mua, cầm quà trên tay, vẫn kịp giờ vào lớp. Nghỉ trưa thì ra cổng mua rồi quay vào.
 - Trường ở miền Bắc thì người bán nói giọng Bắc.
 - Bấm vào quầy để hỏi thăm và mời một lớp ăn quà: trừ tiền quỹ theo số em có mặt, thêm chút hạnh phúc, mỗi lớp cách 14 ngày.
 

@@ -36,7 +36,7 @@ describe('cặp sách', () => {
         if (a.zone === 'away') continue;
         if (m < b.review - 3 && a.route.length > 0 && a.zone === 'walk') { came++; expect(a.bag).toBe(true); }
         if (m > (b.morning[0]?.[0] ?? 0) + 10 && m < b.leave) expect(a.bag, `${m} ${a.zone}`).toBe(false);
-        if (m > b.leave + 1 && a.zone === 'walk') { left++; expect(a.bag).toBe(true); }
+        if (m > b.leave + 1 && a.zone === 'walk') { left++; expect(a.bag, `${m} ${a.task} ${a.route.length} ${a.destination?.zone} ${a.x} ${a.y}`).toBe(true); }
       }
       for (const a of scene.actors) if (a.kind === 'teacher') expect(a.bag).toBe(false);
     });
@@ -57,12 +57,14 @@ describe('áo khoác và hàng rong', () => {
     }
     expect(Math.min(...temps)).toBeLessThan(15);
   });
-  it('trưa ngày học không bán; trên 25°C chiều không có món nóng, dưới 18°C không có món lạnh; tối chỉ một xe khi có lớp', () => {
+  it('trưa ngày học có hàng khác buổi sáng; trên 25°C chiều không có món nóng, dưới 18°C không có món lạnh; tối chỉ một xe khi có lớp', () => {
     let hot = 0, cold = 0;
     for (const provinceId of ['01', '79']) for (let i = 0; i < 240; i++) {
       const s = { ...base, level: 8, date: addDays('2026-09-08', i), place: { provinceId, ward: 0 } }, w = weatherToday(s), b = bellsOf(s), kind = new Date(s.date).getUTCDay();
       if (kind === 0 || kind === 6 || w.kind === 'bao') continue;
-      expect(stallsAt(s, b.noon + 40).filter((x) => x.moving === 0 && b.leave - 15 > b.noon + 40 && bellsOf(s).noon + 45 < b.noon + 40)).toHaveLength(0);
+      const ids = (minute: number) => stallsAt(s, minute).filter((x) => x.moving === 0).map((x) => x.vendor.id), morning = ids(b.review);
+      if (!w.rain && morning.length > 0) { expect(ids(b.noon + 30).length, s.date).toBeGreaterThan(0); expect(ids(b.noon + 30).filter((id) => morning.includes(id)), s.date).toEqual([]); }
+      expect(ids((b.afternoon[0]?.[0] ?? 0) + 5), s.date).toHaveLength(0);
       if (w.rain) continue;
       for (const x of stallsAt(s, b.leave + 10)) { const m = getVendor(x.vendor.id).mood ?? {}; if (w.temp > 25) { hot++; expect(m.cold ?? 1, x.vendor.id).toBeLessThanOrEqual(1); } if (w.temp < 18) { cold++; expect(m.hot ?? 1, x.vendor.id).toBeLessThanOrEqual(1); } }
       expect(stallsAt(s, 1260)).toHaveLength(0);

@@ -33,7 +33,7 @@ export const WORLD = {
   corridorW: 190,
   roomsX: 1059,
   gateX: 118,
-  flagX: 300,
+  flagX: 446,
 } as const;
 
 export const MAX_FLOORS = 16;
@@ -184,10 +184,10 @@ export function classroomSeats(capacity: number): Spot[] {
     .slice(0, capacity);
 }
 
-/** Chỗ cất ba lô của từng ghế: treo móc ở hông bàn, vài em để tựa xuống sàn. Tọa độ là tâm và đáy của ba lô. */
+/** Chỗ cất ba lô của từng ghế: treo ở móc bên hông bàn, đáy cách sàn một đoạn. Tọa độ là tâm ba lô và chỗ bóng đổ trên sàn. */
 export function bagSpot(seat: number): { x: number; y: number; baseline: number } | null {
   const desk = CLASS_DESKS[seat >> 1];
-  return desk ? { x: desk.x + (seat % 2 ? DESK_W + 7 : -4), y: desk.y - 2, baseline: desk.y - (seat % 2 ? 5 : 4) } : null;
+  return desk ? { x: desk.x + (seat % 2 ? DESK_W : 0), y: desk.y - 2, baseline: desk.y - (seat % 2 ? 5 : 4) } : null;
 }
 const CLASS_DESKS = classroomDesks(CLASS_SEATS);
 
@@ -271,8 +271,8 @@ export const ROOM_SPOTS = Object.fromEntries(Object.entries(OLD_SPOTS).map(([typ
 
 /** Chỗ trò chuyện, đọc sách ngoài sân và trên hành lang; các trò chơi nhóm nằm trong `play.ts`. */
 export const YARD_SPOTS: readonly Spot[] = [
-  { x: 435, y: 446, pose: 'sit_side', facing: 1 }, { x: 525, y: 446, pose: 'sit_side', facing: -1 },
-  { x: 480, y: 454, pose: 'sit_side', facing: 1 }, { x: 176, y: 456, pose: 'read', facing: -1 },
+  { x: 575, y: 446, pose: 'sit_side', facing: 1 }, { x: 665, y: 446, pose: 'sit_side', facing: -1 },
+  { x: 620, y: 454, pose: 'sit_side', facing: 1 }, { x: 300, y: 458, pose: 'read', facing: -1 },
   { x: 550, y: 578, pose: 'talk', facing: 1 }, { x: 577, y: 580, pose: 'wave', facing: -1 },
   { x: 212, y: 474, pose: 'talk', facing: 1 }, { x: 238, y: 476, pose: 'talk', facing: -1 }, 
   { x: 470, y: 528, pose: 'talk', facing: 1 }, { x: 496, y: 530, pose: 'wave', facing: -1 },
@@ -285,12 +285,12 @@ export const CORRIDOR_SPOTS: readonly Spot[] = [
 export const BALCONY_SPOTS: readonly Spot[] = [
   { x: 62, y: 30, pose: 'talk', facing: 1 }, { x: 86, y: 31, pose: 'idle', facing: -1 }, { x: 276, y: 29, pose: 'wave', facing: 1 }, { x: 302, y: 31, pose: 'talk', facing: -1 },
 ];
-/** Bảng tin và bồn rửa tay dựng sát hàng cây, chừa trọn khoảng sân. */
-export const NOTICE_BOARD = { x: 380, base: 450 } as const;
+/** Bảng tin đứng giữa cột cờ và cây đa, bồn rửa tay ở góc trái; cả hai dựng sát hàng cây, chừa trọn khoảng sân. */
+export const NOTICE_BOARD = { x: 520, base: 450 } as const;
 export const WASH_TROUGH = { x: 38, base: 472 } as const;
 /** Xúm lại đọc bảng tin: hai bạn quay lưng đọc, một bạn quay sang nói chuyện. */
 export const BOARD_READERS: readonly Spot[] = [
-  { x: 366, y: 466, pose: 'back', facing: 1, task: 'bang_tin' }, { x: 387, y: 468, pose: 'back', facing: 1, task: 'bang_tin' }, { x: 410, y: 465, pose: 'talk', facing: -1, task: 'bang_tin' },
+  { x: 506, y: 466, pose: 'back', facing: 1, task: 'bang_tin' }, { x: 527, y: 468, pose: 'back', facing: 1, task: 'bang_tin' }, { x: 550, y: 465, pose: 'talk', facing: -1, task: 'bang_tin' },
 ];
 /** Đứng sau bồn, tay với xuống vòi. */
 export const WASHERS: readonly Spot[] = [{ x: 12, y: 463, pose: 'push', facing: 1, task: 'rua_tay', still: 0 }, { x: 46, y: 463, pose: 'push', facing: 1, task: 'rua_tay', still: 0 }];

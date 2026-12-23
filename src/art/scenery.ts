@@ -194,8 +194,10 @@ export const GATE_ORIGIN = { x: 0, y: 548 } as const;
 export const GATE_SIGN = { cx: 245.5, y: 591, w: 176 } as const;
 /** Tâm huy hiệu trường trên đỉnh dầm, tọa độ thế giới. */
 export const GATE_LOGO = { cx: 245, cy: 572 } as const;
+/** Hàng rào chạy từ đầu sân tới sát tường tòa nhà. */
+const GATE_W = WORLD.corridorX - 10, FENCE_POSTS = [50, 480, 541, 602, 663, 724, 785, GATE_W - 14];
 export function paintGate(golden: boolean): Px {
-  const px = finePx(596, 156);
+  const px = finePx(GATE_W, 156);
   const base = 149, mid = 245;
   const cream: Ramp = [R.wallCream[0], R.wallCream[1], R.wallCream[2], R.wallCream[3]];
   const plaster = (x: number, y: number, w: number, h: number) => px.box(x, y, w, h, (i, j) => ditherRamp(cream, ((i - x) / w) * 1.5 + smoothNoise(i / 9, j / 9, 6) * 0.5, i, j), INK);
@@ -222,8 +224,8 @@ export function paintGate(golden: boolean): Px {
   };
   const stoneFoot = (x: number, w: number, h: number) => px.box(x - 2, base - h, w + 4, h + 1, (i, j) => ((j - base + h) % 7 === 0 || (i + (Math.floor((j - base + h) / 7) % 2) * 6) % 12 === 0 ? R.stone[3] : j < base - h + 3 ? R.stone[0] : R.stone[1]) as Hex, INK);
   const post = (x: number) => { plaster(x, 95, 12, base - 95); px.rect(x + 3, 101, 6, 20, R.wallCream[1]); px.rect(x + 3, 101, 1, 20, R.wallCream[3]); stoneFoot(x, 12, 14); cap(x, 95, 12, 5); };
-  fence(0, 118); fence(418, 552);
-  for (const x of [50, 480, 541]) post(x);
+  fence(0, 118); fence(418, GATE_W - 4);
+  for (const x of FENCE_POSTS) post(x);
 
   // Cánh cổng sắt mở vào sân: đầu xa cao hơn và ngắn lại theo phối cảnh.
   const leaf = (hinge: number, free: number) => {
@@ -279,7 +281,8 @@ export function paintGate(golden: boolean): Px {
 
   // Hoa giấy rủ trên rào.
   foliage(px, [[20, 101, 22, 10], [90, 100, 20, 9], [8, 114, 12, 8], [100, 112, 9, 7]], R.leaf, 13, { density: 0.42, accent: BLOSSOM, accentRate: 0.5 });
-  foliage(px, [[446, 101, 20, 9], [456, 112, 10, 7], [514, 101, 21, 9], [524, 113, 10, 7]], R.leaf, 29, { density: 0.42, accent: BLOSSOM, accentRate: 0.5 });
+  // Mỗi nhịp rào một bụi, bụi to bụi nhỏ cho khỏi đều tăm tắp.
+  for (const [i, x] of [446, 514, 574, 636, 696, 757, 816].entries()) foliage(px, [[x, 101, 20 - (i % 3) * 2, 9], [x + (i % 2 ? 10 : -8), 112, 10, 7]], R.leaf, 29 + i * 7, { density: 0.42, accent: BLOSSOM, accentRate: 0.5 });
   return soften(px);
 }
 
@@ -337,7 +340,7 @@ export function paintBackdrop(chunk: number): Px {
     yardFence(px);
   }
   // Bóng cây trên sân.
-  if (from < CAMPUS) for (const [x, y, rx, ry] of [[110, 442, 118, 24], [484, 440, 100, 22]] as const) for (let j = -ry; j < ry; j++) for (let i = -rx; i < rx; i++) if ((i / rx) ** 2 + (j / ry) ** 2 + smoothNoise((x + i) / 7, (y + j) / 4, 3) * 0.6 < 1) px.tint(x + i, y + j, 0x5a4a5e, 0.26);
+  if (from < CAMPUS) for (const [x, y, rx, ry] of [[250, 442, 118, 24], [624, 440, 100, 22]] as const) for (let j = -ry; j < ry; j++) for (let i = -rx; i < rx; i++) if ((i / rx) ** 2 + (j / ry) ** 2 + smoothNoise((x + i) / 7, (y + j) / 4, 3) * 0.6 < 1) px.tint(x + i, y + j, 0x5a4a5e, 0.26);
   // Vỉa hè, lề đường, mặt đường.
   px.rect(from, G, wide, WORLD.roadY - G - 6, (x, y) => ditherRamp([R.pave[1], R.pave[2], R.pave[3]], 0.35 + smoothNoise(x / 34, y / 12, 9) * 0.45, x, y));
   for (let y = G + 12; y < WORLD.roadY - 6; y += 13) for (let x = from; x < to; x++) px.tint(x, y, R.pave[4], 0.5);

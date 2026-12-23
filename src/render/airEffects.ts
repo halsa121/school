@@ -24,7 +24,7 @@ const lateOf = (air: Air): number => (air.weather.rain || !sunnyKind(air.weather
 const YARD = { top: 452, bottom: 704 } as const;
 
 /** Bóng của tán cây: chỗ đứng, bề ngang và bề sâu. */
-const SHADES = [{ x: 96, y: 462, rx: 116, ry: 24 }, { x: 446, y: 458, rx: 112, ry: 25 }, { x: 44, y: 722, rx: 58, ry: 11 }] as const;
+const SHADES = [{ x: 236, y: 462, rx: 116, ry: 24 }, { x: 586, y: 458, rx: 112, ry: 25 }, { x: 44, y: 722, rx: 58, ry: 11 }] as const;
 
 /** Những gì nằm trên mặt đất, dưới chân mọi người. */
 export function drawGroundAir(ctx: Ctx, air: Air): void {
@@ -55,7 +55,7 @@ export function drawGroundAir(ctx: Ctx, air: Air): void {
     const long = 60 + 210 * Math.min(1, Math.max(0, (minute - 930) / 110));
     ctx.fillStyle = `rgba(74,52,92,${0.17 * late})`;
     ctx.beginPath(); ctx.moveTo(b.x + 4, YARD.top + 2); ctx.lineTo(b.x - long * 0.72, YARD.top + 2); ctx.lineTo(b.x - long, YARD.bottom); ctx.lineTo(b.x + 4, YARD.bottom); ctx.closePath(); ctx.fill();
-    for (const x of [104, 446]) { ctx.beginPath(); ctx.moveTo(x + 8, 470); ctx.lineTo(x - long * 0.9, 482); ctx.lineTo(x - long * 0.9, 492); ctx.lineTo(x + 8, 478); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.ellipse(x - long * 0.95, 487, 40, 9, 0, 0, Math.PI * 2); ctx.fill(); }
+    for (const x of [244, 586]) { ctx.beginPath(); ctx.moveTo(x + 8, 470); ctx.lineTo(x - long * 0.9, 482); ctx.lineTo(x - long * 0.9, 492); ctx.lineTo(x + 8, 478); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.ellipse(x - long * 0.95, 487, 40, 9, 0, 0, Math.PI * 2); ctx.fill(); }
   }
   // Bóng mây trôi ngang sân.
   if (!air.weather.rain && minute > 420 && minute < 1010 && (air.weather.kind === 'nhieu_may' || air.weather.kind === 'nang_diu')) {
@@ -195,7 +195,7 @@ function roofWater(ctx: Ctx, air: Air): void {
 /** Mấy tờ giấy ghim trên bảng tin lật phật theo gió. */
 function notices(ctx: Ctx, air: Air): void {
   const gust = on(air, 'gio_bao') > 0 ? 1 : air.now.has('gio_mua') || air.now.has('gio_lao') || air.now.has('sam_set') ? 0.7 : 0.25;
-  for (const [i, [x, y, w]] of ([[354, 398, 7], [369, 403, 9], [390, 399, 7], [399, 405, 6]] as const).entries()) {
+  for (const [i, [x, y, w]] of ([[494, 398, 7], [509, 403, 9], [530, 399, 7], [539, 405, 6]] as const).entries()) {
     const flap = Math.sin(air.time * (3 + gust * 9) + i * 1.9) * gust * 3.4;
     ctx.fillStyle = 'rgba(92,70,58,.4)'; ctx.fillRect(x + 0.5, y + 1, w, 7);
     ctx.fillStyle = ['#fffaf0', '#fdf0b8', '#e4f0fa', '#fbe0e4'][i] ?? '#fff';

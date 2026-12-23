@@ -423,6 +423,7 @@ function daySteps(state: SchoolState, kind: DayKind): Step[] {
   }
   if (lessonDay) {
     at(bells.morning[0]?.[0] ?? bells.review, (s) => ({ state: snackRound(s, 's') }));
+    if (kind === 'school') at(bells.noon + 40, (s) => ({ state: snackRound(s, 'r') }));
     at((kind === 'half' ? bells.noon : bells.leave) + 45, (s) => ({ state: snackRound(s, 'c') }));
   }
   if (state.nightClasses.length > 0) {

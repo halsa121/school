@@ -83,7 +83,7 @@ export const GAME_CONFIG = {
   // --- Thời gian ---
   /** Mở cổng 6:15 để kịp thấy học sinh tới trường trước giờ truy bài. Giờ từng tiết nằm ở `engine/bells.ts`. */
   /** Hàng rong trước cổng: từ cấp nào có quầy thứ ba, mời một lớp thì bao lâu sau mới mời lại, được thêm bao nhiêu hạnh phúc nếu mời cả trường. */
-  vendors: { thirdSpotLevel: 4, treatCooldownDays: 14, treatHappiness: 0.8, snackJoy: 0.25 },
+  vendors: { thirdSpotLevel: 4, treatCooldownDays: 14, treatHappiness: 0.8, snackJoy: 0.175 },
   /** Lớp tối: ít nhất mấy em thì mở, học phí mỗi em mỗi buổi, thù lao mỗi buổi, một buổi bằng mấy tiết. */
   night: { minStudents: 5, fee: 35_000, pay: 320_000, power: 1.9, stamina: 5 },
   /** Chuẩn bị lễ hội theo ba mức: tiền cố định, tiền mỗi học sinh, hạnh phúc và uy tín thêm sau ngày lễ. */

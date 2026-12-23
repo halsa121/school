@@ -6,11 +6,12 @@ import { isAbsent } from './learning';
 import { nightsToday } from './night';
 import { weatherToday } from './weather';
 
-/** Buổi hàng quà: sáng, chiều tan học, tối. */
-export type SnackTime = 's' | 'c' | 't';
+/** Buổi hàng quà: sáng, nghỉ trưa, lúc tan trường, tối. */
+export type SnackTime = 's' | 'r' | 'c' | 't';
+const SHARES: Readonly<Record<SnackTime, number>> = { s: 0.55, r: 0.55, c: 0.68, t: 0.68 };
 export const snackTimeAt = (minute: number): SnackTime => (minute < 600 ? 's' : minute < 1110 ? 'c' : 't');
 /** Bao nhiêu phần các em ghé mua; nhắc hạn chế thì vắng hẳn. */
-export const snackShare = (state: Pick<SchoolState, 'policies'>, time: SnackTime): number => (time === 's' ? 0.55 : 0.68) * (state.policies.hang_rong === 'han_che' ? 0.4 : 1);
+export const snackShare = (state: Pick<SchoolState, 'policies'>, time: SnackTime): number => SHARES[time] * (state.policies.hang_rong === 'han_che' ? 0.4 : 1);
 export const wantsSnack = (state: Pick<SchoolState, 'policies' | 'date'>, studentId: string, time: SnackTime): boolean => hashId(`${studentId}|${state.date}|${time}`, 91) < snackShare(state, time);
 
 /** Rủ nhau mua quà: vui thêm một chút, hai em cùng mua thì thân thêm một chút. */

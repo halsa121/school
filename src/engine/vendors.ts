@@ -38,11 +38,11 @@ const PUSH_SPEED = 70;
 /** Khách đứng chờ bên phải quầy, tính từ tâm quầy. */
 export const CUSTOMER_SPOTS = [{ dx: 54, dy: 3 }, { dx: 78, dy: 6 }, { dx: 101, dy: 2 }, { dx: 66, dy: 14 }] as const;
 
-/** Giờ bày hàng bám theo khung giờ của trường: sáng từ 30 phút trước truy bài tới tiết 1, tan học từ 15 phút trước giờ tan và kéo dài một tiếng, tối có lớp học thêm thì từ 20:45 tới 21:30. */
+/** Giờ bày hàng bám theo khung giờ của trường: sáng từ 30 phút trước truy bài tới tiết 1, trưa từ 10 phút trước trống tan buổi sáng tới 20 phút trước giờ vào ca chiều, tan học từ 15 phút trước giờ tan và kéo dài một tiếng, tối có lớp học thêm thì từ 20:45 tới 21:30. */
 function hoursOf(state: SchoolState, kind: DayKind): Partial<Record<ShiftId, readonly [number, number]>> {
   if (kind === 'off' || kind === 'summer') return {};
-  const { review, morning, noon, leave } = bellsOf(state), sang = [review - 30, morning[0]?.[0] ?? review] as const, toi = hasNight(state) ? { toi: [1245, 1290] as const } : {};
-  return kind === 'school' ? { sang, chieu: [leave - 15, leave + 45], ...toi } : { sang, trua: [noon - 15, noon + 45], ...toi };
+  const { review, morning, noon, afternoon, leave } = bellsOf(state), sang = [review - 30, morning[0]?.[0] ?? review] as const, toi = hasNight(state) ? { toi: [1245, 1290] as const } : {};
+  return kind === 'school' ? { sang, trua: [noon - 10, Math.min(noon + 75, (afternoon[0]?.[0] ?? noon + 95) - 20)], chieu: [leave - 15, leave + 45], ...toi } : { sang, trua: [noon - 15, noon + 45], ...toi };
 }
 const SHIFTS: readonly ShiftId[] = ['sang', 'trua', 'chieu', 'toi'];
 
@@ -72,6 +72,8 @@ function postsOf(state: SchoolState): Post[] {
   const cached = cache.get(key);
   if (cached) return cached;
   const kind = todayKind(state), weather = weatherToday(state), hours = hoursOf(state, kind), posts: Post[] = [];
+  // Sáng hàng này thì trưa, chiều hàng khác; chỉ khi không còn ai mới có người bán lại. Áo mưa thì buổi nào mưa cũng cần.
+  const sold = new Set<string>();
   if (weather.kind !== 'bao') for (const shift of SHIFTS) {
     const open = hours[shift];
     if (!open) continue;
@@ -79,13 +81,14 @@ function postsOf(state: SchoolState): Post[] {
     const ranked = VENDORS.map((vendor) => {
       const weight = chance(vendor, shift, weather, wet, kind);
       return { vendor, score: weight > 0 ? hashId(`${vendor.id}|${state.date}|${state.seed}|${shift}`, 90) ** (1 / weight) : 0 };
-    }).filter((r) => r.score > 0).sort((a, b) => b.score - a.score);
+    }).filter((r) => r.score > 0).sort((a, b) => Number(sold.has(a.vendor.id)) - Number(sold.has(b.vendor.id)) || b.score - a.score);
     const groups = new Set<string>();
     for (const { vendor } of ranked) {
       const turn = groups.size, spot = spots[turn];
       if (!spot || (shift === 'toi' && turn >= 1)) break;
       if (groups.has(vendor.group)) continue;
       groups.add(vendor.group);
+      if (vendor.id !== 'ao_mua') sold.add(vendor.id);
       posts.push({ vendor, ...spot, from: open[0] + turn * 3, until: open[1] + turn * 2 });
     }
   }

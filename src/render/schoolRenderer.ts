@@ -162,6 +162,8 @@ const CROWDED_ROOMS = 14;
 const boardsUp = (time: number): boolean => time % 7 > 4;
 /** Hai gốc cây và cột cờ đứng sát hàng rào cuối sân, nhường cả khoảng sân cho học sinh. */
 const BACK_ROW = 426;
+/** Cây phượng, cột cờ, cây đa đứng cân hai bên giữa sân; đây là mép trái của cả cụm. */
+const BACK_LEFT = 124;
 const FLAG_TOP = 172;
 
 export class SchoolRenderer {
@@ -236,11 +238,11 @@ export class SchoolRenderer {
     const put = (name: string, paint: () => Px, x: number, y: number, baseline: number): Sprite => ({ image: asset(`canh/${name}`, paint), x, y, baseline });
     this.court = put(`san_${court}`, () => Art.paintCourt(court), 14, 506, 0);
     this.yard = [
-      put(`bon_vuong_${bloom === 1 ? 'hoa' : 'la'}`, () => Art.paintPlanter('square', bloom === 1), 40, BACK_ROW - 13, BACK_ROW - 4),
-      { ...put(`phuong_${bloom === 1 ? 'hoa' : 'la'}${lime ? '_voi' : ''}`, () => limed(Art.paintPhuong(bloom)), -16, BACK_ROW - 251, BACK_ROW - 3), sways: true },
-      put('cot_co', Art.paintFlagPole, 250, FLAG_TOP - 6, 446),
-      put('bon_tron', () => Art.paintPlanter('round'), 414, BACK_ROW - 22, BACK_ROW - 26),
-      { ...put(`cay_da${lime ? '_voi' : ''}`, () => limed(Art.paintBanyan()), 375, BACK_ROW - 260, BACK_ROW - 27), sways: true },
+      put(`bon_vuong_${bloom === 1 ? 'hoa' : 'la'}`, () => Art.paintPlanter('square', bloom === 1), BACK_LEFT + 56, BACK_ROW - 13, BACK_ROW - 4),
+      { ...put(`phuong_${bloom === 1 ? 'hoa' : 'la'}${lime ? '_voi' : ''}`, () => limed(Art.paintPhuong(bloom)), BACK_LEFT, BACK_ROW - 251, BACK_ROW - 3), sways: true },
+      put('cot_co', Art.paintFlagPole, BACK_LEFT + 266, FLAG_TOP - 6, 446),
+      put('bon_tron', () => Art.paintPlanter('round'), BACK_LEFT + 430, BACK_ROW - 22, BACK_ROW - 26),
+      { ...put(`cay_da${lime ? '_voi' : ''}`, () => limed(Art.paintBanyan()), BACK_LEFT + 391, BACK_ROW - 260, BACK_ROW - 27), sways: true },
       put('bang_tin', paintNoticeBoard, NOTICE_BOARD.x - 38, NOTICE_BOARD.base - 88, NOTICE_BOARD.base),
       put('bon_rua', paintWashTrough, WASH_TROUGH.x - 37, WASH_TROUGH.base - 31, WASH_TROUGH.base),
       ...(court > 0 ? [put(`luoi_${court}`, () => Art.paintNet(court), 108, 502, 590)] : []),
@@ -463,9 +465,9 @@ export class SchoolRenderer {
     if (this.court) stamp(ctx, this.court.image, this.court.x, this.court.y);
     drawGroundAir(ctx, air);
     layered(this.yard, inZone((z) => z === 'yard'), [...(boss?.place === 'san' ? bossLayer(() => ctx) : []), ...scene.games.filter((g) => g.zone === 'yard').map((g) => this.toy(ctx, g)), ...dress('san'), ...sights('san'), ...this.bellDrum(ctx, scene), ...leafWhirl(ctx, now.get('loc_la') ?? 0, time), ...(scene.show?.kind === 'mua_lan' ? [this.lion(ctx, time)] : [])]);
-    if (scene.show?.kind === 'chup_anh') for (const [x, y, lag] of [[380, 420, 0], [130, 400, 0.5]] as const) stamp(ctx, festSprite('may_bay_giay', time + lag), x, y);
+    if (scene.show?.kind === 'chup_anh') for (const [x, y, lag] of [[520, 420, 0], [270, 400, 0.5]] as const) stamp(ctx, festSprite('may_bay_giay', time + lag), x, y);
     const flap = now.has('gio_bao') ? 17 : now.has('gio_mua') ? 11 : 8;
-    stamp(ctx, asset(`canh/co_${Math.floor(time * flap) % 8}`, () => Art.paintFlag(Math.floor(time * flap) % 8)), 306, Math.round(FLAG_TOP + 2 + this.flagDrop(state, minute) * 150));
+    stamp(ctx, asset(`canh/co_${Math.floor(time * flap) % 8}`, () => Art.paintFlag(Math.floor(time * flap) % 8)), BACK_LEFT + 322, Math.round(FLAG_TOP + 2 + this.flagDrop(state, minute) * 150));
     this.petals(ctx, time, Number(state.date.slice(5, 7)));
     this.drawBuilding(ctx, state, seen);
     for (const d of fest?.items ?? []) if (d.at === 'cua_so') for (let f = 0; f < state.grounds.floors; f++) for (const left of [WORLD.corridorX, ...stairBays(state.grounds)]) {
@@ -691,8 +693,8 @@ export class SchoolRenderer {
   private stowedBag(ctx: CanvasRenderingContext2D, id: string, seat: number, rect: Rect): Layered | null {
     const spot = bagSpot(seat);
     if (!spot) return null;
-    const code = bagCode(id), color = code % BAG_COLORS.length, kind = Math.floor(hashId(id, 151) * STOWED.kinds), floor = hashId(id, 152) < 0.25;
-    return { baseline: rect.y + spot.baseline, draw: () => stamp(ctx, asset(`ba_lo/${color}_${kind}_${floor ? 1 : 0}`, () => paintStowedBag(color, kind, floor)), Math.round(rect.x + spot.x - STOWED.w / 2), Math.round(rect.y + spot.y - STOWED.h + (floor ? 3 : 0))) };
+    const code = bagCode(id), color = code % BAG_COLORS.length, kind = Math.floor(hashId(id, 151) * STOWED.kinds), swing = hashId(id, 152) < 0.5 ? 0 : 1;
+    return { baseline: rect.y + spot.baseline, draw: () => stamp(ctx, asset(`ba_lo/${color}_${kind}_${swing}`, () => paintStowedBag(color, kind, swing)), Math.round(rect.x + spot.x - STOWED.w / 2), Math.round(rect.y + spot.y - STOWED.h)) };
   }
 
   /** Món quà cầm phía trước mặt; đang ăn thì đưa lên gần miệng. */
@@ -931,7 +933,7 @@ export class SchoolRenderer {
     if (month < 5 || month > 7) return;
     for (let i = 0; i < 14; i++) {
       const t = (time * (0.05 + (i % 5) * 0.012) + i * 0.137) % 1;
-      const x = 20 + ((i * 53) % 210) + Math.sin(time * 1.3 + i) * 9 + t * 34;
+      const x = BACK_LEFT + 36 + ((i * 53) % 210) + Math.sin(time * 1.3 + i) * 9 + t * 34;
       ctx.fillStyle = i % 3 ? '#e2432f' : '#ffa84f';
       ctx.fillRect(Math.round(x), Math.round(300 + t * 145), 2, i % 2 ? 2 : 1);
     }
