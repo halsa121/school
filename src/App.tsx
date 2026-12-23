@@ -3,6 +3,7 @@ import { loadSpriteOverrides } from './render/assets';
 import { useGame } from './state/store';
 import { BookModal } from './ui/HocBa';
 import { DialogueModal } from './ui/DialogueModal';
+import { StallModal } from './ui/StallModal';
 import { ProfileModal } from './ui/ProfileModal';
 import { OpeningScreen } from './ui/OpeningScreen';
 import { RoomModal } from './ui/RoomModal';
@@ -36,7 +37,7 @@ export function App() {
       <RoomModal />
       <ProfileModal />
       <BookModal />
-      {phase === 'school' && dialogue && <DialogueModal key={JSON.stringify(dialogue)} />}
+      {phase === 'school' && dialogue && (dialogue.kind === 'hang_quan' ? <StallModal vendorId={dialogue.vendorId} /> : <DialogueModal key={JSON.stringify(dialogue)} />)}
       <Toasts />
     </>
   );

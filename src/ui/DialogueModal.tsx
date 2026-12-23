@@ -24,6 +24,7 @@ export function writeDialogue(school: SchoolState, minute: number, request: Dial
     const student = school.students.find((s) => s.id === request.studentId);
     return student ? { title: `Trò chuyện với ${student.fullName}`, note: 'Trong phòng Hiệu trưởng, ấm trà còn nóng', lines: encourageScript(school, student), done: 'Tiễn em ra cửa' } : null;
   }
+  if (request.kind === 'hang_quan') return null;
   const [a, b] = request.ids.map((id) => school.students.find((s) => s.id === id));
   return a && b ? { title: 'Nghe các em trò chuyện', note: `${a.fullName} và ${b.fullName}, lớp ${a.classId ?? ''}`, lines: chatScript(school, a, b, request.turn), done: 'Đi tiếp' } : null;
 }

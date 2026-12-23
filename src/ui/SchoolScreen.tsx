@@ -391,6 +391,7 @@ export function SchoolScreen({ school }: { school: SchoolState }) {
   const onPick = (target: HitTarget) => {
     if (target.type === 'person') game.openPerson(target.id);
     else if (target.type === 'room') game.openRoom(target.id);
+    else if (target.type === 'stall') game.openDialogue({ kind: 'hang_quan', vendorId: target.id });
     else if (placing) game.build(placing, target.id);
     else game.selectSlot(target.id);
   };

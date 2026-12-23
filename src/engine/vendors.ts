@@ -1,0 +1,151 @@
+import { GAME_CONFIG } from '../config/gameConfig';
+import { VENDORS, getVendor, type ShiftId, type VendorDef } from '../data/vendors';
+import type { ClassId, SchoolState } from '../types';
+import { formatVND } from '../utils/format';
+import { diffDays } from '../utils/date';
+import { clamp } from '../utils/format';
+import { cooldownLeft, spend, type ActionResult } from './actions';
+import { todayKind } from './dayEngine';
+import { hashId } from './hash';
+import { isAbsent } from './learning';
+import { placeInfo } from './place';
+import type { DayKind } from './timetable';
+import { isRaining, weatherToday, type Weather } from './weather';
+
+/** Một quầy đang có mặt trước cổng ở phút này. */
+export interface Stall {
+  vendor: VendorDef;
+  x: number;
+  y: number;
+  /** Đang đẩy hàng tới (1), đang về (−1) hay đã bày hàng (0). */
+  moving: 1 | 0 | -1;
+  /** Phút dọn hàng. */
+  until: number;
+}
+interface Post { vendor: VendorDef; x: number; from: number; until: number }
+
+/** Ba chỗ trước hàng rào, chừa cổng, bốt trực và bến xe buýt. Chỗ thứ ba có khi trường đã đông. */
+export const STALL_SPOTS = [385, 62, 517] as const;
+/** Đứng trước gốc cây và bồn hoa để không bị che. */
+export const STALL_Y = 716;
+const HOME_X = -90;
+/** Bước chân đẩy hàng, tính theo một phút trong trường. */
+const PUSH_SPEED = 70;
+/** Khách đứng chờ bên phải quầy, tính từ tâm quầy. */
+export const CUSTOMER_SPOTS = [{ dx: 54, dy: 3 }, { dx: 78, dy: 6 }, { dx: 101, dy: 2 }, { dx: 66, dy: 14 }] as const;
+
+const HOURS: Partial<Record<DayKind, Partial<Record<ShiftId, readonly [number, number]>>>> = {
+  school: { sang: [330, 428], trua: [680, 812], chieu: [990, 1088] },
+  half: { sang: [330, 428], trua: [676, 770] },
+  ceremony: { sang: [330, 428], trua: [676, 780] },
+};
+const SHIFTS: readonly ShiftId[] = ['sang', 'trua', 'chieu'];
+
+export const stallCount = (level: number): number => (level >= GAME_CONFIG.vendors.thirdSpotLevel ? 3 : 2);
+
+function chance(v: VendorDef, shift: ShiftId, weather: Weather, wet: boolean, kind: DayKind): number {
+  if (!v.shifts.includes(shift)) return 0;
+  const mood = v.mood ?? {};
+  // Áo mưa chỉ bày khi có mưa, vì trời nóng hay lạnh đều nhân với 0.
+  const air = weather.temp >= 32 ? mood.hot ?? 1 : weather.temp < 21 ? mood.cold ?? 1 : v.id === 'ao_mua' ? 0 : v.id === 'khoai_nuong' ? 0.15 : 1;
+  if (wet) return mood.wet ?? 0;
+  return air * (kind === 'ceremony' ? v.festive ?? 1 : v.festive ? 0.5 : 1);
+}
+
+const cache = new Map<string, Post[]>();
+/** Ai bán ở đâu trong ngày, suy ra từ ngày và thời tiết nên không phải lưu. */
+function postsOf(state: SchoolState): Post[] {
+  const key = `${state.seed}|${state.date}|${placeInfo(state.place).region}|${stallCount(state.level)}|${state.saturdayMorningClasses}`;
+  const cached = cache.get(key);
+  if (cached) return cached;
+  const kind = todayKind(state), weather = weatherToday(state), hours = HOURS[kind] ?? {}, posts: Post[] = [];
+  if (weather.kind !== 'bao') for (const shift of SHIFTS) {
+    const open = hours[shift];
+    if (!open) continue;
+    const wet = weather.rain !== null && weather.rain[0] < open[1] && weather.rain[1] > open[0];
+    const ranked = VENDORS.map((vendor) => {
+      const weight = chance(vendor, shift, weather, wet, kind);
+      return { vendor, score: weight > 0 ? hashId(`${vendor.id}|${state.date}|${state.seed}|${shift}`, 90) ** (1 / weight) : 0 };
+    }).filter((r) => r.score > 0).sort((a, b) => b.score - a.score);
+    const groups = new Set<string>();
+    for (const { vendor } of ranked) {
+      const turn = groups.size, x = STALL_SPOTS[turn];
+      if (x === undefined || turn >= stallCount(state.level)) break;
+      if (groups.has(vendor.group)) continue;
+      groups.add(vendor.group);
+      posts.push({ vendor, x, from: open[0] + turn * 3, until: open[1] + turn * 2 });
+    }
+  }
+  if (cache.size > 60) cache.clear();
+  cache.set(key, posts);
+  return posts;
+}
+
+/** Các quầy trên vỉa hè lúc này, kể cả người đang đẩy hàng tới hoặc đang dọn về. */
+export function stallsAt(state: SchoolState, minute: number): Stall[] {
+  const out: Stall[] = [];
+  for (const { vendor, x, from, until } of postsOf(state)) {
+    const way = (x - HOME_X) / PUSH_SPEED;
+    if (minute < from - way || minute >= until + way) continue;
+    const left = minute < from ? (from - minute) * PUSH_SPEED : minute >= until ? (minute - until) * PUSH_SPEED : 0;
+    out.push({ vendor, x: x - left, y: Math.round(STALL_Y + Math.min(20, left / 3)), moving: minute < from ? 1 : minute >= until ? -1 : 0, until });
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Giọng ba miền
+// ---------------------------------------------------------------------------
+
+const NORTH: readonly (readonly [string, string])[] = [
+  ['tụi con', 'bọn cháu'], ['tụi nhỏ', 'bọn trẻ'], ['tụi nó', 'chúng nó'], ['trả liền à', 'trả ngay'], ['chạy ra liền', 'chạy ra ngay'], ['kem liền', 'kem ngay'], ['ra đây liền', 'ra đây ngay'], ['hết xảy', 'nhất'], ['mập ú', 'béo ú'], ['đá banh', 'đá bóng'],
+  ['tập vở', 'sách vở'], ['muỗng', 'thìa'], ['cây kem', 'que kem'], ['tàu hũ', 'tào phớ'], ['trái cây dĩa', 'hoa quả đĩa'], ['trái cây', 'hoa quả'], ['đậu phộng', 'lạc'], ['nước cốt dừa', 'cốt dừa'], ['bữa nào', 'hôm nào'], ['một xíu', 'một tí'],
+  ['nè', 'này'], ['ngàn', 'nghìn'], ['vậy', 'thế'], ['coi', 'xem'], ['chụp hình', 'chụp ảnh'], ['đó(?=[.!?])', 'đấy'], ['vô', 'vào'], ['hông', 'không'], ['xíu', 'tí'], ['lẹ', 'nhanh'], ['giùm', 'giúp'], ['lận', 'cơ'], ['ly', 'cốc'], ['bịch', 'túi'], ['trái', 'quả'], ['ghiền', 'nghiện'], ['thiệt', 'thật'], ['vầy', 'thế này'], ['kẻo', 'không là'], ['chén', 'bát'], ['xài', 'dùng'], ['nha', 'nhé'], ['đứng ké', 'đứng nhờ'], ['tụi', 'bọn'], ['nhỏ bạn', 'cô bạn'],
+];
+const word = (text: string) => new RegExp(`(?<!\\p{L})${text}(?!\\p{L})`, 'giu');
+const RULES = NORTH.map(([from, to]) => [word(from), to] as const);
+/** Người trẻ xưng "con" ở miền Nam, xưng "cháu" ở miền Bắc; con cá, con mèo thì giữ nguyên. */
+const SELF = /(?<!\p{L})con(?!\p{L})(?! (?:cá|mèo|này|đuôi|gái|đi học)(?!\p{L}))/giu;
+const cased = (from: string, to: string) => (from.charAt(0) !== from.charAt(0).toLocaleLowerCase('vi') ? to.charAt(0).toLocaleUpperCase('vi') + to.slice(1) : to);
+export function accent(text: string, north: boolean, self = true): string {
+  if (!north) return text;
+  const out = RULES.reduce((t, [from, to]) => t.replace(from, (m) => cased(m, to)), text);
+  return self ? out.replace(SELF, (m) => cased(m, 'cháu')) : out;
+}
+export const speaksNorth = (state: Pick<SchoolState, 'place'>): boolean => placeInfo(state.place).region === 'bac';
+
+// ---------------------------------------------------------------------------
+// Hiệu trưởng ghé quầy
+// ---------------------------------------------------------------------------
+
+export interface StallVisit { name: string; line: string; menu: { name: string; price: number }[] }
+export function visitStall(state: SchoolState, vendorId: string): StallVisit {
+  const v = getVendor(vendorId), north = speaksNorth(state);
+  const line = v.chats[Math.abs(diffDays('2026-01-01', state.date)) % v.chats.length] ?? '';
+  return { name: accent(v.name, north, false), line: accent(line, north, false), menu: v.menu.map(([name, price]) => ({ name: accent(name, north, false), price: price * 1000 })) };
+}
+
+const eaters = (state: SchoolState, classId: ClassId) => state.students.filter((s) => s.classId === classId && !isAbsent(state, s));
+export interface TreatOffer { heads: number; cost: number; /** Lý do chưa mời được. */ problem: string | null }
+export function treatOffer(state: SchoolState, vendorId: string, classId: ClassId): TreatOffer {
+  const heads = eaters(state, classId).length, cost = heads * (getVendor(vendorId).menu[0]?.[1] ?? 0) * 1000;
+  const wait = cooldownLeft(state.treats[classId] ?? null, state.date, GAME_CONFIG.vendors.treatCooldownDays);
+  const problem = heads === 0 ? `Lớp ${classId} hôm nay không có ai.` : wait > 0 ? `Lớp ${classId} mới được mời, chờ thêm ${wait} ngày.` : state.fund < cost ? 'Ngân quỹ không đủ.' : null;
+  return { heads, cost, problem };
+}
+/** Mời cả lớp một món: tốn tiền thật, đổi lại các em vui thêm một chút. */
+export function treatClass(state: SchoolState, vendorId: string, classId: ClassId): ActionResult {
+  const { heads, cost, problem } = treatOffer(state, vendorId, classId);
+  if (problem) return { state, ok: false, message: problem };
+  const { name, menu } = visitStall(state, vendorId), dish = (menu[0]?.name ?? '').toLocaleLowerCase('vi');
+  const gain = GAME_CONFIG.vendors.treatHappiness * (heads / Math.max(1, state.students.length));
+  const paid = spend(state, 'thuong', `Mời lớp ${classId}, ${name}`, cost);
+  return {
+    state: { ...paid, happiness: clamp(paid.happiness + gain, 0, 100), treats: { ...paid.treats, [classId]: state.date } },
+    ok: true,
+    message: `Lớp ${classId} được mời ${heads} phần ${dish}, hết ${formatVND(cost)}.`,
+  };
+}
+
+/** Trời đang mưa thì người bán khoác áo mưa. */
+export const sellerInRaincoat = (state: SchoolState, minute: number): boolean => isRaining(weatherToday(state), minute);

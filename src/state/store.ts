@@ -23,7 +23,7 @@ export type PanelId =
 
 export type ClassTab = 'cho_ngoi' | 'can_su' | 'quan_he' | 'thi_dua' | 'phu_huynh' | 'noi_quy' | 'nhom';
 /** Đoạn hội thoại người chơi muốn nghe. */
-export type DialogueRequest = { kind: 'du_gio'; classId: ClassId } | { kind: 'tro_chuyen'; studentId: string } | { kind: 'nghe_lom'; ids: [string, string]; turn: number };
+export type DialogueRequest = { kind: 'du_gio'; classId: ClassId } | { kind: 'tro_chuyen'; studentId: string } | { kind: 'nghe_lom'; ids: [string, string]; turn: number } | { kind: 'hang_quan'; vendorId: string };
 
 export interface Toast {
   id: number;

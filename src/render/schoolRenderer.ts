@@ -1,3 +1,6 @@
+import { look as lookOf, person as sellerPerson, type LibraryItem } from '../art/library/kit';
+import { BOOTHS, CARTS, LOWERED, ROVERS, STREET_PROPS } from '../art/library/street';
+import { SNACK_GRIP, paintSnack } from '../art/snacks';
 import { POSE_FRAMES, indoors, type Costume, type Pose } from '../art/character';
 import { DETAIL, densityOf, finePx, foliage, markDensity, type Px } from '../art/px';
 import { R } from '../art/ramps';
@@ -7,12 +10,14 @@ import * as Art from '../art/scenery';
 import { soften } from '../art/soften';
 import * as Ride from '../art/vehicles';
 import { ROOM_DEFS, getRoomSign } from '../data/rooms';
+import type { SnackId, VendorDef } from '../data/vendors';
 import type { Actor, ActorSystem } from '../engine/actors';
 import { placementProblem } from '../engine/building';
 import { GAMES, PASS, passOf, type PlayGame } from '../engine/play';
 import { adultLook, hashId, ownVehicleOf, type OwnVehicle, type Vehicle } from '../engine/traffic';
 import { isFlagPeriod } from '../engine/timetable';
 import { wardrobeOf, type Wardrobe } from '../engine/wardrobe';
+import type { Stall } from '../engine/vendors';
 import { isRaining, weatherToday } from '../engine/weather';
 import { FLOOR_STRIDE, ROOM_H, SLOTS, WORLD, YARD_SLOT, frameRight, frameTop, getSlot, inFrame, roomRect, stairBays, worldWidth, type Rect, type Slot } from '../engine/worldLayout';
 import type { Appearance, Person, Room, RoomLevel, RoomTypeId, SchoolState } from '../types';
@@ -25,7 +30,7 @@ import { Camera } from './camera';
 import { celestialAt, css, mix, skyAt, type RGB } from './skyLighting';
 import { drawWeather, umbrella } from './weatherEffects';
 
-export type HitTarget = { type: 'person'; id: string } | { type: 'room'; id: string } | { type: 'slot'; id: string };
+export type HitTarget = { type: 'person'; id: string } | { type: 'room'; id: string } | { type: 'slot'; id: string } | { type: 'stall'; id: string };
 
 interface Sprite {
   image: HTMLCanvasElement;
@@ -60,6 +65,23 @@ const outside = (a: Actor): boolean => a.zone === 'walk' || a.vehicle !== null |
 const parkedKind = (person: Person | undefined): OwnVehicle => (person && ownVehicleOf(person)) ?? 'xe_dap';
 const GUARD: Extra = { look: extra('nam', 'nam_crew', 'ngam'), costume: 'bao_ve', pose: 'idle', x: 326, y: 717, flip: true };
 const GUARD_WINTER: Extra = { ...GUARD, look: { ...GUARD.look, accessories: ['khan_len', 'gang_tay'] } };
+// --- Hàng rong trước cổng ---
+const STREET_ART: Readonly<Record<VendorDef['art'][0], readonly LibraryItem[]>> = { xe_day: CARTS, hang_rong: ROVERS, quay_via_he: BOOTHS };
+/** Khung hình của quầy; gánh thì có thêm dáng đặt xuống vỉa hè. */
+export function stallSprite(vendor: VendorDef, time: number, carried = false): HTMLCanvasElement {
+  const [section, id] = vendor.art, resting = carried ? undefined : LOWERED[id];
+  const art = resting ?? STREET_ART[section].find((i) => i.id === id) as LibraryItem, frame = Math.floor(time * art.fps) % art.frames;
+  return asset(`kho/${section}/${id}${resting ? '_dat' : ''}/${frame}`, () => art.paint(frame));
+}
+export function sellerSprite(vendor: VendorDef, pose: Pose, time: number, raining: boolean): HTMLCanvasElement {
+  const { look, id } = vendor, { count, fps } = POSE_FRAMES[pose], frame = Math.floor(time * fps) % count;
+  return asset(`nguoi_ban/${id}/${raining ? 'mua' : 'kho'}/${pose}/${frame}`, () => sellerPerson(
+    lookOf(look.gender, look.hair, look.fringe, { skin: look.skin ?? 'vang', hairColor: look.gray ? 'bac_trang' : 'den' }),
+    raining ? 'bh_ao_mua' : look.costume, pose, frame, raining ? ['non_la'] : look.worn, 'vui',
+  ));
+}
+/** Từ mép trên hình quầy tới mặt đất. */
+const STALL_FOOT = 91;
 const CANTEEN: Extra[] = [
   { look: extra('nu', 'nu_bui_thap', 'vang'), costume: 'co_can_tin', pose: 'idle', x: 146, y: 136, cutBelow: 85 },
   { look: extra('nu', 'nu_bob_dai', 'sang'), costume: 'co_can_tin', pose: 'idle', x: 101, y: 124 },
@@ -148,6 +170,8 @@ export class SchoolRenderer {
   private street: Sprite[] = [];
   private key = '';
   private drawn: Drawn[] = [];
+
+  private stalls: readonly Stall[] = [];
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -327,6 +351,7 @@ export class SchoolRenderer {
       if (focus(this.hovered) || focus(this.selected)) this.sprite(pen, outlineOf(sprite), x, y, a.facing < 0, 2);
       this.sprite(pen, sprite, x, y, a.facing < 0, 0);
       if (raining && !a.vehicle && (a.zone === 'yard' || a.zone === 'walk' || a.zone === 'roof')) stamp(pen, umbrella(a.personId), x - 17, y - (a.pose.includes('sit') || a.pose === 'squat' ? 66 : 74));
+      if (a.snack && !a.vehicle) this.snack(pen, a, a.snack, x, y);
       this.drawn.push({ actor: a, x, y });
     };
     const layered = (sprites: readonly Sprite[], list: readonly Actor[], more: readonly Layered[] = []) => {
@@ -411,16 +436,17 @@ export class SchoolRenderer {
     this.drawFrontRails(ctx, state, seen);
 
     // Biển cổng, bảo vệ, xe cộ và người đi trên vỉa hè.
-    this.drawStreet(ctx, state, inZone((z) => z === 'walk'), scene.fleet, people, layered, time);
+    this.drawStreet(ctx, state, inZone((z) => z === 'walk'), scene.fleet, people, layered, time, scene.stalls.map((s): Layered => ({ baseline: s.y, draw: () => this.drawStall(ctx, s, scene, sky.night, raining, time) })));
+    this.stalls = scene.stalls;
     drawWeather(ctx, weather, minute, time, Number(state.date.slice(5, 7)), { x: camX, y: camY, w, h });
     this.lighting(ctx, state, actors, minute, sky.night, camX, camY, w, h);
     this.highlights(ctx, state);
-    for (const { actor, x, y } of this.drawn) if (actor.bubble && !scene.talks.speeches.has(actor.personId)) stamp(ctx, bubbleSprite(actor.bubble.kind), x - 6, y - (actor.pose.startsWith('sit') || actor.pose === 'squat' ? 74 : 82) + Math.round(Math.sin(time * 4 + x) * 1));
+    for (const { actor, x, y } of this.drawn) if (actor.bubble && !scene.talks.speeches.has(actor.personId) && !scene.street.has(actor.personId)) stamp(ctx, bubbleSprite(actor.bubble.kind), x - 6, y - (actor.pose.startsWith('sit') || actor.pose === 'squat' ? 74 : 82) + Math.round(Math.sin(time * 4 + x) * 1));
 
     this.grey = raining ? 0.8 : weather.kind === 'nhieu_may' || weather.rain ? 0.45 : 0;
     this.compose(this.grey > 0 ? overcast(sky, this.grey) : sky, minute, time, camX, camY, w, h);
     if (this.fontsReady) drawSignTexts(this.ctx, this.signs, cam.scale, cam.x, cam.y, sky.night > 0.4);
-    this.speechBubbles(scene.talks.speeches, boss);
+    this.speechBubbles(scene.street.size > 0 ? new Map([...scene.talks.speeches, ...scene.street]) : scene.talks.speeches, boss);
   }
 
   /** Lời thoại vẽ thẳng lên màn hình theo cỡ chữ dễ đọc, không co giãn theo mức phóng. */
@@ -430,6 +456,7 @@ export class SchoolRenderer {
     const spots = this.drawn.flatMap(({ actor, x, y }) => { const speech = speeches.get(actor.personId); return speech ? [{ speech, x, y: y - (actor.pose.startsWith('sit') || actor.pose === 'squat' ? 50 : 60) }] : []; });
     const own = speeches.get(PRINCIPAL_ID);
     if (own && boss) spots.push({ speech: own, x: boss.x, y: boss.y - 50 });
+    for (const s of this.stalls) { const cry = speeches.get(`quay:${s.vendor.id}`), { dx, dy } = this.sellerAt(s); if (cry) spots.push({ speech: cry, x: s.x + dx, y: s.y + dy - 60 }); }
     const middle = (p: { x: number; y: number }) => Math.hypot(p.x - view.w / 2, p.y - view.h / 2);
     const placed: Rect[] = [];
     const size = view.w < 600 ? 13 : 14, line = Math.round(size * 1.35);
@@ -472,6 +499,41 @@ export class SchoolRenderer {
       stamp(ctx, image, -MID_X - pad, y - FOOT_Y - pad);
       ctx.restore();
     } else stamp(ctx, image, x - MID_X - pad, y - FOOT_Y - pad);
+  }
+
+  /** Món quà cầm phía trước mặt; đang ăn thì đưa lên gần miệng. */
+  private snack(ctx: CanvasRenderingContext2D, a: Actor, snack: SnackId, x: number, y: number): void {
+    const hue = Math.floor(hashId(a.personId, 93) * 5), [gx, gy] = SNACK_GRIP[snack], bite = a.pose === 'snack' && Math.floor(a.animTime * POSE_FRAMES.snack.fps) % 4 < 2;
+    stamp(ctx, asset(`mon_qua/${snack}/${hue}`, () => paintSnack(snack, hue)), x + 10 * a.facing - gx, y - (a.pose !== 'snack' ? 19 : bite ? 28 : 23) - gy);
+  }
+
+  private drawStall(ctx: CanvasRenderingContext2D, s: Stall, scene: ActorSystem, night: number, raining: boolean, time: number): void {
+    const { vendor } = s, carried = s.moving !== 0, shoulder = vendor.art[1].startsWith('ganh');
+    const image = stallSprite(vendor, time, carried), x = Math.round(s.x), w = widthOf(image), top = s.y - STALL_FOOT + (shoulder ? 3 : 0);
+    const focus = (t: HitTarget | null) => t?.type === 'stall' && t.id === vendor.id;
+    const seller = () => {
+      const busy = scene.actors.some((a) => a.buying === vendor.id), calling = scene.street.has(`quay:${vendor.id}`);
+      const pose: Pose = carried ? (shoulder ? 'walk' : 'push') : calling ? 'hold_up' : busy ? 'talk' : 'idle';
+      const { dx, dy } = this.sellerAt(s);
+      const sprite = sellerSprite(vendor, pose, time, raining);
+      ctx.fillStyle = 'rgba(98,70,76,.26)'; ctx.fillRect(x + dx - 11, s.y + dy - 1, 23, 1); ctx.fillRect(x + dx - 13, s.y + dy, 27, 1);
+      this.sprite(ctx, sprite, x + dx, s.y + dy, carried && s.moving < 0, 0);
+    };
+    const behind = carried ? shoulder : vendor.stand.behind;
+    if (behind) seller();
+    if (focus(this.hovered) || focus(this.selected)) stamp(ctx, outlineOf(image), x - w / 2 - 2, top - 2);
+    // Xe không có chữ thì quay đầu khi dắt về; biển hiệu có chữ thì giữ nguyên cho dễ đọc.
+    if (s.moving < 0 && vendor.art[0] === 'hang_rong') this.flipped(ctx, image, x, s.y, w / 2, s.y - top, true);
+    else stamp(ctx, image, x - w / 2, top);
+    if (!behind) seller();
+    if (!carried && (night > 0.25 || this.minute >= 1035) && vendor.art[0] === 'xe_day') {
+      const lamp = STREET_PROPS.find((p) => p.id === 'den_day') as LibraryItem, f = Math.floor(time * lamp.fps) % lamp.frames;
+      stamp(ctx, asset(`kho/do_via_he/den_day/${f}`, () => lamp.paint(f)), x - 48, top + 27);
+    }
+  }
+  private sellerAt(s: Stall): { dx: number; dy: number } {
+    if (s.moving !== 0) return s.vendor.art[1].startsWith('ganh') ? { dx: 0, dy: -3 } : { dx: -54 * s.moving, dy: 0 };
+    return { dx: s.vendor.stand.dx, dy: s.vendor.stand.behind ? -7 : 1 };
   }
 
   private drawExtra(ctx: CanvasRenderingContext2D, e: Extra, time: number): void {
@@ -573,7 +635,7 @@ export class SchoolRenderer {
     });
   }
 
-  private drawStreet(ctx: CanvasRenderingContext2D, state: SchoolState, walkers: readonly Actor[], fleet: readonly Vehicle[], people: ReadonlyMap<string, Person>, layered: (s: readonly Sprite[], a: readonly Actor[], more?: readonly Layered[]) => void, time: number): void {
+  private drawStreet(ctx: CanvasRenderingContext2D, state: SchoolState, walkers: readonly Actor[], fleet: readonly Vehicle[], people: ReadonlyMap<string, Person>, layered: (s: readonly Sprite[], a: readonly Actor[], more?: readonly Layered[]) => void, time: number, stalls: readonly Layered[]): void {
     layered(this.street.filter((s) => s.baseline < 705), walkers.filter((a) => a.y < 704));
     this.gateName(state.name, state.level >= 18);
     if (state.level >= 20) stamp(ctx, asset('canh/nguyet_que', Art.paintLaurel), Math.round(Art.GATE_LOGO.cx - 29), Art.GATE_LOGO.cy - 24);
@@ -592,6 +654,7 @@ export class SchoolRenderer {
       { baseline: GUARD.y, draw: () => this.drawExtra(ctx, this.wardrobe.cold ? GUARD_WINTER : GUARD, time) },
       ...fleet.filter((v) => v.delay <= 0).map((v): Layered => ({ baseline: v.y, draw: () => this.drawVehicle(ctx, v, people) })),
       ...passers,
+      ...stalls,
     ]);
   }
 
@@ -647,7 +710,7 @@ export class SchoolRenderer {
       ctx.globalAlpha = 0.1 * night;
       for (const room of lit) { const r = roomRect(room); ctx.fillRect(r.x, r.y, r.w, r.h); }
       ctx.globalCompositeOperation = 'lighter';
-      for (const [x, y, rx] of [[143, 629, 52], [347, 629, 52], [680, 600, 70]] as const) for (let k = 5; k > 0; k--) {
+      for (const [x, y, rx] of [[143, 629, 52], [347, 629, 52], [680, 600, 70], ...this.stalls.filter((s) => s.moving === 0).map((s) => [s.x, s.y - 48, 50] as const)] as const) for (let k = 5; k > 0; k--) {
         ctx.globalAlpha = 0.045 * night;
         ctx.beginPath();
         ctx.ellipse(x, y, (rx * k) / 5, (rx * 0.75 * k) / 5, 0, 0, Math.PI * 2);
@@ -760,6 +823,8 @@ export class SchoolRenderer {
       const top = d.actor.pose.startsWith('sit') || d.actor.pose === 'squat' || d.actor.pose.startsWith('sleep') ? 46 : 53;
       if (Math.abs(x - d.x) <= 11 && y <= d.y && y >= d.y - top) return { type: 'person', id: d.actor.personId };
     }
+    const stall = this.stalls.find((s) => s.moving === 0 && Math.abs(x - s.x) <= 42 && y <= s.y && y >= s.y - 86);
+    if (stall) return { type: 'stall', id: stall.vendor.id };
     const room = state.rooms.find((r) => inside(roomRect(r)));
     if (room) return { type: 'room', id: room.id };
     const slot = this.frameSlots.find((s) => inside(s.rect));
@@ -772,6 +837,7 @@ export class SchoolRenderer {
       const d = this.drawn.find((q) => q.actor.personId === target.id);
       return d ? this.camera.worldToScreen(d.x, d.y - 66) : null;
     }
+    if (target.type === 'stall') { const s = this.stalls.find((q) => q.vendor.id === target.id); return s ? this.camera.worldToScreen(s.x, s.y - 98) : null; }
     const room = target.type === 'room' ? state.rooms.find((r) => r.id === target.id) : null;
     const rect = target.type === 'slot' ? getSlot(target.id).rect : room ? roomRect(room) : null;
     return rect ? this.camera.worldToScreen(rect.x + rect.w / 2, rect.y + 26) : null;

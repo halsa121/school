@@ -1,4 +1,5 @@
 import type { Costume, Pose } from '../art/character';
+import { FOOD, type SnackId } from '../data/vendors';
 import type { EmoteKind, FaceExpression, Room, SchoolState, Student, Teacher } from '../types';
 import { clubMembers, clubTime, driveDays, groupByClass, inConflict, seatMap, slipOf } from './classLife';
 import { todayKind } from './dayEngine';
@@ -7,8 +8,9 @@ import { isAbsent } from './learning';
 import { affinityBetween, romanceOf } from './relations';
 import { Rng } from './rng';
 import { compareClass } from './scheduler';
-import { TalkDirector } from './talks';
+import { TalkDirector, type Speech } from './talks';
 import { isFlagPeriod, lessonsAt, periodAt, phaseAt, type Lesson, type Phase } from './timetable';
+import { CUSTOMER_SPOTS, accent, speaksNorth, stallsAt, type Stall } from './vendors';
 import { isRaining, pouring, weatherToday } from './weather';
 import { GAMES, pose as posePlayer, yardGames, type GameKind, type PlayGame } from './play';
 import { curbSpot, dispatch, hashId, ownVehicleOf, stepFleet, transportOf, type OwnVehicle, type Vehicle } from './traffic';
@@ -28,8 +30,9 @@ interface Waypoint {
   zone: Zone;
   /** Tốc độ riêng của chặng này (đạp xe, đi xe máy). */
   speed?: number;
-  /** Việc làm khi tới nơi: dựng xe vào lán hoặc dắt xe ra. */
-  act?: 'park' | 'mount';
+  /** Việc làm khi tới nơi: dựng xe vào lán, dắt xe ra, hoặc mua quà ở quầy `vendor`. */
+  act?: 'park' | 'mount' | 'buy';
+  vendor?: string;
   /** Xe sẽ lên ở điểm này. */
   ride?: OwnVehicle;
   /** Chặng nằm trên đường tới trường; đổi tiết giữa chừng vẫn phải đi cho hết. */
@@ -62,6 +65,12 @@ export interface Actor {
   aboard: string | null;
   /** Đang ra lề đường đợi xe nào. */
   waitFor: string | null;
+  /** Đang đứng mua ở quầy nào. */
+  buying: string | null;
+  /** Món vừa mua, cầm trên tay. */
+  snack: SnackId | null;
+  /** Câu nói với người bán, còn hiện mấy giây thật. */
+  order: { text: string; left: number } | null;
 }
 
 /** Pixel mỗi giây ở x1, tương đương bước chân nhanh. */
@@ -70,6 +79,14 @@ const RIDE_SPEED = { xe_dap: 150, xe_dien: 170, xe_may: 190 } as const;
 /** Chân cầu thang tính từ mép trái gian cầu thang. */
 const STAIR_FOOT = 84;
 const GATE: Waypoint[] = [{ x: 245, y: 716, zone: 'walk' }, { x: 245, y: 686, zone: 'yard' }];
+/** Mua xong thì vẫn phải đi hết đoạn qua cổng, dù trống vào học đã điểm. */
+const THROUGH_GATE: Waypoint[] = GATE.map((w) => ({ ...w, transit: true }));
+/** Đứng ngoài hàng rào, trên vỉa hè trước sân. */
+const outsideFence = (w: Waypoint): boolean => w.zone === 'walk' && w.y >= 705 && w.x < 600;
+/** Mỗi quầy phục vụ chừng này khách trong một đợt. */
+const CUSTOMERS_PER_STALL = 14;
+/** Tiếng rao cách nhau và hiện trong bao lâu, tính bằng giây thật. */
+const CRY = { every: 5.5, shown: 3.4 } as const;
 const AWAY: Waypoint = { x: -60, y: 734, zone: 'away' };
 /** Chỗ từ sân bước sang thềm tòa nhà. */
 const PORCH = { x: 570, y: 690 };
@@ -107,6 +124,14 @@ export class ActorSystem {
   /** Quy thời gian game về giây thật, để lời thoại luôn đọc kịp dù tua nhanh. */
   talkRate = 1;
   readonly talks = new TalkDirector();
+  /** Hàng quán đang có mặt trước cổng. */
+  stalls: Stall[] = [];
+  /** Tiếng rao của quầy (khóa `quay:mã`) và lời khách mua hàng. */
+  readonly street = new Map<string, Speech>();
+  private served = new Map<string, number>();
+  private cry = 0;
+  private minute = 0;
+  private north = false;
   private lessons: Lesson[] = [];
   private period = 0;
   private resting = false;
@@ -139,12 +164,18 @@ export class ActorSystem {
     this.games = [];
     this.parked.clear();
     this.talks.clear();
+    this.stalls = [];
+    this.street.clear();
+    this.served.clear();
     this.key = '';
     this.date = '';
   }
 
   /** Gọi mỗi khung hình; chỉ tính lại đích đến khi đổi tiết, đổi người hoặc đổi phòng. */
   sync(state: SchoolState, minute: number): void {
+    this.stalls = stallsAt(state, minute);
+    this.minute = minute;
+    this.north = speaksNorth(state);
     const kind = todayKind(state);
     const phase = phaseAt(minute, kind, state.afternoonMode === 'tu_do');
     const period = periodAt(minute, kind);
@@ -169,11 +200,12 @@ export class ActorSystem {
     const known = new Map(this.actors.map((a) => [a.personId, a]));
     const people: (Student | Teacher)[] = [...state.students, ...state.teachers];
     this.actors = people.map((p) => known.get(p.id) ?? {
-      personId: p.id, kind: p.kind, ...AWAY, facing: 1, pose: 'idle', costume: null, animTime: this.rng.range(0, 5), expression: 'binh_thuong', bubble: null, route: [], destination: null, delay: 0, pace: 1, timer: this.rng.range(1, 9), frame: null, vehicle: null, aboard: null, waitFor: null,
+      personId: p.id, kind: p.kind, ...AWAY, facing: 1, pose: 'idle', costume: null, animTime: this.rng.range(0, 5), expression: 'binh_thuong', bubble: null, route: [], destination: null, delay: 0, pace: 1, timer: this.rng.range(1, 9), frame: null, vehicle: null, aboard: null, waitFor: null, buying: null, snack: null, order: null,
     });
     this.byId = new Map(this.actors.map((a) => [a.personId, a]));
     if (state.date !== this.date) this.newDay(state);
     this.games = [];
+    this.served.clear();
     for (const actor of this.actors) actor.frame = null;
     const plan = visiting ? this.visitPlan(state, kind === 'summer' ? 0.25 : 0.6) : this.plan(state, phase, period, wet, flag);
     if (club) this.clubPlan(state, plan, state.students.filter((s) => !isAbsent(state, s)), wet);
@@ -189,10 +221,12 @@ export class ActorSystem {
     for (const actor of this.actors) {
       const place = plan.get(actor.personId) ?? { ...AWAY, pose: 'idle' as const, facing: -1 as const };
       if (actor.destination && actor.destination.x === place.x && actor.destination.y === place.y && actor.destination.zone === place.zone) { actor.destination = place; continue; }
+      // Ăn quà trưa xong thì đi, không cầm theo vào lớp.
+      if (actor.destination?.act === 'buy') Object.assign(actor, { snack: null, buying: null });
       actor.destination = place;
       const wheels = cyclists.has(actor.personId) && shed !== null;
       if (firstTime && phase !== 'arrive') {
-        Object.assign(actor, { x: place.x, y: place.y, zone: place.zone, pose: place.pose, facing: place.facing, route: [], costume: place.costume ?? null });
+        Object.assign(actor, { x: place.x, y: place.y, zone: place.zone, pose: place.pose, facing: place.facing, route: [], costume: place.costume ?? null, snack: this.goods(place.vendor) });
         if (wheels && place.zone !== 'away') this.parked.add(actor.personId);
         continue;
       }
@@ -226,7 +260,7 @@ export class ActorSystem {
     this.parked.clear();
     this.riders = [...state.students, ...state.teachers].filter((p) => ownVehicleOf(p) !== null && !(p.kind === 'student' && isAbsent(state, p))).map((p) => p.id);
     this.riderIndex = new Map(this.riders.map((id, i) => [id, i]));
-    for (const actor of this.actors) Object.assign(actor, { ...AWAY, route: [], destination: null, vehicle: null, aboard: null, waitFor: null, bubble: null, delay: 0 });
+    for (const actor of this.actors) Object.assign(actor, { ...AWAY, route: [], destination: null, vehicle: null, aboard: null, waitFor: null, buying: null, snack: null, order: null, bubble: null, delay: 0 });
   }
 
   /** Chỗ dựng xe của một người trong lán. */
@@ -254,7 +288,8 @@ export class ActorSystem {
       actor.delay = fromLeft ? this.rng.range(0, 5 + this.spread) : this.rng.range(0, 4);
       return;
     }
-    actor.route = this.route(actor, place);
+    const stop = person.kind === 'student' ? this.stopAt(person.id, 0.6) : null;
+    actor.route = stop ? [stop, ...THROUGH_GATE, ...this.route(GATE[1] as Waypoint, place)] : this.route(actor, place);
     actor.delay = this.rng.range(0, this.spread);
   }
 
@@ -276,7 +311,57 @@ export class ActorSystem {
       actor.route = [...this.route(actor, { x: 245, y: 686, zone: 'yard' }), GATE[0] as Waypoint, { ...curbSpot(ride, ride.passengers.indexOf(person.id)), zone: 'walk' }];
       return;
     }
-    actor.route = this.route(actor, AWAY);
+    const stop = person.kind === 'student' ? this.stopAt(person.id, 0.7) : null;
+    actor.route = stop ? [...this.route(actor, stop), AWAY] : this.route(actor, AWAY);
+  }
+
+  /** Quầy đang bày hàng và còn bán đủ lâu để khách kịp tới. */
+  private get open(): Stall[] {
+    return this.stalls.filter((s) => s.moving === 0 && s.until - this.minute > 12);
+  }
+  private goods(vendorId: string | undefined): SnackId | null {
+    return this.stalls.find((s) => s.vendor.id === vendorId)?.vendor.snack ?? null;
+  }
+  /** Chỗ đứng mua kế tiếp ở một quầy; đông quá thì thôi. */
+  private queueAt(stall: Stall): Waypoint | null {
+    const turn = this.served.get(stall.vendor.id) ?? 0, spot = CUSTOMER_SPOTS[turn % CUSTOMER_SPOTS.length];
+    if (!spot || turn >= CUSTOMERS_PER_STALL) return null;
+    this.served.set(stall.vendor.id, turn + 1);
+    return { x: stall.x + spot.dx, y: stall.y + spot.dy, zone: 'walk', act: 'buy', vendor: stall.vendor.id, transit: true };
+  }
+  /** Hôm nay em này có ghé hàng quà không, và ghé quầy nào. */
+  private stopAt(personId: string, share: number): Waypoint | null {
+    const { open } = this, day = `${personId}|${this.date}|${this.minute < 600 ? 's' : 'c'}`;
+    const stall = open[Math.floor(hashId(day, 92) * open.length)];
+    return stall && hashId(day, 91) < share ? this.queueAt(stall) : null;
+  }
+  private startBuying(actor: Actor, vendorId: string): boolean {
+    const stall = this.stalls.find((s) => s.vendor.id === vendorId && s.moving === 0);
+    if (!stall) return false;
+    Object.assign(actor, { buying: vendorId, delay: this.rng.range(2.4, 4), facing: stall.x < actor.x ? -1 : 1 });
+    // Mỗi lúc chỉ một khách nói, để lời thoại không chồng lên nhau.
+    if (!this.actors.some((a) => a.order) && this.rng.chance(0.7)) actor.order = { text: accent(this.rng.pick(stall.vendor.orders), this.north), left: 3.4 };
+    return true;
+  }
+  private handOver(actor: Actor): void {
+    actor.snack = this.goods(actor.buying ?? undefined);
+    actor.buying = null;
+    if (actor.snack) actor.bubble = { kind: FOOD.has(actor.snack) ? 'banh_mi' : 'not_nhac', timeLeft: 2.2 };
+  }
+  /** Các quầy thay nhau rao; khách đang hỏi mua thì nhường lời. `dt` là giây thật. */
+  private hawk(dt: number): void {
+    this.street.clear();
+    for (const a of this.actors) {
+      if (!a.order) continue;
+      this.street.set(a.personId, { text: a.order.text, whisper: false });
+      if ((a.order.left -= dt) <= 0) a.order = null;
+    }
+    const stands = this.stalls.filter((s) => s.moving === 0);
+    this.cry += dt;
+    const turn = Math.floor(this.cry / CRY.every), stall = stands[turn % Math.max(1, stands.length)];
+    if (!stall || this.street.size > 0 || this.cry - turn * CRY.every > CRY.shown) return;
+    const { cries, id } = stall.vendor, line = cries[Math.floor(turn / stands.length) % cries.length];
+    if (line) this.street.set(`quay:${id}`, { text: accent(line, this.north), whisper: false });
   }
 
   /** Ngày nghỉ: một nhóm học sinh vẫn ghé sân chơi, vài thầy cô vào phòng làm việc. */
@@ -411,6 +496,11 @@ export class ActorSystem {
       ...(wet ? [] : roofSpots(this.roofY).map((s) => ({ ...s, zone: 'roof' as Zone }))),
     ];
     for (const room of state.rooms) if (!['phong_hoc', 'phong_giao_vien', 'phong_hieu_truong', 'san_the_duc'].includes(room.type)) spots.push(...ROOM_SPOTS[room.type].map((s) => inRoom(room, s)));
+    // Trưa khô ráo thì mỗi quầy trước cổng có vài em ra mua rồi đứng ăn tại chỗ.
+    if (phase === 'lunch' && !wet) for (const stall of this.open) for (let i = 0; i < 3 && pool.length > 0; i++) {
+      const spot = this.queueAt(stall), s = spot && pool.pop();
+      if (spot && s) plan.set(s.id, { ...spot, transit: false, pose: FOOD.has(stall.vendor.snack) ? 'snack' : 'talk', facing: -1 });
+    }
     // Luôn chừa vài bạn đi dạo, vào căn tin hoặc thư viện.
     const strollers = Math.floor(pool.length * 0.15);
     for (const g of wet ? [] : yardGames(court !== undefined, this.rng)) {
@@ -463,7 +553,10 @@ export class ActorSystem {
     const ground = (zone: Zone) => zone === 'yard' || zone === 'walk' || zone === 'away';
     if (actor.zone === to.zone && !ground(to.zone)) return [to];
     let x = actor.x;
-    if (actor.zone === 'away') { path.push(...GATE); x = 245; }
+    const leaving = to.zone === 'away' || outsideFence(to);
+    // Đã đứng ngoài hàng rào mà còn đi tiếp trên phố thì khỏi vòng qua cổng.
+    if (outsideFence(actor) && leaving) return [to];
+    if (actor.zone === 'away' || outsideFence(actor)) { path.push(...GATE); x = 245; }
     // Rời phòng: bước ra mép hành lang của tầng.
     const hallY = (f: number) => (f === roof ? roofY - 34 : f === 1 ? WORLD.walkY : floorBaseline(f) - 3);
     const hall = (f: number): Zone => (f === roof ? 'roof' : f === 1 ? 'walk' : (`hall:${f}` as Zone));
@@ -489,7 +582,7 @@ export class ActorSystem {
     }
     if (ground(to.zone)) {
       if (!ground(actor.zone)) path.push({ x: PORCH.x, y: 714, zone: 'walk' }, { ...PORCH, zone: 'walk' });
-      if (to.zone === 'away') path.push({ x: 245, y: 686, zone: 'yard' }, { x: 240, y: 724, zone: 'walk' });
+      if (leaving) path.push({ x: 245, y: 686, zone: 'yard' }, { x: 240, y: 724, zone: 'walk' });
     } else if (to.zone !== 'roof') {
       if (floor === 1 && ground(actor.zone)) path.push({ ...PORCH, zone: 'yard' });
       if (to.zone !== 'hall:1' || Math.abs(to.x - x) > STAIR_BAY) path.push({ x: to.x, y: hallY(floor), zone: hall(floor) });
@@ -523,7 +616,7 @@ export class ActorSystem {
       actor.timer -= dt;
       if (actor.bubble && (actor.bubble.timeLeft -= dt) <= 0) actor.bubble = null;
       const mind = minds.get(actor.personId);
-      if (actor.delay > 0) actor.delay -= dt;
+      if (actor.delay > 0) { if ((actor.delay -= dt) <= 0 && actor.buying) this.handOver(actor); }
       else if (actor.route.length > 0) this.walk(actor, dt);
       if (actor.timer <= 0) {
         actor.timer = this.rng.range(7, 26);
@@ -532,6 +625,7 @@ export class ActorSystem {
       this.applyLook(actor, mind);
     }
     this.play(dt);
+    this.hawk(dt * this.talkRate);
     this.talks.step(dt * this.talkRate, state, this.actors, this.lessons, this.period, this.resting, state.rooms.find((r) => r.type === 'phong_hieu_truong')?.id ?? null, this.rng);
   }
 
@@ -542,7 +636,9 @@ export class ActorSystem {
       const actor = find(id);
       if (!actor?.destination) return;
       Object.assign(actor, { ...curbSpot(v, index), zone: 'walk', aboard: null, delay: 0.25, pose: 'idle' });
-      actor.route = [...GATE, ...this.route(GATE[1] as Waypoint, actor.destination)];
+      // Bố mẹ thả sớm thì ghé mua đồ ăn sáng, sát giờ thì vào lớp luôn.
+      const stop = this.minute < 402 ? this.stopAt(id, 0.4) : null;
+      actor.route = [...(stop ? [stop] : []), ...THROUGH_GATE, ...this.route(GATE[1] as Waypoint, actor.destination)];
       this.hurry(actor);
     }, (id) => {
       const actor = find(id);
@@ -622,16 +718,19 @@ export class ActorSystem {
       if (next.act === 'park') { actor.vehicle = null; this.parked.add(actor.personId); }
       if (next.act === 'mount') { this.parked.delete(actor.personId); actor.vehicle = next.ride ?? 'xe_dap'; }
       actor.route.shift();
+      if (next.act === 'buy' && next.vendor && this.startBuying(actor, next.vendor)) return;
     }
     if (actor.route.length === 0 && actor.zone === 'away') actor.vehicle = null;
     if (actor.route.length === 0 && actor.destination) {
+      if (actor.destination.act !== 'buy') actor.snack = null;
       actor.pose = actor.destination.pose;
       actor.facing = actor.destination.facing;
     }
   }
 
   private applyLook(actor: Actor, mind: Mind | undefined): void {
-    if (actor.waitFor) { if (actor.route.length === 0) actor.pose = 'idle'; }
+    if (actor.buying) actor.pose = 'hold_up';
+    else if (actor.waitFor) { if (actor.route.length === 0) actor.pose = 'idle'; }
     else if (actor.route.length === 0 && actor.destination) actor.pose = actor.destination.pose === 'sit_back' && (mind?.sleepy || actor.bubble?.kind === 'ngu') ? 'sleep_back' : actor.destination.pose;
     else if (actor.delay > 0 && actor.zone !== 'away') { /* đứng chờ, giữ tư thế cũ */ }
     const spirit = mind?.spirit ?? 0;

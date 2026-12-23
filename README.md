@@ -102,9 +102,19 @@ Phòng, tòa nhà, cảnh vật và xe vẽ ở lưới mịn: mỗi đơn vị 
 
 Tên và mô tả 20 cấp trường nằm ở `src/data/schoolLevels.ts`, tục ngữ treo ở lớp học nằm ở `src/data/proverbs.ts`.
 
+## Hàng rong trước cổng
+
+23 hàng quán thay nhau bán ở ba khoảng vỉa hè trước hàng rào (trường dưới Cấp 4 thì hai). Danh sách, thực đơn và lời rao nằm ở `src/data/vendors.ts`; `src/engine/vendors.ts` chọn ai bán hôm nào từ ngày và thời tiết nên không phải lưu vào bản lưu.
+
+- Ba buổi: trước giờ vào học, nghỉ trưa, tan trường. Ngày nghỉ và ngày bão không có ai bán.
+- Trời nóng nhiều nước mía, kem, chè; trời lạnh nhiều khoai nướng, bánh bao; mưa thì có áo mưa và người bán khoác áo mưa; ngày lễ có bóng bay, kẹo bông.
+- Học sinh đi bộ hoặc được bố mẹ thả sớm ghé mua, cầm quà trên tay, vẫn kịp giờ vào lớp. Giờ trưa vài em ra đứng ăn tại quầy.
+- Trường ở miền Bắc thì người bán nói giọng Bắc.
+- Bấm vào quầy để hỏi thăm và mời một lớp ăn quà: trừ tiền quỹ theo số em có mặt, thêm chút hạnh phúc, mỗi lớp cách 14 ngày.
+
 ## Kho đồ họa cho các bản sau
 
-`src/art/library/` có 368 món đã vẽ sẵn: hàng rong, sinh hoạt của học sinh và giáo viên, thời tiết, lễ hội, tóc và trang phục giáo viên, áo khoác mùa đông, cặp sách, xe tới trường. **Game chưa dùng tới kho này.** Xem tất cả bằng cách mở `art/kho_do_hoa.html`.
+`src/art/library/` có 368 món đã vẽ sẵn: hàng rong, sinh hoạt của học sinh và giáo viên, thời tiết, lễ hội, tóc và trang phục giáo viên, áo khoác mùa đông, cặp sách, xe tới trường. Nhóm hàng rong đã có mặt trong game, các nhóm còn lại dành cho bản sau. Xem tất cả bằng cách mở `art/kho_do_hoa.html`.
 
 - Đưa một món vào cảnh: `asset('kho/xe_day/banh_mi/0', () => libraryItem('xe_day', 'banh_mi').paint(0))`. Món có nhiều khung thì đổi số khung theo `fps`.
 - Thời tiết là lớp phủ trong suốt 160 × 100, lặp liền mạch, chồng được lên cảnh bất kỳ.

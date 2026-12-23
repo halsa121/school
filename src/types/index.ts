@@ -790,6 +790,8 @@ export interface SchoolState {
   rules: RuleId[];
   emulation: Emulation;
   speech: { month: string; topic: SpeechTopic } | null;
+  /** Lần gần nhất Hiệu trưởng mời từng lớp ăn quà trước cổng. */
+  treats: Partial<Record<ClassId, ISODate>>;
   /** Học kỳ gần nhất đã chốt nội quy, dạng `2026-1`. */
   rulesTerm: string | null;
   clubs: ClubId[];
