@@ -51,7 +51,23 @@ export const SKY_WIND: readonly LibraryItem[] = [
 const LED = 0xffe9a8;
 const umbrella = (p: Px, x: number, y: number, c: Hex) => { p.line(x, y, x, y + 27, 0x6b7078); p.part(mixHex(c, 0x3b2331, 0.55), (q) => { q.ellipse(x, y + 6, 19, 13, (i, j) => (j > y + 6 ? null : Math.floor((i - x + 40) / 7) % 2 ? c : mixHex(c, 0xffffff, 0.2))); for (let i = 0; i < 5; i++) q.poly([[x - 19 + i * 7.6, y + 5], [x - 11.4 + i * 7.6, y + 5], [x - 15.2 + i * 7.6, y + 9]], mixHex(c, 0x3b2331, 0.12)); }); p.line(x, y - 7, x, y - 10, 0x6b7078); };
 /** Lá xoáy còn dùng trên cảnh. */
-export const LA_XOAY: LibraryItem = clip('la_xoay', 'Lá khô xoáy trên sân', 12, 10, (f) => object(80, 56, (p) => { for (let i = 0; i < 34; i++) { const t = i / 34, a = hash2(i, 3) * 6.283 + (f / 12) * 6.283, r = (5 + t * 24) * (0.55 + hash2(i, 8) * 0.55), x = 40 + Math.cos(a) * r, y = 51 - t * 44 + Math.sin(a) * r * 0.24, c = [0xb8452f, 0xd98a3a, 0x9a5a2c, 0xc9a23a][i % 4] as Hex, s = 2.4; p.poly([[x - s, y], [x, y - s * 0.7], [x + s, y], [x, y + s * 0.7]], c, mixHex(c, 0x3b2331, 0.4)); } }));
+export const LA_XOAY: LibraryItem = clip('la_xoay', 'Lá khô xoáy trên sân', 24, 12, (f) => object(104, 74, (p) => {
+  // Bụi mờ cuộn sát đất.
+  for (let i = 0; i < 260; i++) { const a = hash2(i, 5) * 6.283 + (f / 24) * 6.283, r = 10 + hash2(i, 7) * 26; p.veil(52 + Math.cos(a) * r, 67 + Math.sin(a) * r * 0.2, 0xfff6e2, 0.4 * (1 - (r - 10) / 30)); }
+  const leaves = Array.from({ length: 26 }, (_, i) => {
+    // Lá bốc từ mặt đất lên theo đường xoắn ốc rồi tản ra, mỗi chiếc lật một kiểu.
+    const t = (i / 26 + f / 24) % 1, a = hash2(i, 3) * 6.283 + (f / 24) * 12.566, r = (6 + t * 30) * (0.6 + hash2(i, 8) * 0.55);
+    return { i, a, t, x: 52 + Math.cos(a) * r, y: 67 - t ** 0.85 * 56 + Math.sin(a) * r * 0.26, near: Math.sin(a) };
+  }).sort((u, v) => u.near - v.near);
+  for (const { i, a, t, x, y, near } of leaves) {
+    const base = [0xb8452f, 0xd98a3a, 0xa4642f, 0xd0a83c, 0x8a9a4a][i % 5] as Hex, c = near < 0 ? mixHex(base, 0x7a5a48, 0.25) : base;
+    const long = (3 + hash2(i, 9) * 1.6) * Math.min(1, t * 7, (1 - t) * 6) * (near < 0 ? 0.85 : 1), wide = long * (0.2 + 0.42 * Math.abs(Math.sin(a * 1.5 + i))), turn = a + 1.57 + (hash2(i, 4) - 0.5) * 1.6, cs = Math.cos(turn), sn = Math.sin(turn);
+    if (long < 1) continue;
+    const at = (u: number, v: number): [number, number] => [x + u * cs - v * sn, y + u * sn + v * cs];
+    p.poly([at(-long, 0), at(-long * 0.45, wide), at(long * 0.25, wide * 0.85), at(long * 1.1, 0), at(long * 0.25, -wide * 0.85), at(-long * 0.45, -wide)], (u, v) => ((u - x) * -sn + (v - y) * cs < 0 ? mixHex(c, 0xffe9b8, 0.28) : c), mixHex(c, 0x3b2331, 0.45));
+    p.path([at(-long * 1.6, 0), at(long * 0.7, 0)], mixHex(c, 0x3b2331, 0.38), 0.5);
+  }
+}));
 export const SKY_DETAILS: readonly LibraryItem[] = [
   clip('vung_nuoc', 'Vũng nước mưa gợn sóng', 6, 7, (f) => object(90, 26, (p) => { p.poly([[4, 13], [14, 6], [34, 4], [58, 6], [80, 9], [86, 14], [74, 21], [46, 23], [18, 21]], (x, y) => (smoothNoise(x / 9, y / 3, 5) > 0.56 ? 0xcfe6f0 : y < 11 ? 0xa3c9dc : 0x87b3cc), 0x6f93a8); for (let i = 0; i < 4; i++) { const t = ((f + i * 2) % 6) / 6, x = 18 + i * 18, y = 10 + (i % 2) * 6; for (let a = 0; a < 6.28; a += 0.08) p.speck(x + Math.cos(a) * t * 8, y + Math.sin(a) * t * 3, 0xf4fbfd); if (t < 0.2) p.line(x, y - 5, x, y, 0xffffff); } })),
   clip('mai_nho_giot', 'Mưa nhỏ giọt từ mái hiên', 8, 10, (f) => object(100, 60, (p) => { p.part(INK, (q) => { for (let i = 0; i < 13; i++) q.rect(i * 8 - 2, 2, 8, 12, down(dyeRamp(0xc9603c), 0, 14)); q.rect(0, 13, 100, 3, 0x8a4630); }); for (let i = 0; i < 12; i++) { p.ellipse(4 + i * 8, 14, 3.4, 3, 0xd9774c, 0x8a4630); const t = ((f + i * 3) % 8) / 8, y = 17 + t * 40; p.rect(4 + i * 8, y, 1, 3, 0xbfe0f0); p.dot(4 + i * 8, y + 3, 0xffffff); if (t > 0.86) { p.dot(2 + i * 8, 56, 0xe3f1f7); p.dot(6 + i * 8, 56, 0xe3f1f7); } } })),

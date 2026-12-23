@@ -33,7 +33,7 @@ import { GUEST_ID } from '../engine/activities';
 import { banner, baselineIn, drawSignTexts, fitText, plate, sizeIn, type SignText } from './signs';
 import { Camera } from './camera';
 import { celestialAt, css, mix, skyAt, type RGB } from './skyLighting';
-import { drawBreath, drawPuddles, drawSkyPhenomena, drawSplash, drawWeather } from './weatherEffects';
+import { drawBreath, drawPuddles, drawSkyPhenomena, drawSplash, drawWeather, leafWhirl } from './weatherEffects';
 import { UMBRELLAS, UMBRELLA_GRIP, UMBRELLA_HAND, paintUmbrellaBack, paintUmbrellaFist, paintUmbrellaFront, type UmbrellaState } from '../art/umbrella';
 import { phenomenaAt, type Phenomena } from '../engine/phenomena';
 
@@ -420,7 +420,7 @@ export class SchoolRenderer {
     for (const g of scene.games) if (g.kind === 'o_an_quan' && g.zone === 'yard') stamp(ctx, asset('do_choi/o_an_quan', Ride.paintSquares), Math.round(g.x - 23), Math.round(g.y - 12));
     const boss = principalAt(state, minute, todayKind(state));
     const bossLayer = (to: () => CanvasRenderingContext2D): Layered[] => (boss ? [{ baseline: boss.y, draw: () => this.drawExtra(to(), { look: principalLook(state.principal), costume: 'gv_vest', pose: boss.place === 'san' ? 'idle' : 'sit_side', x: boss.x, y: boss.y }, time) }] : []);
-    layered(this.yard, inZone((z) => z === 'yard'), [...(boss?.place === 'san' ? bossLayer(() => ctx) : []), ...scene.games.filter((g) => g.zone === 'yard').map((g) => this.toy(ctx, g)), ...dress('san'), ...(scene.show?.kind === 'mua_lan' ? [this.lion(ctx, time)] : [])]);
+    layered(this.yard, inZone((z) => z === 'yard'), [...(boss?.place === 'san' ? bossLayer(() => ctx) : []), ...scene.games.filter((g) => g.zone === 'yard').map((g) => this.toy(ctx, g)), ...dress('san'), ...leafWhirl(ctx, now.get('loc_la') ?? 0, time), ...(scene.show?.kind === 'mua_lan' ? [this.lion(ctx, time)] : [])]);
     if (scene.show?.kind === 'chup_anh') for (const [x, y, lag] of [[380, 420, 0], [130, 400, 0.5]] as const) stamp(ctx, festSprite('may_bay_giay', time + lag), x, y);
     const flap = now.has('gio_bao') ? 17 : now.has('gio_mua') ? 11 : 8;
     stamp(ctx, asset(`canh/co_${Math.floor(time * flap) % 8}`, () => Art.paintFlag(Math.floor(time * flap) % 8)), 306, Math.round(FLAG_TOP + 2 + this.flagDrop(state, minute) * 150));

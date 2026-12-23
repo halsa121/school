@@ -215,10 +215,6 @@ export function drawWeather(ctx: CanvasRenderingContext2D, weather: Weather, now
       const drip = frac(time * 0.07 + hash2(i, floor + 1)); if (i % 2) { ctx.fillStyle = 'rgba(244,251,255,.75)'; const v = floor - 146 + drip * 70; ctx.fillRect(Math.round(u * 2) / 2, v, 1, 2); ctx.fillStyle = 'rgba(244,251,255,.3)'; ctx.fillRect(Math.round(u * 2) / 2 + 0.25, v - 12 * drip, 0.5, 12 * drip); }
     }
   }
-  if (on('loc_la') > 0) {
-    const at = 130 + (Math.sin(time * 0.21) * 0.5 + 0.5) * 300, base = 556 + Math.sin(time * 0.33) * 24;
-    ctx.globalAlpha = on('loc_la'); stamp(ctx, asset(`troi/la_xoay_${Math.floor(time * LA_XOAY.fps) % LA_XOAY.frames}`, () => LA_XOAY.paint(Math.floor(time * LA_XOAY.fps) % LA_XOAY.frames)), Math.round(at - 40), Math.round(base - 52)); ctx.globalAlpha = 1;
-  }
   if (raining) return;
   if (month >= 9 && month <= 11) for (let i = 0; i < 16; i++) {
     const t = frac(time * (0.05 + (i % 4) * 0.014) + i * 0.131);
@@ -231,6 +227,13 @@ export function drawWeather(ctx: CanvasRenderingContext2D, weather: Weather, now
     ctx.fillStyle = `rgba(255,240,190,${strength})`;
     for (let i = 0; i < 4; i++) { const at = 40 + i * 150 + Math.sin(time * 0.2 + i) * 8; for (let row = 0; row < 330; row += 4) ctx.fillRect(Math.round(at - row * 0.4), 380 + row, 34 + (i % 2) * 22, 4); }
   }
+}
+
+/** Cột lá xoáy lang thang giữa sân. Xếp chung lớp với người và cây, nên nằm sau cổng và hàng rào. */
+export function leafWhirl(ctx: CanvasRenderingContext2D, power: number, time: number): { baseline: number; draw: () => void }[] {
+  if (power <= 0) return [];
+  const x = 280 + Math.sin(time * 0.21) * 170, y = 530 + Math.sin(time * 0.33) * 30, f = Math.floor(time * LA_XOAY.fps) % LA_XOAY.frames;
+  return [{ baseline: y, draw: () => { ctx.globalAlpha = power; stamp(ctx, asset(`troi/la_xoay_${f}`, () => LA_XOAY.paint(f)), Math.round((x - 52) * 2) / 2, Math.round((y - 67) * 2) / 2); ctx.globalAlpha = 1; } }];
 }
 
 /** Hơi thở trắng phả ra trước mặt trong sáng rét buốt. */
