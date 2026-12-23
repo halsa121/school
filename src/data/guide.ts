@@ -1,3 +1,4 @@
+import { ACTIVITY_NOTES } from './activities';
 import { GAME_CONFIG } from '../config/gameConfig';
 import type { RoomTypeId } from '../types';
 import { formatMillions, formatVND } from '../utils/format';
@@ -71,6 +72,7 @@ const pages = {
   goc_tam_su: page('Góc tâm sự học đường', ['Bảng tin', 'Học sinh thường viết vào giờ nghỉ trưa. Ghim bài hay lên đầu, ẩn bài không hợp.'], ['Nhật ký sự kiện', 'Ghi lại mọi quyết định của Hiệu trưởng.']),
   cuu_hs: page('Sổ Cựu học sinh', ['Khóa đầu tiên', 'Tốt nghiệp vào tháng 6 năm thứ ba.'], ['Tìm người cũ', 'Sổ hiện 120 người gần nhất. Các khóa cũ hơn tra trong Học bạ.'], ['Thành đạt', 'Cựu học sinh thành đạt có khi gửi quà về trường.']),
   cai_dat: page('Cài đặt và bản lưu', ['Tự lưu', 'Trường tự lưu cuối mỗi ngày vào trình duyệt này.'], ['Xuất, nhập tệp', 'Dùng khi đổi máy hoặc muốn giữ một bản riêng.'], ['Phím tắt', 'Phím cách tạm dừng, 1 đến 5 đổi tốc độ, Esc đóng bảng.']),
+  sinh_hoat: page('Sinh hoạt trong ngày', ...ACTIVITY_NOTES),
   lop_cho_ngoi: page('Sơ đồ chỗ ngồi', ['Đổi chỗ', 'Kéo một bạn sang chỗ khác, hoặc bấm lần lượt vào hai chỗ.'], ['Hàng bàn đầu', 'Điểm miệng, 15 phút cao hơn chút và ít ngủ gật.'], ['Kèm nhau học', 'Bạn giỏi ngồi cạnh bạn yếu sẽ kéo môn sở trường của mình cho bạn.'], ['Xích mích', 'Cả hai làm bài kém đi và tụt Hạnh kiểm, nên tách ra.']),
   lop_can_su: page('Ban cán sự', ['Bổ nhiệm', 'Chọn từng bạn, hoặc để lớp bầu người hợp nhất.'], ...OFFICER_ROLES.map((r) => [r.name, `${r.duty}. Hợp với bạn ${r.wants.toLowerCase()}.`] as const)),
   lop_quan_he: page('Quan hệ trong lớp', ['Xem một em', 'Bấm vào một em để xem riêng các mối quan hệ của em.'], ['Tình bạn', 'Lớn dần theo những ngày học chung, nhanh hơn khi ngồi cùng bàn.'], ['Quý mến', 'Từ lúc cùng quý mến, hai em học nhóm với nhau và làm bài nhỉnh hơn chút.']),
@@ -91,4 +93,4 @@ const pages = {
 export type GuideId = keyof typeof pages;
 export const GUIDE: Readonly<Record<GuideId, GuidePage>> = pages;
 /** Mục lục trong trang hướng dẫn chung trên màn hình chơi. */
-export const GUIDE_INDEX: readonly GuideId[] = ['xay_dung', 'quan_ly', 'nhan_su', 'tuyen_sinh', 'nang_cap', 'thoi_khoa_bieu', 'hoc_ba', 'tai_chinh', 'lich', 'lop_cho_ngoi', 'lop_can_su', 'lop_quan_he', 'lop_thi_dua', 'lop_phu_huynh', 'lop_noi_quy', 'lop_nhom'];
+export const GUIDE_INDEX: readonly GuideId[] = ['xay_dung', 'quan_ly', 'nhan_su', 'tuyen_sinh', 'nang_cap', 'thoi_khoa_bieu', 'hoc_ba', 'tai_chinh', 'lich', 'sinh_hoat', 'lop_cho_ngoi', 'lop_can_su', 'lop_quan_he', 'lop_thi_dua', 'lop_phu_huynh', 'lop_noi_quy', 'lop_nhom'];

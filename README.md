@@ -82,6 +82,12 @@ public/sprites/          sprite thay thế
 
 Bảy tổ: Toán, Khoa học tự nhiên, Ngữ văn, Khoa học xã hội, Ngoại ngữ, Tin học – Công nghệ, Thể chất – Quốc phòng. Toán và Khoa học tự nhiên dạy kèm được cho nhau, Ngữ văn và Khoa học xã hội cũng vậy, hiệu quả còn 93%; dạy khác hẳn chuyên môn còn 75%. Khai báo ở `src/data/subjects.ts`.
 
+## Đi lại trong trường
+
+`ActorSystem.route` (`src/engine/actors.ts`) đưa mọi người qua sảnh, hành lang và cầu thang. Mỗi vế thang có hai làn, người sau bước cách người trước một nhịp (`STAIRS`). Khi đã đủ người đang đi tới một cầu thang (`HEADING_MAX`), các em khác ở yên trong lớp hoặc ngoài sân đợi vãn. Trường có nhiều cầu thang thì mọi người tự chia nhau đi.
+
+Xe đạp, xe máy vào nhà gửi xe bằng cửa sau (`SHED_DOOR` ở `src/engine/worldLayout.ts`), tan học ra lại lối đó, không chạy qua sân hay vỉa hè.
+
 ## Phông chữ
 
 Tiêu đề, nút và con số dùng VT323; chữ thường dùng Geologica ExtraLight 200, chỗ nhấn dùng nét 400. Khai báo ở đầu `src/styles.css` và `src/main.tsx`.
@@ -124,9 +130,18 @@ Mười dịp mỗi năm học: Khai giảng, Trung thu (rằm tháng Tám), 20/
 - Trước mỗi dịp có thẻ chọn ba mức chuẩn bị. Số tiền và phần thưởng nằm ở `GAME_CONFIG.festival`.
 - Bảng ngày rằm tháng Tám có sẵn tới năm 2050, sau đó lấy tạm ngày 20/9.
 
+## Sinh hoạt trong ngày
+
+Ngoài trò chơi và lễ hội, mỗi khung giờ có những việc quen thuộc của trường. Tất cả suy ra từ ngày, thời khóa biểu và học sinh thật, không thêm gì vào bản lưu và không cộng trừ chỉ số.
+
+- **Trước giờ học:** hai bạn trực nhật tới sớm quét lớp, lau bảng, lớp đông thì thêm một bạn kê bàn; một thầy cô trực cổng. Em bị ghi đi muộn hôm đó chạy vào sát giờ.
+- **Ra chơi, nghỉ trưa:** đọc bảng tin, rửa tay, xếp hàng ở căng tin, ngồi ghế nhựa ăn quà, quét lại lớp, đổ rác. Thêm trò ném bóng rổ và oẳn tù tì. Thứ 3, Thứ 5 trời khô thì tập thể dục giữa giờ. Chủ nhiệm gọi riêng em vừa đi muộn hoặc ngủ gật.
+- **Trong tiết:** thầy cô trống tiết chấm bài, soạn bài, đi một vòng hành lang, chuẩn bị thí nghiệm; vài ngày có một phụ huynh ghé gặp chủ nhiệm. Tiết Thể dục luân phiên khởi động, chạy bấm giờ và tập tự do.
+- Tên việc, lời thoại nằm ở `src/data/activities.ts`; chọn người ở `src/engine/activities.ts`; chia chỗ ở `src/engine/actors.ts`; đồ cầm tay ở `src/art/tools.ts`, điểm cầm ở `GRIP` trong `src/render/festive.ts`.
+
 ## Kho đồ họa cho các bản sau
 
-`src/art/library/` có 368 món đã vẽ sẵn: hàng rong, sinh hoạt của học sinh và giáo viên, thời tiết, lễ hội, tóc và trang phục giáo viên, áo khoác mùa đông, cặp sách, xe tới trường. Nhóm hàng rong và nhóm lễ hội đã có mặt trong game, các nhóm còn lại dành cho bản sau. Xem tất cả bằng cách mở `art/kho_do_hoa.html`.
+`src/art/library/` có 368 món đã vẽ sẵn: hàng rong, sinh hoạt của học sinh và giáo viên, thời tiết, lễ hội, tóc và trang phục giáo viên, áo khoác mùa đông, cặp sách, xe tới trường. Nhóm hàng rong, sinh hoạt và lễ hội đã có mặt trong game, các nhóm còn lại dành cho bản sau. Xem tất cả bằng cách mở `art/kho_do_hoa.html`.
 
 - Đưa một món vào cảnh: `asset('kho/xe_day/banh_mi/0', () => libraryItem('xe_day', 'banh_mi').paint(0))`. Món có nhiều khung thì đổi số khung theo `fps`.
 - Thời tiết là lớp phủ trong suốt 160 × 100, lặp liền mạch, chồng được lên cảnh bất kỳ.

@@ -1,5 +1,6 @@
 import type { SchoolState, Student, Teacher } from '../types';
 import type { Actor } from './actors';
+import { parentScript, remindScript, taskScript, type ParentVisit, type remindPair } from './activities';
 import { groupByClass } from './classLife';
 import { chatScript, lessonScript, officeScript, staffScript, type Line } from './dialogue';
 import { hashId } from './hash';
@@ -15,6 +16,8 @@ const readTime = (text: string) => 1.5 + text.length * 0.048;
 /** Nghỉ giữa hai câu cho dễ theo dõi. */
 const GAP = 0.35;
 const MAX_CHATS = 9;
+/** Trong tiết học chỉ vài người ngoài lớp nói khẽ, để không lấn lời giảng. */
+const QUIET_CHATS = 2;
 const CHATTY = new Set(['talk', 'sit_chat', 'idle', 'read', 'write']);
 
 /**
@@ -28,6 +31,7 @@ export class TalkDirector {
   private chats: Talk[] = [];
   private taught = new Set<string>();
   private spoken = new Set<string>();
+  private heard = new Set<string>();
   private wait = 1;
   private turn = 0;
 
@@ -37,18 +41,20 @@ export class TalkDirector {
     this.chats = [];
     this.taught.clear();
     this.spoken.clear();
+    this.heard.clear();
     this.wait = 1.2;
   }
 
   /** `dt` là giây thật, không nhân tốc độ game, để chữ luôn đọc kịp. */
-  step(dt: number, state: SchoolState, actors: readonly Actor[], lessons: readonly Lesson[], period: number, resting: boolean, officeId: string | null, rng: Rng): void {
+  step(dt: number, state: SchoolState, actors: readonly Actor[], lessons: readonly Lesson[], period: number, resting: boolean, officeId: string | null, rng: Rng, pairs: { visit: ParentVisit | null; remind: ReturnType<typeof remindPair> } = { visit: null, remind: null }): void {
     this.speeches.clear();
     for (const lesson of lessons) this.teach(state, lesson, period, actors);
     for (const [key, talk] of this.lessons) if (!this.advance(talk, dt)) this.lessons.delete(key);
     this.wait -= dt;
-    if (resting && this.wait <= 0) {
+    if (this.wait <= 0) {
       this.wait = 0.9;
-      if (this.chats.length < MAX_CHATS) this.startChat(state, actors, officeId, rng);
+      this.meet(state, actors, pairs);
+      if (this.chats.length < (resting ? MAX_CHATS : QUIET_CHATS) && !((!resting || rng.chance(0.4)) && this.work(state, actors, rng)) && resting) this.startChat(state, actors, officeId, rng);
     }
     this.chats = this.chats.filter((talk) => this.advance(talk, dt));
   }
@@ -68,12 +74,32 @@ export class TalkDirector {
     if (!teacher || this.taught.has(lesson.classId)) return;
     // Thầy cô vào tới bục giảng mới bắt đầu nói.
     const actor = actors.find((a) => a.personId === teacher.id);
-    if (!actor || actor.route.length > 0 || actor.pose !== 'teach') return;
+    if (!actor || actor.route.length > 0 || (actor.pose !== 'teach' && actor.task !== 'khoi_dong' && actor.task !== 'bam_gio')) return;
     this.taught.add(lesson.classId);
     const inside = new Set(actors.filter((a) => a.zone === actor.zone && a.route.length === 0).map((a) => a.personId));
     const mates = (groupByClass(state.students).get(lesson.classId) ?? []).filter((s) => inside.has(s.id));
     const { lines } = lessonScript(state, lesson, period, mates);
     if (lines.length > 0) this.lessons.set(lesson.classId, this.open(lines));
+  }
+
+  /** Hai cuộc hẹn riêng: phụ huynh với chủ nhiệm, chủ nhiệm với em vừa mắc lỗi. Mỗi cuộc nói một lần, khi cả hai đã ngồi vào chỗ. */
+  private meet(state: SchoolState, actors: readonly Actor[], { visit, remind }: { visit: ParentVisit | null; remind: ReturnType<typeof remindPair> }): void {
+    const ready = (id: string, task: Actor['task']) => actors.some((a) => a.personId === id && a.task === task && a.route.length === 0 && a.delay <= 0);
+    if (visit && !this.heard.has('khach') && ready(visit.teacher.id, 'tiep_phu_huynh')) { this.heard.add('khach'); this.begin(parentScript(state, visit), [visit.teacher.id]); }
+    if (remind && !this.heard.has('nhac') && ready(remind.teacher.id, 'nhac_nho') && ready(remind.student.id, 'nhac_nho')) { this.heard.add('nhac'); this.begin(remindScript(state, remind.teacher, remind.student, remind.slip), [remind.teacher.id, remind.student.id]); }
+  }
+  /** Người đang trực nhật, chấm bài, xếp hàng... buột miệng một câu, hoặc nói qua lại với người cùng làm. */
+  private work(state: SchoolState, actors: readonly Actor[], rng: Rng): boolean {
+    const busy = actors.filter((a) => a.task && a.zone !== 'away' && !a.aboard && (a.route.length === 0 ? a.delay <= 0 : a.rush) && !this.spoken.has(a.personId));
+    const lead = busy[Math.floor(rng.next() * busy.length)];
+    if (!lead?.task) return false;
+    const near = busy.find((a) => a !== lead && a.task === lead.task && a.zone === lead.zone && Math.abs(a.x - lead.x) <= 100 && Math.abs(a.y - lead.y) < 20);
+    const find = (id: string | undefined) => state.students.find((s) => s.id === id) ?? state.teachers.find((t) => t.id === id) ?? null;
+    const me = find(lead.personId), other = find(near?.personId);
+    if (!me) return false;
+    const lines = taskScript(state, lead.task, me, other, this.turn++);
+    this.begin(lines, [me.id, ...(other && lines.length > 1 ? [other.id] : [])]);
+    return lines.length > 0;
   }
 
   /** Tìm hai người đang rảnh, đứng hoặc ngồi gần nhau, chưa trò chuyện trong giờ nghỉ này. */

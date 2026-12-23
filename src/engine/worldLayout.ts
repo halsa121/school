@@ -1,3 +1,4 @@
+import type { TaskId } from '../data/activities';
 import type { Room, RoomTypeId, SlotSize } from '../types';
 
 /**
@@ -96,13 +97,17 @@ export function getSlot(id: string): Slot {
 export const roomRect = (room: Pick<Room, 'slot'>): Rect => getSlot(room.slot).rect;
 export const floorBaseline = (floor: number): number => WORLD.groundY - (floor - 1) * FLOOR_STRIDE;
 
-export type SpotPose = 'sit_back' | 'sit_side' | 'read' | 'idle' | 'racket' | 'run' | 'talk' | 'wave' | 'write' | 'sit_chat';
+export type SpotPose = 'sit_back' | 'sit_side' | 'read' | 'idle' | 'racket' | 'run' | 'talk' | 'wave' | 'write' | 'sit_chat' | 'back' | 'sweep' | 'push';
 export interface Spot {
   /** Tâm nhân vật và đường chân, tính từ góc trên trái của phòng. */
   x: number;
   y: number;
   pose: SpotPose;
   facing: 1 | -1;
+  /** Việc riêng của chỗ này, nếu có. */
+  task?: TaskId;
+  /** Giữ nguyên một khung hình, dùng cho việc đứng yên một chỗ. */
+  still?: number;
 }
 
 const DESK_ROWS = [
@@ -160,7 +165,7 @@ export const ROOM_SPOTS: Record<RoomTypeId, readonly Spot[]> = {
     { x: 46, y: 146, pose: 'sit_side', facing: 1 }, { x: 98, y: 146, pose: 'sit_side', facing: -1 },
     { x: 128, y: 150, pose: 'sit_side', facing: 1 }, { x: 180, y: 150, pose: 'sit_side', facing: -1 },
     { x: 200, y: 146, pose: 'sit_side', facing: 1 }, { x: 250, y: 146, pose: 'sit_side', facing: -1 },
-    { x: 150, y: 126, pose: 'idle', facing: -1 }, { x: 88, y: 126, pose: 'idle', facing: -1 },
+    { x: 88, y: 126, pose: 'idle', facing: -1 },
   ],
   san_the_duc: [
     { x: 52, y: 58, pose: 'racket', facing: 1 }, { x: 206, y: 66, pose: 'racket', facing: -1 },
@@ -195,20 +200,39 @@ export const ROOM_SPOTS: Record<RoomTypeId, readonly Spot[]> = {
 export const YARD_SPOTS: readonly Spot[] = [
   { x: 435, y: 446, pose: 'sit_side', facing: 1 }, { x: 525, y: 446, pose: 'sit_side', facing: -1 },
   { x: 480, y: 454, pose: 'sit_side', facing: 1 }, { x: 176, y: 456, pose: 'read', facing: -1 },
-  { x: 366, y: 470, pose: 'talk', facing: 1 }, { x: 391, y: 472, pose: 'talk', facing: -1 },
   { x: 550, y: 578, pose: 'talk', facing: 1 }, { x: 577, y: 580, pose: 'wave', facing: -1 },
-  { x: 212, y: 474, pose: 'talk', facing: 1 }, { x: 238, y: 476, pose: 'talk', facing: -1 }, { x: 34, y: 470, pose: 'read', facing: 1 },
-  { x: 70, y: 590, pose: 'talk', facing: 1 }, { x: 96, y: 592, pose: 'talk', facing: -1 }, { x: 470, y: 528, pose: 'talk', facing: 1 }, { x: 496, y: 530, pose: 'wave', facing: -1 },
+  { x: 212, y: 474, pose: 'talk', facing: 1 }, { x: 238, y: 476, pose: 'talk', facing: -1 }, 
+  { x: 470, y: 528, pose: 'talk', facing: 1 }, { x: 496, y: 530, pose: 'wave', facing: -1 },
 ];
 export const CORRIDOR_SPOTS: readonly Spot[] = [
   { x: 648, y: 684, pose: 'read', facing: 1 }, { x: 690, y: 690, pose: 'talk', facing: 1 }, { x: 716, y: 688, pose: 'talk', facing: -1 },
 ];
+/** Bảng tin và bồn rửa tay dựng sát hàng cây, chừa trọn khoảng sân. */
+export const NOTICE_BOARD = { x: 380, base: 450 } as const;
+export const WASH_TROUGH = { x: 38, base: 472 } as const;
+/** Xúm lại đọc bảng tin: hai bạn quay lưng đọc, một bạn quay sang nói chuyện. */
+export const BOARD_READERS: readonly Spot[] = [
+  { x: 366, y: 466, pose: 'back', facing: 1, task: 'bang_tin' }, { x: 387, y: 468, pose: 'back', facing: 1, task: 'bang_tin' }, { x: 410, y: 465, pose: 'talk', facing: -1, task: 'bang_tin' },
+];
+/** Đứng sau bồn, tay với xuống vòi. */
+export const WASHERS: readonly Spot[] = [{ x: 12, y: 463, pose: 'push', facing: 1, task: 'rua_tay', still: 0 }, { x: 46, y: 463, pose: 'push', facing: 1, task: 'rua_tay', still: 0 }];
+/** Hàng người chờ mua ở quầy căng tin, tính từ người đứng đầu. */
+export const CANTEEN_QUEUE: readonly Spot[] = [168, 188, 207, 226].map((x, i) => ({ x, y: 126 + (i % 2), pose: 'talk', facing: -1, task: 'xep_hang' }));
+/** Chỗ trực nhật trong lớp: quét lớp, kê bàn, mang sọt rác. */
+export const DUTY_SPOTS: Readonly<Record<'quet_lop' | 'ke_ban' | 'do_rac', Spot>> = {
+  quet_lop: { x: 264, y: 159.4, pose: 'sweep', facing: -1, task: 'quet_lop' }, ke_ban: { x: 286, y: 137, pose: 'push', facing: -1, task: 'ke_ban', still: 0 }, do_rac: { x: 22, y: 159.4, pose: 'push', facing: 1, task: 'do_rac', still: 0 },
+};
+/** Thầy cô trực đứng trong cổng, cạnh lối vào. */
+export const GATE_WATCH = { x: 292, y: 713 } as const;
+/** Chỗ thầy cô gọi riêng một em ra nói chuyện, ngay đầu cầu thang của tầng. */
+export const REMIND_SPOTS = [{ x: 688, y: 690 }, { x: 716, y: 689 }] as const;
 /** Chỗ đứng trước bảng của lớp học trong giờ ra chơi. */
 export const BOARD_SPOTS: readonly Spot[] = [{ x: 122, y: 108, pose: 'write', facing: 1 }, { x: 178, y: 107, pose: 'write', facing: -1 }];
 
-/** Chỗ dựng xe trong lán: ba hàng, càng đông xe càng dựng sít. */
+/** Cửa cuốn ở vách sau nhà gửi xe, tính từ góc phòng: `sill` là chân vách, `lane` là mặt ngõ phía sau. */
+export const SHED_DOOR = { x: 100, w: 64, top: 36, sill: 112, lane: 109 } as const;
+/** Chỗ dựng xe trong lán: ba hàng hai bên, chừa lối dắt ở giữa; càng đông xe càng dựng sít. */
 export function parkingSpot(index: number, total: number): { x: number; y: number } {
-  const perRow = Math.max(5, Math.ceil(total / 3));
-  const row = 2 - (Math.floor(index / perRow) % 3), step = 144 / (perRow - 1);
-  return { x: Math.round(28 + (2 - row) * 3 + (index % perRow) * step), y: [122, 139, 156][row] ?? 156 };
+  const half = Math.max(2, Math.ceil(total / 6)), row = 2 - (Math.floor(index / (half * 2)) % 3), i = index % (half * 2), left = i < half, step = 38 / (half - 1);
+  return { x: Math.round((left ? 26 + (i % half) * step : 136 + (i % half) * step) + (2 - row) * 2), y: [124, 140, 156][row] ?? 156 };
 }

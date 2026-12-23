@@ -8,7 +8,7 @@ import { BOOTHS, CARTS, ROVERS, STREET_PROPS, STREET_SCENES } from './street';
 import { SKY_DETAILS, SKY_LIGHT, SKY_RAIN, SKY_WIND } from './weather';
 
 /**
- * Kho đồ họa dành cho các bản cập nhật sau. Game chưa dùng tới, nên chưa món nào được nạp khi chơi.
+ * Toàn bộ kho đồ họa, gồm cả những món dành cho bản cập nhật sau. Món nào dùng tới thì mới được vẽ khi chơi.
  * Muốn đưa một món vào cảnh: `asset('kho/xe_day/banh_mi/0', () => libraryItem('xe_day', 'banh_mi').paint(0))`.
  */
 export const LIBRARY: readonly LibrarySection[] = [
