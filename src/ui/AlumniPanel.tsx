@@ -46,7 +46,7 @@ function Profiles({ school, year, people }: { school: SchoolState; year: number;
 /** Bảng Vàng: thủ khoa đầu ra, tỉ lệ đỗ nguyện vọng 1, ai đỗ ngành nào trường nào. */
 function GoldenBoard({ year, people }: { year: number; people: readonly Alumni[] }) {
   if (people.some((a) => a.pending)) return <p>Kết quả có vào ngày 20/07/{year}.</p>;
-  const best = valedictorian(people, year), passed = people.filter((a) => a.admitted).sort((a, b) => (b.admitted?.total ?? 0) - (a.admitted?.total ?? 0));
+  const best = valedictorian(people, year), passed = people.filter((a) => a.admitted).sort((a, b) => Number(b.admitted?.via === 'tuyen_thang') - Number(a.admitted?.via === 'tuyen_thang') || (b.admitted?.total ?? 0) - (a.admitted?.total ?? 0));
   const share = (n: number) => `${Math.round((n / Math.max(1, people.length)) * 100)}%`, first = passed.filter((a) => a.admitted?.wish === 1).length;
   const older = people.filter((a) => !a.admitted && a.universityAdmitted);
   return (
@@ -63,6 +63,7 @@ function GoldenBoard({ year, people }: { year: number; people: readonly Alumni[]
       )}
       <dl className="facts">
         <div><dt>Đỗ nguyện vọng 1</dt><dd className="num">{share(first)}</dd></div>
+        {passed.some((a) => a.admitted?.via === 'tuyen_thang') && <div><dt>Tuyển thẳng</dt><dd className="num">{passed.filter((a) => a.admitted?.via === 'tuyen_thang').length} em</dd></div>}
         {SCHOOL_GROUPS.map((g) => <div key={g.id}><dt>{g.name}</dt><dd className="num">{passed.filter((a) => a.admitted && wishGroup(a.admitted) === g.id).length} em</dd></div>)}
       </dl>
       <div className="table-scroll">
@@ -73,7 +74,7 @@ function GoldenBoard({ year, people }: { year: number; people: readonly Alumni[]
               <tr key={a.studentId} onClick={() => game.openBook(a.studentId)}>
                 <td><button type="button" className="row-name" onClick={(e) => { e.stopPropagation(); game.openBook(a.studentId); }}><Portrait look={a.appearance} scale={1} crop="head" lazy />{a.fullName}</button></td>
                 <td><b>{getMajor(a.admitted.major)?.name}</b><small className="cell-note">{getUniversity(a.admitted.school)?.name}, {groupName(wishGroup(a.admitted)).toLocaleLowerCase('vi')}</small></td>
-                <td className="num is-strong">{formatTotal(a.admitted.total)}</td><td className="num">{formatTotal(cutoffOf(a.admitted, year))}</td><td className="num">{a.admitted.wish}</td><td>{a.career}</td>
+                <td className="num is-strong">{formatTotal(a.admitted.total)}</td><td className="num">{formatTotal(cutoffOf(a.admitted, year))}</td><td><span className="num">{a.admitted.wish}</span>{a.admitted.via && <small className={`via via-${a.admitted.via}`}>{a.admitted.via === 'tuyen_thang' ? 'Tuyển thẳng' : 'Xét kết hợp'}</small>}{a.grant && <small className="cell-note">{a.grant === 'du_hoc' ? 'Suất du học' : 'Học bổng đầu vào'}</small>}</td><td>{a.career}</td>
               </tr>
             ))}
             {older.slice(0, LIMIT).map((a) => <tr key={a.studentId} onClick={() => game.openBook(a.studentId)}><td><button type="button" className="row-name" onClick={(e) => { e.stopPropagation(); game.openBook(a.studentId); }}><Portrait look={a.appearance} scale={1} crop="head" lazy />{a.fullName}</button></td><td>{a.topUniversity ?? 'Đại học'}</td><td className="num is-strong">{formatMark(a.graduationScore)}</td><td /><td /><td>{a.career}</td></tr>)}

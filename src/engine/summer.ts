@@ -54,7 +54,7 @@ export function enforceDeadline(state: SchoolState): { state: SchoolState; feed:
       students: state.students.filter((s) => !gone.has(s.id)).map((s) => (s.friends.some((f) => gone.has(f.studentId)) ? { ...s, friends: s.friends.filter((f) => !gone.has(f.studentId)) } : s)),
       teachers: state.teachers.map((t) => ({ ...t, homeroomClass: t.homeroomClass && leaving.includes(t.homeroomClass) ? null : t.homeroomClass, assignedClasses: t.assignedClasses.filter((c) => !leaving.includes(c)) })),
       rooms: state.rooms.map((r) => (r.classId && leaving.includes(r.classId) ? { ...r, classId: null } : r)),
-      timetables: drop(state.timetables), seating: drop(state.seating), officers: drop(state.officers), combos: drop(state.combos), romances: state.romances.filter((r) => !gone.has(r.a) && !gone.has(r.b)),
+      timetables: drop(state.timetables), seating: drop(state.seating), officers: drop(state.officers), combos: drop(state.combos), streams: drop(state.streams), romances: state.romances.filter((r) => !gone.has(r.a) && !gone.has(r.b)),
       emulation: { ...state.emulation, points: drop(state.emulation.points), flagClass: state.emulation.flagClass && leaving.includes(state.emulation.flagClass) ? null : state.emulation.flagClass },
       reputation: clamp(state.reputation - S.lostReputation, 0, 100),
       wordOfMouth: clamp(state.wordOfMouth - S.lostWordOfMouth, 0, 100),

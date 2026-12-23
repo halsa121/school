@@ -2,12 +2,15 @@ import { isSociety } from '../data/societies';
 import { isHall, isRank } from '../data/campus';
 import { TEAM_KINDS, TEAM_SUBJECTS } from '../data/teams';
 import { freshCampus } from './campusCore';
+import { getTopic, isStream } from '../data/elite';
 import { freshTeams } from './teamCore';
-import type { Campus, DeedId, DormRoom, DormSite, Land, SchoolBus, SchoolState, Society, SocietyId, Squad, TeamEntry, TeamKind, Teams } from '../types';
+import type { Campus, DeedId, DormRoom, DormSite, Land, Project, SchoolBus, SchoolState, Society, SocietyId, Squad, TeamEntry, TeamKind, Teams } from '../types';
 
 /** Những phần chỉ có từ Bản 4: câu lạc bộ, khu Ký túc xá, đội tuyển, quỹ học bổng. */
-export type V4State = Pick<SchoolState, 'societies' | 'deeds' | 'foodFault' | 'campus' | 'teams'>;
-export const freshV4 = (): V4State => ({ societies: {}, deeds: {}, foodFault: null, campus: freshCampus(), teams: freshTeams() });
+export const freshResearch = (): SchoolState['research'] => ({ year: 0, projects: [] });
+export const freshLanguage = (): SchoolState['language'] => ({ open: false, prep: {} });
+export type V4State = Pick<SchoolState, 'societies' | 'deeds' | 'foodFault' | 'campus' | 'teams' | 'streams' | 'research' | 'language'>;
+export const freshV4 = (): V4State => ({ societies: {}, deeds: {}, foodFault: null, campus: freshCampus(), teams: freshTeams(), streams: {}, research: freshResearch(), language: freshLanguage() });
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const list = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
@@ -16,7 +19,7 @@ const text = (v: unknown): string | null => (typeof v === 'string' && v ? v : nu
 /** Việc đã làm của trường cũ, suy từ nhật ký sự kiện, sổ giao lưu và sổ lao động. */
 const PAST: Readonly<Record<string, DeedId>> = { dien_tap_pccc: 'suc_khoe', kham_suc_khoe: 'suc_khoe', hoi_cho_am_thuc: 'hoi_cho', giao_luu_truc_tuyen: 'truc_tuyen', ung_ho_bao_lu: 'lao_dong' };
 export const deedOfEvent = (eventId: string, choiceId: string): DeedId | null => (choiceId === 'khong' ? null : PAST[eventId] ?? null);
-type OldSchool = Partial<Pick<SchoolState, 'societies' | 'deeds' | 'foodFault' | 'campus' | 'teams' | 'eventLog' | 'matches' | 'labour' | 'emulation' | 'counters'>>;
+type OldSchool = Partial<Pick<SchoolState, 'societies' | 'deeds' | 'foodFault' | 'campus' | 'teams' | 'streams' | 'research' | 'language' | 'eventLog' | 'matches' | 'labour' | 'emulation' | 'counters'>>;
 function pastDeeds(school: OldSchool): V4State['deeds'] {
   const out: Partial<Record<DeedId, number>> = {}, add = (id: DeedId, n = 1) => { if (n > 0) out[id] = (out[id] ?? 0) + n; };
   for (const e of Array.isArray(school.eventLog) ? school.eventLog : []) { const id = PAST[e.eventId]; if (id && !/^Hẹn dịp khác/.test(e.choice)) add(id); }
@@ -64,9 +67,16 @@ function cleanTeams(raw: unknown, date: string): Teams {
   const makeup = Object.fromEntries(Object.entries(isObject(raw.makeup) ? raw.makeup : {}).filter(([, v]) => typeof v === 'number')) as Teams['makeup'];
   return { squads, held, makeup, tutor: raw.tutor === true };
 }
+function cleanElite(school: OldSchool): Pick<V4State, 'streams' | 'research' | 'language'> {
+  const streams = Object.fromEntries(Object.entries(isObject(school.streams) ? school.streams : {}).filter(([c, id]) => /^1[0-2]A\d+$/.test(c) && isStream(id))) as V4State['streams'];
+  const { research, language } = school as { research?: unknown; language?: unknown };
+  const projects = rows(isObject(research) ? research.projects : []).flatMap((p): Project[] => { const topicId = text(p.topicId); return topicId && getTopic(topicId) ? [{ topicId, members: list(p.members), guideId: text(p.guideId), progress: Math.max(0, Math.min(1, num(p.progress))), stage: pickOf(p.stage, ['lam', 'quoc_gia', 'xong'] as const, 'xong'), results: list(p.results) }] : []; });
+  const prep = Object.fromEntries(Object.entries(isObject(language) && isObject(language.prep) ? language.prep : {}).filter(([, v]) => typeof v === 'number')) as Record<string, number>;
+  return { streams, research: { year: isObject(research) ? num(research.year) : 0, projects }, language: { open: isObject(language) && language.open === true, prep } };
+}
 /** Bổ sung phần Bản 4 cho bản lưu, bỏ những mục hỏng. */
 export function upgradeV4(school: OldSchool & Pick<SchoolState, 'date'>): V4State {
   const societies: Partial<Record<SocietyId, Society>> = {};
   if (isObject(school.societies)) for (const [id, raw] of Object.entries(school.societies)) { const s = cleanSociety(raw, school.date); if (s && isSociety(id)) societies[id] = s; }
-  return { societies, deeds: isObject(school.deeds) ? school.deeds : pastDeeds(school), foodFault: school.foodFault === undefined ? pastFault(school) : text(school.foodFault), campus: cleanCampus(school.campus, school.date), teams: cleanTeams(school.teams, school.date) };
+  return { societies, deeds: isObject(school.deeds) ? school.deeds : pastDeeds(school), foodFault: school.foodFault === undefined ? pastFault(school) : text(school.foodFault), campus: cleanCampus(school.campus, school.date), teams: cleanTeams(school.teams, school.date), ...cleanElite(school) };
 }

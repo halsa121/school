@@ -204,6 +204,10 @@ export const GAME_CONFIG = {
     mark10: 7.5, mark11: 8.2, luck: 1.1, spare: 3, early: 30, hostLevel: 14, host: 0.22, rival: [8.75, 8.3], rivalSpread: 1.5,
     lift: 0.011, insight: 0.9, stamina: 1.6, ill: 0.012, strain: 0.012, strainMax: 0.25, leave: [1, 1.3, 1.65], gap: [0, 0.25, 0.5], catchUp: 0.02, tutorFee: 60_000,
   },
+  /** Lớp chọn mũi nhọn: bài thi riêng, học nhanh hơn, năng khiếu lộ sớm hơn. */
+  elite: { paperSwing: 1.6, paperFloor: 7.5, least: 10, holdFrom: 8, pull: 5, lesson: 8, insight: 1.45 },
+  research: { pace: 0.0135, insight: 0.35, prize: 25, luck: 1.5, bars: { tinh: [8.35, 7.9, 7.45, 7], quoc_gia: [8.8, 8.5, 8.2] } },
+  language: { mark: 6.5, seats: 24, pace: 0.0115, club: 1.35, lift: 0.0025, ready: 0.12, insight: 14, fee: 6_000_000, perStudent: 250_000 },
   /** Giao hữu với trường đối thủ. */
   friendly: { winJoy: 3, loseJoy: 0.8, winFame: 4, loseFame: 0.5, bond: 0.8 },
   /** Đoàn Thẩm định Trường Đạt Chuẩn. */

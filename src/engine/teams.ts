@@ -6,6 +6,7 @@ import { SCORED_SUBJECTS, getSubject, scoredIndex } from '../data/subjects';
 import { PROVINCE_ROUND, QUOTAS, RANK_FROM, TEAM_DEFS, TEAM_KINDS, TEAM_SUBJECTS } from '../data/teams';
 import { sumEffect } from '../data/traits';
 import type { FeedItem, LeaveLevel, MarkKind, ScoredSubjectId, SchoolState, Squad, Student, SubjectMarks, Teacher, TeamEntry, TeamKind } from '../types';
+import { inStream } from './elite';
 import { addDays } from '../utils/date';
 import { clamp } from '../utils/format';
 import { spend, type ActionResult } from './actions';
@@ -66,17 +67,19 @@ function markIn(s: Student, index: number): number | null {
   return first !== null && second !== null ? (first + second * 2) / 3 : second ?? first ?? (last ? subjectResults(last.books)[index]?.year ?? null : null);
 }
 /** Vì sao em chưa được dự vòng chọn; `null` là đủ điều kiện. Chỉ xét giải đã có và điểm trong sổ. */
-export function selectionProblem(s: Student, kind: TeamKind, subject: ScoredSubjectId, year: number): string | null {
+export function selectionProblem(s: Student, kind: TeamKind, subject: ScoredSubjectId, year: number, streams: SchoolState['streams'] = {}): string | null {
   const grade = gradeOf(s), mine = prizesOf(s).filter((p) => p.subject === subject), has = (contests: readonly string[], place: number, since: number) => mine.some((p) => contests.includes(p.contest) && p.place <= place && p.year >= since);
   if (s.classId === null) return 'Chưa xếp lớp.';
   if (kind === 'tinh') return has(['quan'], 2, year - 1) ? null : 'Cần Giải Ba cấp Quận, Huyện trở lên trong năm nay hoặc năm trước.';
   if (kind === 'quoc_gia') return grade < 11 ? 'Chỉ dành cho khối 11 và 12.' : has(['tinh'], 2, year - 1) ? null : 'Cần Giải Ba cấp Tỉnh trở lên ở kỳ thi gần nhất.';
   if (grade !== 10 && grade !== 11) return 'Chỉ dành cho khối 10 và 11.';
   const mark = markIn(s, scoredIndex(subject)) ?? 0;
+  // Lớp chọn mũi nhọn đúng môn được dự thi chọn luôn.
+  if (inStream({ streams }, s.classId, subject)) return null;
   if (grade === 10) return mark >= T.mark10 || has(['truong'], 2, year) ? null : 'Cần điểm trung bình môn từ 7,5 hoặc Giải Ba cấp Trường.';
   return mark >= T.mark11 || has(['truong'], 2, year - 1) || has(['quan', 'tinh', 'cum_nam', 'cum_nui', 'cum_duyen_hai'], 3, year - 1) ? null : 'Cần điểm trung bình môn từ 8,2 hoặc từng có giải.';
 }
-export const candidates = (state: SchoolState, kind: TeamKind, subject: ScoredSubjectId, grade: 10 | 11 | null, year = academicStartYear(state.date)): Student[] => state.students.filter((s) => (grade === null || gradeOf(s) === grade) && selectionProblem(s, kind, subject, year) === null);
+export const candidates = (state: SchoolState, kind: TeamKind, subject: ScoredSubjectId, grade: 10 | 11 | null, year = academicStartYear(state.date)): Student[] => state.students.filter((s) => (grade === null || gradeOf(s) === grade) && selectionProblem(s, kind, subject, year, state.streams) === null);
 
 /** Điểm một bài thi chọn, thang 10: sức làm bài hôm đó và chút lợi thế của em đã quen phòng thi. Không dùng tới tiềm năng còn ẩn. */
 function sitPaper(state: SchoolState, s: Student, subject: ScoredSubjectId, turn: number): number {

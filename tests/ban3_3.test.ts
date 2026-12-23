@@ -39,7 +39,7 @@ describe('nguyện vọng và thi thử', () => {
     expect(one.students.every((x) => x.mocks?.length === 1 && x.mocks[0]!.marks.length === 11)).toBe(true); expect(two.students.every((x) => x.mocks?.length === 2)).toBe(true);
   });
   it('đèn xanh khi dư điểm, đỏ khi thiếu nhiều; có em tự chọn quá sức', () => {
-    const s = senior('2029-03-10'), year = examYear(s.date), w = s.students[0]!.wishes!.picks[0], own = { mastery: s.students[0]!.mastery.map(() => 9.9) }, weak = { mastery: s.students[0]!.mastery.map(() => 3) };
+    const s = senior('2029-03-10'), year = examYear(s.date), w = s.students[0]!.wishes!.picks[0], own = { ...s.students[0]!, mastery: s.students[0]!.mastery.map(() => 9.9) }, weak = { ...s.students[0]!, mastery: s.students[0]!.mastery.map(() => 3) };
     expect(lightOf(own, w, year)).toBe('xanh'); expect(lightOf(weak, w, year)).toBe('do');
     const lights = s.students.map((x) => overallLight(x, year)); expect(new Set(lights).size).toBeGreaterThan(1);
   });

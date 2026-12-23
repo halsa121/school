@@ -308,6 +308,9 @@ export interface Student {
   pinned: boolean;
   lastEncouragedOn: ISODate | null;
   lastRemindedOn: ISODate | null;
+  /** Các lần thi Chứng chỉ Ngoại ngữ. */
+  certs?: { on: ISODate; band: number }[];
+  direct?: DirectLetter;
   /** Các đợt thi thử lớp 12: điểm từng môn. */
   mocks?: { on: ISODate; marks: number[] }[];
   /** Ba nguyện vọng đại học, chỉ có ở lớp 12. */
@@ -841,7 +844,12 @@ export interface Alumni {
   /** Đã thi, còn chờ kết quả đại học tháng 7. */
   pending?: true;
   /** Nguyện vọng trúng tuyển và tổng điểm ba môn. */
-  admitted?: { wish: 1 | 2 | 3; school: string; major: string; total: number };
+  admitted?: { wish: 1 | 2 | 3; school: string; major: string; total: number; via?: 'tuyen_thang' | 'ket_hop' };
+  direct?: DirectLetter;
+  certs?: Student['certs'];
+  bonus?: AdmissionBonus;
+  /** Học bổng đầu vào của trường đại học hoặc suất du học. */
+  grant?: 'hoc_bong' | 'du_hoc';
 }
 
 /** Kỷ yếu tập thể của một khóa. */
@@ -974,6 +982,10 @@ export interface Admission {
   /** Thang của điểm sàn; bản lưu cũ không ghi thì còn ở thang 10. */
   outOf?: 30;
   campaigns?: CampaignId[];
+  /** Các lớp chọn mũi nhọn định mở. */
+  streams?: StreamId[];
+  /** Em nào đỗ lớp mũi nhọn nào. */
+  placed?: Record<string, StreamId>;
   accepted: Student[];
 }
 
@@ -1136,6 +1148,27 @@ export interface Teams {
   tutor: boolean;
 }
 
+/** Bốn hướng lớp chọn mũi nhọn. */
+export type StreamId = 'toan_tin' | 'ngoai_ngu' | 'tu_nhien' | 'xa_hoi';
+/** Đề tài dự Cuộc thi Khoa học Kỹ thuật. */
+export interface Project {
+  topicId: string;
+  members: string[];
+  guideId: string | null;
+  /** Hoàn thiện tới đâu, 0–1. */
+  progress: number;
+  /** Đang làm, đã qua vòng Tỉnh, hay đã xong hẳn. */
+  stage: 'lam' | 'quoc_gia' | 'xong';
+  results: string[];
+}
+export interface Research { year: number; projects: Project[] }
+/** Lớp ôn Chứng chỉ Ngoại ngữ và tiến độ của từng em. */
+export interface LanguageCourse { open: boolean; prep: Record<string, number> }
+/** Giấy báo Tuyển thẳng, chờ đỗ tốt nghiệp mới có hiệu lực. */
+export interface DirectLetter { on: ISODate; reason: string; wish: Wish }
+/** Điểm cộng khi xét tuyển kết hợp. */
+export interface AdmissionBonus { points: number; parts: string[]; band?: number }
+
 export type ContestId = 'truong' | 'quan' | 'tinh' | 'cum_nam' | 'cum_nui' | 'cum_duyen_hai' | 'quoc_gia' | 'olympic';
 export type MatchKind = 'bong_ro' | 'van_nghe' | 'chuong_vang';
 export interface Match { date: ISODate; kind: MatchKind; rival: string; won: boolean }
@@ -1285,6 +1318,10 @@ export interface SchoolState {
   foodFault: ISODate | null;
   campus: Campus;
   teams: Teams;
+  /** Lớp nào là lớp chọn mũi nhọn. */
+  streams: Partial<Record<ClassId, StreamId>>;
+  research: Research;
+  language: LanguageCourse;
   lastReport: DailyReport | null;
   /** Mốc đầu ngày để tính chênh lệch cho báo cáo. */
   dayStart: { happiness: number; knowledge: number; conduct: number; reputation: number; wordOfMouth: number };

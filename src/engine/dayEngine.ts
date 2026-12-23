@@ -13,6 +13,9 @@ import { spend } from './actions';
 import { bellsOf, changesSeason } from './bells';
 import { contestToday, runContest } from './contests';
 import { TRAIN_OVER, kindOf, teamDay } from './teamCore';
+import { directLetters } from './direct';
+import { certDay, courseDay, courseMonth } from './language';
+import { fairToday, researchDay } from './research';
 import { closeSquads, makeUpDay, teamMorning, trainTeams } from './teams';
 import { finishTrip, pruneTrips, tripToday } from './dayOff';
 import { NIGHT_END, finishNight, hasNight, refreshNight } from './night';
@@ -387,6 +390,7 @@ function sponsorships(state: SchoolState, rng: ReturnType<typeof newRng>, feed: 
 // Dòng thời gian
 // ---------------------------------------------------------------------------
 
+const SUMMER_MONTHS: ReadonlySet<string> = new Set(['06', '07', '08']);
 type Step = { minute: number; run: (s: SchoolState) => { state: SchoolState; feed?: FeedItem[] } };
 
 function daySteps(state: SchoolState, kind: DayKind): Step[] {
@@ -434,6 +438,12 @@ function daySteps(state: SchoolState, kind: DayKind): Step[] {
     if (plan.cleaning || (state.accreditation.status === 'hen' && state.accreditation.on === addDays(state.date, 1))) at(bells.leave + 15, bigCleaning);
     if (plan.labour) at(kind === 'half' ? bells.noon + 15 : 540, labourDay);
   }
+  // Lớp mũi nhọn không cần việc riêng mỗi ngày; đề tài KHKT và lớp ôn chứng chỉ làm sau tiết chiều.
+  if (state.date.endsWith('-01') && !SUMMER_MONTHS.has(state.date.slice(5, 7))) at(390, (s) => ({ state: courseMonth(s) }));
+  if (kind === 'school') at(bells.leave + 20, (s) => ({ state: courseDay(researchDay(s)) }));
+  at(600, fairToday);
+  at(630, certDay);
+  at(660, directLetters);
   if (teamDay(state).train.size > 0) at(kind === 'summer' ? 600 : bells.leave + TRAIN_OVER, trainTeams);
   // Câu lạc bộ họp sau tiết chiều; nhóm Thiên văn chờ tối Thứ 7 mới mở kính.
   if (!papers && meetingToday(state).length > 0 && (kind === 'school' || kind === 'half' || (kind === 'off' && weekdayIndex(state.date) === 5 && !onHoliday(state.date)))) at(weekdayIndex(state.date) === 5 ? STARS : bells.leave + 25, meetSocieties);
