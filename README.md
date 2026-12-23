@@ -82,6 +82,12 @@ public/sprites/          sprite thay thế
 
 Bảy tổ: Toán, Khoa học tự nhiên, Ngữ văn, Khoa học xã hội, Ngoại ngữ, Tin học – Công nghệ, Thể chất – Quốc phòng. Toán và Khoa học tự nhiên dạy kèm được cho nhau, Ngữ văn và Khoa học xã hội cũng vậy, hiệu quả còn 93%; dạy khác hẳn chuyên môn còn 75%. Khai báo ở `src/data/subjects.ts`.
 
+## Đi lại trong trường
+
+`ActorSystem.route` (`src/engine/actors.ts`) đưa mọi người qua sảnh, hành lang và cầu thang. Mỗi vế thang có hai làn, người sau bước cách người trước một nhịp (`STAIRS`). Khi đã đủ người đang đi tới một cầu thang (`HEADING_MAX`), các em khác ở yên trong lớp hoặc ngoài sân đợi vãn. Trường có nhiều cầu thang thì mọi người tự chia nhau đi.
+
+Xe đạp, xe máy vào nhà gửi xe bằng cửa sau (`SHED_DOOR` ở `src/engine/worldLayout.ts`), tan học ra lại lối đó, không chạy qua sân hay vỉa hè.
+
 ## Phông chữ
 
 Tiêu đề, nút và con số dùng VT323; chữ thường dùng Geologica ExtraLight 200, chỗ nhấn dùng nét 400. Khai báo ở đầu `src/styles.css` và `src/main.tsx`.

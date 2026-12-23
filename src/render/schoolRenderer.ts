@@ -20,7 +20,7 @@ import { wardrobeOf, type Wardrobe } from '../engine/wardrobe';
 import { LION } from '../engine/festivalScene';
 import type { Stall } from '../engine/vendors';
 import { isRaining, weatherToday } from '../engine/weather';
-import { FLOOR_STRIDE, NOTICE_BOARD, ROOM_H, ROOM_SPOTS, SLOTS, WASH_TROUGH, WORLD, YARD_SLOT, frameRight, frameTop, getSlot, inFrame, roomRect, stairBays, worldWidth, type Rect, type Slot } from '../engine/worldLayout';
+import { FLOOR_STRIDE, NOTICE_BOARD, ROOM_H, ROOM_SPOTS, SHED_DOOR, SLOTS, WASH_TROUGH, WORLD, YARD_SLOT, frameRight, frameTop, getSlot, inFrame, roomRect, stairBays, worldWidth, type Rect, type Slot } from '../engine/worldLayout';
 import type { Appearance, Person, Room, RoomLevel, RoomTypeId, SchoolState } from '../types';
 import { todayKind } from '../engine/dayEngine';
 import { PRINCIPAL_ID, principalAt, principalLook } from '../engine/principal';
@@ -349,6 +349,7 @@ export class SchoolRenderer {
     // Cảnh rộng nhiều phòng: mỗi phòng giữ một tấm hình sẵn, luân phiên vẽ lại một phần ba số phòng mỗi khung.
     let pen = ctx, whole = false;
     const drawActor = (a: Actor) => {
+      if (a.shown === 0 || a.zone.startsWith('stair:')) return;
       const person = people.get(a.personId);
       if (!person || (!whole && !seen({ x: a.x - 30, y: a.y - 90, w: 60, h: 100 }))) return;
       const look = this.wardrobe.look(person);
@@ -433,7 +434,17 @@ export class SchoolRenderer {
       });
       const { guest } = this, parent = room.type === 'phong_giao_vien' ? scene.visit : null;
       const visitor: Layered[] = parent && guest ? [{ baseline: guest.y, draw: () => this.drawExtra(pen, { look: parent.look, costume: 'gv_so_mi', pose: 'sit_chat', ...guest, flip: true }, time) }] : [];
-      if (!empty) layered(this.roomProps.get(room.id) ?? [], inside, [...visitor, ...(boss?.roomId === room.id ? bossLayer(() => pen) : []), ...parked, ...games.map((g) => this.toy(pen, g))]);
+      // Xe còn ở ngõ sau thì chỉ thấy qua ô cửa.
+      const lane = room.type === 'lan_xe' ? inside.filter((a) => a.vehicle && a.y <= rect.y + SHED_DOOR.sill) : [];
+      if (lane.length > 0) {
+        pen.save();
+        pen.beginPath();
+        pen.rect(rect.x + SHED_DOOR.x - SHED_DOOR.w / 2, rect.y + SHED_DOOR.top + 5, SHED_DOOR.w, SHED_DOOR.sill - SHED_DOOR.top - 5);
+        pen.clip();
+        layered([], lane);
+        pen.restore();
+      }
+      if (!empty) layered(this.roomProps.get(room.id) ?? [], lane.length > 0 ? inside.filter((a) => !lane.includes(a)) : inside, [...visitor, ...(boss?.roomId === room.id ? bossLayer(() => pen) : []), ...parked, ...games.map((g) => this.toy(pen, g))]);
       pen.restore();
     };
     const shown = state.rooms.filter((r) => r.type !== 'san_the_duc' && seen(roomRect(r)));

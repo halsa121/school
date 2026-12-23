@@ -229,9 +229,10 @@ export const REMIND_SPOTS = [{ x: 688, y: 690 }, { x: 716, y: 689 }] as const;
 /** Chỗ đứng trước bảng của lớp học trong giờ ra chơi. */
 export const BOARD_SPOTS: readonly Spot[] = [{ x: 122, y: 108, pose: 'write', facing: 1 }, { x: 178, y: 107, pose: 'write', facing: -1 }];
 
-/** Chỗ dựng xe trong lán: ba hàng, càng đông xe càng dựng sít. */
+/** Cửa cuốn ở vách sau nhà gửi xe, tính từ góc phòng: `sill` là chân vách, `lane` là mặt ngõ phía sau. */
+export const SHED_DOOR = { x: 100, w: 64, top: 36, sill: 112, lane: 109 } as const;
+/** Chỗ dựng xe trong lán: ba hàng hai bên, chừa lối dắt ở giữa; càng đông xe càng dựng sít. */
 export function parkingSpot(index: number, total: number): { x: number; y: number } {
-  const perRow = Math.max(5, Math.ceil(total / 3));
-  const row = 2 - (Math.floor(index / perRow) % 3), step = 144 / (perRow - 1);
-  return { x: Math.round(28 + (2 - row) * 3 + (index % perRow) * step), y: [122, 139, 156][row] ?? 156 };
+  const half = Math.max(2, Math.ceil(total / 6)), row = 2 - (Math.floor(index / (half * 2)) % 3), i = index % (half * 2), left = i < half, step = 38 / (half - 1);
+  return { x: Math.round((left ? 26 + (i % half) * step : 136 + (i % half) * step) + (2 - row) * 2), y: [124, 140, 156][row] ?? 156 };
 }
