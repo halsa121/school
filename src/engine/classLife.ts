@@ -2,6 +2,7 @@ import { GAME_CONFIG } from '../config/gameConfig';
 import { CLUBS, OFFICER_ROLES, RULES, SPEECH_TOPICS, type RuleDef } from '../data/classLife';
 import { academicStartYear } from '../data/calendarVN';
 import { getTrait, sumEffect } from '../data/traits';
+import { bellsOf } from './bells';
 import { dayKindOf } from './timetable';
 import type { ClassId, ClassOfficers, ClubId, ISODate, OfficerRole, RuleId, SchoolState, SpeechTopic, Student } from '../types';
 import { addDays, diffDays } from '../utils/date';
@@ -15,8 +16,8 @@ import { CLASS_SEATS } from './worldLayout';
 /** 12 bàn đôi, ba hàng bốn bàn; hàng đầu là ghế 0–7. */
 export const SEATS_PER_CLASS = CLASS_SEATS;
 export const FRONT_SEATS = 8;
-/** Thiện cảm từ mức này trở xuống là đang xích mích. */
-export const CONFLICT_AFFINITY = 15;
+/** Thiện cảm từ mức này trở xuống là đang xích mích. Bạn mới quen thấp nhất cũng hơn mức này. */
+export const CONFLICT_AFFINITY = 4;
 
 type Roster = Pick<SchoolState, 'students'>;
 export const classmates = (state: Roster, classId: ClassId): Student[] => state.students.filter((s) => s.classId === classId);
@@ -126,8 +127,9 @@ export function officerFit(student: Student, role: OfficerRole): number {
   const has = (...ids: string[]) => ids.some((id) => student.traits.includes(id));
   const average = standingOf(student).average;
   const raw = role === 'lop_truong' ? (student.conduct - 45) / 50 + (has('lop_truong_guong_mau') ? 0.35 : 0) + (has('truong_thanh_som', 'hoa_dong') ? 0.12 : 0) - (has('tram_lang') ? 0.2 : 0)
+    : role === 'bi_thu' ? (student.conduct - 55) / 70 + (has('dau_tau_phong_trao') ? 0.35 : 0) + (has('hoa_dong', 'truong_thanh_som', 'lop_truong_guong_mau') ? 0.2 : 0) - (has('tram_lang') ? 0.2 : 0)
     : role === 'lop_pho_hoc_tap' ? (average - 5.5) / 3.5 + (has('hoa_dong') ? 0.2 : 0) + (has('can_cu', 'hoc_gioi_huong_noi') ? 0.15 : 0) - (has('thong_minh_luoi') ? 0.25 : 0)
-    : 0.35 + Math.min(0.3, student.friends.filter((f) => f.affinity >= 50).length * 0.08) + (has('dau_tau_phong_trao', 'da_tai_nghe_thuat') ? 0.4 : 0) + (has('cay_hai_cua_lop', 'the_thao') ? 0.2 : 0) - (has('tram_lang') ? 0.25 : 0);
+    : 0.35 + Math.min(0.3, student.friends.filter((f) => f.affinity >= 30).length * 0.08) + (has('dau_tau_phong_trao', 'da_tai_nghe_thuat') ? 0.4 : 0) + (has('cay_hai_cua_lop', 'the_thao') ? 0.2 : 0) - (has('tram_lang') ? 0.25 : 0);
   return clamp(0.5 + raw * 0.7, 0.5, 1.2);
 }
 export const fitLabel = (fit: number): string => (fit >= 1 ? 'Rất hợp' : fit >= 0.75 ? 'Hợp' : 'Còn non');
@@ -210,8 +212,8 @@ export function toggleClub(state: SchoolState, club: ClubId): ActionResult {
   return { state: { ...state, clubs: [...state.clubs, club] }, ok: true, message: `Nhóm ${name} bắt đầu sinh hoạt từ chiều nay.` };
 }
 /** Các em trong nhóm; nhóm Đôi bạn cùng tiến trả về từng cặp: em khá trước, em yếu sau. */
-/** Giờ sinh hoạt nhóm: 16:45 đến 17:30 những ngày học cả ngày. */
-export const clubTime = (state: Pick<SchoolState, 'date' | 'saturdayMorningClasses' | 'clubs'>, minute: number): boolean => state.clubs.length > 0 && minute >= 1005 && minute < 1050 && dayKindOf(state.date, state.saturdayMorningClasses) === 'school';
+/** Giờ sinh hoạt nhóm: 45 phút sau giờ tan học những ngày học cả ngày. */
+export const clubTime = (state: Pick<SchoolState, 'seed' | 'place' | 'date' | 'saturdayMorningClasses' | 'clubs'>, minute: number): boolean => state.clubs.length > 0 && minute >= bellsOf(state).leave && minute < bellsOf(state).leave + 45 && dayKindOf(state.date, state.saturdayMorningClasses) === 'school';
 export function clubMembers(state: Pick<SchoolState, 'students'>, club: ClubId): Student[] {
   const out: Student[] = [];
   for (const mates of groupByClass(state.students).values()) {
@@ -243,11 +245,11 @@ export function chooseSpeech(state: SchoolState, topic: SpeechTopic): ActionResu
 // ---------------------------------------------------------------------------
 
 /** Hôm nay em có ngủ gật hay đi muộn không; cùng ngày luôn cho cùng kết quả. */
-export function slipOf(state: Pick<SchoolState, 'date' | 'rules' | 'seating'>, student: Student): 'ngu_gat' | 'di_muon' | null {
+export function slipOf(state: Pick<SchoolState, 'date' | 'policies' | 'seating'>, student: Student): 'ngu_gat' | 'di_muon' | null {
   const chance = (what: 'ngu_gat' | 'di_muon') => 1 + sumEffect(student.traits, 'slip', (e) => (e.what === what ? e.percent : 0));
   const front = (seatMap(state.seating).get(student.id)?.seat ?? 99) < FRONT_SEATS;
   if (hashId(student.id + state.date, 21) * 100 < chance('di_muon') ) return 'di_muon';
-  if (hashId(student.id + state.date, 22) * 100 < chance('ngu_gat') * (front ? 0.5 : 1) * (state.rules.includes('thu_dien_thoai') ? 0.7 : 1)) return 'ngu_gat';
+  if (hashId(student.id + state.date, 22) * 100 < chance('ngu_gat') * (front ? 0.5 : 1) * (state.policies.dien_thoai === 'thu' ? 0.7 : 1)) return 'ngu_gat';
   return null;
 }
 

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { roomGuide } from '../data/guide';
 import { ROOM_DEFS, getRoomTitle } from '../data/rooms';
-import { demolishProblem, demolishRefund, demolishRoom, upgradeAll, upgradeProblem, upgradeRoom } from '../engine/building';
+import { demolishProblem, demolishRefund, demolishRoom, openSlots, roomTypeProblem, upgradeAll, upgradeProblem, upgradeRoom } from '../engine/building';
+import { GATE_MODES, gateLoad, setGateMode } from '../engine/gates';
 import { getSlot } from '../engine/worldLayout';
 import { PREVIEW_SCALE, drawRoomPreview, roomPreviewWidth } from '../render/schoolRenderer';
 import { game, useGame } from '../state/store';
-import type { Room, RoomLevel, RoomTypeId, SchoolState } from '../types';
+import type { GateMode, Room, RoomLevel, RoomTypeId, SchoolState } from '../types';
 import { formatVND } from '../utils/format';
 import { Modal, Portrait } from './common';
 import { InfoButton } from './Info';
@@ -16,6 +17,23 @@ export function RoomPreview({ type, level, slot, className = '' }: { type: RoomT
     if (ref.current) drawRoomPreview(ref.current, type, level, slot ? getSlot(slot) : { floor: 2, column: 0 });
   }, [type, level, slot]);
   return <canvas ref={ref} className={`pixel room-preview ${className}`} width={roomPreviewWidth(type) * PREVIEW_SCALE} height={160 * PREVIEW_SCALE} role="img" aria-label={`${ROOM_DEFS[type].name} bậc ${level}`} />;
+}
+
+/** Giờ mở và người trực của một cổng phụ. */
+function GateControls({ school, id }: { school: SchoolState; id: string }) {
+  const { gates, capacity, jam } = gateLoad(school), gate = gates.find((g) => g.id === id);
+  if (!gate) return null;
+  return (
+    <section>
+      <div className="segmented segmented-wrap" role="group" aria-label="Giờ mở cổng">
+        {(Object.keys(GATE_MODES) as GateMode[]).map((mode) => <button key={mode} type="button" aria-pressed={gate.mode === mode} onClick={() => { if (gate.mode !== mode) game.run((s) => setGateMode(s, id, mode)); }}>{GATE_MODES[mode]}</button>)}
+      </div>
+      <dl className="facts facts-wide">
+        <div><dt>Người trực</dt><dd>{gate.guarded ? 'Có Bảo vệ' : <><span className="bad-text">Chưa có Bảo vệ.</span> <button type="button" className="link" onClick={() => { game.openRoom(null); game.openStaffTab('nv'); }}>Tuyển người</button></>}</dd></div>
+        <div><dt>Sáng nay</dt><dd>{school.students.length} em qua {gates.length} cổng, đủ chỗ cho {capacity}{jam > 0 ? <span className="bad-text">, đang dồn ứ</span> : ', thông thoáng'}</dd></div>
+      </dl>
+    </section>
+  );
 }
 
 export function RoomModal() {
@@ -39,11 +57,12 @@ function RoomDetails({ room, school }: { room: Room; school: SchoolState }) {
   const homeroom = school.teachers.find((t) => room.classId !== null && t.homeroomClass === room.classId);
   const blocked = next ? upgradeProblem(school, room) : null;
   const locked = demolishProblem(school, room);
+  const gymCost = ROOM_DEFS.nha_the_chat.levels[0]?.cost ?? 0, gymProblem = roomTypeProblem(school, 'nha_the_chat') ?? (school.fund < gymCost ? `Cần ${formatVND(gymCost)}.` : openSlots(school).some((s) => s.size === 'L') ? null : 'Cần một ô rộng còn trống trong nhà.');
   const usage =
     room.type === 'phong_hoc' ? (room.classId ? `${students.length}/${current.capacity} học sinh` : 'Trống, sẵn sàng đón lớp mới')
       : room.type === 'nha_ve_sinh' || room.type === 'lan_xe' ? `${school.students.length}/${current.capacity} học sinh sử dụng`
         : room.type === 'phong_giao_vien' ? `${school.teachers.length}/${current.capacity} giáo viên`
-          : room.type === 'phong_hieu_truong' ? `Tiếp được ${current.capacity} khách` : `Sức chứa ${current.capacity}`;
+          : room.type === 'phong_hieu_truong' ? `Tiếp được ${current.capacity} khách` : room.type === 'cong_phu' ? `Đón ${current.capacity} em mỗi sáng` : `Sức chứa ${current.capacity}`;
 
   return (
     <Modal label={getRoomTitle(room)} onClose={() => game.openRoom(null)}>
@@ -51,6 +70,7 @@ function RoomDetails({ room, school }: { room: Room; school: SchoolState }) {
         <h2>{getRoomTitle(room)} <span className="level-tag">Bậc {room.level}/10</span></h2>
         <InfoButton page={roomGuide(room.type)} />
       </header>
+      {room.type === 'cong_phu' && <GateControls school={school} id={room.id} />}
       <RoomPreview slot={room.slot} type={room.type} level={level} />
       <div className="room-levels" role="group" aria-label="Xem nội thất theo bậc phòng">
         {def.levels.map((l) => (
@@ -68,6 +88,7 @@ function RoomDetails({ room, school }: { room: Room; school: SchoolState }) {
         <section>
           <h3>Học sinh lớp {room.classId}</h3>
           <button type="button" className="link" onClick={() => { if (room.classId) { game.selectClass(room.classId); game.openRoom(null); game.openClassTab('cho_ngoi'); } }}>Mở sơ đồ chỗ ngồi</button>
+          <button type="button" className="link" onClick={() => { if (room.classId) { game.selectClass(room.classId); game.openRoom(null); game.openClassTab('so_dau_bai'); } }}>Xem Sổ đầu bài</button>
           <div className="faces">
             {students.map((s) => (
               <button key={s.id} type="button" className="face" title={s.fullName} aria-label={`Mở hồ sơ ${s.fullName}`} onClick={() => game.openPerson(s.id)}>
@@ -87,6 +108,12 @@ function RoomDetails({ room, school }: { room: Room; school: SchoolState }) {
         {next && sameType > 1 && (
           <button type="button" className="btn" onClick={() => game.run((s) => upgradeAll(s, room.type))}>
             Nâng cả {sameType} {def.name.toLowerCase()} thêm một bậc
+          </button>
+        )}
+        {room.type === 'san_the_duc' && school.level >= (ROOM_DEFS.nha_the_chat.levels[0]?.requiredSchoolLevel ?? 0) && (
+          <button type="button" className="btn btn-gold" disabled={gymProblem !== null} onClick={() => { game.openRoom(null); game.startPlacing('nha_the_chat'); }}>
+            Nâng thành Nhà Thể chất Đa năng
+            <small>{gymProblem ?? `${formatVND(gymCost)}, chọn một ô rộng trong nhà`}</small>
           </button>
         )}
         <button type="button" className={`btn ${asking ? 'btn-danger' : ''}`} disabled={locked !== null} onClick={() => {

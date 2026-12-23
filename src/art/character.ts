@@ -290,8 +290,9 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpressi
   const neck = () => px.part(look.skin.line, (p) => p.rect(headX - 1, headY + 5, 4, 4, (x, y) => (y < headY + 7 ? look.skin.deep : x > headX + 1 ? look.skin.shade : look.skin.base)));
   /** Giờ thể dục, quốc phòng, đá bóng thì để cặp lại lớp. */
   const daily = costume !== 'the_duc' && costume !== 'the_duc_dong' && costume !== 'dp_the_duc' && costume !== 'dp_the_duc_dong' && costume !== 'quoc_phong' && costume !== 'ao_clb';
-  const bag = has('cap_sach') && (!sitting || riding) && daily;
-  const tote = has('tui_vai') && !bag && (!sitting || riding) && daily;
+  const carried = a.bag ? a.bag.worn : daily, room = !sitting || riding;
+  const tote = has('tui_vai') && !has('cap_sach') && room && carried;
+  const bag = (has('cap_sach') || a.bag !== undefined) && !tote && room && carried, bagSeed = a.bag?.code ?? seed;
   const drawTote = (x: number) => {
     const canvas = cloth(0xecdcb8);
     px.path([[x + 1, neckY + 1], [x, hipY - 2]], tone(canvas, 2)); px.path([[x + 4, neckY + 1], [x + 5, hipY - 2]], tone(canvas, 3));
@@ -305,7 +306,7 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpressi
     farArm();
     nearArm(); layer('tay');
     drawTorso(); layer('than');
-    if (bag) backpack(px, hx - 5, neckY + 1, 12, seed);
+    if (bag) backpack(px, hx - 5, neckY + 1, 12, bagSeed);
     if (tote) drawTote(hx + 3);
     layer('cap');
     px.part(look.skin.line, (p) => p.rect(headX - 2, headY + 5, 5, 4, look.skin.shade));
@@ -314,7 +315,7 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpressi
     hairBack(px, a, look.hair, look.skin, headX, headY, sway, seed); layer('toc');
   } else {
     hairBehind(px, a, look.hair, headX, headY, sway, seed); layer('toc_sau');
-    if (bag) backpack(px, hx - 9, neckY + 1, 7, seed);
+    if (bag) backpack(px, hx - 9, neckY + 1, 7, bagSeed);
     layer('cap');
     farArm(); layer('tay');
     drawLegs(); layer('chan');

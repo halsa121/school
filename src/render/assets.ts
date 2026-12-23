@@ -74,7 +74,7 @@ const lookKeys = new WeakMap<Appearance, string>();
 
 function lookKey(a: Appearance): string {
   let key = lookKeys.get(a);
-  if (!key) lookKeys.set(a, (key = [a.gender, a.hairStyle, a.fringe, a.hairColor, a.skin, a.outfit, a.outfitColor, ...a.accessories, a.uniform ? JSON.stringify(a.uniform) : ''].join('.')));
+  if (!key) lookKeys.set(a, (key = [a.gender, a.hairStyle, a.fringe, a.hairColor, a.skin, a.outfit, a.outfitColor, ...a.accessories, a.uniform ? JSON.stringify(a.uniform) : '', a.bag ? `${a.bag.code}${a.bag.worn ? 'd' : 'c'}` : ''].join('.')));
   return key;
 }
 

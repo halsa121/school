@@ -84,12 +84,12 @@ function chatContexts(state: SchoolState, a: Student, b: Student): { list: ChatW
   if (fromMarks && average >= 8) list.push('diem_cao');
   if (fromMarks && average < 6) list.push('diem_thap');
   const ahead = calendarOf(state.date).map((e) => ({ e, days: diffDays(state.date, e.start) })).filter((x) => x.days > 0 && x.days <= 12);
-  const exam = ahead.find((x) => x.e.kind === 'thi' && x.e.id !== 'thi_hsg');
+  const exam = ahead.find((x) => x.e.kind === 'thi');
   if (isExamDay(state.date)) list.push('dang_thi');
   else if (exam) list.push('sap_thi');
   if (ahead.some((x) => FESTIVE.includes(x.e.id))) list.push('sap_le');
   if (state.clubs.length > 0) list.push('co_nhom');
-  if (state.rules.includes('thu_dien_thoai')) list.push('co_noi_quy');
+  if (state.policies.dien_thoai === 'thu') list.push('co_noi_quy');
   if (a.fondness >= 60) list.push('chu_nhiem');
   return { list, days: exam?.days ?? 0 };
 }

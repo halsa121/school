@@ -1,6 +1,7 @@
 import { compressToUTF16, decompressFromUTF16 } from 'lz-string';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { CLUBS, OFFICER_ROLES, RULES } from '../data/classLife';
+import { DEFAULT_POLICIES } from '../data/policies';
 import { LEGACY_FAMILY } from '../data/families';
 import { CONCERNS } from '../data/meeting';
 import { DEFAULT_LOGO, isLogo } from '../data/logos';
@@ -15,6 +16,8 @@ import { clamp } from '../utils/format';
 import { modernize } from './appearance';
 import { ensureSeating } from './classLife';
 import { snapshot } from './dayEngine';
+import { freshV3 } from './v3State';
+import { refreshWorkerMarket, staffOldSchool } from './workers';
 import { isKnownEvent } from './eventsEngine';
 import { contestWord, spreadWord } from './fame';
 import { emptyBooks, mean, round1, schoolTermAverage } from './grades';
@@ -22,7 +25,8 @@ import { hashId } from './hash';
 import { backfillBooks } from './learning';
 import { DEFAULT_PLACE, getWard } from './place';
 import { Rng } from './rng';
-import { repairTimetables } from './scheduler';
+import { defaultCombos, repairTimetables } from './scheduler';
+import { ensureWishes } from './wishes';
 import { SLOTS, YARD_SLOT, getSlot, inFrame } from './worldLayout';
 
 export const SAVE_KEY = 'thpt_vn_save_v1';
@@ -73,6 +77,7 @@ export function validateSave(raw: unknown): string[] {
   if (isList(s.eventQueue) && isList(s.scheduledEvents)) need([...s.eventQueue, ...s.scheduledEvents].every((e) => isObject(e) && isText(e.eventId) && isKnownEvent(e.eventId) && isList(e.studentIds) && isList(e.teacherIds)), 'Có sự kiện không xác định.');
   if (isList(s.alumni)) need(s.alumni.every((a) => isObject(a) && isText(a.studentId) && isText(a.fullName) && isObject(a.appearance) && isNumber(a.graduationScore) && isNumber(a.donatedTotal)), 'Sổ cựu học sinh bị hỏng.');
   need(isObject(s.teacherMarket) && isList(s.teacherMarket.candidates) && s.teacherMarket.candidates.every(validTeacher), 'Danh sách ứng viên giáo viên bị hỏng.');
+  need(s.workers === undefined || (isList(s.workers) && s.workers.every((w) => isObject(w) && isText(w.id) && isText(w.fullName) && isText(w.role) && hasNumbers(w, ['skill', 'monthlySalary']))), 'Danh sách nhân viên bị hỏng.');
   need(s.admission === null || (isObject(s.admission) && isNumber(s.admission.year) && isNumber(s.admission.seed) && isList(s.admission.accepted) && s.admission.accepted.every(validStudent)), 'Dữ liệu tuyển sinh bị hỏng.');
   need(hasNumbers(s.dayStart, ['knowledge', 'reputation']), 'Thiếu mốc báo cáo ngày.');
   return errors;
@@ -159,6 +164,20 @@ const upgradeAlumni = (a: OldAlumni): Alumni => ({
   records: unpackRecords(a.records ?? []), code: a.code ?? a.studentId.slice(0, 8), birthDate: a.birthDate ?? `${a.graduationYear - 18}-01-01`, ethnicity: a.ethnicity ?? 'kinh', hometown: a.hometown ?? '', family: a.family ?? null, potential: a.potential ?? null,
 });
 
+/** Bản cũ cho tim từ rất sớm. Quy về thang mới: bạn học 0,5–3 tim, bạn thân 7 tim, đôi quý mến từ 8 tim. */
+export function newAffinity(value: number, sweet: boolean): number {
+  const marks = [[0, 0], [15, 3.8], [16, 5], [40, 35], [62, 70], [80, 82], [100, 100]] as const;
+  const at = Math.max(1, marks.findIndex(([from]) => value <= from));
+  const [x0, y0] = marks[at - 1] ?? [0, 0], [x1, y1] = marks[at] ?? [100, 100];
+  const mapped = y0 + ((Math.min(100, value) - x0) / (x1 - x0)) * (y1 - y0);
+  return sweet ? Math.max(mapped, GAME_CONFIG.relations.romanceFrom) : mapped;
+}
+/** Giáo viên từ bản lưu cũ đều là người của trường: cơ hữu, về trường từ ngày đầu, thiếu năm sinh thì tự có một năm hợp lý. */
+const withCareer = (t: Teacher, start: string): Teacher => ({
+  ...t, contract: isObject(t.contract) ? t.contract : { kind: 'co_huu', until: null }, joinedOn: isDate(t.joinedOn) ? t.joinedOn : (t.notes.at(-1)?.date ?? start), leaving: t.leaving ?? null, unhappyDays: number(t.unhappyDays, 0), suspended: t.suspended ?? null,
+  birthDate: isDate(t.birthDate) ? t.birthDate : `${1975 + Math.floor(hashId(t.id, 304) * 24)}-0${1 + Math.floor(hashId(t.id, 305) * 9)}-15`,
+});
+
 const number = (value: unknown, fallback: number) => (isNumber(value) ? value : fallback);
 const record = <T extends object>(value: unknown, fallback: T): T => (isObject(value) ? (value as T) : fallback);
 
@@ -212,7 +231,9 @@ function upgrade(data: SaveData): SaveData {
   const school = data.school as Omit<SchoolState, 'students' | 'alumni'> & { students: OldStudent[]; alumni: OldAlumni[] };
   const old = school.students.some((s) => s.stats) || !isObject(school.grounds);
   const groups = splitGroups(school.teachers, record(school.timetables, {}));
-  const teacher = (t: Teacher, i: number): Teacher => ({ ...t, subjectGroup: groups.get(t.id) ?? splitGroup(t.subjectGroup, i % 2 === 0), appearance: modernize(t.appearance as unknown as Json), ethnicity: isText(t.ethnicity) ? t.ethnicity : 'kinh', traits: modernTraits(t.traits) });
+  const teacher = (t: Teacher, i: number): Teacher => withCareer({ ...t, subjectGroup: groups.get(t.id) ?? splitGroup(t.subjectGroup, i % 2 === 0), appearance: modernize(t.appearance as unknown as Json), ethnicity: isText(t.ethnicity) ? t.ethnicity : 'kinh', traits: modernTraits(t.traits) }, GAME_CONFIG.startDate);
+  const modern = Array.isArray(school.workers), lovers = new Set((Array.isArray(school.romances) ? school.romances : []).flatMap((r) => [`${r.a}|${r.b}`, `${r.b}|${r.a}`]));
+  const friendly = (s: Student): Student => (modern ? s : { ...s, friends: s.friends.map((f) => ({ ...f, affinity: newAffinity(f.affinity, lovers.has(`${s.id}|${f.studentId}`)) })) });
   const moods = school.students.flatMap((s) => (s.stats ? [((s.stats.tinhThan ?? 60) + 100 - (s.stats.stress ?? 30)) / 2] : []));
   const rooms = old ? school.rooms.map((r) => ({ ...r, level: ([1, 4, 7][r.level - 1] ?? r.level) as RoomLevel })) : school.rooms;
   const used = rooms.filter((r) => r.slot !== YARD_SLOT.id).map((r) => getSlot(r.slot));
@@ -220,7 +241,9 @@ function upgrade(data: SaveData): SaveData {
   const counters = school.counters;
   const fame = school.termAverage === undefined ? modernFame(school) : { reputation: school.reputation, wordOfMouth: school.wordOfMouth, termAverage: school.termAverage };
   const next: SchoolState = {
+    ...freshV3(),
     ...school,
+    policies: { ...DEFAULT_POLICIES, ...(Array.isArray(school.rules) && ['thu_dien_thoai', 'khoa_dien_thoai'].some((id) => (school.rules as string[]).includes(id)) ? { dien_thoai: 'thu' as const } : {}), ...record(school.policies, {}) },
     logo: isLogo(school.logo) ? school.logo : DEFAULT_LOGO,
     place,
     uniforms: cleanUniforms(school.uniforms),
@@ -229,7 +252,7 @@ function upgrade(data: SaveData): SaveData {
     ...fame,
     grounds: isObject(school.grounds) ? school.grounds : { floors: Math.max(GAME_CONFIG.startingGrounds.floors, ...used.map((s) => s.floor)), columns: Math.max(GAME_CONFIG.startingGrounds.columns, ...used.map((s) => s.column + 1)) },
     rooms: withOffice(rooms, isObject(school.grounds) ? school.grounds : { floors: Math.max(GAME_CONFIG.startingGrounds.floors, ...used.map((s) => s.floor)), columns: Math.max(GAME_CONFIG.startingGrounds.columns, ...used.map((s) => s.column + 1)) }, school.date),
-    students: school.students.map((s) => upgradeStudent(s, school.date, true)),
+    students: school.students.map((s) => friendly(upgradeStudent(s, school.date, true))),
     teachers: school.teachers.map(teacher),
     alumni: school.alumni.map(upgradeAlumni),
     teacherMarket: { ...school.teacherMarket, candidates: school.teacherMarket.candidates.map(teacher) },
@@ -239,11 +262,12 @@ function upgrade(data: SaveData): SaveData {
     meeting: validMeeting(school.meeting) ? school.meeting : null, romances: Array.isArray(school.romances) ? school.romances.filter((r) => isObject(r) && isText(r.a) && isText(r.b) && [1, 2, 3, 4].includes(r.stage)) : [],
     eventLog: Array.isArray(school.eventLog) ? school.eventLog : [], principal: school.principal === 'nu' ? 'nu' : 'nam', rulesTerm: isText(school.rulesTerm) ? school.rulesTerm : null,
     // Bản cũ bật học Thứ 7 bằng nút riêng, nay là một nội quy; khóa điện thoại đổi tên.
-    rules: RULES.map((r) => r.id).filter((id) => (Array.isArray(school.rules) && ((school.rules as string[]).includes(id) || (id === 'thu_dien_thoai' && (school.rules as string[]).includes('khoa_dien_thoai')))) || (id === 'bo_tro_t7' && school.saturdayMorningClasses)),
+    rules: RULES.map((r) => r.id).filter((id) => (Array.isArray(school.rules) && (school.rules as string[]).includes(id)) || (id === 'bo_tro_t7' && school.saturdayMorningClasses)),
     emulation: record(school.emulation, { points: {}, flagClass: null, lastSummary: null }), speech: school.speech ?? null, treats: record(school.treats, {}), festivity: isObject(school.festivity) && isText(school.festivity.key) && [0, 1, 2].includes(school.festivity.tier) ? school.festivity : null,
     lastReport: school.lastReport && 'happinessDelta' in school.lastReport ? school.lastReport : null,
   };
-  const ready = repairTimetables(ensureSeating(next));
+  const staffed = modern ? next : refreshWorkerMarket({ ...next, workers: staffOldSchool(next) });
+  const ready = ensureWishes(repairTimetables(ensureSeating(modern ? staffed : defaultCombos(staffed))));
   return { ...data, school: 'happiness' in school.dayStart && school.termAverage !== undefined ? ready : { ...ready, dayStart: snapshot(ready) } };
 }
 

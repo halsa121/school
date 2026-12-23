@@ -24,7 +24,9 @@ import { activeClasses } from '../engine/indicators';
 import { bestRoom } from '../engine/learning';
 import { ROMANCE_STAGES, fondnessLabel, romanceOf, tierOf } from '../engine/relations';
 import { weeklyPeriods } from '../engine/scheduler';
-import { dismissTeacher, hireTeacher } from '../engine/staff';
+import { dismissTeacher, hireTeacher, makePermanent, permanentProblem } from '../engine/staff';
+import { postsOf } from '../engine/posts';
+import { CONTRACTS, ageOf, contractName, isStaff } from '../engine/careers';
 import { game, useGame } from '../state/store';
 import { winterLabel } from '../engine/wardrobe';
 import { TRANSPORT_LABEL, transportOf } from '../engine/traffic';
@@ -210,7 +212,8 @@ function TeacherProfile({ teacher, school }: { teacher: Teacher; school: SchoolS
   const load = school ? weeklyPeriods(school).get(teacher.id) : undefined;
   const raiseWait = school ? cooldownLeft(teacher.lastRaiseOn, school.date, GAME_CONFIG.salaryRaise.cooldownDays) : 0;
   const bonusWait = school ? cooldownLeft(teacher.lastBonusOn, school.date, GAME_CONFIG.bonus.cooldownDays) : 0;
-  const role = isHomeroom ? `Giáo viên ${group.name}, chủ nhiệm ${teacher.homeroomClass ?? GAME_CONFIG.firstClassId}` : `Giáo viên ${group.name}`;
+  const posts = school ? postsOf(school, teacher.id).map((p) => (p.groups ? `Tổ trưởng ${p.name}` : p.name)) : [];
+  const role = posts.length > 0 ? [...posts, isHomeroom ? `chủ nhiệm ${teacher.homeroomClass ?? ''}` : ''].filter(Boolean).join(', ') : isHomeroom ? `Giáo viên ${group.name}, chủ nhiệm ${teacher.homeroomClass ?? GAME_CONFIG.firstClassId}` : `Giáo viên ${group.name}`;
 
   return (
     <>
@@ -218,9 +221,10 @@ function TeacherProfile({ teacher, school }: { teacher: Teacher; school: SchoolS
         <Facts
           rows={[
             ['Giới tính', genderLabel[teacher.gender]],
-            ['Ngày sinh', formatDate(teacher.birthDate)],
+            ['Ngày sinh', `${formatDate(teacher.birthDate)}, ${ageOf(teacher, school?.date ?? GAME_CONFIG.startDate)} tuổi`],
             ['Dân tộc', ethnicityLabel(teacher.ethnicity)],
             ['Quê quán', teacher.hometown],
+            ...(school ? [['Hợp đồng', contractText(teacher)] as [string, ReactNode]] : []),
             ['Dạy môn', subjectsOf(teacher.subjectGroup).map((s) => s.name).join(', ')],
             ['Lương', `${formatVND(teacher.monthlySalary)}/tháng`],
             ...(load ? [['Số tiết', `${load.own + load.substitute} tiết/tuần${load.substitute > 0 ? `, gồm ${load.substitute} tiết ngoài tổ` : ''}`] as [string, ReactNode]] : []),
@@ -265,7 +269,7 @@ function TeacherProfile({ teacher, school }: { teacher: Teacher; school: SchoolS
               Tăng lương {GAME_CONFIG.salaryRaise.percent}%
               {raiseWait > 0 && <small>Chờ thêm {raiseWait} ngày</small>}
             </button>
-            <HomeroomPicker teacher={teacher} classes={classes} school={school} />
+            {isStaff(teacher) ? <HomeroomPicker teacher={teacher} classes={classes} school={school} /> : <button type="button" className="btn" disabled={permanentProblem(teacher, school.date) !== null} onClick={() => game.run((s) => makePermanent(s, teacher.id))}>Đề nghị vào cơ hữu</button>}
             <DismissButton teacher={teacher} />
           </>
         ) : (
@@ -282,6 +286,9 @@ function TeacherProfile({ teacher, school }: { teacher: Teacher; school: SchoolS
     </>
   );
 }
+
+/** Loại hợp đồng, hạn và những điều đáng để ý. */
+const contractText = (t: Teacher): string => [contractName(t.contract), t.contract.until ? `tới ${formatDate(t.contract.until)}` : '', t.leaving ? `nghỉ từ ${formatDate(t.leaving.on)}` : '', t.suspended ? `đình chỉ tới ${formatDate(t.suspended.until)}` : ''].filter(Boolean).join(', ');
 
 /** Giao chủ nhiệm một lớp; mỗi giáo viên chỉ chủ nhiệm một lớp. */
 function HomeroomPicker({ teacher, classes, school }: { teacher: Teacher; classes: readonly ClassId[]; school: SchoolState }) {
@@ -310,8 +317,8 @@ function DismissButton({ teacher }: { teacher: Teacher }) {
       game.openPerson(null);
       game.run((s) => dismissTeacher(s, teacher.id));
     }}>
-      {asking ? `Xác nhận cho ${teacher.fullName} nghỉ` : 'Cho thôi việc'}
-      <small>Trợ cấp {formatVND(teacher.monthlySalary)}</small>
+      {asking ? `Xác nhận cho ${teacher.fullName} nghỉ` : isStaff(teacher) ? 'Cho thôi việc' : 'Chấm dứt hợp đồng'}
+      {isStaff(teacher) && <small>Trợ cấp {formatVND(teacher.monthlySalary)}</small>}
     </button>
   );
 }
@@ -329,7 +336,7 @@ function CandidateProfile({ teacher }: { teacher: Teacher }) {
           {TEACHER_KEYS.map((key) => <StatBar key={key} label={TEACHER_STAT_LABELS[key]} value={teacher.stats[key]} />)}
         </section>
       </div>
-      <footer className="profile-actions"><button type="button" className="btn btn-primary" onClick={() => game.run((s) => hireTeacher(s, teacher.id))}>Mời về trường</button></footer>
+      <footer className="profile-actions">{CONTRACTS.map((c, i) => <button key={c.id} type="button" className={`btn ${i === 0 ? 'btn-primary' : ''}`} onClick={() => game.run((s) => hireTeacher(s, teacher.id, c.id))}>{c.name}</button>)}</footer>
     </>
   );
 }

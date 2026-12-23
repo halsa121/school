@@ -28,7 +28,7 @@ export function phenomenaOn(seed: number, region: Region, date: ISODate, minute:
   if (w.kind === 'nang_gat' && w.temp >= 36) add('nang_nong', swell(minute, 600, 960, 60, 60));
   if (region === 'trung' && w.kind === 'nang_gat' && month >= 4 && month <= 8) add('gio_lao', swell(minute, 480, 1020, 60, 60));
   if (!w.rain && (w.kind === 'gio_lanh' || w.kind === 'ret')) add('gio_mua', 1);
-  if (!w.rain && !found.has('suong_mu') && (region === 'nam' ? month === 12 || month <= 3 : month >= 9 && month <= 12) && roll(26) < 0.45) add('loc_la', Math.max(swell(minute, 574, 600, 3, 3), swell(minute, 700, 745, 3, 3), swell(minute, 960, 990, 3, 3)));
+  if (!w.rain && !found.has('suong_mu') && (region === 'nam' ? month === 12 || month <= 3 : month >= 9 && month <= 12) && roll(26) < 0.45) add('loc_la', Math.max(swell(minute, 527, 552, 3, 3), swell(minute, 700, 745, 3, 3), swell(minute, 960, 990, 3, 3)));
   if (w.kind === 'bao') add('gio_bao', 1);
   if ((!w.rain || end < 990) && w.kind !== 'bao' && roll(27) < 0.4) add('rang_chieu', swell(minute, 990, 1110, 30, 30));
   if (w.temp <= 14 && !wet) add('ret_buot', minute < 500 ? 1 : 0);

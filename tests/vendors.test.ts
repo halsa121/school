@@ -99,10 +99,11 @@ describe('hàng rong trước cổng', () => {
     else expect(result.errors).toEqual([]);
   });
 
-  it('học sinh ghé mua, cầm quà đi rồi vẫn vào lớp đúng giờ; trưa ra ăn rồi quay lại; chiều về hết', () => {
-    const s = on('2026-09-08'), system = new ActorSystem();
+  it('học sinh ghé mua, cầm quà đi rồi vẫn vào lớp đúng giờ; tan học đứng ăn rồi mới về, chiều về hết', () => {
     const shoppers = new Set<string>(), carriers = new Set<string>(), eaters = new Set<string>();
     let cries = 0;
+    for (const date of ['2026-09-08', '2026-09-09', '2026-09-10']) {
+    const s = on(date), system = new ActorSystem();
     for (let minute = GAME_CONFIG.dayStartMinute; minute < 1200; minute += 0.5) {
       system.sync(s, minute);
       for (let i = 0; i < 5; i++) system.step(0.1, s);
@@ -110,7 +111,7 @@ describe('hàng rong trước cổng', () => {
       for (const a of system.actors) {
         if (a.buying) { shoppers.add(a.personId); expect(a.x).toBeLessThan(620); expect(a.y).toBeGreaterThan(705); }
         if (a.snack) carriers.add(a.personId);
-        if (a.pose === 'snack') eaters.add(a.personId);
+        if (a.pose === 'snack' || a.pose === 'eat') eaters.add(a.personId);
       }
       if (minute === 430 || minute === 600 || minute === 850) for (const a of system.actors) {
         if (a.kind !== 'student' || isAbsent(s, s.students.find((p) => p.id === a.personId)!)) continue;
@@ -118,10 +119,11 @@ describe('hàng rong trước cổng', () => {
         expect(['walk', 'away'], `${minute} ${a.personId} ${a.route.length} ${a.vehicle} ${a.x}`).not.toContain(a.zone);
       }
     }
+    for (const a of system.actors) { expect(a.zone).toBe('away'); expect(a.snack).toBeNull(); expect(a.dining).toBe(false); }
+    }
     expect(shoppers.size).toBeGreaterThan(3);
     expect(carriers.size).toBe(shoppers.size);
     expect(eaters.size).toBeGreaterThan(0);
     expect(cries).toBeGreaterThan(0);
-    for (const a of system.actors) { expect(a.zone).toBe('away'); expect(a.snack).toBeNull(); }
   });
 });

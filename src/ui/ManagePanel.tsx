@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { getSchoolLevel } from '../data/schoolLevels';
+import { gateLoad } from '../engine/gates';
 import { changeUniforms, renameProblem, renameSchool, uniformProblem } from '../engine/manage';
 import { COMPETITION, placeInfo } from '../engine/place';
 import { dressLabel } from '../engine/wardrobe';
@@ -37,7 +38,7 @@ function RenameForm({ school }: { school: SchoolState }) {
 }
 
 export function ManagePanel({ school }: { school: SchoolState }) {
-  const info = placeInfo(school.place);
+  const info = placeInfo(school.place), load = gateLoad(school);
   return (
     <>
       <section className="school-card">
@@ -52,6 +53,7 @@ export function ManagePanel({ school }: { school: SchoolState }) {
           <div><dt>Hôm nay</dt><dd>{formatDate(school.date)}, mặc {dressLabel(school)}</dd></div>
           <div><dt>Quanh trường</dt><dd>{info.ward.highSchools} trường THPT, cạnh tranh {COMPETITION[info.competition]?.label.toLowerCase()}</dd></div>
           <div><dt>Đối thủ</dt><dd>{info.rivals.join(', ')}</dd></div>
+          <div><dt>Cổng trường</dt><dd>{load.gates.length} cổng, đủ chỗ cho {load.capacity} em mỗi sáng{load.jam > 0 ? <span className="bad-text">, đang dồn ứ: {load.causes.join(', ')}</span> : ''}</dd></div>
           <div><dt>Thi thố</dt><dd>{info.contest.replace(/^k/, 'K')}</dd></div>
         </dl>
       </section>

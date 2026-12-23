@@ -5,9 +5,13 @@ import { formatVND } from '../utils/format';
 import { diffDays } from '../utils/date';
 import { clamp } from '../utils/format';
 import { cooldownLeft, spend, type ActionResult } from './actions';
+import { bellsOf } from './bells';
 import { todayKind } from './dayEngine';
+import { gatesOf } from './gates';
 import { hashId } from './hash';
+import { worldWidth } from './worldLayout';
 import { isAbsent } from './learning';
+import { hasNight } from './night';
 import { placeInfo } from './place';
 import type { DayKind } from './timetable';
 import { isRaining, weatherToday, type Weather } from './weather';
@@ -17,12 +21,12 @@ export interface Stall {
   vendor: VendorDef;
   x: number;
   y: number;
-  /** Đang đẩy hàng tới (1), đang về (−1) hay đã bày hàng (0). */
+  /** Đang đẩy hàng sang phải (1), sang trái (−1) hay đã bày hàng (0). */
   moving: 1 | 0 | -1;
   /** Phút dọn hàng. */
   until: number;
 }
-interface Post { vendor: VendorDef; x: number; from: number; until: number }
+interface Post { vendor: VendorDef; x: number; home: number; from: number; until: number }
 
 /** Ba chỗ trước hàng rào, chừa cổng, bốt trực và bến xe buýt. Chỗ thứ ba có khi trường đã đông. */
 export const STALL_SPOTS = [385, 62, 517] as const;
@@ -34,20 +38,29 @@ const PUSH_SPEED = 70;
 /** Khách đứng chờ bên phải quầy, tính từ tâm quầy. */
 export const CUSTOMER_SPOTS = [{ dx: 54, dy: 3 }, { dx: 78, dy: 6 }, { dx: 101, dy: 2 }, { dx: 66, dy: 14 }] as const;
 
-const HOURS: Partial<Record<DayKind, Partial<Record<ShiftId, readonly [number, number]>>>> = {
-  school: { sang: [330, 428], trua: [680, 812], chieu: [990, 1088] },
-  half: { sang: [330, 428], trua: [676, 770] },
-  ceremony: { sang: [330, 428], trua: [676, 780] },
-};
-const SHIFTS: readonly ShiftId[] = ['sang', 'trua', 'chieu'];
+/** Giờ bày hàng bám theo khung giờ của trường: sáng từ 30 phút trước truy bài tới tiết 1, tan học từ 15 phút trước giờ tan và kéo dài một tiếng, tối có lớp học thêm thì từ 20:45 tới 21:30. */
+function hoursOf(state: SchoolState, kind: DayKind): Partial<Record<ShiftId, readonly [number, number]>> {
+  if (kind === 'off' || kind === 'summer') return {};
+  const { review, morning, noon, leave } = bellsOf(state), sang = [review - 30, morning[0]?.[0] ?? review] as const, toi = hasNight(state) ? { toi: [1245, 1290] as const } : {};
+  return kind === 'school' ? { sang, chieu: [leave - 15, leave + 45], ...toi } : { sang, trua: [noon - 15, noon + 45], ...toi };
+}
+const SHIFTS: readonly ShiftId[] = ['sang', 'trua', 'chieu', 'toi'];
 
+/** Có thêm cổng phụ thì hàng quán chia đều: cứ một quầy ở cổng chính lại một quầy ở mỗi cổng phụ. */
+export function stallSpots(state: Pick<SchoolState, 'level' | 'rooms' | 'workers' | 'gateModes' | 'grounds'>): { x: number; home: number }[] {
+  const main = STALL_SPOTS.slice(0, stallCount(state.level)).map((x) => ({ x, home: HOME_X })), right = worldWidth(state.grounds) + 90;
+  const sides = gatesOf(state).filter((g) => g.id !== 'chinh').map((g) => [g.x + 156, g.x - 150].map((x) => ({ x, home: right })));
+  const out = main.flatMap((spot, i) => [spot, ...sides.flatMap((s) => (s[i] ? [s[i]] : []))]);
+  return out.slice(0, main.length + sides.length);
+}
 export const stallCount = (level: number): number => (level >= GAME_CONFIG.vendors.thirdSpotLevel ? 3 : 2);
 
 function chance(v: VendorDef, shift: ShiftId, weather: Weather, wet: boolean, kind: DayKind): number {
   if (!v.shifts.includes(shift)) return 0;
   const mood = v.mood ?? {};
-  // Áo mưa chỉ bày khi có mưa, vì trời nóng hay lạnh đều nhân với 0.
-  const air = weather.temp >= 32 ? mood.hot ?? 1 : weather.temp < 21 ? mood.cold ?? 1 : v.id === 'ao_mua' ? 0 : v.id === 'khoai_nuong' ? 0.15 : 1;
+  // Trên 25°C bày đồ mát, dưới 18°C bày đồ nóng, ở giữa thì món nào cũng có. Áo mưa chỉ bày khi có mưa.
+  const cool = (mood.hot ?? 1) > 1, warm = (mood.cold ?? 1) > 1;
+  const air = v.id === 'ao_mua' ? 0 : weather.temp > 25 ? (warm ? (shift === 'sang' ? 0.35 : 0) : (mood.hot ?? 1) * (cool ? 2 : 0.7)) : weather.temp < 18 ? (cool ? 0 : (mood.cold ?? 1) * (warm ? 2 : 0.6)) : 1;
   if (wet) return mood.wet ?? 0;
   return air * (kind === 'ceremony' ? v.festive ?? 1 : v.festive ? 0.5 : 1);
 }
@@ -55,10 +68,10 @@ function chance(v: VendorDef, shift: ShiftId, weather: Weather, wet: boolean, ki
 const cache = new Map<string, Post[]>();
 /** Ai bán ở đâu trong ngày, suy ra từ ngày và thời tiết nên không phải lưu. */
 function postsOf(state: SchoolState): Post[] {
-  const key = `${state.seed}|${state.date}|${placeInfo(state.place).region}|${stallCount(state.level)}|${state.saturdayMorningClasses}`;
+  const spots = stallSpots(state), key = `${state.seed}|${state.date}|${placeInfo(state.place).region}|${spots.map((s) => s.x).join()}|${state.saturdayMorningClasses}|${hasNight(state)}`;
   const cached = cache.get(key);
   if (cached) return cached;
-  const kind = todayKind(state), weather = weatherToday(state), hours = HOURS[kind] ?? {}, posts: Post[] = [];
+  const kind = todayKind(state), weather = weatherToday(state), hours = hoursOf(state, kind), posts: Post[] = [];
   if (weather.kind !== 'bao') for (const shift of SHIFTS) {
     const open = hours[shift];
     if (!open) continue;
@@ -69,11 +82,11 @@ function postsOf(state: SchoolState): Post[] {
     }).filter((r) => r.score > 0).sort((a, b) => b.score - a.score);
     const groups = new Set<string>();
     for (const { vendor } of ranked) {
-      const turn = groups.size, x = STALL_SPOTS[turn];
-      if (x === undefined || turn >= stallCount(state.level)) break;
+      const turn = groups.size, spot = spots[turn];
+      if (!spot || (shift === 'toi' && turn >= 1)) break;
       if (groups.has(vendor.group)) continue;
       groups.add(vendor.group);
-      posts.push({ vendor, x, from: open[0] + turn * 3, until: open[1] + turn * 2 });
+      posts.push({ vendor, ...spot, from: open[0] + turn * 3, until: open[1] + turn * 2 });
     }
   }
   if (cache.size > 60) cache.clear();
@@ -84,11 +97,11 @@ function postsOf(state: SchoolState): Post[] {
 /** Các quầy trên vỉa hè lúc này, kể cả người đang đẩy hàng tới hoặc đang dọn về. */
 export function stallsAt(state: SchoolState, minute: number): Stall[] {
   const out: Stall[] = [];
-  for (const { vendor, x, from, until } of postsOf(state)) {
-    const way = (x - HOME_X) / PUSH_SPEED;
+  for (const { vendor, x, home, from, until } of postsOf(state)) {
+    const way = Math.abs(x - home) / PUSH_SPEED, side = Math.sign(x - home) as 1 | -1;
     if (minute < from - way || minute >= until + way) continue;
     const left = minute < from ? (from - minute) * PUSH_SPEED : minute >= until ? (minute - until) * PUSH_SPEED : 0;
-    out.push({ vendor, x: x - left, y: Math.round(STALL_Y + Math.min(20, left / 3)), moving: minute < from ? 1 : minute >= until ? -1 : 0, until });
+    out.push({ vendor, x: x - left * side, y: Math.round(STALL_Y + Math.min(20, left / 3)), moving: minute < from ? side : minute >= until ? (-side as 1 | -1) : 0, until });
   }
   return out;
 }

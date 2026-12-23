@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { getSubject } from '../data/subjects';
 import { groupByClass } from '../engine/classLife';
 import { todayKind } from '../engine/dayEngine';
 import { chatScript, encourageScript, lessonScript, teacherCall, type Line } from '../engine/dialogue';
 import { isAbsent } from '../engine/learning';
 import { PRINCIPAL_ID, principalLook } from '../engine/principal';
+import { bellsOf } from '../engine/bells';
 import { lessonsAt, periodAt } from '../engine/timetable';
 import { game, getStore, useGame, type DialogueRequest } from '../state/store';
 import type { Appearance, SchoolState } from '../types';
@@ -15,10 +15,10 @@ interface Script { title: string; note: string; lines: readonly Line[]; done: st
 /** Soạn đoạn thoại từ tình hình thật lúc bấm nút. */
 export function writeDialogue(school: SchoolState, minute: number, request: DialogueRequest): Script | null {
   if (request.kind === 'du_gio') {
-    const period = periodAt(minute, todayKind(school)), lesson = period === null ? undefined : lessonsAt(school, school.date, period).find((l) => l.classId === request.classId);
+    const period = periodAt(minute, todayKind(school), bellsOf(school)), lesson = period === null ? undefined : lessonsAt(school, school.date, period).find((l) => l.classId === request.classId);
     if (period === null || !lesson) return null;
     const mates = (groupByClass(school.students).get(lesson.classId) ?? []).filter((s) => !isAbsent(school, s)), { lecture, lines } = lessonScript(school, lesson, period, mates);
-    return { title: `Dự giờ lớp ${lesson.classId}`, note: `${getSubject(lesson.subject.id).name}: ${lecture.title}. ${lesson.teacher ? `${teacherCall(lesson.teacher)} đứng lớp` : 'Lớp tự học'}`, lines, done: 'Hết giờ dự' };
+    return { title: `Dự giờ lớp ${lesson.classId}`, note: `${lesson.subject.name}: ${lecture.title}. ${lesson.teacher ? `${teacherCall(lesson.teacher)} đứng lớp` : 'Lớp tự học'}`, lines, done: 'Hết giờ dự' };
   }
   if (request.kind === 'tro_chuyen') {
     const student = school.students.find((s) => s.id === request.studentId);

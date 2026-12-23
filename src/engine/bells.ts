@@ -1,0 +1,84 @@
+import type { ISODate, SchoolState } from '../types';
+import { placeInfo } from './place';
+import { weatherToday } from './weather';
+
+/** Một khoảng giờ, tính bằng phút trong ngày. */
+export type Span = readonly [from: number, to: number];
+
+/** Khung giờ của trường trong một ngày. Mọi mốc sinh hoạt khác đều tính ra từ đây. */
+export interface Bells {
+  /** Bắt đầu 15 phút truy bài. */
+  review: number;
+  /** Năm tiết sáng, mỗi tiết đúng 45 phút. */
+  morning: readonly Span[];
+  /** Ra chơi lớn 20 phút sau tiết 2. */
+  recess: Span;
+  /** Hết tiết 5. */
+  noon: number;
+  /** Ba tiết chiều. */
+  afternoon: readonly Span[];
+  /** Tan học buổi chiều, sau khi các lớp dọn dẹp. */
+  leave: number;
+  /** Giờ vào lớp học thêm buổi tối. */
+  night: number;
+  /** Tên khung giờ đang dùng. */
+  season: 'he' | 'dong' | 'ca_nam';
+  /** Rét đậm ở vùng núi phía Bắc: cả buổi sáng lùi 15 phút. */
+  late: boolean;
+}
+
+/** Các tỉnh miền núi, trung du phía Bắc. */
+const MOUNTAIN: ReadonlySet<string> = new Set(['Lào Cai', 'Lai Châu', 'Điện Biên', 'Sơn La', 'Cao Bằng', 'Lạng Sơn', 'Tuyên Quang', 'Thái Nguyên', 'Phú Thọ']);
+const NORTH_CENTRAL: ReadonlySet<string> = new Set(['Thanh Hóa', 'Nghệ An', 'Hà Tĩnh']);
+/** Đô thị lớn phía Nam vào học 7:30. */
+const SOUTH_CITIES: ReadonlySet<string> = new Set(['TP. Hồ Chí Minh', 'Đồng Nai', 'Cần Thơ']);
+/** Duyên hải miền Trung, mùa nắng nóng vào ca chiều muộn hơn. */
+const COAST: ReadonlySet<string> = new Set(['Quảng Trị', 'Huế', 'Đà Nẵng', 'Quảng Ngãi', 'Khánh Hòa']);
+
+export type BellZone = 'bac' | 'nui' | 'do_thi_nam' | 'trung' | 'chung';
+export function bellZone(place: SchoolState['place']): BellZone {
+  const { province, region } = placeInfo(place);
+  if (MOUNTAIN.has(province.name)) return 'nui';
+  if (region === 'bac' || NORTH_CENTRAL.has(province.name)) return 'bac';
+  if (SOUTH_CITIES.has(province.name)) return 'do_thi_nam';
+  return COAST.has(province.name) ? 'trung' : 'chung';
+}
+export const isWinterTime = (date: ISODate): boolean => { const month = Number(date.slice(5, 7)); return month >= 11 || month <= 3; };
+
+const at = (hour: number, minute = 0): number => hour * 60 + minute;
+/** Tiết 1–2 và 3–4 cách nhau 5 phút, sau tiết 2 ra chơi 20 phút, tiết 4 và 5 học liền. */
+const MORNING: readonly Span[] = [[0, 45], [50, 95], [115, 160], [165, 210], [210, 255]];
+const AFTERNOON: readonly Span[] = [[0, 45], [50, 95], [115, 160]];
+/** Hết ba tiết chiều, năm phút dọn lớp rồi trống tan trường. */
+const AFTERNOON_LENGTH = 165;
+
+const made = new Map<string, Bells>();
+function make(start: number, noonStart: number, season: Bells['season'], late: boolean): Bells {
+  const key = `${start}|${noonStart}|${season}|${late}`;
+  let bells = made.get(key);
+  if (!bells) {
+    const shift = (spans: readonly Span[], by: number) => spans.map(([a, b]): Span => [a + by, b + by]);
+    const morning = shift(MORNING, start), leave = noonStart + AFTERNOON_LENGTH;
+    bells = {
+      review: start - 15, morning, recess: [morning[1]?.[1] ?? start, morning[2]?.[0] ?? start], noon: morning[4]?.[1] ?? start, afternoon: shift(AFTERNOON, noonStart), leave,
+      night: leave >= at(16, 45) ? at(18, 45) : at(18, 30), season, late,
+    };
+    made.set(key, bells);
+  }
+  return bells;
+}
+
+/** Khung giờ theo tỉnh, thành và mùa. */
+export function bellsFor(place: SchoolState['place'], date: ISODate, temp = 20): Bells {
+  const zone = bellZone(place), month = Number(date.slice(5, 7));
+  if (zone === 'bac' || zone === 'nui') {
+    if (!isWinterTime(date)) return make(at(7, 15), at(14), 'he', false);
+    const late = zone === 'nui' && temp < 12;
+    return make(late ? at(7, 45) : at(7, 30), at(13, 15), 'dong', late);
+  }
+  if (zone === 'do_thi_nam') return make(at(7, 30), at(13, 30), 'ca_nam', false);
+  return make(at(7, 15), zone === 'trung' && month >= 5 && month <= 8 ? at(14) : at(13, 30), 'ca_nam', false);
+}
+export const bellsOf = (state: Pick<SchoolState, 'seed' | 'place' | 'date'>): Bells => bellsFor(state.place, state.date, weatherToday(state).temp);
+/** Trường có đổi giờ theo mùa hay không. */
+export const changesSeason = (place: SchoolState['place']): boolean => { const zone = bellZone(place); return zone === 'bac' || zone === 'nui'; };

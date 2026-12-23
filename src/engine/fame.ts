@@ -13,6 +13,6 @@ export const withReputation = (state: Pick<SchoolState, 'reputation'>, change: n
 export const spreadWord = (current: number, gain: number): number => clamp(current + gain * (1 - current / 125), 0, 100);
 export function contestWord(titles: readonly string[]): number {
   const W = GAME_CONFIG.wordOfMouth;
-  return Math.min(W.maxContest, titles.reduce((sum, t) => sum + (t.startsWith('Giải Nhất') ? W.first : t.startsWith('Giải Nhì') ? W.second : 0), 0));
+  return Math.min(W.maxContest, titles.reduce((sum, t) => sum + (/^(Giải Nhất|Huy chương Vàng)/.test(t) ? W.first : /^(Giải Nhì|Huy chương Bạc)/.test(t) ? W.second : 0), 0));
 }
 export const universityWord = (count: number): number => Math.min(GAME_CONFIG.wordOfMouth.maxUniversity, count * GAME_CONFIG.wordOfMouth.topUniversity);

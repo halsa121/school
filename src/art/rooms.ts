@@ -3,6 +3,7 @@ import { CLASS_SEATS, DESK_W, SHED_DOOR, SLOT_WIDTH, classroomDesks } from '../e
 import * as F from './furniture';
 import { INK, INK_SOFT, R } from './ramps';
 import { soften } from './soften';
+import * as New from './roomsNew';
 import { Px, ditherRamp, finePx, foliage, hash2, mixHex, type Hex, type Pt, type Ramp } from './px';
 
 /** Đồ đạc cần xếp lớp trước / sau nhân vật theo `baseline`. */
@@ -26,9 +27,9 @@ export interface RoomArt {
 const H = F.ROOM_H;
 /** Ba đời nội thất: bậc 1–3, 4–6 (phòng học 4–7) và từ bậc 7 (phòng học từ bậc 8). */
 type Era = 1 | 2 | 3;
-type Painter = (px: Px, w: number, lv: Era, art: RoomArt, level: RoomLevel) => void;
+export type Painter = (px: Px, w: number, lv: Era, art: RoomArt, level: RoomLevel) => void;
 
-function prop(art: RoomArt, x: number, y: number, w: number, h: number, baseline: number, draw: (p: Px) => void): void {
+export function prop(art: RoomArt, x: number, y: number, w: number, h: number, baseline: number, draw: (p: Px) => void): void {
   const sprite = finePx(w, h);
   sprite.ox = -x;
   sprite.oy = -y;
@@ -52,7 +53,7 @@ const faded = (ramp: Ramp): Ramp => ramp.map((c) => mixHex(c, 0x9b8a6c, 0.24)) a
  * Vỏ phòng theo bậc: 1 tường nứt sàn xi măng · 2 trát lại, lát gạch · 3 sơn chân tường · 4 ốp gạch, sàn ô cờ ·
  * 6 trần thạch cao · 7 ốp gỗ, sàn gỗ hoặc đá · 8 đèn hắt · 9 giấy dán tường, thảm · 10 sàn đá hoa, viền vàng, đèn chùm.
  */
-function shell(px: Px, w: number, era: Era, level: RoomLevel, t: Theme): void {
+export function shell(px: Px, w: number, era: Era, level: RoomLevel, t: Theme): void {
   const wall = t.walls[era - 1] as Ramp, accent = t.accents[era - 1] as Ramp, floor = t.floors[era - 1] as Ramp;
   if (level === 1) F.roomShell(px, w, faded(wall), R.cement, 'cement', 0.8);
   else F.roomShell(px, w, wall, level === 10 ? MARBLE : floor, level === 10 || (era === 3 && t.wet) ? 'marble' : era === 1 ? 'tile' : era === 2 ? 'check' : 'wood');
@@ -156,13 +157,13 @@ const phongHoc: Painter = (px, w, era, art, level) => {
 
 /** Món sắm thêm ở từng bậc của phòng chức năng; phòng học, lán xe và nhà vệ sinh có cách bày riêng. */
 function upgrades(px: Px, w: number, level: RoomLevel, art: RoomArt, type: RoomTypeId): void {
-  const windowed = !['can_tin', 'lab_tin', 'hoi_truong'].includes(type);
+  const windowed = !['can_tin', 'lab_tin', 'hoi_truong', 'vuon_sinh_hoc', 'nha_the_chat'].includes(type);
   const at = (x: number) => Math.round((x * w) / 300);
   if (level >= 3) {
     const cx = type === 'hoi_truong' ? 281 : at(262) - 4; px.ellipse(cx, 24, 6, 6, 0xffffff, R.wood[3]); px.line(cx, 24, cx, 20, INK); px.line(cx, 24, cx + 3, 25, INK);
     F.plant(px, 14, 128, level >= 7 ? 0.95 : 0.7, level >= 7 ? R.white : R.brick, 5);
   }
-  if (level >= 4 && type !== 'hoi_truong') F.aircon(px, type === 'phong_hieu_truong' ? 54 : at(222) - 22, 15, w < 250 ? 30 : 40);
+  if (level >= 6) F.aircon(px, type === 'phong_hieu_truong' || type === 'hoi_truong' ? (type === 'hoi_truong' ? 2 : 54) : at(222) - 22, 15, w < 250 ? 30 : 40);
   if (level >= 5) { if (level < 8) art.fixtures.push({ kind: 'wall_fan', x: 40, y: 27 }); if (windowed) F.curtains(px, w, level >= 9 ? R.gold : level >= 7 ? R.red : R.leafCool); }
   if (level >= 6) { px.box(F.INSET + 4, 15, 10, 8, R.white[1], INK_SOFT); px.ellipse(F.INSET + 9, 19, 2, 2, R.metal[2]); }
   if (level >= 8) { px.poly(F.wallQuad(w, 'left', 0.14, 0.9, 38, 76), R.plastic[2], INK); px.poly(F.wallQuad(w, 'left', 0.2, 0.84, 42, 72), (x, y) => ditherRamp(R.screen, (x + y) / 160, x, y)); }
@@ -322,7 +323,7 @@ const nhaVeSinh: Painter = (px, w, lv, art, level) => {
     const grout = (y - top) % 9 === 0 || x % 9 === 0;
     px.dot(x, y, (grout ? (level === 1 ? 0xa39a86 : 0xbcc6d2) : level >= 3 && Math.floor((y - top) / 9) === 1 ? accent[1 + (Math.floor(x / 9) % 2)] : level === 1 ? (hash2(x >> 2, y >> 2, 5) > 0.75 ? 0xcfc6ac : 0xddd8c6) : lv === 3 ? 0xfafbfb : 0xe9eff2) as Hex);
   }
-  if (level >= 6) F.ceiling(px, w, level >= 8 ? 0xbfe6f4 : null);
+  if (level >= 6) { F.ceiling(px, w, level >= 8 ? 0xbfe6f4 : null); F.aircon(px, 40, 15, 34); }
   const door = level === 1 ? R.wood : level === 2 ? R.steelBlue : lv === 1 ? R.leafCool : lv === 2 ? R.blue : R.woodPale;
   for (let i = 0; i < 3; i++) {
     const x = 34 + i * 26;
@@ -578,12 +579,23 @@ const PAINTERS: Partial<Record<RoomTypeId, Painter>> = {
   phong_ngoai_ngu: phongNgoaiNgu,
   ky_tuc_xa: kyTucXa,
   hoi_truong: hoiTruong,
+  phong_doan: New.phongDoan,
+  phong_giao_vu: New.phongGiaoVu,
+  phong_quoc_phong: New.phongQuocPhong,
+  phong_phat_thanh: New.phongPhatThanh,
+  phong_tam_ly: New.phongTamLy,
+  phong_doi_tuyen: New.phongDoiTuyen,
+  xuong_cong_nghe: New.xuongCongNghe,
+  vuon_sinh_hoc: New.vuonSinhHoc,
+  phong_truyen_thong: New.phongTruyenThong,
+  nha_the_chat: New.nhaTheChat,
+  cong_phu: New.congPhu,
 };
 
-const S_ROOMS: readonly RoomTypeId[] = ['lan_xe', 'nha_ve_sinh', 'phong_y_te', 'lab_ly_hoa_sinh', 'phong_nghe_thuat'];
+const S_ROOMS: readonly RoomTypeId[] = ['cong_phu', 'phong_giao_vu', 'phong_phat_thanh', 'phong_tam_ly', 'lan_xe', 'nha_ve_sinh', 'phong_y_te', 'lab_ly_hoa_sinh', 'phong_nghe_thuat'];
 
 /** Phòng tự bày đồ theo từng bậc, không dùng bộ sắm thêm chung. */
-const OWN_STEPS: readonly RoomTypeId[] = ['phong_hoc', 'lan_xe', 'nha_ve_sinh'];
+const OWN_STEPS: readonly RoomTypeId[] = ['phong_hoc', 'lan_xe', 'nha_ve_sinh', 'cong_phu'];
 
 export function paintRoom(type: RoomTypeId, level: RoomLevel): RoomArt {
   const w = SLOT_WIDTH[S_ROOMS.includes(type) ? 'S' : 'L'];

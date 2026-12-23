@@ -13,7 +13,7 @@ Bắt đầu ngày 01/09/2026 với 180 triệu đồng, một dãy nhà hai t�
 5. **Học bạ** ba năm được giữ cả sau khi học sinh ra trường.
 6. **Lớp học:** ba chức cán sự; từ Cấp 2 chốt nội quy đầu mỗi học kỳ; từ Cấp 3 mở tối đa hai nhóm sinh hoạt chiều; sơ đồ quan hệ lớp, hội bạn thân. Họp phụ huynh ngày 28/12 và 30/05, Hiệu trưởng chọn câu trả lời. Từ Cấp 5 có ngày hội tuyển sinh.
 7. **Hội thoại:** thầy cô giảng bài và học sinh trò chuyện bằng bong bóng chữ trên cảnh. Bấm Dự giờ để nghe trọn tiết, Nghe trò chuyện vào giờ nghỉ, hoặc mời một em lên phòng Hiệu trưởng. Lời thoại nằm ở `data/lectures.ts`, `data/dialogues.ts` và `data/meeting.ts`.
-8. **Xây dựng:** lán xe chỉ đặt được ở Tầng 1, các phòng khác đặt tầng nào cũng được. Cứ thêm 5 ô về bên phải thì phải xây một cầu thang rồi mới mở rộng tiếp. Mỗi phòng có 10 bậc, mỗi bậc đổi hình; vết nứt chỉ có ở Bậc 1.
+8. **Xây dựng:** lán xe và Cổng phụ chỉ đặt được ở Tầng 1, Vườn sinh học ở tầng trên cùng, các phòng khác đặt tầng nào cũng được. Cứ thêm 5 ô về bên phải thì phải xây một cầu thang rồi mới mở rộng tiếp. Mỗi phòng có 10 bậc, mỗi bậc đổi hình; vết nứt chỉ có ở Bậc 1.
 
 ## Uy tín, thành tích, truyền miệng
 
@@ -57,7 +57,7 @@ Game tự lưu cuối mỗi ngày vào localStorage (`thpt_vn_save_v1`). Mục C
 src/
   config/gameConfig.ts   mọi con số cân bằng
   types/                 interface dùng chung
-  data/                  20 cấp trường, 15 loại phòng, sự kiện, Góc tâm sự học đường, lịch; `provinces34.ts` 34 tỉnh thành và bản đồ phường xã, `subjects.ts` môn học, `uniforms.ts` đồng phục, `classLife.ts` ban cán sự, nội quy, họp phụ huynh; `namesVN.ts` họ và tên, `ethnicities.ts` dân tộc, `looks.ts` danh mục tóc, đồng phục, phụ kiện, `logos.ts` huy hiệu trường
+  data/                  20 cấp trường, 26 loại phòng, sự kiện, Góc tâm sự học đường, lịch; `provinces34.ts` 34 tỉnh thành và bản đồ phường xã, `subjects.ts` môn học, `uniforms.ts` đồng phục, `classLife.ts` ban cán sự, nội quy, họp phụ huynh; `namesVN.ts` họ và tên, `ethnicities.ts` dân tộc, `looks.ts` danh mục tóc, đồng phục, phụ kiện, `logos.ts` huy hiệu trường
   engine/                luật chơi thuần: thời gian, học tập, kinh tế, xây dựng, năm học, NPC, xe đưa đón, trò chơi giờ ra chơi, lưu trữ; `naming.ts` ghép họ tên, `appearance.ts` chọn ngoại hình, `wardrobe.ts` trang phục theo ngày, `weather.ts` thời tiết, `place.ts` địa phương, `scheduler.ts` thời khóa biểu, `learning.ts` và `grades.ts` học và điểm, `classLife.ts` việc của lớp, `summer.ts` hạn 05/08, `academicYear.ts` tuyển sinh và chuyển năm
   art/                   hình pixel vẽ bằng mã: nhân vật (`hair.ts` tóc, `outfits.ts` trang phục, `character.ts` tư thế), nội thất, phòng, sân trường, xe cộ, đồ chơi, biểu tượng
   render/                xếp lớp cảnh, camera, ánh sáng ngày đêm, kho hình
@@ -87,6 +87,24 @@ Bảy tổ: Toán, Khoa học tự nhiên, Ngữ văn, Khoa học xã hội, Ngo
 `ActorSystem.route` (`src/engine/actors.ts`) đưa mọi người qua sảnh, hành lang và cầu thang. Mỗi vế thang có hai làn, người sau bước cách người trước một nhịp (`STAIRS`). Khi hàng ở chân thang còn dài (`QUEUE_WAIT`), các em khác ở yên trong lớp hoặc ngoài sân đợi vãn. Trường đông (`CROWD`) thì mọi người rảo bước, lớp có tiết đầu ngoài sân đứng đợi luôn dưới sân, gần hết giờ nghỉ thì lên lớp sớm vài phút, nên vào tiết là ngồi đủ. Trường có nhiều cầu thang thì mọi người tự chia nhau đi.
 
 Xe đạp, xe máy vào nhà gửi xe bằng cửa sau (`SHED_DOOR` ở `src/engine/worldLayout.ts`), tan học ra lại lối đó, không chạy qua sân hay vỉa hè.
+
+## Bản 3
+
+| Phần | Tệp trong `src/engine` |
+| --- | --- |
+| Giờ học theo tỉnh và mùa | `bells.ts` |
+| Thi lớp 10, trường đối thủ, xếp hạng khu vực | `academicYear.ts`, `region.ts` |
+| Tổ hợp môn, thi thử, ba nguyện vọng lớp 12, Bảng Vàng | `wishes.ts`, `fame.ts` |
+| Đoàn trường, lao động, Sổ đầu bài, nội quy, kỷ luật | `union.ts`, `classBook.ts`, `policies.ts` |
+| Giao lưu liên trường, lộ trình Học sinh Giỏi | `friendly.ts`, `contests.ts` |
+| Ngày nghỉ, lớp học thêm tối, tự chỉnh tốc độ | `dayOff.ts`, `night.ts`, `autoSpeed.ts` |
+| Dồn ứ cổng trường, Cổng phụ | `gates.ts` |
+
+- **Cổng phụ** mở từ Cấp 6, thêm cổng thứ hai khi nhà rộng từ 16 ô. Ai cũng đi cổng gần chỗ mình hơn. Mỗi cổng cần một Bảo vệ, thiếu người trực thì học sinh trốn tiết nhiều hơn.
+- **Điều hòa** có ở mọi phòng trong nhà từ bậc 6: nắng trên 35°C không làm giảm sức học, tiền điện mùa hè cao hơn chút.
+- **Sân thể dục** từ bậc 7, trường Cấp 16 thì nâng thành Nhà Thể chất Đa năng, học thể dục không sợ mưa nắng.
+- Trường mới của bản lưu nằm ở `v3State.ts`; bản lưu cũ thiếu trường nào thì được thêm giá trị mặc định khi mở.
+- Mô phỏng luôn chạy từng bước 1/30 giây và mọi việc gắn với mốc phút, nên x1 hay x16 cho cùng một kết quả.
 
 ## Hiện tượng thời tiết
 
@@ -118,15 +136,15 @@ Tên và mô tả 20 cấp trường nằm ở `src/data/schoolLevels.ts`, tục
 
 23 hàng quán thay nhau bán ở ba khoảng vỉa hè trước hàng rào (trường dưới Cấp 4 thì hai). Danh sách, thực đơn và lời rao nằm ở `src/data/vendors.ts`; `src/engine/vendors.ts` chọn ai bán hôm nào từ ngày và thời tiết nên không phải lưu vào bản lưu.
 
-- Ba buổi: trước giờ vào học, nghỉ trưa, tan trường. Ngày nghỉ và ngày bão không có ai bán.
+- Bán trước giờ vào học, lúc tan trường và buổi tối có lớp học thêm, giờ dọn hàng theo mùa. Có Cổng phụ thì quầy chia bớt sang đó. Ngày bão không có ai bán.
 - Trời nóng nhiều nước mía, kem, chè; trời lạnh nhiều khoai nướng, bánh bao; mưa thì có áo mưa và người bán khoác áo mưa; ngày lễ có bóng bay, kẹo bông.
-- Học sinh đi bộ hoặc được bố mẹ thả sớm ghé mua, cầm quà trên tay, vẫn kịp giờ vào lớp. Giờ trưa vài em ra đứng ăn tại quầy.
+- Học sinh đi bộ hoặc được bố mẹ thả sớm ghé mua, cầm quà trên tay, vẫn kịp giờ vào lớp.
 - Trường ở miền Bắc thì người bán nói giọng Bắc.
 - Bấm vào quầy để hỏi thăm và mời một lớp ăn quà: trừ tiền quỹ theo số em có mặt, thêm chút hạnh phúc, mỗi lớp cách 14 ngày.
 
 ## Lễ hội trong năm
 
-Mười dịp mỗi năm học: Khai giảng, Trung thu (rằm tháng Tám), 20/11, Giáng sinh, Rung chuông vàng, hội xuân trước Tết, 8/3, hội trại 26/3, lễ 30/4 và Bế giảng.
+Mười bốn dịp mỗi năm học: Khai giảng, Trung thu (rằm tháng Tám), 20/10, 20/11, 22/12, Giáng sinh, Rung chuông vàng, Hội chợ Xuân, hội xuân trước Tết, 8/3, hội trại 26/3, Giỗ Tổ, lễ 30/4 và Bế giảng.
 
 - `src/data/festivals.ts`: băng rôn, chữ phấn, đồ trang trí và chỗ đặt, lời Hiệu trưởng, tiếng reo. `src/data/festivalChats.ts`: chuyện học sinh và thầy cô nói với nhau dịp đó.
 - `src/engine/festive.ts` tính ngày và chọn đồ trang trí từ lịch; bản lưu chỉ giữ mức chuẩn bị của dịp gần nhất (`festivity`). Đào ở miền Bắc, mai ở miền Trung và miền Nam.

@@ -199,6 +199,11 @@ export function generateTeacherCandidates(seed: number, tierBonus = 0, place: Pl
       notes: [],
       lastRaiseOn: null,
       lastBonusOn: null,
+      contract: { kind: 'co_huu', until: null },
+      joinedOn: GAME_CONFIG.startDate,
+      leaving: null,
+      unhappyDays: 0,
+      suspended: null,
     };
   });
 }
@@ -241,6 +246,7 @@ export function suggestTeachers(candidates: readonly Teacher[]): { ids: string[]
 
 /** Tạo tình bạn ban đầu; luôn đối xứng hai chiều. */
 export function createFriendships(students: readonly Student[], rng: Rng): Map<string, Friendship[]> {
+  const { start, oldFriends } = GAME_CONFIG.relations;
   const result = new Map<string, Friendship[]>(students.map((s) => [s.id, []]));
   const bonus = (s: Student) =>
     s.traits.reduce((sum, id) => {
@@ -255,17 +261,23 @@ export function createFriendships(students: readonly Student[], rng: Rng): Map<s
       if (mine.some((f) => f.studentId === other.id)) continue;
       const theirs = result.get(other.id) as Friendship[];
       if (theirs.length >= 5) continue;
-      const affinity = clamp(Math.round(rng.range(22, 52) + (bonus(student) + bonus(other)) / 2), 5, 80);
+      const affinity = clamp(Math.round(rng.range(start.min, start.max) + (bonus(student) + bonus(other)) * 0.1), start.min, start.max);
       mine.push({ studentId: other.id, affinity });
       theirs.push({ studentId: student.id, affinity });
     }
+  }
+  // Hiếm hoi mới có cặp học chung trường cấp hai, đã quen nhau từ trước.
+  for (let i = 0; i < Math.floor(students.length / oldFriends.share); i++) {
+    const a = rng.pick(students), mine = result.get(a.id) as Friendship[], f = mine[0];
+    const back = f && result.get(f.studentId)?.find((x) => x.studentId === a.id);
+    if (f && back) f.affinity = back.affinity = rng.int(oldFriends.min, oldFriends.max);
   }
   // Vài cặp không ưa nhau từ hồi cấp hai: thiện cảm rất thấp, ngồi chung là có chuyện.
   for (let i = 0; i < Math.floor(students.length / 9); i++) {
     const a = rng.pick(students), b = rng.pick(students);
     const mine = result.get(a.id) as Friendship[], theirs = result.get(b.id) as Friendship[];
     if (a === b || mine.some((f) => f.studentId === b.id)) continue;
-    const affinity = rng.int(4, 11);
+    const affinity = rng.int(1, 3);
     mine.push({ studentId: b.id, affinity });
     theirs.push({ studentId: a.id, affinity });
   }

@@ -1,8 +1,8 @@
-import { GAME_CONFIG } from '../config/gameConfig';
 import { academicStartYear, buildAcademicCalendar } from '../data/calendarVN';
 import { getSubject, type SubjectDef } from '../data/subjects';
-import type { CalendarEntry, ClassId, ISODate, SchoolState, Teacher, TimetableCell } from '../types';
+import type { CalendarEntry, ClassId, ISODate, LessonId, SchoolState, Teacher, TimetableCell } from '../types';
 import { diffDays, parseISO } from '../utils/date';
+import type { Bells, Span } from './bells';
 
 export type DayKind = 'school' | 'half' | 'ceremony' | 'off' | 'summer';
 
@@ -39,18 +39,31 @@ export const slotOf = (weekday: number, period: number): number => weekday * PER
 export const FLAG_SLOT = 0;
 export const isFlagPeriod = (date: ISODate, period: number): boolean => period === 0 && weekdayIndex(date) === 0;
 
+/** Tiết cuối cùng của tuần là Sinh hoạt lớp: Thứ 7 nếu trường có học, không thì Thứ 6. */
+export function classHourSlot(state: Pick<SchoolState, 'afternoonMode' | 'saturdayMorningClasses'>): number {
+  if (state.saturdayMorningClasses) return slotOf(5, 4);
+  return slotOf(4, state.afternoonMode === 'tu_do' ? 4 : state.afternoonMode === 'tang_cuong' ? 7 : 6);
+}
+export const isClassHour = (state: Pick<SchoolState, 'afternoonMode' | 'saturdayMorningClasses'>, date: ISODate, period: number): boolean => { const day = weekdayIndex(date); return day >= 0 && slotOf(day, period) === classHourSlot(state); };
+/** Tiết Sinh hoạt lớp: chủ nhiệm tổng kết tuần, không cho điểm. */
+const CLASS_HOUR: LessonSubject = { id: 'sinh_hoat', name: 'Sinh hoạt lớp', short: 'Sinh hoạt', group: 'van', field: 'xa_hoi', weekly: [0, 0, 0, 0] };
+
+export type LessonSubject = Omit<SubjectDef, 'id'> & { id: LessonId };
+/** Môn học của tiết này; tiết Sinh hoạt lớp thì không có môn. */
+export const subjectOfLesson = (lesson: Pick<Lesson, 'subject'>): SubjectDef | null => (lesson.subject.id === 'sinh_hoat' ? null : getSubject(lesson.subject.id));
 export interface Lesson {
   classId: ClassId;
-  subject: SubjectDef;
+  subject: LessonSubject;
   teacher: Teacher | null;
   /** Dạy thay vì lớp thiếu giáo viên đúng chuyên môn. */
   substitute: boolean;
 }
 
 /** Tiết học của mọi lớp ở một ngày và một tiết (0–4 sáng, 5–7 chiều), theo đúng thời khóa biểu. Lớp tự học thì không có trong danh sách. */
-export function lessonsAt(state: Pick<SchoolState, 'timetables' | 'teachers'>, date: ISODate, period: number): Lesson[] {
+export function lessonsAt(state: Pick<SchoolState, 'timetables' | 'teachers' | 'afternoonMode' | 'saturdayMorningClasses'>, date: ISODate, period: number): Lesson[] {
   const weekday = weekdayIndex(date);
   if (weekday < 0 || isFlagPeriod(date, period)) return [];
+  if (isClassHour(state, date, period)) return (Object.keys(state.timetables) as ClassId[]).map((classId) => ({ classId, subject: CLASS_HOUR, teacher: state.teachers.find((t) => t.homeroomClass === classId) ?? null, substitute: false }));
   const teachers = teacherIndex(state.teachers);
   const out: Lesson[] = [];
   for (const [classId, cells] of Object.entries(state.timetables) as [ClassId, TimetableCell[]][]) {
@@ -76,42 +89,52 @@ export function hasSportOn(state: Pick<SchoolState, 'timetables'>, classId: Clas
 }
 
 /** Tiết đang diễn ra ở phút này, `null` nếu là giờ nghỉ. */
-export function periodAt(minute: number, kind: DayKind): number | null {
+export function periodAt(minute: number, kind: DayKind, bells: Bells): number | null {
   if (kind !== 'school' && kind !== 'half') return null;
-  const find = (list: readonly (readonly [number, number] | readonly number[])[]) => list.findIndex((p) => minute >= (p[0] ?? 0) && minute < (p[1] ?? 0));
-  const morning = find(GAME_CONFIG.morningPeriods);
+  const find = (list: readonly Span[]) => list.findIndex(([from, to]) => minute >= from && minute < to);
+  const morning = find(bells.morning);
   if (morning >= 0) return morning;
   if (kind === 'half') return null;
-  const afternoon = find(GAME_CONFIG.afternoonPeriods);
+  const afternoon = find(bells.afternoon);
   return afternoon >= 0 ? 5 + afternoon : null;
 }
+/** Tiết sắp vào trong 5 phút chuyển tiết; ngoài lúc đó thì giống `periodAt`. */
+export function periodSoon(minute: number, kind: DayKind, bells: Bells): number | null {
+  const now = periodAt(minute, kind, bells);
+  if (now !== null || (kind !== 'school' && kind !== 'half') || minute < bells.review || minute >= bells.leave) return now;
+  const next = [...bells.morning, ...(kind === 'school' ? bells.afternoon : [])].findIndex(([from]) => from > minute);
+  return next < 0 ? null : next;
+}
 
-export type Phase = 'arrive' | 'lesson' | 'break' | 'lunch' | 'afternoon' | 'free' | 'ceremony' | 'dismiss' | 'closed';
-export function phaseAt(minute: number, kind: DayKind, freeAfternoon: boolean): Phase {
+export type Phase = 'arrive' | 'review' | 'lesson' | 'break' | 'lunch' | 'afternoon' | 'free' | 'ceremony' | 'dismiss' | 'closed';
+export function phaseAt(minute: number, kind: DayKind, freeAfternoon: boolean, bells: Bells): Phase {
   if (kind === 'off' || kind === 'summer') return 'closed';
-  if (minute < 420) return 'arrive';
-  if (kind === 'ceremony') return minute < 570 ? 'ceremony' : minute < 690 ? 'break' : 'dismiss';
-  if (minute < 570) return 'lesson';
-  if (minute < 600) return 'break';
-  if (minute < 690) return 'lesson';
+  const { review, morning, recess, noon, afternoon, leave } = bells, first = morning[0]?.[0] ?? review;
+  if (minute < (kind === 'ceremony' ? first : review)) return 'arrive';
+  if (kind === 'ceremony') return minute < recess[1] ? 'ceremony' : minute < noon ? 'break' : 'dismiss';
+  if (minute < first) return 'review';
+  if (minute < recess[0]) return 'lesson';
+  if (minute < recess[1]) return 'break';
+  if (minute < noon) return 'lesson';
   if (kind === 'half') return 'dismiss';
-  if (minute < 810) return 'lunch';
-  if (minute < 1005) return freeAfternoon ? 'free' : 'afternoon';
+  if (minute < (afternoon[0]?.[0] ?? noon)) return 'lunch';
+  if (minute < leave) return freeAfternoon ? 'free' : 'afternoon';
   return 'dismiss';
 }
 
-export function phaseLabel(minute: number, kind: DayKind, freeAfternoon: boolean, date?: ISODate): string {
-  if (date && kind === 'school' && isFlagPeriod(date, 0) && minute >= 420 && minute < 465) return 'CHÀO CỜ';
-  const period = periodAt(minute, kind);
-  switch (phaseAt(minute, kind, freeAfternoon)) {
+export function phaseLabel(minute: number, kind: DayKind, freeAfternoon: boolean, bells: Bells, date?: ISODate): string {
+  const period = periodAt(minute, kind, bells);
+  if (date && kind === 'school' && period === 0 && isFlagPeriod(date, 0)) return 'CHÀO CỜ';
+  switch (phaseAt(minute, kind, freeAfternoon, bells)) {
     case 'arrive': return 'ĐẾN TRƯỜNG';
-    case 'lesson': return `TIẾT ${(period ?? (minute < 600 ? 1 : 3)) + 1}`;
-    case 'afternoon': return `CA CHIỀU, TIẾT ${(period ?? 5) - 4}`;
+    case 'review': return 'TRUY BÀI';
+    case 'lesson': return period === null ? 'CHUYỂN TIẾT' : `TIẾT ${period + 1}`;
+    case 'afternoon': return period === null ? 'CHUYỂN TIẾT CHIỀU' : `CA CHIỀU, TIẾT ${period - 4}`;
     case 'free': return 'CHIỀU TỰ DO';
     case 'break': return 'RA CHƠI';
     case 'lunch': return 'NGHỈ TRƯA';
     case 'ceremony': return 'NGÀY LỄ';
-    case 'dismiss': return minute < 1050 ? 'TAN HỌC' : 'BUỔI TỐI';
+    case 'dismiss': return minute < (kind === 'school' ? bells.leave : bells.noon) + 45 ? 'TAN HỌC' : 'BUỔI TỐI';
     case 'closed': return kind === 'summer' ? 'NGHỈ HÈ' : 'NGÀY NGHỈ';
   }
 }

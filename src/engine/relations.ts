@@ -11,14 +11,16 @@ const R = GAME_CONFIG.relations;
 // Bạn bè
 // ---------------------------------------------------------------------------
 
+/** Ngay trên mức xích mích (`CONFLICT_AFFINITY` trong `classLife.ts`). */
+const CONFLICT_ABOVE = 5;
 export type TierId = 'xich_mich' | 'ban_hoc' | 'ban_be' | 'than_thiet' | 'tri_ky';
 /** Năm bậc thiện cảm, tính từ thấp lên cao. */
 export const TIERS: readonly { id: TierId; label: string; from: number; color: string }[] = [
   { id: 'xich_mich', label: 'Xích mích', from: 0, color: '#c8433a' },
-  { id: 'ban_hoc', label: 'Bạn học', from: 16, color: '#a99a8c' },
+  { id: 'ban_hoc', label: 'Bạn học', from: CONFLICT_ABOVE, color: '#a99a8c' },
   { id: 'ban_be', label: 'Bạn bè', from: R.friend, color: '#4f8fc4' },
-  { id: 'than_thiet', label: 'Thân thiết', from: R.close, color: '#5d9a4a' },
-  { id: 'tri_ky', label: 'Tri kỷ', from: R.soulmate, color: '#d99a2b' },
+  { id: 'than_thiet', label: 'Bạn thân', from: R.close, color: '#5d9a4a' },
+  { id: 'tri_ky', label: 'Gắn bó', from: R.soulmate, color: '#d99a2b' },
 ];
 export const tierOf = (affinity: number): (typeof TIERS)[number] => TIERS.reduce((best, t) => (affinity >= t.from ? t : best), TIERS[0] as (typeof TIERS)[number]);
 export const affinityBetween = (a: Student, b: Student): number => a.friends.find((f) => f.studentId === b.id)?.affinity ?? 0;

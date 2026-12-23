@@ -4,18 +4,27 @@ import { GAME_CONFIG } from '../config/gameConfig';
 import type { RoomTypeId } from '../types';
 import { formatMillions, formatVND } from '../utils/format';
 import { CLUBS, OFFICER_ROLES, OPEN_DAY_SCALES, RULES, SPEECH_TOPICS } from './classLife';
+import { POLICIES } from './policies';
 import { ROOM_DEFS, ROOM_TYPE_IDS } from './rooms';
+import { COMBOS } from './combos';
+import { POSTS } from './posts';
 import { SUBJECTS, SUBJECT_GROUPS } from './subjects';
+import { WORKER_DEFS } from './workers';
 
 /** Một trang hướng dẫn mở từ nút (i): từng dòng gồm mục và lời giải thích. */
 export interface GuidePage { title: string; rows: readonly (readonly [string, string])[] }
 const page = (title: string, ...rows: (readonly [string, string])[]): GuidePage => ({ title, rows });
 const C = GAME_CONFIG;
 
+/** Điều kiện riêng, ngoài cấp trường. */
+const NEEDS: Partial<Record<RoomTypeId, string>> = {
+  phong_giao_vu: 'Từ hai khối đang học.', phong_phat_thanh: 'Uy tín từ 50.', phong_tam_ly: 'Trường đạt chuẩn của Đoàn Thẩm định.', phong_doi_tuyen: 'Từng có giải Học sinh Giỏi cấp tỉnh trở lên.', xuong_cong_nghe: 'Phòng Tin học từ bậc 5.', phong_truyen_thong: 'Ít nhất một khóa cựu học sinh.', nha_the_chat: 'Sân thể dục từ bậc 7. Dựng xong thì giữ nguyên bậc, sân ngoài trời vẫn để tập khi đẹp trời.', cong_phu: 'Cổng thứ hai cần trường dài từ 16 ô ngang.',
+};
 export const roomGuide = (type: RoomTypeId): GuidePage => {
   const def = ROOM_DEFS[type], first = def.levels[0], top = def.levels[9];
   return page(def.name, ['Phòng này', def.description], ['Bậc 1', first?.effect ?? ''], ['Bậc 10', top?.effect ?? ''], ['Bảo trì', `${formatVND(first?.monthlyMaintenance ?? 0)}/tháng ở bậc 1, tăng dần theo bậc`],
-    ['Chỗ đặt', def.size === null ? 'Sân trường' : `Ô ${def.size === 'L' ? 'rộng' : 'hẹp'}${type === 'lan_xe' ? ', chỉ ở Tầng 1' : ', tầng nào cũng được'}`]);
+    ['Chỗ đặt', def.size === null ? 'Sân trường' : `Ô ${def.size === 'L' ? 'rộng' : 'hẹp'}${def.groundFloorOnly ? ', chỉ ở Tầng 1' : type === 'vuon_sinh_hoc' ? ', chỉ ở tầng cao nhất, xây thêm tầng thì vườn dời lên theo' : ', tầng nào cũng được'}`],
+    ...(NEEDS[type] ? [['Cần có trước', NEEDS[type]] as const] : []));
 };
 
 const pages = {
@@ -29,8 +38,8 @@ const pages = {
     ['Truyền miệng', `Bắt đầu ở 0. Chỉ tăng khi có học sinh đỗ trường đại học top hoặc đoạt giải Nhất, giải Nhì Học sinh Giỏi. Mỗi năm học mới phai bớt ${C.wordOfMouth.yearlyFade * 100}%.`],
     ['Hạnh phúc', 'Càng cao thì các em học càng vào và ít nghỉ.'],
     ['Dự giờ, nghe trò chuyện', 'Nút ở góc phải dưới đổi theo giờ học và giờ nghỉ.'],
-    ['Hàng rong trước cổng', `Bán lúc sáng sớm, nghỉ trưa và tan trường, mỗi ngày một khác theo trời nắng, lạnh hay mưa. Bấm vào quầy để hỏi thăm và mời một lớp ăn quà, lớp đó sẽ vui hơn. Mỗi lớp cách ${C.vendors.treatCooldownDays} ngày mới mời lại được. Trường lên Cấp ${C.vendors.thirdSpotLevel} thì có thêm quầy thứ ba.`],
-    ['Lễ hội trong năm', `Khai giảng, Trung thu, 20/11, Giáng sinh, Rung chuông vàng, hội xuân, 8/3, hội trại 26/3, lễ 30/4 và Bế giảng. Trước mỗi dịp vài ngày, trường treo băng rôn, cờ và viết bảng; hôm trước ngày lễ mới dựng sân khấu. Khi đó có thẻ chọn mức chuẩn bị. Để các lớp tự làm thì không tốn tiền, làm lớn thì thêm đồ trang trí, học sinh vui hơn và phụ huynh nhớ lâu hơn. Tiết mục diễn ra ngoài sân sau phần lễ, hoặc sau giờ tan học. Trời mưa thì các em vui trong lớp.`],
+    ['Hàng rong trước cổng', `Bán lúc sáng sớm, tan trường và buổi tối có lớp học thêm, mỗi ngày một khác theo trời nắng, lạnh hay mưa. Có Cổng phụ thì quầy chia bớt sang đó. Bấm vào quầy để hỏi thăm và mời một lớp ăn quà, lớp đó sẽ vui hơn. Mỗi lớp cách ${C.vendors.treatCooldownDays} ngày mới mời lại được. Trường lên Cấp ${C.vendors.thirdSpotLevel} thì có thêm quầy thứ ba.`],
+    ['Lễ hội trong năm', `Khai giảng, Trung thu, 20/10, 20/11, 22/12, Giáng sinh, Rung chuông vàng, Hội chợ Xuân, hội xuân, 8/3, hội trại 26/3, Giỗ Tổ, lễ 30/4 và Bế giảng. Trước mỗi dịp vài ngày, trường treo băng rôn, cờ và viết bảng; hôm trước ngày lễ mới dựng sân khấu. Khi đó có thẻ chọn mức chuẩn bị. Để các lớp tự làm thì không tốn tiền, làm lớn thì thêm đồ trang trí, học sinh vui hơn và phụ huynh nhớ lâu hơn. Tiết mục diễn ra ngoài sân sau phần lễ, hoặc sau giờ tan học. Trời mưa thì các em vui trong lớp.`],
     ['Lưu trò chơi', 'Trường tự lưu vào cuối mỗi ngày.']),
   quan_ly: page('Thông tin trường',
     ['Huy hiệu', 'Treo trên cổng và in trong học bạ. Đổi lúc nào cũng được.'],
@@ -40,8 +49,25 @@ const pages = {
   nhan_su: page('Nhân sự',
     ...SUBJECT_GROUPS.map((g) => [`Tổ ${g.name}`, `Dạy ${SUBJECTS.filter((s) => s.group === g.id).map((s) => s.name).join(', ')}`] as const),
     ['Dạy kèm, dạy thay', 'Toán và Khoa học tự nhiên, Ngữ văn và Khoa học xã hội dạy kèm được cho nhau, chỉ kém người đúng tổ một chút. Tổ khác dạy thay thì kém hẳn.'],
-    ['Hài lòng', 'Xuống dưới 25 là thầy cô có thể xin nghỉ. Thưởng, tăng lương và bớt tiết sẽ giữ được người.'],
+    ['Cơ hữu', 'Lương cố định mười hai tháng, thưởng Tết. Được làm chủ nhiệm và giữ chức vụ.'],
+    ['Hợp đồng', `Một học kỳ hoặc một năm học, chỉ trả lương tháng dạy. Thỉnh giảng trả theo tiết, tối đa ${C.career.guestPeriods} tiết mỗi tuần. Hết hạn thì chọn gia hạn, chấm dứt hoặc nhận vào cơ hữu.`],
+    ['Tuổi nghề', `Đến ${C.career.youngUntil} tuổi học nghề nhanh, từ ${C.career.seniorFrom} tuổi chuyên môn vững nhưng Độ bền giảm dần. Cô nghỉ hưu năm ${C.career.retire.nu} tuổi, thầy ${C.career.retire.nam} tuổi, vào cuối tháng 5.`],
+    ['Hài lòng', 'Dưới 25 nhiều ngày liền là thầy cô nộp đơn, báo trước một đến hai tuần. Thưởng, tăng lương và bớt tiết sẽ giữ được người.'],
+    ['Vi phạm', 'Lộ đề, thiên vị, xúc phạm học sinh, bỏ tiết. Nhắc nhở kín chuyện nặng thì dễ bị phanh phui về sau. Đình chỉ một tháng thì có người dạy thay.'],
     ['Hồ sơ xin việc', 'Hồ sơ mới về vào ngày 01 hằng tháng. Trường càng lên cấp càng có người giỏi nộp đơn.']),
+  chuc_vu: page('Chức vụ, tổ chuyên môn',
+    ['Ai được giữ', 'Giáo viên cơ hữu, mỗi người một chức vụ. Số cạnh tên là mức hợp việc.'],
+    ...POSTS.filter((p) => !p.groups).map((p) => [p.name, `${p.duty}. Từ Cấp ${p.level}, phụ cấp ${formatVND(p.allowance)} mỗi tháng.`] as const),
+    ['Số tiết của Hiệu phó', `Chỉ dạy ${C.posts.deputyPeriods} tiết mỗi tuần, phần còn lại giao người khác.`],
+    ['Tổ trưởng', 'Tổ trưởng giỏi thì môn của tổ học vào hơn, thầy cô trong tổ lên tay nghề nhanh hơn. Từ Cấp 7, phụ cấp 1.000.000 đ mỗi tháng.'],
+    ['Hội giảng 20/11', 'Từ Cấp 7. Chọn quy mô giữa tháng 11, tay nghề cả trường tăng hẳn.'],
+    ['Tập huấn hè', `Từ Cấp ${C.training.minLevel}, tháng 6 đến tháng 8. Mỗi người mỗi hè một lần, ${formatVND(C.training.cost)}.`]),
+  nhan_vien: page('Nhân viên trường học',
+    ...WORKER_DEFS.map((d) => [d.name, `${d.duty}.`] as const),
+    ['Số người', 'Mỗi nhóm việc có mức cần và mức tối đa, tăng theo cấp trường và số phòng.'],
+    ['Tay nghề', `Thiếu người hoặc dưới ${C.workers.poor} thì Hạnh phúc giảm, Góc tâm sự có bài phàn nàn. Đủ người và từ ${C.workers.good} trở lên thì được khen, Uy tín lên nhanh hơn. Làm lâu thì quen việc hơn.`],
+    ['Thái độ', 'Nhiệt tình, tận tụy, cẩn thận thì làm tốt hơn tay nghề ghi trong hồ sơ. Lơ là thì ngược lại.'],
+    ['Hồ sơ', 'Mỗi tháng có ba người nộp đơn cho từng nhóm việc.']),
   tuyen_sinh: page('Tuyển sinh',
     ['01/06', 'Bắt đầu nghỉ hè. Mỗi lớp cũ cần một phòng, thêm ít nhất một phòng cho lớp 10 mới.'],
     ['01/07', 'Đủ phòng là mở đợt tuyển sinh ngay.'],
@@ -49,30 +75,53 @@ const pages = {
     ['01/09', 'Khóa mới nhập học, các lớp cũ lên lớp.'],
     ['Xét hồ sơ', 'Từ Cấp 1 đến Cấp 5. Hồ sơ chỉ có ảnh thẻ, họ tên và học lực lớp 9.'],
     ['Thi tuyển', 'Từ Cấp 6 thi Toán, Ngữ văn, Tiếng Anh rồi tự đặt điểm sàn. Sàn dưới 4 dễ đủ người nhưng nhiều em học vất vả; trên 7,5 thì chỉ trường nổi tiếng mới tuyển đủ.'],
+    ['Trường bạn', 'Em đủ điểm sàn của trường bạn nổi tiếng hơn thì có thể chọn trường đó. Uy tín cao, học bổng và tư vấn giữ được nhiều em giỏi hơn.'],
+    ['Điểm sàn cao', 'Sàn từ mức giữa của các trường bạn trở lên mà vẫn tuyển được chín phần mười chỉ tiêu thì Uy tín tăng.'],
+    ['Học bổng Thủ khoa', `${formatVND(C.entrance.cost.hoc_bong)}. Em đứng đầu được miễn học phí, các em từ 8 điểm ít bỏ sang trường bạn.`],
+    ['Tư vấn tại các trường THCS', `${formatVND(C.entrance.cost.tu_van)}. Thêm khoảng một phần năm thí sinh.`],
+    ['Lớp chọn', `Từ Cấp ${C.combos.minLevel}. Dồn em giỏi vào lớp đầu, hoặc chia đều học lực cho mọi lớp.`],
+    ['Xếp hạng khu vực', 'Công bố ngày 20/06. Điểm trung bình tối đa 50, giải Học sinh Giỏi tối đa 20, tỉ lệ đỗ tốt nghiệp tối đa 30.'],
     ...OPEN_DAY_SCALES.map((s) => [s.name, `${s.note}, tốn ${formatVND(C.openDay.scales[s.id].cost)}. Có từ Cấp 5, Truyền miệng càng cao càng đông khách.`] as const)),
   nang_cap: page('Nâng cấp trường', ['Điều kiện', 'Đạt đủ mọi mục trong danh sách và có đủ quỹ thì nút nâng cấp sáng lên.'], ['Lên cấp để làm gì', 'Được xây cao hơn, rộng hơn, thêm lớp, thêm giáo viên, mở phòng mới và thu học phí khóa mới cao hơn.']),
   xay_dung: page('Xây dựng',
     ['Đặt phòng', 'Chọn một phòng rồi bấm vào ô sáng xanh. Bấm thẳng vào một ô trống cũng được.'],
-    ['Lán xe', 'Chỉ đặt được ở Tầng 1. Các phòng khác đặt tầng nào cũng được.'],
+    ['Lán xe, Cổng phụ', 'Chỉ đặt được ở Tầng 1. Vườn Sinh học chỉ ở tầng cao nhất. Các phòng khác đặt tầng nào cũng được.'],
+    ['Điều hòa', `Phòng trong nhà từ bậc ${C.cooling.from} tự có điều hòa, hết sợ nắng trên 35°C. Đổi lại từ tháng 4 đến tháng 9 trả thêm tiền điện bằng ${C.cooling.share * 100}% tiền bảo trì của các phòng đó.`],
     ['Mở rộng', 'Xây thêm tầng ở trên hoặc thêm ô bên phải. Cứ thêm 5 ô thì phải xây một cầu thang rồi mới mở rộng tiếp.'],
     ['Nâng bậc', 'Bấm vào phòng để nâng. Mỗi phòng có 10 bậc, bậc nào cũng đổi hình.'],
     ...ROOM_TYPE_IDS.map((id) => [ROOM_DEFS[id].name, ROOM_DEFS[id].levels[0]?.effect ?? ''] as const)),
+  cong_truong: page('Cổng trường',
+    ['Dồn ứ', `Cổng chính kịp đón chừng ${C.gates.main} em mỗi sáng. Đông hơn, hoặc trường dài quá ${C.gates.wideFrom} ô ngang mà chỉ có một cổng, thì có em vào trễ oan, Hạnh phúc và Truyền miệng giảm.`],
+    ['Làm cổng chậm thêm', 'Mưa lớn, bắt dắt xe qua cổng, hàng rong đông, cổng không có Bảo vệ.'],
+    ['Cổng phụ', `Từ Cấp 6, đặt ở Tầng 1. Trường dài từ ${C.gates.secondColumns} ô ngang thì mở được cổng phụ thứ hai. Bậc càng cao càng đón được nhiều em.`],
+    ['Phân luồng', 'Mỗi người tự đi cổng gần lớp mình. Đội Xung kích và hàng rong chia đều ra các cổng.'],
+    ['Chỉ mở giờ cao điểm', 'Mở lúc đến trường và tan học, ít chuyện trốn tiết nhất.'], ['Mở suốt ngày học', 'Đi lại thuận tiện nên Hạnh phúc cao hơn chút, nhưng dễ có em lẻn ra ngoài.'],
+    ['Người trực', 'Mỗi cổng cần một Bảo vệ. Cổng bỏ trống thì đón chậm hẳn và chuyện trốn tiết nhiều lên.']),
   thoi_khoa_bieu: page('Thời khóa biểu',
     ['Sửa một tiết', 'Bấm vào ô để đổi môn, đổi người dạy hoặc đổi chỗ. Khi đổi chỗ, ô viền xanh đổi được, ô đỏ sẽ làm giáo viên trùng giờ.'],
     ['(thay), (kèm)', 'Người dạy không thuộc tổ của môn đó.'],
-    ['Chào cờ', 'Tiết 1 Thứ 2, 7:00–7:45, không đổi được.'],
+    ['Tổ hợp môn', `Từ Cấp ${C.combos.minLevel}, mỗi lớp chọn một. Đổi tổ hợp thì lịch tự thay vài tiết, em có thiên hướng hợp tổ hợp tiến bộ nhanh hơn.`],
+    ...COMBOS.map((c) => [c.short, `Thêm tiết ${c.subjects}.`] as const),
+    ['Giờ vào học', 'Theo tỉnh, thành. Miền Bắc và Bắc Trung Bộ đổi giờ vào đầu tháng 11 và đầu tháng 4.'],
+    ['Chào cờ', 'Tiết 1 Thứ 2, không đổi được.'],
+    ['Sinh hoạt lớp', 'Tiết cuối cùng của tuần, cùng giáo viên chủ nhiệm.'],
     ['Chiều chính khóa', 'Hai tiết chiều, nhịp vừa phải.'], ['Chiều tăng cường', 'Ba tiết chiều, tiến bộ nhanh nhưng Hạnh phúc giảm.'], ['Chiều tự do', 'Không học chiều, các em vui chơi.'],
     ['Sáng Thứ 7', 'Học bổ trợ là một nội quy, chốt đầu mỗi học kỳ.']),
+  ngay_nghi: page('Ngày nghỉ & Học thêm tối', ['Tự động x16', 'Ngày nghỉ trống và buổi tối trống tự chạy x16. Sang ngày học, tới giờ hoạt động hoặc gặp mốc quan trọng thì về tốc độ cũ. Bấm nút tốc độ khác thì giữ theo ý mình tới hết quãng đó.'], ['Hoạt động ngày nghỉ', 'Mỗi ngày nghỉ xếp được một hoạt động. Dã ngoại, thiện nguyện, thể thao giúp các em thân nhau; bồi dưỡng đội tuyển và phụ đạo hè nâng sức học.'], ['Lớp học tối', `Học từ 18:30 hoặc 18:45 tới 21:00, cần ít nhất ${C.night.minStudents} em. Các em tự đăng ký theo học lực, gia cảnh, tính nết và đèn nguyện vọng lớp 12; đầu tháng đăng ký lại. Tối có lớp thì đồng hồ tự về x1.`], ['Thầy cô, phòng học', 'Máy tự chọn người đúng môn và phòng còn trống, không để trùng buổi. Dạy tối được trả thù lao nhưng hao sức.']),
+  tu_cup: page('Giải HSG & Tủ Cúp', ['Đội tuyển', `Mỗi môn chọn một đến ba em có sức học từ ${String(C.contest.minimum).replace('.', ',')} trở lên; kỳ thi trong trường và cấp Quận, Huyện thì lấy thấp hơn.`], ['Tiếng vang', 'Giải Nhất, Nhì và Huy chương Vàng, Bạc làm tăng Truyền miệng. Kỳ thi càng lớn tiếng vang càng xa, thi trong trường thì không tính.'], ['Olympic Quốc tế', 'Dành cho em có giải Nhất, Nhì Quốc gia trong cùng năm học.'], ['Đoàn Thẩm định', `Từ Cấp ${C.accreditation.minLevel}. Đủ bốn tiêu chí thì nhận Bằng Công nhận và mỗi tháng Một có ${formatMillions(C.accreditation.yearly)} tài trợ. Chưa đạt thì ${C.accreditation.retryDays} ngày sau mời lại.`], ['Giao lưu liên trường', 'Từ Cấp 8: bóng rổ tháng 11, văn nghệ tháng 3, rung chuông vàng tháng 4. Nhóm chiều, sân bãi và năng khiếu của các em quyết định thắng thua.']),
+  cuu_hs: page('Sổ Cựu học sinh', ['Khóa đầu tiên', 'Tốt nghiệp vào tháng 6 năm thứ ba.'], ['Kết quả đại học', 'Ngày 20/07 xét lần lượt nguyện vọng 1, 2, 3. Trường và ngành trúng tuyển quyết định nghề nghiệp sau này.'], ['Thủ khoa đầu ra', 'Em có điểm thi tốt nghiệp cao nhất khóa.'], ['Kỷ yếu', `Từ Cấp ${C.wishes.yearbookLevel}, Lễ Tri ân ngày 28/05 lưu lại ảnh và danh sách lớp của khóa.`], ['Về thăm trường', 'Cựu học sinh thành đạt hay về thăm và ủng hộ quỹ.']),
   hoc_ba: page('Học bạ',
+    ['Nguyện vọng lớp 12', 'Mỗi em ba nguyện vọng: mơ ước, vừa sức, an toàn. Đèn xanh là dư điểm so với chuẩn năm trước, đèn đỏ là thiếu nhiều. Sổ khóa hết ngày 31/05.'],
+    ['Tư vấn', 'Mỗi em một lần. Giữ ước mơ thì em học hăng thêm hai tuần, chọn vừa sức thì dễ đỗ nguyện vọng 1 hơn.'],
+    ['Thi thử', `Từ Cấp ${C.wishes.mockLevel}, ngày 16/03 và 11/05. Có điểm thi thử thì đèn báo sát hơn.`],
     ['Dấu *', 'Chưa có điểm năm nay, đang lấy điểm năm trước hoặc điểm lớp 9.'],
     ['Trung bình học kỳ', '(miệng + 15 phút + 45 phút × 2 + cuối kỳ × 3) / 7.'], ['Trung bình cả năm', '(học kỳ I + học kỳ II × 2) / 3.'],
     ['Lời phê', 'Giáo viên chủ nhiệm chốt điểm và ghi lời phê vào lễ bế giảng cuối tháng 5.'],
     ['Tiềm năng', 'Lộ dần sau mỗi bài kiểm tra.'], ['Danh sách dài', 'Gõ tên hoặc mã học sinh để thu hẹp.']),
   tai_chinh: page('Tài chính', ['Học phí', 'Thu ngày 01 hằng tháng. Ba tháng hè không có học phí.'], ['Lương, bảo trì', `Trả ngày ${C.salaryDay} hằng tháng, đủ 12 tháng.`], ['Quỹ âm', `Âm ${C.bankruptcyDays} ngày liền thì trường đóng cửa.`]),
-  lich: page('Lịch và thời tiết', ['Dưới 20°C', 'Cả trường mặc áo ấm.'], ['Mưa lớn', 'Chào cờ và Thể dục chuyển vào trong nhà.'], ['Trên 35°C', 'Lớp chưa có điều hòa làm bài chiều kém đi một chút.']),
+  lich: page('Lịch và thời tiết', ['Dưới 20°C', 'Cả trường mặc áo ấm.'], ['Mưa lớn', 'Chào cờ và Thể dục chuyển vào trong nhà. Chưa có Hội trường hay Nhà Thể chất thì tiết Thể dục chỉ học được một nửa.'], ['Trên 35°C', 'Phòng dưới bậc 6 chưa có điều hòa: bài chiều kém đi một chút, phòng chức năng bớt tác dụng, Hạnh phúc giảm.']),
   hien_tuong: page('Hiện tượng thời tiết', ['Xem ở đâu', 'Ngắm ngay trên cảnh. Không cộng trừ chỉ số nào.'], ...Object.values(PHENOMENA).map((p) => [p.name, p.note] as const)),
-  goc_tam_su: page('Góc tâm sự học đường', ['Bảng tin', 'Học sinh thường viết vào giờ nghỉ trưa. Ghim bài hay lên đầu, ẩn bài không hợp.'], ['Nhật ký sự kiện', 'Ghi lại mọi quyết định của Hiệu trưởng.']),
-  cuu_hs: page('Sổ Cựu học sinh', ['Khóa đầu tiên', 'Tốt nghiệp vào tháng 6 năm thứ ba.'], ['Tìm người cũ', 'Sổ hiện 120 người gần nhất. Các khóa cũ hơn tra trong Học bạ.'], ['Thành đạt', 'Cựu học sinh thành đạt có khi gửi quà về trường.']),
+  goc_tam_su: page('Góc tâm sự học đường', ['Bảng tin', 'Học sinh thường viết vào giờ nghỉ trưa. Ghim bài hay lên đầu, ẩn bài không hợp. Bấm tên người bình luận để mở hồ sơ em đó.'], ['Nhật ký sự kiện', 'Ghi lại mọi quyết định của Hiệu trưởng.']),
   cai_dat: page('Cài đặt và bản lưu', ['Tự lưu', 'Trường tự lưu cuối mỗi ngày vào trình duyệt này.'], ['Xuất, nhập tệp', 'Dùng khi đổi máy hoặc muốn giữ một bản riêng.'], ['Phím tắt', 'Phím cách tạm dừng, 1 đến 5 đổi tốc độ, Esc đóng bảng.']),
   sinh_hoat: page('Sinh hoạt trong ngày', ...ACTIVITY_NOTES),
   lop_cho_ngoi: page('Sơ đồ chỗ ngồi', ['Đổi chỗ', 'Kéo một bạn sang chỗ khác, hoặc bấm lần lượt vào hai chỗ.'], ['Hàng bàn đầu', 'Điểm miệng, 15 phút cao hơn chút và ít ngủ gật.'], ['Kèm nhau học', 'Bạn giỏi ngồi cạnh bạn yếu sẽ kéo môn sở trường của mình cho bạn.'], ['Xích mích', 'Cả hai làm bài kém đi và tụt Hạnh kiểm, nên tách ra.']),
@@ -80,7 +129,9 @@ const pages = {
   lop_quan_he: page('Quan hệ trong lớp', ['Xem một em', 'Bấm vào một em để xem riêng các mối quan hệ của em.'], ['Tình bạn', 'Lớn dần theo những ngày học chung, nhanh hơn khi ngồi cùng bàn.'], ['Quý mến', 'Từ lúc cùng quý mến, hai em học nhóm với nhau và làm bài nhỉnh hơn chút.']),
   lop_thi_dua: page('Chào cờ, thi đua', ...SPEECH_TOPICS.map((t) => [t.name, `${t.note}.`] as const), ['Khi nào chọn', 'Đầu mỗi tháng, có tác dụng đến hết tháng. Nghỉ hè thì không chào cờ.'], ['Cờ thi đua', 'Lớp nhiều điểm nhất tuần được treo cờ trước cửa phòng.']),
   lop_phu_huynh: page('Họp phụ huynh', ['Hai lần mỗi năm', '28/12 sau Học kỳ I và 30/05 cuối năm. Mỗi lần có hai đến ba phụ huynh phát biểu, dựa trên học bạ và gia cảnh của con họ.'], ['Chuẩn bị', 'Kéo điểm, giữ Hạnh kiểm và quan tâm các em khó khăn trước ngày họp thì dễ nói chuyện hơn.']),
-  lop_noi_quy: page('Nội quy', ['Chốt nội quy', 'Bật hoặc tắt từng điều rồi bấm chốt. Giữ nguyên tới hết học kỳ.'], ...RULES.map((r) => [r.name, `${r.note} Mở từ Cấp ${r.level}.`] as const)),
+  lop_noi_quy: page('Nội quy', ['Tám nội quy', `Đổi có hiệu lực ngay, chờ ${C.policies.waitDays} ngày mới đổi lại được.`], ...POLICIES.map((p) => [p.name, p.options.map((o) => `${o.name}: ${o.effect.toLocaleLowerCase('vi')}`).join('. ') + '.'] as const), ['Chính sách học kỳ', 'Bật hoặc tắt từng điều rồi bấm chốt. Giữ nguyên tới hết học kỳ.'], ...RULES.map((r) => [r.name, `${r.note} Mở từ Cấp ${r.level}.`] as const)),
+  lop_so_dau_bai: page('Sổ đầu bài', ['Mỗi tiết một dòng', 'Hết tiết là thầy cô ghi sĩ số, xếp loại, nhận xét và tên em vi phạm. Giữ tuần này và bốn tuần trước.'], ['Điểm tuần', 'Tiết Tốt cộng điểm, tiết Trung bình và Yếu trừ nặng, mỗi lần ghi tên trừ một điểm. Cộng cùng điểm Đội Xung kích để trao Cờ thi đua sáng Thứ Hai.'], ['Tuần học Tốt — Sổ đầu bài Sạch', 'Cả tuần toàn tiết Tốt, không ai bị ghi tên: cả trường vui hơn, cả lớp thân nhau hơn.'], ['Bị ghi tên', `${C.classBook.strikes} lần trong một tháng thì trừ Hạnh kiểm và chủ nhiệm báo lên Hiệu trưởng.`], ['Ký duyệt', 'Từ chiều Thứ 6 tới hết Thứ 5 tuần sau. Ký đều đặn thì nền nếp tốt lên và được cộng điểm khi đón Đoàn Thẩm định.']),
+  lop_doan: page('Đoàn, lao động', ['Đội Xung kích', 'Sáu em trực mỗi tuần, chấm đi muộn, đồng phục và vệ sinh lớp ở cổng mỗi sáng.'], ['Kết nạp Đoàn viên', 'Ngày 26/3 và 19/5, cho em khối 10, 11 có Hạnh kiểm Tốt, học lực từ Khá và chưa bị kỷ luật.'], ['Tháng Thanh niên', 'Thi báo tường, trò chơi dân gian rồi tới Hội trại 26/3.'], ['Sinh hoạt chi đoàn', 'Chiều Thứ 6 đầu tháng. Bí thư lớp giỏi thì cả lớp mau thân nhau.'], ['Lao động', 'Mỗi cuối tuần một lớp, bấm tên lớp để giao việc. Mỗi buổi đỡ một phần tiền bảo trì tháng đó và tăng Hạnh kiểm của lớp.'], ['Kỷ luật học sinh', 'Lỗi nhẹ thì nhắc hoặc cho viết kiểm điểm, lỗi nặng thì cần mức xử lý tương xứng. Phạt quá tay hay quá nhẹ đều mất lòng.']),
   lop_nhom: page('Nhóm chiều', ['Mở nhóm', `Từ Cấp ${C.clubs.minLevel}, tối đa ${C.clubs.max} nhóm cùng lúc. Các em sinh hoạt sau tiết chiều.`], ...CLUBS.map((c) => [c.name, `${c.note} ${c.effect}.`] as const)),
   ho_so_hs: page('Hồ sơ học sinh', ['Trò chuyện, động viên', 'Em hăng hái học thêm vài ngày. Mỗi ngày một lần, phòng Hiệu trưởng càng đẹp càng có tác dụng lâu.'], ['Nhắc nhở nền nếp', 'Tăng Rèn luyện nhưng có em sẽ buồn vài ngày.'], ['Ghim theo dõi', `Ghim tối đa ${C.maxPinnedStudents} em lên đầu Học bạ.`], ['Trao học bổng', `Từ Cấp ${C.scholarship.minLevel}. Em hăng hái ${C.scholarship.driveDays} ngày, trường thêm chút uy tín.`]),
   ho_so_gv: page('Hồ sơ giáo viên', ['Thưởng nóng', `${formatVND(C.bonus.amount)}, Hài lòng tăng ${C.bonus.haiLong}.`], ['Tăng lương', `Thêm ${C.salaryRaise.percent}% mỗi tháng, Hài lòng tăng ${C.salaryRaise.haiLong}. Cách nhau ${C.salaryRaise.cooldownDays} ngày.`], ['Lớp phụ trách', 'Thời khóa biểu chỉ xếp thầy cô vào những lớp được đánh dấu.'], ['Chủ nhiệm', 'Mỗi người chủ nhiệm một lớp. Giao lớp cho người khác thì hai bên tự bàn giao.'], ['Cho thôi việc', 'Trả trợ cấp một tháng lương.']),
@@ -95,4 +146,4 @@ const pages = {
 export type GuideId = keyof typeof pages;
 export const GUIDE: Readonly<Record<GuideId, GuidePage>> = pages;
 /** Mục lục trong trang hướng dẫn chung trên màn hình chơi. */
-export const GUIDE_INDEX: readonly GuideId[] = ['xay_dung', 'quan_ly', 'nhan_su', 'tuyen_sinh', 'nang_cap', 'thoi_khoa_bieu', 'hoc_ba', 'tai_chinh', 'lich', 'hien_tuong', 'sinh_hoat', 'lop_cho_ngoi', 'lop_can_su', 'lop_quan_he', 'lop_thi_dua', 'lop_phu_huynh', 'lop_noi_quy', 'lop_nhom'];
+export const GUIDE_INDEX: readonly GuideId[] = ['xay_dung', 'quan_ly', 'nhan_su', 'chuc_vu', 'nhan_vien', 'tuyen_sinh', 'nang_cap', 'cong_truong', 'thoi_khoa_bieu', 'hoc_ba', 'tai_chinh', 'tu_cup', 'ngay_nghi', 'lich', 'hien_tuong', 'sinh_hoat', 'lop_cho_ngoi', 'lop_can_su', 'lop_quan_he', 'lop_so_dau_bai', 'lop_thi_dua', 'lop_doan', 'lop_phu_huynh', 'lop_noi_quy', 'lop_nhom'];

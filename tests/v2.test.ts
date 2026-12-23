@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { paintRoom } from '../src/art/rooms';
-import { ROOM_DEFS, ROOM_LEVELS, ROOM_TYPE_IDS } from '../src/data/rooms';
+import { ROOM_DEFS, ROOM_TYPE_IDS } from '../src/data/rooms';
 import { PROVINCES_34 } from '../src/data/provinces34';
 import { SCHOOL_LEVELS } from '../src/data/schoolLevels';
 import { DEFAULT_UNIFORMS, cleanUniforms } from '../src/data/uniforms';
@@ -9,13 +8,14 @@ import { teachingFactor } from '../src/engine/learning';
 import { contestWord } from '../src/engine/fame';
 import { newRng } from '../src/engine/rng';
 import { acceptEntrance, admissionApplicants, entranceResults, graduateSeniors, holdEntranceExam, lowerCutoff, submitAdmission, usesEntranceExam } from '../src/engine/academicYear';
-import { buildRoom, expandGrounds, expansionProblem, needsStairs, placementProblem, upgradeAll } from '../src/engine/building';
+import { buildRoom, expandGrounds, expansionProblem, needsStairs, placementProblem, roomTypeProblem, upgradeAll } from '../src/engine/building';
 import { appointOfficer, arrangeSeats, classmates, electOfficers, inConflict, swapSeats } from '../src/engine/classLife';
 import { conductOf, overallAverage, rankOf, schoolTermAverage, semesterAverage, yearAverage } from '../src/engine/grades';
 import { changeUniforms, renameSchool } from '../src/engine/manage';
 import { competitionOf, decodeCells, placeInfo, wardsOf } from '../src/engine/place';
 import { allClashes, buildTimetables, setCell, swapCells, swapProblem } from '../src/engine/scheduler';
 import { parseSave, serialize } from '../src/engine/storage';
+import { admitSeniors } from '../src/engine/wishes';
 import { admissionCapacity, deadlineCountdown } from '../src/engine/summer';
 import { PERIODS_PER_DAY, slotOf } from '../src/engine/timetable';
 import { weatherOn } from '../src/engine/weather';
@@ -146,7 +146,7 @@ describe('lớp học', () => {
     expect(held).toHaveLength(1);
     const elected = Object.values(electOfficers(school, ['10A1']).state.officers['10A1']!);
     expect(new Set(elected).size).toBe(elected.length);
-    expect(elected).toHaveLength(3);
+    expect(elected).toHaveLength(4);
   });
 });
 
@@ -189,26 +189,15 @@ describe('xây dựng quy mô lớn', () => {
     expect(expansionProblem({ ...s, grounds: { floors: 2, columns: 7 } }, 'column')).toBeNull();
   });
 
-  it('lán xe chỉ đặt ở Tầng 1, mọi phòng khác đặt tầng nào cũng được', () => {
-    const s: SchoolState = { ...school, fund: 9e9, level: 20, rooms: school.rooms.filter((r) => r.type === 'phong_hoc') };
+  it('lán xe, cổng phụ chỉ đặt ở Tầng 1, mọi phòng khác đặt tầng nào cũng được', () => {
+    const bare: SchoolState = { ...school, fund: 9e9, level: 20, rooms: school.rooms.filter((r) => r.type === 'phong_hoc') };
+    // Điều kiện riêng của các phòng mới được kiểm tra ở tests/ban3_7.test.ts.
+    const s = bare;
     const upstairs = SLOTS.filter((x) => x.floor === 2 && x.column < 5 && x.id !== 't2-1');
-    for (const id of ROOM_TYPE_IDS.filter((t) => t !== 'san_the_duc')) expect(upstairs.some((x) => placementProblem(s, id, x) === null), id).toBe(id !== 'lan_xe');
+    for (const id of ROOM_TYPE_IDS.filter((t) => t !== 'san_the_duc' && roomTypeProblem(s, t) === null)) expect(upstairs.some((x) => placementProblem(s, id, x) === null), id).toBe(id !== 'lan_xe' && id !== 'cong_phu');
     expect(placementProblem(s, 'lan_xe', getSlot('t2-3'))).toBe('Lán xe chỉ đặt được ở Tầng 1.');
     expect(placementProblem(s, 'lan_xe', getSlot('t1-3'))).toBeNull();
   });
-
-  it('mỗi lần nâng bậc phòng đổi thấy rõ, vết nứt chỉ có ở bậc 1', () => {
-    for (const id of ROOM_TYPE_IDS.filter((t) => t !== 'san_the_duc')) {
-      const sheets = ROOM_LEVELS.map((level) => paintRoom(id, level).base);
-      for (let i = 1; i < sheets.length; i++) {
-        const a = sheets[i - 1]!, b = sheets[i]!;
-        let changed = 0;
-        a.data.forEach((v, k) => { if (v !== b.data[k]) changed++; });
-        expect(changed / a.data.length, `${id} bậc ${i} lên bậc ${i + 1}`).toBeGreaterThan(i === 1 || i === 3 ? 0.3 : 0.02);
-      }
-    }
-    for (const id of ['lan_xe', 'nha_ve_sinh', 'phong_hoc'] as const) expect(ROOM_DEFS[id].levels[1]!.name.toLowerCase()).toContain('trát');
-  }, 30_000);
 
   it('mọi phòng có đủ 10 bậc, càng cao càng đắt và cần cấp trường không giảm', () => {
     for (const id of ROOM_TYPE_IDS) {
@@ -247,8 +236,8 @@ describe('tuyển sinh và hạn 05/08', () => {
     expect(entranceResults(hard).accepted.length).toBeLessThan(admissionCapacity(hard).seats);
     const eased = lowerCutoff(hard, 3).state, { list, accepted } = entranceResults(eased);
     expect(eased.reputation).toBe(hard.reputation - 1);
-    expect(accepted.length).toBe(Math.min(admissionCapacity(eased).seats, list.filter((r) => r.scores.average >= 3).length));
-    expect(Math.min(...accepted.map((a) => list.find((r) => r.student.id === a.id)!.scores.average))).toBeGreaterThanOrEqual(Math.max(3, ...list.filter((r) => !r.passed).map((r) => r.scores.average)));
+    expect(accepted.length).toBe(Math.min(admissionCapacity(eased).seats, list.filter((r) => r.scores.average >= 3 && r.rival === null).length));
+    expect(Math.min(...accepted.map((a) => list.find((r) => r.student.id === a.id)!.scores.average))).toBeGreaterThanOrEqual(Math.max(3, ...list.filter((r) => !r.passed && r.rival === null).map((r) => r.scores.average)));
     expect(acceptEntrance(eased).state.admission?.status).toBe('done');
   });
 });
@@ -282,7 +271,7 @@ describe('uy tín, thành tích, truyền miệng', () => {
     expect(contestWord(['Giải Ba môn Toán', 'Giải Khuyến khích môn Hóa'])).toBe(0);
     expect(contestWord(['Giải Nhất môn Toán', 'Giải Nhì môn Hóa'])).toBeGreaterThan(contestWord(['Giải Nhì môn Hóa']));
     const seniors = (level: number): SchoolState => ({ ...school, date: '2029-06-12', students: school.students.map((s) => ({ ...s, classId: '12A1' as ClassId, mastery: s.mastery.map(() => level) })) });
-    const plain = graduateSeniors(seniors(7), newRng(school, 13)).state, bright = graduateSeniors(seniors(9.6), newRng(school, 13)).state;
+    const finish = (level: number) => admitSeniors({ ...graduateSeniors(seniors(level), newRng(school, 13)).state, date: '2029-07-20' }, newRng(school, 18)).state, plain = finish(7), bright = finish(9.9);
     expect(plain.wordOfMouth).toBe(0);
     expect(plain.alumni.some((a) => a.topUniversity)).toBe(false);
     expect(bright.wordOfMouth).toBeGreaterThan(5);

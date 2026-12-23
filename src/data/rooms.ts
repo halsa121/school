@@ -13,10 +13,13 @@ export function scaled(values: readonly number[], level: number): number {
 }
 
 /** Trang bị thêm ở mỗi bậc của phòng chức năng; phòng học có danh sách riêng. */
-const COMMON_STEPS = ['', 'Trát lại tường, lát gạch', 'Sơn chân tường, thêm cây xanh', '', 'Quạt treo tường, rèm cửa', 'Trần mới, đèn âm trần', '', 'Màn hình lớn, đèn hắt', 'Trải thảm, dán giấy tường', 'Sàn đá hoa, đèn chùm'];
+const COMMON_STEPS = ['', 'Trát lại tường, lát gạch', 'Sơn chân tường, thêm cây xanh', '', 'Quạt treo tường, rèm cửa', 'Điều hòa, trần mới', '', 'Màn hình lớn, đèn hắt', 'Trải thảm, dán giấy tường', 'Sàn đá hoa, đèn chùm'];
 const WET_STEPS = COMMON_STEPS.map((step, i) => (i === 4 ? 'Quạt mới, chống nóng' : i === 8 ? 'Dán giấy tường chống ẩm' : step));
-const SHED_STEPS = ['', 'Trát lại tường, kẻ vạch', 'Giá thép dựng xe', '', 'Đèn sáng, gương cầu', 'Mái mới, đánh số từng ô', '', 'Bảng điện báo chỗ trống', 'Sàn sơn chống trượt', 'Nhà xe thông minh'];
-const TOILET_STEPS = ['', 'Trát tường, thay cửa và gương', 'Cửa mới, viền gạch màu', '', 'Máy sấy tay, quạt thông gió', 'Trần mới, đèn âm trần', '', 'Vòi cảm ứng', 'Bàn đá, hoa tươi', 'Sàn đá hoa, đèn chùm'];
+const SHED_STEPS = ['', 'Trát lại tường, kẻ vạch', 'Giá thép dựng xe', '', 'Đèn sáng, gương cầu', 'Mái mới, quạt lạnh, đánh số từng ô', '', 'Bảng điện báo chỗ trống', 'Sàn sơn chống trượt', 'Nhà xe thông minh'];
+const TOILET_STEPS = ['', 'Trát tường, thay cửa và gương', 'Cửa mới, viền gạch màu', '', 'Máy sấy tay, quạt thông gió', 'Điều hòa, trần mới', '', 'Vòi cảm ứng', 'Bàn đá, hoa tươi', 'Sàn đá hoa, đèn chùm'];
+const GYM_STEPS = ['', 'Đèn sân mới, kẻ lại vạch', 'Ghế xếp hai tầng', '', 'Quạt trần công nghiệp', 'Điều hòa cả nhà', '', 'Bảng điểm điện tử', 'Sàn gỗ thi đấu', 'Đạt chuẩn thi đấu cấp tỉnh'];
+const GARDEN_STEPS = ['', 'Lát lối đi, xếp lại chậu', 'Giàn leo, bể nước mưa', '', 'Tưới phun sương', 'Nhà lưới có điều hòa', '', 'Màn hình đo nắng, đo ẩm', 'Góc sen đá, bướm nuôi', 'Vườn mẫu của cả tỉnh'];
+const GATE_STEPS = ['', 'Trát tường, sơn cánh cổng', 'Kẻ vạch lối vào, lối ra', '', 'Đèn sáng, gương cầu', 'Mái mới, quạt lạnh', '', 'Bảng điện báo giờ', 'Sàn sơn chống trượt', 'Cổng quẹt thẻ'];
 const COURT_STEPS = ['', 'Kẻ lại vạch biên', 'Ghế khán giả', '', 'Giá để bóng', 'Đèn chiếu sân', '', 'Bảng điểm điện tử', 'Viền sân mới', 'Sân chuẩn thi đấu'];
 const CLASSROOM_STEPS = ['Bàn gỗ cũ, tường nứt, bảng đen', 'Trát lại tường, bảng chống lóa', 'Sơn chân tường, bình nước, tủ thuốc', 'Ốp gạch, tủ sách tự quản, rèm cửa', 'Quạt treo tường, cây xanh, giấy khen', 'Điều hòa, trần mới, đèn âm trần', 'Máy chiếu', 'Bàn ghế hiện đại, tủ cá nhân', 'Bảng tương tác thông minh', 'Phòng học chuẩn quốc tế'];
 
@@ -47,6 +50,7 @@ interface Plan {
 const percent = (values: readonly number[], level: number) => `${Math.round(scaled(values, level))}%`;
 const money = (values: readonly number[], level: number) => `${(Math.round(scaled(values, level) / 100) * 100).toLocaleString('vi-VN')} đ`;
 const plus = (values: readonly number[], level: number) => (Math.round(scaled(values, level) * 10) / 10).toString().replace('.', ',');
+const plus2 = (values: readonly number[], level: number) => (Math.round(scaled(values, level) * 100) / 100).toString().replace('.', ',');
 const E = GAME_CONFIG.roomEffects;
 
 /** Mỗi lần nâng tốn hơn lần trước; tổng chín lần bằng `upgrades`. */
@@ -75,7 +79,7 @@ export const ROOM_DEFS: Record<RoomTypeId, RoomDef> = {
   phong_hoc: define('phong_hoc', {
     name: 'Phòng học', sign: 'LỚP', size: 'L', functional: false, opens: 1, build: 60, upgrades: 420, upkeep: [1, 1.9, 4.2], capacity: [20, 22, 24], stages: ['', '', ''],
     description: 'Nơi diễn ra các tiết học chính khóa. Mỗi lớp cần một phòng riêng.',
-    effect: (lv, seats) => lv === 1 ? `Đủ bàn cho ${seats} em, chưa có gì hơn` : `Tiến bộ nhanh hơn ${percent(E.classroom, lv)}, giáo viên đỡ mệt ${percent(E.classroomStamina, lv)}${lv >= 3 ? ', bớt nghỉ ốm' : ''}${lv >= 5 ? ', không sợ nóng' : ''}`,
+    effect: (lv, seats) => lv === 1 ? `Đủ bàn cho ${seats} em, chưa có gì hơn` : `Tiến bộ nhanh hơn ${percent(E.classroom, lv)}, giáo viên đỡ mệt ${percent(E.classroomStamina, lv)}${lv >= 3 ? ', bớt nghỉ ốm' : ''}${lv >= GAME_CONFIG.cooling.from ? ', có điều hòa' : ''}`,
     requires: [1, 1, 2, 3, 4, 6, 8, 11, 14, 17],
   }),
   phong_giao_vien: define('phong_giao_vien', {
@@ -152,7 +156,67 @@ export const ROOM_DEFS: Record<RoomTypeId, RoomDef> = {
     effect: (lv) => `Thu ${money(GAME_CONFIG.parkingIncomePerStudent, lv)} mỗi học sinh mỗi ngày tiền gửi xe`,
     requires: [1, 1, 2, 4, 5, 7, 9, 11, 14, 17],
   }),
+  phong_doan: define('phong_doan', {
+    name: 'Phòng Sinh hoạt Đoàn – Hội & Phong trào', sign: 'ĐOÀN – HỘI', size: 'L', functional: true, opens: 6, build: 50, upgrades: 340, upkeep: [0.8, 2, 4.4], capacity: [20, 60, 160], stages: ['Bàn họp, cờ Đoàn', 'Góc phong trào', 'Nhà Đoàn'],
+    description: 'Băng rôn cuộn trong góc, trống lân trên nóc tủ và cuộc họp nào cũng kéo dài thêm mười phút.',
+    effect: (lv) => `Sinh hoạt chi đoàn, lao động, Tháng Thanh niên gắn bó hơn ${percent(E.unionLift, lv)}, Hạnh phúc +${plus(E.unionJoy, lv)}`,
+  }),
+  phong_giao_vu: define('phong_giao_vu', {
+    name: 'Phòng Giáo vụ & In ấn Đề thi', sign: 'GIÁO VỤ', size: 'S', functional: true, opens: 7, build: 60, upgrades: 380, upkeep: [1, 2.2, 4.8], capacity: [2, 5, 12], stages: ['Máy in cũ', 'Hai máy photocopy', 'Trung tâm khảo thí'],
+    description: 'Tiếng máy in chạy suốt mùa thi. Tủ đề khóa hai lớp, chìa nằm ở hai người.',
+    effect: (lv) => `Giáo viên đỡ mệt ${percent(E.paperEase, lv)}, bài thi chung cộng ${plus2(E.examMarks, lv)} điểm nhờ đề rõ, coi thi nghiêm`,
+  }),
+  phong_quoc_phong: define('phong_quoc_phong', {
+    name: 'Phòng Giáo dục Quốc phòng & An ninh', sign: 'QUỐC PHÒNG', size: 'L', functional: true, opens: 8, build: 80, upgrades: 460, upkeep: [1.2, 2.6, 5.4], capacity: [22, 48, 120], stages: ['Tủ mô hình', 'Sa bàn và mũ cối', 'Phòng mô phỏng'],
+    description: 'Bản đồ biển đảo treo kín tường, ba lô xếp thẳng như kẻ chỉ.',
+    effect: (lv) => `Quốc phòng & An ninh tiến bộ nhanh hơn ${percent(E.defence, lv)}, Hạnh kiểm nhích lên mức +${plus(E.defenceConduct, lv)}`,
+  }),
+  phong_phat_thanh: define('phong_phat_thanh', {
+    name: 'Phòng Phát thanh Học đường', sign: 'PHÁT THANH', size: 'S', functional: true, opens: 9, build: 70, upgrades: 420, upkeep: [1, 2.4, 5], capacity: [2, 5, 10], stages: ['Micrô và loa thùng', 'Phòng thu nhỏ', 'Đài của trường'],
+    description: 'Giờ ra chơi có nhạc, có lời nhắn, và luôn có một bạn đọc nhầm tên lớp.',
+    effect: (lv) => `Hạnh phúc +${plus(E.radioJoy, lv)}`,
+  }),
+  phong_tam_ly: define('phong_tam_ly', {
+    name: 'Phòng Tham vấn Tâm lý Học đường', sign: 'THAM VẤN', size: 'S', functional: true, opens: 10, build: 90, upgrades: 520, upkeep: [1.4, 3, 6], capacity: [2, 6, 14], stages: ['Hai ghế và hộp khăn giấy', 'Góc riêng yên tĩnh', 'Trung tâm tham vấn'],
+    description: 'Cửa lúc nào cũng khép hờ. Chuyện nói ở đây thì ở lại đây.',
+    effect: (lv) => `Chuyện xích mích, vi phạm ít đi ${percent(E.counsel, lv)}, Hạnh phúc +${plus(E.counselJoy, lv)}`,
+  }),
+  phong_doi_tuyen: define('phong_doi_tuyen', {
+    name: 'Phòng Ôn luyện Đội tuyển', sign: 'ĐỘI TUYỂN', size: 'L', functional: true, opens: 11, build: 120, upgrades: 640, upkeep: [1.8, 3.8, 7.6], capacity: [10, 24, 60], stages: ['Bảng xanh, đề photo', 'Tủ sách chuyên', 'Lò luyện huy chương'],
+    description: 'Bảng chưa bao giờ sạch phấn. Sáu giờ tối đèn vẫn sáng.',
+    effect: (lv) => `Mỗi bài thi Học sinh Giỏi cộng ${plus2(E.coach, lv)} điểm`,
+  }),
+  xuong_cong_nghe: define('xuong_cong_nghe', {
+    name: 'Xưởng Thực hành Công nghệ & Sáng tạo', sign: 'XƯỞNG SÁNG TẠO', size: 'L', functional: true, opens: 12, build: 150, upgrades: 760, upkeep: [2.4, 4.6, 8.8], capacity: [22, 48, 120], stages: ['Bàn mộc, mỏ hàn', 'Máy in 3D', 'Xưởng chế tạo'],
+    description: 'Con rô bốt đi được ba bước rồi ngã. Hôm qua nó mới đi được hai bước.',
+    effect: (lv) => `Tin học, Công nghệ và nhóm môn Sáng tạo tiến bộ nhanh hơn ${percent(E.workshop, lv)}`,
+  }),
+  vuon_sinh_hoc: define('vuon_sinh_hoc', {
+    name: 'Vườn Sinh học Sân thượng', sign: 'VƯỜN SINH HỌC', size: 'L', functional: true, opens: 13, build: 130, upgrades: 660, upkeep: [1.6, 3.4, 6.8], capacity: [22, 48, 120], stages: ['Chậu cây các lớp', 'Nhà lưới', 'Vườn thí nghiệm'],
+    steps: GARDEN_STEPS, description: 'Cà chua lớp nào lớp nấy tưới, quả chín thì không ai nhận là mình hái.',
+    effect: (lv) => `Sinh học và nhóm môn Tự nhiên tiến bộ nhanh hơn ${percent(E.garden, lv)}, Hạnh phúc +${plus(E.gardenJoy, lv)}`,
+  }),
+  phong_truyen_thong: define('phong_truyen_thong', {
+    name: 'Phòng Truyền thống & Trưng bày Thành tích', sign: 'TRUYỀN THỐNG', size: 'L', functional: true, opens: 14, build: 150, upgrades: 700, upkeep: [1.4, 3, 6], capacity: [20, 60, 160], stages: ['Tủ kính và ảnh cũ', 'Tường danh dự', 'Bảo tàng nhỏ của trường'],
+    description: 'Ảnh khóa đầu tiên treo giữa tường. Ai về thăm cũng đứng tìm mặt mình.',
+    effect: (lv) => `Uy tín hướng tới mức cao hơn ${plus(E.heritage, lv)}, cựu học sinh về tặng trường nhiều hơn ${percent(E.heritageGift, lv)}`,
+  }),
+  nha_the_chat: define('nha_the_chat', {
+    name: 'Nhà Thể chất Đa năng', sign: 'NHÀ THỂ CHẤT', size: 'L', functional: true, opens: 16, build: 850, upgrades: 1600, upkeep: [6, 10, 18], capacity: [200, 500, 1200], stages: ['Nhà tập mái cao', 'Sân trong nhà', 'Nhà thi đấu'],
+    steps: GYM_STEPS, description: 'Mưa bão hay nắng cháy, bóng vẫn nảy đều trong nhà.', requires: [16, 16, 16, 16, 16, 16, 16, 17, 18, 19],
+    effect: (lv) => `Thể dục, Quốc phòng và mọi buổi tập không còn sợ mưa nắng; Hạnh phúc +${plus(E.gymJoy, lv)}, học sinh bớt nghỉ ốm ${percent(E.courtHealth, lv)}`,
+  }),
+  cong_phu: define('cong_phu', {
+    name: 'Cổng phụ', sign: 'CỔNG PHỤ', size: 'S', functional: false, groundFloorOnly: true, opens: 6, build: 60, upgrades: 520, upkeep: [0.6, 1.6, 3.6], capacity: [110, 260, 480], stages: ['Cánh cổng sắt', 'Hai lối vào ra', 'Cổng tự động'],
+    steps: GATE_STEPS, description: 'Thêm một lối vào ở phía bên kia dãy nhà. Cổng nào cũng cần một bác bảo vệ.',
+    effect: (_, cap) => `Mỗi sáng đón thêm được ${cap} em`,
+  }),
 };
+
+/** Nhà Thể chất là đời sau của Sân thể dục nên chỗ nào cần Sân thể dục thì nó cũng tính. */
+export const countsAs = (type: RoomTypeId, wanted: RoomTypeId): boolean => type === wanted || (type === 'nha_the_chat' && wanted === 'san_the_duc');
+/** Phòng trong nhà đã có điều hòa chưa. */
+export const cooled = (room: { type: RoomTypeId; level: number }): boolean => ROOM_DEFS[room.type].size !== null && room.type !== 'lan_xe' && room.type !== 'cong_phu' && room.level >= GAME_CONFIG.cooling.from;
 
 export const ROOM_TYPE_IDS = Object.keys(ROOM_DEFS) as RoomTypeId[];
 export const roomLevelDef = (type: RoomTypeId, level: number): RoomLevelDef => ROOM_DEFS[type].levels[Math.max(0, Math.min(MAX_ROOM_LEVEL, level) - 1)] as RoomLevelDef;

@@ -1,5 +1,5 @@
 import { GAME_CONFIG } from '../config/gameConfig';
-import { ROOM_DEFS, ROOM_TYPE_IDS } from '../data/rooms';
+import { ROOM_DEFS, ROOM_TYPE_IDS, countsAs } from '../data/rooms';
 import { SCHOOL_LEVELS, getSchoolLevel } from '../data/schoolLevels';
 import type { LevelCondition, SchoolFeatureId, SchoolState } from '../types';
 import { diffDays } from '../utils/date';
@@ -55,13 +55,13 @@ export function checkCondition(state: SchoolState, c: LevelCondition): Condition
     case 'semestersCompleted': return make('Học kỳ hoàn thành', counters.semestersCompleted, c.min);
     case 'academicYearsCompleted': return make('Năm học hoàn thành', counters.academicYearsCompleted, c.min);
     case 'promotionRate': return make('Tỉ lệ lên lớp', counters.latestPromotionRate ?? 0, c.min, pct);
-    case 'roomBuilt': return flag(`Có ${ROOM_DEFS[c.room].name}`, state.rooms.some((r) => r.type === c.room));
-    case 'roomsAtLevel': return make(`${c.rooms.map((r) => ROOM_DEFS[r].name).join(' và ')} đạt bậc ${c.level}`, c.rooms.filter((t) => state.rooms.some((r) => r.type === t && r.level >= c.level)).length, c.rooms.length);
+    case 'roomBuilt': return flag(`Có ${ROOM_DEFS[c.room].name}`, state.rooms.some((r) => countsAs(r.type, c.room)));
+    case 'roomsAtLevel': return make(`${c.rooms.map((r) => ROOM_DEFS[r].name).join(' và ')} đạt bậc ${c.level}`, c.rooms.filter((t) => state.rooms.some((r) => countsAs(r.type, t) && r.level >= c.level)).length, c.rooms.length);
     case 'functionalRoomsAtLevel': return make(`Phòng chức năng đạt bậc ${c.level}`, functional.filter((r) => r.level >= c.level).length, c.min);
     case 'distinctRoomTypes': return make('Số loại phòng khác nhau', new Set(state.rooms.flatMap((r) => (r.type === 'phong_hieu_truong' ? [] : [r.type]))).size, c.min);
     case 'allFunctionalRoomsBuilt': {
-      const all = ROOM_TYPE_IDS.filter((t) => ROOM_DEFS[t].functional);
-      return make('Đủ mọi phòng chức năng', all.filter((t) => state.rooms.some((r) => r.type === t)).length, all.length);
+      const all = ROOM_TYPE_IDS.filter((t) => ROOM_DEFS[t].functional && t !== 'nha_the_chat');
+      return make('Đủ mọi phòng chức năng', all.filter((t) => state.rooms.some((r) => countsAs(r.type, t))).length, all.length);
     }
     case 'activeGrades': return make('Số khối đang học', activeGrades(state), c.min);
     case 'studentCount': return make('Số học sinh', state.students.length, c.min);
@@ -72,7 +72,7 @@ export function checkCondition(state: SchoolState, c: LevelCondition): Condition
     case 'cohortsWithPassRate': return make(`Khóa tốt nghiệp đỗ từ ${c.passRate}%`, counters.cohorts.filter((k) => k.passRate >= c.passRate).length, c.min);
     case 'latestPassRate': return make('Tỉ lệ đỗ khóa gần nhất', latest?.passRate ?? 0, c.min, pct);
     case 'latestGraduationScore': return make('Điểm tốt nghiệp khóa gần nhất', latest?.averageScore ?? 0, c.min, mark);
-    case 'latestUniversityRate': return make('Tỉ lệ vào đại học khóa gần nhất', latest?.universityRate ?? 0, c.min, pct);
+    case 'latestUniversityRate': return make('Tỉ lệ vào đại học khóa gần nhất', counters.cohorts.filter((k) => !k.pending).at(-1)?.universityRate ?? 0, c.min, pct);
     case 'perfectCohortStreak': return make('Khóa liên tiếp đỗ 100%', counters.perfectCohortStreak, c.min);
     case 'fieldAverage': return make(c.field === 'ngoai_ngu' ? 'Trung bình Tiếng Anh toàn trường' : 'Trung bình nhóm môn Sáng tạo', fieldAverage(state.students, c.field), c.min, mark);
     case 'goodConduct': return make('Học sinh có Hạnh kiểm Tốt', goodConductRate(state.students), c.min, pct);

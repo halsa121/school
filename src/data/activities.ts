@@ -1,7 +1,7 @@
 /** Việc đang làm của học sinh và thầy cô ngoài giờ học. */
 export type TaskId =
   | 'lau_bang' | 'quet_lop' | 'do_rac' | 'ke_ban' | 'bang_tin' | 'rua_tay' | 'xep_hang' | 'ngoi_quan' | 'the_duc_giua_gio' | 'chay_muon'
-  | 'cham_bai' | 'soan_bai' | 'uong_tra' | 'di_kiem_tra' | 'truc_cong' | 'nhac_nho' | 'tiep_phu_huynh' | 'thi_nghiem' | 'khoi_dong' | 'bam_gio';
+  | 'cham_bai' | 'soan_bai' | 'uong_tra' | 'di_kiem_tra' | 'truc_cong' | 'xung_kich' | 'nhac_nho' | 'tiep_phu_huynh' | 'thi_nghiem' | 'khoi_dong' | 'bam_gio';
 /** Đồ dùng cầm tay hoặc đặt cạnh người đang làm việc. */
 export type ToolId = 'choi' | 'sot_rac' | 'gie_lau' | 'nuoc_rua' | 'ghe_nhua' | 'bai_cham' | 'hoi_tra' | 'giao_an' | 'dong_ho' | 'ong_nghiem';
 
@@ -61,6 +61,10 @@ export const TASKS: Readonly<Record<TaskId, TaskDef>> = {
     ['Uống nốt chén này rồi lên lớp.', 'Lần nào cũng nốt chén này.'],
   ] },
   di_kiem_tra: { lines: [['Lớp này hôm nay trật tự ghê.'], ['Bạn cuối lớp, quay lên đi em.'], ['Đèn hành lang chưa ai tắt nhỉ.'], ['Nghe giảng đi, đừng nhìn tôi.']] },
+  xung_kich: { lines: [
+    ['Bạn ơi, phù hiệu cài ngược rồi kìa.', 'Ơ, cảm ơn nhé. Suýt nữa thì mất điểm của lớp.'], ['Đi sát bên phải cho người sau vào với nào.'], ['Lớp mình chưa ai đi muộn cả, hôm nay chắc được cộng điểm.'],
+    ['Còn mười phút nữa thôi, nhanh chân lên các bạn ơi!'], ['Tớ ghi tên cậu thật đấy nhé.', 'Thôi mà, tớ mua cho cậu ổ bánh mì.', 'Bánh mì thì nhận, tên vẫn ghi.'],
+  ] },
   truc_cong: { lines: [
     ['Áo sơ vin vào nào em. Rồi, vào lớp đi.'], ['Chào em. Ăn sáng chưa đấy?'], ['Phù hiệu, thẻ học sinh có đủ chưa em?'], ['Đi nhanh lên các em, sắp trống rồi.'], ['Em kia, dắt xe qua cổng chứ, đừng phóng.'], ['Giày hôm nay buộc dây vào, ngã bây giờ.'],
   ] },

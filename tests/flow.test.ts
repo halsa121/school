@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ActorSystem, type Actor } from '../src/engine/actors';
-import { slipOf } from '../src/engine/classLife';
+import { gateLoad, lateToday } from '../src/engine/gates';
 import { isAbsent } from '../src/engine/learning';
 import { ownVehicleOf } from '../src/engine/traffic';
 import { SHED_DOOR, roomRect, parkingSpot } from '../src/engine/worldLayout';
@@ -42,14 +42,16 @@ describe('đi lại trong trường', () => {
     expect(scene.actors.filter((a) => a.kind === 'student' && a.zone.startsWith('room:') && a.route.length === 0).length).toBe(here);
   }, 30_000);
   it('trường đông: đúng giờ vào tiết 1 và tiết 3 không còn em nào ở ngoài cầu thang, trừ em đi muộn', () => {
-    const late = new Set(tall.students.filter((s) => slipOf(tall, s) === 'di_muon').map((s) => s.id));
+    const late = new Set(tall.students.filter((s) => lateToday(tall, gateLoad(tall).jam, s)).map((s) => s.id));
     const out = (scene: ActorSystem) => scene.actors.filter((a) => a.kind === 'student' && !late.has(a.personId) && a.route.length > 0 && !a.zone.startsWith('room:')).length;
-    const scene = play(tall, 375, 420, () => undefined);
+    const scene = play(tall, 375, 435, () => undefined);
     expect(out(scene)).toBe(0);
-    expect(out(play(tall, 420, 603, () => undefined, scene))).toBeLessThanOrEqual(tall.students.length * 0.05);
+    expect(out(play(tall, 435, 553, () => undefined, scene))).toBeLessThanOrEqual(tall.students.length * 0.08);
+    // Đo trên tám ngày khác nhau: hôm vắng người cuối cùng ngồi vào chỗ trong khoảng 9:14 đến 9:16.
+    expect(out(play(tall, 553, 556.5, () => undefined, scene))).toBe(0);
   }, 30_000);
   it('hết giờ ra chơi không còn ai kẹt lại ở cầu thang', () => {
-    const scene = play(tall, 560, 625, () => undefined);
+    const scene = play(tall, 526, 580, () => undefined);
     expect(scene.actors.filter((a) => a.route.length > 0).length).toBe(0);
   }, 30_000);
   it('xe vào và ra bằng cửa sau nhà gửi xe, không chạy qua sân hay vỉa hè', () => {

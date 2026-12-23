@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { classmates } from '../engine/classLife';
+import { CONFLICT_AFFINITY, classmates } from '../engine/classLife';
 import { formatMark, standingOf } from '../engine/grades';
 import { ROMANCE_STAGES, TIERS, affinityBetween, friendGroups, romanceOf, tierOf } from '../engine/relations';
 import { game } from '../state/store';
@@ -22,7 +22,7 @@ export function RelationMap({ school, classId }: { school: SchoolState; classId:
     if (known) ties.push({ a, b, affinity, love: r && (r.a === b.id || r.b === b.id) ? r.stage : 0 });
   }));
   // Không chọn ai thì chỉ vẽ những sợi đáng chú ý, cho khỏi rối.
-  const shown = ties.filter((t) => (picked ? t.a.id === picked || t.b.id === picked : t.love > 0 || t.affinity <= 15 || t.affinity >= 60));
+  const shown = ties.filter((t) => (picked ? t.a.id === picked || t.b.id === picked : t.love > 0 || t.affinity <= CONFLICT_AFFINITY || t.affinity >= 40));
   const me = mates.find((s) => s.id === picked), mine = me ? ties.filter((t) => t.a.id === me.id || t.b.id === me.id).sort((x, y) => y.affinity - x.affinity) : [];
   const love = school.romances.filter((r) => mates.some((s) => s.id === r.a));
   const name = (id: string) => mates.find((s) => s.id === id)?.fullName ?? '';

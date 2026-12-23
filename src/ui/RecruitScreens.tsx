@@ -199,7 +199,7 @@ export function TeachersPopup() {
 export function BudgetPopup() {
   const { name, students, teachers, homeroom, problems } = useDraft();
   const logo = useGame((s) => s.schoolLogo), info = placeInfo(useGame((s) => s.place));
-  const projection = projectYear(students, teachers, startingRooms());
+  const projection = projectYear({ students, teachers, rooms: startingRooms(), level: 1, rules: [], workers: [], posts: {}, timetables: {}, afternoonMode: 'chinh_khoa', saturdayMorningClasses: false });
   const boys = students.filter((s) => s.gender === 'nam').length;
   return (
     <OpeningPopup phase="review" title="Sẵn sàng khai giảng" next="Bắt đầu năm học" nextDisabled={problems.length > 0} onNext={game.startSchool}>

@@ -3,11 +3,14 @@ import { ROOM_DEFS, getRoomTitle } from '../data/rooms';
 import { SCHOOL_LEVELS, getSchoolLevel } from '../data/schoolLevels';
 import type { Room, RoomTypeId, SchoolState } from '../types';
 import { formatVND } from '../utils/format';
+import { hasProvinceAward } from './contests';
 import { spend, type ActionResult } from './actions';
+import { gatesOf } from './gates';
+import { activeGrades } from './progression';
 import { openAdmissionIfReady } from './summer';
 import { COLUMNS_PER_STAIRS, MAX_COLUMNS, MAX_FLOORS, SLOTS, YARD_SLOT, getSlot, inFrame, stairsOf, type Slot } from './worldLayout';
 
-type BuildState = Pick<SchoolState, 'level' | 'rooms' | 'grounds'>;
+type BuildState = Pick<SchoolState, 'level' | 'rooms' | 'grounds' | 'reputation' | 'accreditation' | 'students' | 'alumni' | 'place' | 'counters'>;
 
 export const roomInSlot = (state: Pick<SchoolState, 'rooms'>, slotId: string): Room | undefined => state.rooms.find((r) => r.slot === slotId);
 
@@ -21,6 +24,19 @@ export function classroomLimit(level: number): { max: number; reason: string } {
   return { max: 3 * perGrade, reason: `Cấp ${level} được tối đa ${perGrade} lớp mỗi khối, tức ${3 * perGrade} phòng học.${next ? ` Lên Cấp ${next.level} để mở thêm.` : ''}` };
 }
 const MAX_TOILETS = 8;
+/** Điều kiện riêng của từng phòng, ngoài cấp trường. */
+const EXTRA: Partial<Record<RoomTypeId, (state: BuildState) => string | null>> = {
+  phong_giao_vu: (s) => (activeGrades(s) >= 2 ? null : 'Cần có từ hai khối đang học.'),
+  phong_phat_thanh: (s) => (s.reputation >= 50 ? null : `Cần Uy tín từ 50, đang có ${Math.floor(s.reputation)}.`),
+  phong_tam_ly: (s) => (s.accreditation.status === 'dat' ? null : 'Trường cần được Đoàn Thẩm định công nhận đạt chuẩn.'),
+  phong_doi_tuyen: (s) => (hasProvinceAward(s) ? null : 'Cần từng có giải Học sinh Giỏi cấp tỉnh trở lên.'),
+  xuong_cong_nghe: (s) => (levelOf(s, 'lab_tin') >= 5 ? null : 'Cần Phòng Tin học từ bậc 5.'),
+  phong_truyen_thong: (s) => (s.counters.cohorts.length > 0 ? null : 'Cần có ít nhất một khóa cựu học sinh.'),
+  nha_the_chat: (s) => (levelOf(s, 'san_the_duc') >= GYM_FROM ? null : `Cần Sân thể dục từ bậc ${GYM_FROM}.`),
+};
+/** Sân thể dục phải tới bậc này mới lên được Nhà Thể chất. */
+export const GYM_FROM = 7;
+const levelOf = (state: Pick<SchoolState, 'rooms'>, type: RoomTypeId): number => state.rooms.reduce((best, r) => (r.type === type ? Math.max(best, r.level) : best), 0);
 
 /** Lý do loại phòng này chưa xây được ở bất cứ đâu; `null` = xây được. */
 export function roomTypeProblem(state: BuildState, type: RoomTypeId): string | null {
@@ -33,7 +49,12 @@ export function roomTypeProblem(state: BuildState, type: RoomTypeId): string | n
     return count >= limit.max ? limit.reason : null;
   }
   if (type === 'nha_ve_sinh') return count >= MAX_TOILETS ? `Trường đã có đủ ${MAX_TOILETS} nhà vệ sinh.` : null;
-  return count > 0 ? 'Trường đã có phòng này.' : null;
+  if (type === 'cong_phu') {
+    if (count >= 2) return 'Trường đã có đủ hai cổng phụ.';
+    return count === 1 && state.grounds.columns < GAME_CONFIG.gates.secondColumns ? `Cổng phụ thứ hai mở khi trường dài từ ${GAME_CONFIG.gates.secondColumns} ô ngang.` : null;
+  }
+  if (type === 'san_the_duc' && state.rooms.some((r) => r.type === 'nha_the_chat')) return 'Trường đã có Nhà Thể chất Đa năng.';
+  return count > 0 ? 'Trường đã có phòng này.' : EXTRA[type]?.(state) ?? null;
 }
 
 /** Lý do không đặt được phòng vào ô này; `null` = đặt được. */
@@ -44,6 +65,7 @@ export function placementProblem(state: BuildState, type: RoomTypeId, slot: Slot
   if ((def.size === null) !== (slot.id === YARD_SLOT.id)) return def.size === null ? `${def.name} nằm ngoài sân trường.` : 'Khoảng sân này chỉ dành cho Sân thể dục.';
   if (roomInSlot(state, slot.id)) return 'Ô này đã có phòng.';
   if (def.size !== null && def.size !== slot.size) return `${def.name} cần ô ${def.size === 'L' ? 'rộng' : 'hẹp'}.`;
+  if (type === 'vuon_sinh_hoc' && slot.floor !== state.grounds.floors) return `${def.name} chỉ đặt được ở tầng cao nhất.`;
   if (def.groundFloorOnly && slot.floor !== 1) return `${def.name} chỉ đặt được ở Tầng 1.`;
   return slotProblem(state, slot);
 }
@@ -91,7 +113,10 @@ export function expandGrounds(state: SchoolState, kind: Expansion): ActionResult
   const [grounds, label, message] = kind === 'floor' ? [{ floors: floors + 1, columns, stairs }, `Xây Tầng ${floors + 1}`, `Tầng ${floors + 1} đã xong khung, chọn ô trống để xây phòng.`] as const
     : kind === 'column' ? [{ floors, columns: columns + 1, stairs }, `Mở rộng sang phải, ô thứ ${columns + 1}`, 'Trường dài thêm một ô ở mọi tầng.'] as const
     : [{ floors, columns, stairs: stairs + 1 }, `Xây cầu thang số ${stairs + 2}`, `Xong cầu thang số ${stairs + 2}, giờ có thể mở rộng sang phải thêm ${COLUMNS_PER_STAIRS} ô.`] as const;
-  return { state: { ...spend(state, 'xay_dung', label, cost), grounds }, ok: true, message };
+  // Vườn luôn nằm dưới trời: xây thêm tầng thì dời cả vườn lên tầng mới.
+  const garden = kind === 'floor' ? state.rooms.find((r) => r.type === 'vuon_sinh_hoc') : undefined;
+  const rooms = garden ? state.rooms.map((r) => (r === garden ? { ...r, slot: r.slot.replace(/^t\d+/, `t${floors + 1}`) } : r)) : state.rooms;
+  return { state: { ...spend(state, 'xay_dung', label, cost), grounds, rooms }, ok: true, message: garden ? `${message} Vườn Sinh học đã dời lên tầng mới.` : message };
 }
 
 // ---------------------------------------------------------------------------
@@ -105,9 +130,12 @@ export function buildRoom(state: SchoolState, type: RoomTypeId, slotId: string):
   const cost = def.levels[0]?.cost ?? 0;
   if (state.fund < cost) return { state, ok: false, message: `Cần ${formatVND(cost)}, ngân quỹ còn ${formatVND(state.fund)}.` };
   const number = Math.max(0, ...state.rooms.map((r) => Number(r.id.split('-')[1]) || 0)) + 1;
-  const room: Room = { id: `phong-${number}`, type, level: 1, slot: slotId, classId: null, builtOn: state.date };
-  const built = { ...spend(state, 'xay_dung', `Xây ${def.name}`, cost), rooms: [...state.rooms, room] };
+  // Nhà Thể chất dựng từ Sân thể dục: giữ nguyên bậc đang có, sân ngoài trời vẫn để tập khi đẹp trời.
+  const court = type === 'nha_the_chat' ? state.rooms.find((r) => r.type === 'san_the_duc') : undefined;
+  const room: Room = { id: court?.id ?? `phong-${number}`, type, level: court?.level ?? 1, slot: slotId, classId: null, builtOn: state.date };
+  const built = { ...spend(state, 'xay_dung', court ? 'Nâng Sân thể dục thành Nhà Thể chất Đa năng' : `Xây ${def.name}`, cost), rooms: [...state.rooms.filter((r) => r !== court), room] };
   const next = type === 'phong_hoc' ? openAdmissionIfReady(built) : built;
+  if (type === 'cong_phu') return { state: next, ok: true, message: `Khánh thành Cổng phụ!${gatesOf(next).some((g) => !g.guarded) ? ' Mỗi cổng cần một Bảo vệ, hãy tuyển thêm người trực.' : ''}` };
   return { state: next, ok: true, message: next.admission && !state.admission ? `Khánh thành ${def.name}! Đủ phòng rồi, mùa tuyển sinh lớp 10 đã mở.` : `Khánh thành ${def.name}!` };
 }
 

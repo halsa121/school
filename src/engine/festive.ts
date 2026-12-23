@@ -1,12 +1,14 @@
 import { GAME_CONFIG } from '../config/gameConfig';
 import { FESTIVALS_IN_YEAR, type Decor, type FestivalDef, type FestivalId, type ShowKind, type Tier } from '../data/festivals';
-import { academicStartYear, buildAcademicCalendar, getTetHoliday } from '../data/calendarVN';
+import { academicStartYear, buildAcademicCalendar, getTetHoliday, hungKingsDay } from '../data/calendarVN';
 import type { FeedItem, ISODate, SchoolState } from '../types';
 import { addDays, diffDays } from '../utils/date';
 import { clamp, formatVND } from '../utils/format';
 import { spend, type ActionResult } from './actions';
 import { reputationChange, withReputation } from './fame';
+import { bellsOf } from './bells';
 import { placeInfo } from './place';
+import { festivalDiscount } from './posts';
 import { dayKindOf } from './timetable';
 
 /** Rằm tháng Tám âm lịch theo năm dương lịch. */
@@ -24,17 +26,18 @@ function schoolDayBefore(date: ISODate): ISODate {
 
 export interface FestivalDate { def: FestivalDef; day: ISODate; from: ISODate; to: ISODate }
 const years = new Map<number, FestivalDate[]>();
-/** Mười dịp lễ của một năm học, xếp theo ngày. */
+/** Mười bốn dịp lễ của một năm học, xếp theo ngày. */
 export function festivalsOf(year: number): FestivalDate[] {
   const kept = years.get(year);
   if (kept) return kept;
   const n = year + 1, tet = getTetHoliday(n), calendar = buildAcademicCalendar(year);
-  // Tránh trùng ngày thi Học sinh Giỏi.
-  const quiz = schoolDayBefore(`${n}-01-09`), contest = `${n}-${GAME_CONFIG.contest.date}`;
+  // Tránh trùng ngày thi Học sinh Giỏi Quốc gia.
+  const quiz = schoolDayBefore(`${n}-01-09`), contest = `${n}-01-08`, spring = schoolDayBefore(addDays(tet.start, -1)), unity = schoolDayBefore(`${n}-04-29`), kings = schoolDayBefore(addDays(hungKingsDay(n), -1));
   const fixed = (id: string) => calendar.find((e) => e.id === id)?.start ?? `${year}-09-05`;
   const days: Record<FestivalId, ISODate> = {
     khai_giang: fixed('khai_giang'), trung_thu: schoolDayBefore(MID_AUTUMN[year] ?? `${year}-09-20`), nha_giao: fixed('nha_giao'), giang_sinh: `${year}-12-24`, chuong_vang: quiz === contest ? schoolDayBefore(addDays(contest, -1)) : quiz,
-    tet: schoolDayBefore(addDays(tet.start, -1)), phu_nu: schoolDayBefore(`${n}-03-08`), hoi_trai: fixed('hoi_trai'), thong_nhat: schoolDayBefore(`${n}-04-29`), be_giang: fixed('be_giang'),
+    phu_nu_vn: schoolDayBefore(`${year}-10-20`), quan_doi: schoolDayBefore(`${year}-12-22`), cho_xuan: schoolDayBefore(addDays(spring, -5)), gio_to: kings === unity ? schoolDayBefore(addDays(kings, -1)) : kings,
+    tet: spring, phu_nu: schoolDayBefore(`${n}-03-08`), hoi_trai: fixed('hoi_trai'), thong_nhat: unity, be_giang: fixed('be_giang'),
   };
   const list = FESTIVALS_IN_YEAR.map((def): FestivalDate => ({ def, day: days[def.id], from: addDays(days[def.id], -def.before), to: def.id === 'tet' ? addDays(tet.end, 3) : addDays(days[def.id], def.after) })).sort((a, b) => a.day.localeCompare(b.day));
   years.set(year, list);
@@ -49,7 +52,7 @@ export function festivalOn(date: ISODate): FestivalDate | null {
 }
 export const isFestivalDay = (date: ISODate): boolean => festivalOn(date)?.day === date;
 /** Ngày thầy cô mặc áo dài, vét. */
-export const isFormalDay = (date: ISODate): boolean => { const f = festivalOn(date); return f !== null && f.day === date && ['khai_giang', 'nha_giao', 'tet', 'phu_nu', 'be_giang'].includes(f.def.id); };
+export const isFormalDay = (date: ISODate): boolean => { const f = festivalOn(date); return f !== null && f.day === date && ['khai_giang', 'nha_giao', 'tet', 'phu_nu', 'phu_nu_vn', 'be_giang'].includes(f.def.id); };
 
 type FestState = Pick<SchoolState, 'date' | 'festivity' | 'place' | 'saturdayMorningClasses'>;
 const keyOf = (f: FestivalDate): string => `${f.def.id}-${f.day}`;
@@ -64,19 +67,19 @@ export function decorOn(state: FestState): { festival: FestivalDate; items: Deco
 }
 
 /** Giờ diễn ra hoạt động: ngày lễ thì sau phần nghi thức, ngày học thì sau giờ tan trường. */
-export function showAt(state: Pick<SchoolState, 'date' | 'saturdayMorningClasses'>, minute: number): { kind: ShowKind; festival: FestivalDate; from: number } | null {
+export function showAt(state: Pick<SchoolState, 'seed' | 'place' | 'date' | 'saturdayMorningClasses'>, minute: number): { kind: ShowKind; festival: FestivalDate; from: number } | null {
   const festival = festivalOn(state.date);
   if (!festival?.def.show || festival.day !== state.date) return null;
-  const kind = dayKindOf(state.date, state.saturdayMorningClasses), [from, to] = kind === 'ceremony' ? [570, 690] : [1005, festival.def.id === 'trung_thu' ? 1140 : 1080];
+  const kind = dayKindOf(state.date, state.saturdayMorningClasses), { recess, noon, leave } = bellsOf(state), [from, to] = kind === 'ceremony' ? [recess[1], noon] : [leave, leave + (festival.def.id === 'trung_thu' ? 135 : 75)];
   return minute >= from && minute < to ? { kind: festival.def.show, festival, from } : null;
 }
 /** Hiệu trưởng đứng dưới cột cờ nói chuyện với cả trường. */
-export function speechAt(state: Pick<SchoolState, 'date'>, minute: number): readonly string[] | null {
-  const f = festivalOn(state.date);
-  return f && f.day === state.date && f.def.speech.length > 0 && minute >= 420 && minute < 510 ? f.def.speech : null;
+export function speechAt(state: Pick<SchoolState, 'seed' | 'place' | 'date'>, minute: number): readonly string[] | null {
+  const f = festivalOn(state.date), first = bellsOf(state).morning[0]?.[0] ?? 0;
+  return f && f.day === state.date && f.def.speech.length > 0 && minute >= first && minute < first + 90 ? f.def.speech : null;
 }
 
-export const prepCost = (state: Pick<SchoolState, 'students'>, tier: Tier): number => { const { base, perStudent } = GAME_CONFIG.festival; return (base[tier] ?? 0) + (perStudent[tier] ?? 0) * state.students.length; };
+export const prepCost = (state: Pick<SchoolState, 'students' | 'posts' | 'teachers' | 'level'>, tier: Tier): number => { const { base, perStudent } = GAME_CONFIG.festival; return Math.round((((base[tier] ?? 0) + (perStudent[tier] ?? 0) * state.students.length) * (1 - festivalDiscount(state))) / 10_000) * 10_000; };
 /** Còn được chọn mức chuẩn bị hay không. */
 export function prepOpen(state: Pick<SchoolState, 'date' | 'festivity' | 'students'>): FestivalDate | null {
   const f = festivalOn(state.date);

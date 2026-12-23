@@ -63,16 +63,31 @@ export const GAME_CONFIG = {
   roomEffects: {
     classroom: [0, 14, 34], classroomStamina: [0, 10, 25], staffRecover: [8, 12, 17], staffCalm: [0, 22, 45], canteenJoy: [1.5, 3, 5], courtJoy: [1.5, 3, 5], courtHealth: [8, 18, 30],
     library: [10, 20, 32], libraryJoy: [0.5, 1.2, 2.2], clinic: [35, 55, 80], lab: [15, 25, 42], science: [10, 20, 32], artJoy: [0.4, 1, 1.8], dormFame: [2, 3, 5], hall: [20, 35, 50], officeTalk: [1, 2, 4], officeMeeting: [0, 15, 35],
+    unionLift: [12, 25, 45], unionJoy: [0.3, 0.7, 1.3], examMarks: [0.03, 0.07, 0.14], paperEase: [6, 12, 20], defence: [12, 22, 36], defenceConduct: [0.6, 1.4, 2.6], radioJoy: [0.6, 1.4, 2.4],
+    counsel: [15, 30, 50], counselJoy: [0.3, 0.8, 1.4], coach: [0.08, 0.18, 0.34], workshop: [10, 18, 30], garden: [8, 15, 25], gardenJoy: [0.4, 0.9, 1.6], heritage: [0.8, 1.8, 3.4], heritageGift: [10, 25, 50],
+    gymJoy: [2, 4, 6.5],
+  },
+  /** Từ bậc này phòng trong nhà có điều hòa: hết sợ nóng, đổi lại tiền điện tháng 4 đến tháng 9 tăng theo tiền bảo trì. */
+  cooling: { from: 6, months: [4, 5, 6, 7, 8, 9], share: 0.2, hotRoom: 0.8 },
+  /** Học thể dục, quốc phòng khi mưa hoặc nắng gắt: phải ngồi trong lớp, vào Hội trường, hoặc như thường trong Nhà Thể chất. */
+  sport: { indoors: 0.5, hall: 0.8, gym: 1.1, courtBad: 0.5 },
+  /** Dồn ứ cổng: mỗi cổng cho kịp chừng này em qua mỗi sáng; quá mức thì có em đi muộn oan. */
+  gates: {
+    main: 135, wideFrom: 10, wide: 0.05, rain: 1.12, storm: 1.25, walkBikes: 1.08, stalls: 1.06, noGuard: 0.55, mainNoGuard: 0.85,
+    late: [0.015, 0.09], joy: [0.05, 0.28], word: [0.02, 0.1], post: [0.06, 0.2], postWait: 12, secondColumns: 16, openJoy: 0.5, truancy: { unmanned: 1.6, allDay: 0.4 },
   },
 
   // --- Thời gian ---
-  /** Mở cổng 6:15 để kịp thấy học sinh tới trường trước giờ vào lớp 7:00. */
+  /** Mở cổng 6:15 để kịp thấy học sinh tới trường trước giờ truy bài. Giờ từng tiết nằm ở `engine/bells.ts`. */
   /** Hàng rong trước cổng: từ cấp nào có quầy thứ ba, mời một lớp thì bao lâu sau mới mời lại, được thêm bao nhiêu hạnh phúc nếu mời cả trường. */
-  vendors: { thirdSpotLevel: 4, treatCooldownDays: 14, treatHappiness: 0.8 },
+  vendors: { thirdSpotLevel: 4, treatCooldownDays: 14, treatHappiness: 0.8, snackJoy: 0.25 },
+  /** Lớp tối: ít nhất mấy em thì mở, học phí mỗi em mỗi buổi, thù lao mỗi buổi, một buổi bằng mấy tiết. */
+  night: { minStudents: 5, fee: 35_000, pay: 320_000, power: 1.9, stamina: 5 },
   /** Chuẩn bị lễ hội theo ba mức: tiền cố định, tiền mỗi học sinh, hạnh phúc và uy tín thêm sau ngày lễ. */
   festival: { base: [0, 2_000_000, 9_000_000], perStudent: [0, 40_000, 130_000], happiness: [0, 0.6, 1.3], reputation: [0, 0, 0.3] },
   dayStartMinute: 6 * 60 + 15,
-  dayEndMinute: 21 * 60,
+  /** Khép ngày 21:30, sau khi lớp học thêm buổi tối tan và hàng quà đêm dọn về. */
+  dayEndMinute: 21 * 60 + 30,
   /** Ở x1, mỗi giây thực trôi đúng một phút trong game; x2, x4, x8, x16 nhân lên theo. */
   minutesPerSecondAtX1: 1,
   speedMultipliers: [0, 1, 2, 4, 8, 16],
@@ -81,36 +96,72 @@ export const GAME_CONFIG = {
   /** Chặn dt để đổi tab trình duyệt không làm nổ số tick. */
   maxFrameDeltaSeconds: 0.1,
 
-  /** Giờ kết thúc 5 tiết sáng và 3 tiết chiều. */
-  morningPeriods: [[420, 465], [470, 515], [520, 570], [600, 645], [645, 690]],
-  afternoonPeriods: [[810, 870], [870, 930], [930, 1005]],
-
   // --- Nhịp sống hằng ngày (chỉ số kéo dần về mức cân bằng) ---
   daily: {
     /** Nhóm chiều cộng vào sức học mỗi ngày. */
     clubLift: 0.005,
-    happiness: { base: 41, homeroomInspire: 0.12, perLevel: 0.12, noToilet: -8, teachers: 0.16, friends: 0.05, drift: 0.045, afternoon: { chinh_khoa: 0, tang_cuong: -6, tu_do: 4 }, exam: -2, hot: -2.5 },
+    happiness: { base: 41, homeroomInspire: 0.12, perLevel: 0.12, noToilet: -8, teachers: 0.16, friends: 0.1, drift: 0.045, afternoon: { chinh_khoa: 0, tang_cuong: -6, tu_do: 4 }, exam: -2, hot: -2.5 },
     /** Uy tín nhích rất chậm về mức xứng đáng: thành tích các kỳ thi, hạnh phúc, truyền miệng. Tụt thì nhanh hơn. */
     reputation: { base: 12, achievement: 0.6, happiness: 0.35, wordOfMouth: 0.25, perLevel: 0.5, competition: -2, max: 130, drift: 0.0004, fall: 0.004 },
   },
   /** Tiết chiều: số tiết và hiệu quả so với tiết sáng. */
   afternoonLessons: { chinh_khoa: { periods: 2, power: 0.7 }, tang_cuong: { periods: 3, power: 0.85 }, tu_do: { periods: 0, power: 0 } },
-  teacher: { staminaPerPeriod: 3, staminaRecover: 5, roomRecover: [8, 12, 16], growthPerDay: 0.012, quitBelow: 25, quitChance: 0.03, severanceMonths: 1 },
+  teacher: { staminaPerPeriod: 3, staminaRecover: 5, roomRecover: [8, 12, 16], growthPerDay: 0.012, quitBelow: 25, severanceMonths: 1 },
+  /** Tuổi nghề, hợp đồng, nghỉ hưu và thôi việc của giáo viên. */
+  career: {
+    youngUntil: 32, seniorFrom: 53, retire: { nu: 60, nam: 62 }, guestUntil: 70,
+    /** Người trẻ học nghề nhanh, người lớn tuổi chậm lại; từ 53 tuổi mỗi năm trần Độ bền hạ chừng này. */
+    growth: { tre: 1.6, chin: 1, lon: 0.5 }, staminaPerYear: 4, youngDiscount: 0.9,
+    seniorFame: 0.6, seniorFameMax: 3,
+    /** Hợp đồng theo gói chỉ trả trong tháng dạy; thỉnh giảng trả theo tiết. */
+    packageShare: 0.92, perPeriod: 1 / 70, guestPeriods: 12, weeksPerMonth: 4, honourYears: 5, guestSkill: 80,
+    /** Bất mãn chừng này ngày thì bắt đầu tính chuyện ra đi, báo trước 7 đến 14 ngày. */
+    unhappyDays: 8, quitChance: 0.12, personalChance: 0.00012, poachChance: 0.0015, notice: [7, 14], suspendDays: 30,
+  },
+  /** Hiệu phó chỉ đứng lớp từng này tiết mỗi tuần. Tập huấn hè từ Cấp 8. */
+  posts: { deputyPeriods: 10 },
+  training: { minLevel: 8, months: [6, 7, 8], cost: 6_000_000, chuyenMon: 4, truyenCamHung: 3 },
+  combos: { minLevel: 7, lift: 4, leanLift: 5 },
+  /** Nguyện vọng lớp 12: chênh bao nhiêu điểm (thang 30) thì đèn xanh, đèn vàng; bao nhiêu em mơ quá sức. */
+  wishes: { mockLevel: 8, mockDates: ['03-16', '05-11'], mockLift: 0.03, safe: 1.2, risky: 1.2, yearSwing: 0.8, dreamers: 0.28, dreamDrive: 14, resultDate: '07-20', yearbookLevel: 9, success: { top: 0.45, kha: 0.3, vung: 0.2, cao_dang: 0.14 } },
+  region: { date: '06-20', first: 10, up: 5, down: -3 },
+  /** Kỳ thi tuyển sinh lớp 10: em giỏi có thể chọn trường bạn nếu trường đó nổi tiếng hơn. */
+  entrance: { crowd: 1.35, stealSpan: 90, stealMax: 0.62, pull: { hoc_bong: 8, tu_van: 6 }, cost: { hoc_bong: 30_000_000, tu_van: 12_000_000 }, talkCount: 0.2, scholarFrom: 8, scholarKeep: 0.35, prestige: 6 },
+  /** Nhân viên trường học: dưới `poor` bị than phiền, từ `good` trở lên được khen. */
+  workers: { poor: 50, good: 75, missingJoy: -3, poorJoy: -1.5, goodJoy: 1.4, goodFame: 1, monthlyGrowth: 0.5 },
   exam: { luck: 0.5, graduatePass: 5, university: 7, topUniversity: 8.5 },
   /** Uy tín cộng, trừ từ sự kiện, họp phụ huynh, lễ hội chỉ tính một phần; lên cấp và khóa tốt nghiệp cộng thẳng. */
   reputationShare: { gain: 0.06, loss: 0.25, levelUp: 0.3, contestPrize: 0.03, contestMax: 0.5 },
   /** Truyền miệng chỉ đến từ học sinh đỗ đại học top và giải Nhất, Nhì; mỗi năm học mới phai bớt một phần. */
   wordOfMouth: { topUniversity: 1, first: 1.5, second: 0.8, maxUniversity: 12, maxContest: 8, yearlyFade: 0.1 },
-  /** Kỳ thi Học sinh Giỏi giữa tháng 1: sức học tối thiểu để vào đội tuyển và mốc đạt giải. */
+  /** Học sinh Giỏi: sức học tối thiểu để vào đội tuyển và các mốc đạt giải của kỳ thi cấp Tỉnh; kỳ thi khác cộng trừ theo `bar`. */
   /** Quan hệ bạn bè, tình cảm học đường và độ quý mến thầy cô. */
-  relations: { friend: 40, close: 62, soulmate: 80, romanceFrom: 62, startChance: 0.02, stepChance: 0.035, classShare: 9, fondnessDrift: 0.03, group: 58 },
+  relations: {
+    friend: 40, close: 70, soulmate: 80, romanceFrom: 80, startChance: 0.02, stepChance: 0.035, classShare: 9, fondnessDrift: 0.03, group: 80,
+    /** Hai em mới gặp: nửa tim tới một tim rưỡi; hiếm lắm mới có cặp học chung cấp hai. */
+    start: { min: 5, max: 18 }, oldFriends: { share: 14, min: 20, max: 25 },
+    /** Thiện cảm lớn thêm mỗi ngày học chung lớp, ngồi cùng bàn, là đôi bạn cùng tiến. */
+    daily: 0.04, desk: 0.1, partner: 0.06,
+    /** Mỗi buổi học thêm tối, mỗi lần cùng lao động hoặc sinh hoạt Đoàn, đi dã ngoại, dự ngày lễ, rủ nhau mua quà. */
+    night: 0.3, labour: 0.8, outing: 2.5, festival: 0.6, snack: 0.12,
+  },
   openDay: { minLevel: 5, scales: { nho: { cost: 5_000_000, count: 0.12, boost: 0.1 }, vua: { cost: 15_000_000, count: 0.3, boost: 0.22 }, lon: { cost: 35_000_000, count: 0.55, boost: 0.38 } } },
+  /** Nội quy: chờ bao nhiêu ngày mới đổi lại, dưới bao nhiêu độ thì rét đậm. */
+  policies: { waitDays: 14, coatBelow: 15, coatFrail: 17, coatSporty: 12, coldJoy: -5, coldAbsence: 1.7, hotJoy: -2.5, stuckJoy: -5 },
+  /** Sổ đầu bài: giữ mấy tuần, xác suất phạm lỗi mỗi tiết, bao nhiêu lần ghi tên trong tháng thì trừ Hạnh kiểm. */
+  classBook: { weeks: 5, offence: 0.0022, lateAfternoon: 0.006, strikes: 3, strikeConduct: 4, strikeWait: 21, cleanMin: 12, signConduct: 0.35, cleanJoy: 0.4, cleanBond: 0.5 },
+  /** Đoàn và lao động. */
+  union: { patrol: 6, untidy: 0.004, memberConduct: 1.5, labourConduct: 0.8, saving: 0.012, savingMax: 0.1 },
   rules: { minLevel: 2, hardshipShare: 0.4, teacherAllowance: 400_000 },
   clubs: { minLevel: 3, max: 2 },
-  contest: { date: '01-08', minimum: 7.6, prizes: [{ from: 9.35, name: 'Giải Nhất' }, { from: 8.95, name: 'Giải Nhì' }, { from: 8.6, name: 'Giải Ba' }, { from: 8.25, name: 'Giải Khuyến khích' }] },
+  contest: { minimum: 7.6, prizes: [9.35, 8.95, 8.6, 8.25] },
+  /** Giao hữu với trường đối thủ. */
+  friendly: { winJoy: 3, loseJoy: 0.8, winFame: 4, loseFame: 0.5, bond: 0.8 },
+  /** Đoàn Thẩm định Trường Đạt Chuẩn. */
+  accreditation: { minLevel: 10, roomLevel: 5, roomShare: 0.8, signing: 0.7, passRate: 90, cohorts: 2, noticeDays: 14, retryDays: 90, joy: 5, fame: 3, yearly: 350_000_000 },
   summer: { warnFrom: '06-01', deadline: '08-05', lostReputation: 4, lostWordOfMouth: 10 },
   grounds: { floorCost: 9_000_000, columnCost: 14_000_000, stairsCost: 10_000_000 },
-  events: { dailyChance: 0.26, perWeek: 2, checkMinutes: [585, 700, 900] },
+  events: { dailyChance: 0.26, perWeek: 2, checks: 3 },
   secondConfession: 0.35,
 
   // --- Kinh tế ---

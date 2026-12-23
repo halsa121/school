@@ -16,6 +16,30 @@ export const FESTIVAL_CHATS: Readonly<Record<FestivalId, readonly (readonly stri
     ['Hồi bé tớ sợ ông Địa lắm.', 'Giờ thì sao?', 'Giờ tớ được phân vai ông Địa.'],
     ['Lớn thế này rồi còn rước đèn, có trẻ con quá không?', 'Kệ, một năm được có một tối mà.'],
   ],
+  phu_nu_vn: [
+    ['Bó hoa này cậu gói đấy à?', 'Ừ, nhìn hơi giống bó rau.', 'Rau cũng được, miễn là tặng tớ.'],
+    ['Sáng nay cậu chúc mẹ chưa?', 'Rồi, mẹ hỏi cần tiền làm gì.', 'Mẹ nào cũng vậy hết.'],
+    ['Cả lớp nam hát tặng mà lệch tông từ câu đầu.', 'Lệch đều nhau nên nghe vẫn hay.'],
+    ['{gv} nhận hoa xong quay mặt đi luôn.', 'Tớ thấy {gv} lau mắt mà.'],
+  ],
+  quan_doi: [
+    ['Bác cựu chiến binh kể đoạn ăn củ sắn mà tớ thèm luôn.', 'Bác bảo ăn ba tháng thì hết thèm.'],
+    ['Đội ngũ lớp mình đi đều chưa?', 'Đều, chỉ mỗi tớ là lệch chân.'],
+    ['Ông nội tớ cũng từng đi bộ đội.', 'Hôm nào cho tớ qua nghe kể chuyện với.'],
+    ['Chiếc mũ tai bèo này ấm thật.', 'Của bác cho mượn đấy, giữ cẩn thận nha.'],
+  ],
+  cho_xuan: [
+    ['Bánh này vuông chưa?', 'Vuông, nếu nhìn nghiêng.', 'Thế thì đừng nhìn thẳng.'],
+    ['Cho thêm đậu vào, đừng tiếc.', 'Tớ có tiếc đâu, tớ ăn vụng mất rồi.'],
+    ['Đêm nay ai canh nồi bánh?', 'Bác bảo vệ với cả tổ tớ, có khoai nướng nữa.'],
+    ['Bánh lớp mình tặng nhà nào vậy?', 'Tặng mấy bạn khó khăn, kèm một câu chúc viết tay.'],
+  ],
+  gio_to: [
+    ['Bánh chưng tượng trưng cho đất, thế bánh giầy là gì?', 'Là trời. Còn cái bụng tớ là biển.'],
+    ['Mai được nghỉ, cậu làm gì?', 'Về quê ăn giỗ, ông tớ kể chuyện vua Hùng năm nào cũng khác.'],
+    ['Có đúng mười tám đời vua Hùng không?', 'Hỏi {gv} đi, {gv} kể được cả buổi.'],
+    ['Lạc Long Quân dẫn năm mươi người con xuống biển.', 'Chắc tớ thuộc nhóm đó, tớ mê hải sản.'],
+  ],
   nha_giao: [
     ['Lớp mình tặng {gv} cái gì đây?', 'Hoa với tấm thiệp cả lớp cùng ký.', 'Nhớ nhắc mấy bạn cuối lớp viết chữ cho đọc được.'],
     ['Báo tường lớp mình dán ngược một bài thơ rồi.', 'Để nguyên đi, người ta tưởng mình cố ý.'],
@@ -74,6 +98,10 @@ export const FESTIVAL_CHATS: Readonly<Record<FestivalId, readonly (readonly stri
 export const FESTIVAL_STAFF_CHATS: Readonly<Record<FestivalId, readonly (readonly string[])[]>> = {
   khai_giang: [['Nhìn các em lớp 10 xếp hàng, chị {a} có nhớ ngày mình đi dạy buổi đầu không?', 'Nhớ chứ, run tới mức đọc nhầm cả tên mình.']],
   trung_thu: [['Tối nay chị {a} ở lại xem múa lân không?', 'Có, tôi mang theo hai hộp bánh, chia cho các em luôn.']],
+  phu_nu_vn: [['Hoa nhiều quá, chị {a} cắm vào đâu hết?', 'Cắm vào xô lau bảng đỡ, đẹp ra phết.']],
+  quan_doi: [['Các em nghe kể chuyện mà im phăng phắc.', 'Giá tiết của tôi cũng được như thế, chị {a} nhỉ.']],
+  cho_xuan: [['Chị {a} gói bánh khéo thế?', 'Mẹ tôi mà thấy thì chê ngay, nhưng cảm ơn nhé.']],
+  gio_to: [['Mai nghỉ lễ chị {a} có về quê không?', 'Có, về thắp nén hương rồi lên chấm bài tiếp.']],
   nha_giao: [['Chị {a} đọc thiệp lớp {lop} chưa?', 'Đọc rồi. Có em viết "em hứa hết nói chuyện", tôi để dành làm bằng chứng.'], ['Năm nào nghe các em hát tôi cũng rưng rưng.', 'Tôi cũng thế, mà cứ bảo là bụi bay vào mắt.']],
   giang_sinh: [['Các em dựng cây thông ngay mùa thi.', 'Kệ chị {a} ạ, ngắm một phút rồi học tiếp cũng tốt.']],
   chuong_vang: [['Bộ câu hỏi chị {a} soạn khó quá, tôi còn sai hai câu.', 'Suỵt, đừng để các em nghe thấy.']],

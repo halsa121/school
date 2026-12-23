@@ -1,29 +1,26 @@
 import { useState } from 'react';
 import { GAME_CONFIG } from '../config/gameConfig';
-import { getUpcomingEntries } from '../data/calendarVN';
+import { academicStartYear, getUpcomingEntries } from '../data/calendarVN';
 import { roomGuide } from '../data/guide';
 import { ROOM_DEFS, ROOM_TYPE_IDS, getRoomTitle } from '../data/rooms';
 import { SCHOOL_LEVELS, getSchoolLevel } from '../data/schoolLevels';
-import { getSubjectGroup } from '../data/subjects';
 import { expandGrounds, expansionCost, expansionProblem, needsStairs, openSlots, placementProblem, roomTypeProblem, type Expansion } from '../engine/building';
 import { projectYear } from '../engine/economy';
 import { markConfession } from '../engine/eventsEngine';
-import { formatMark } from '../engine/grades';
+import { contestsFor } from '../engine/contests';
 import { festivalsAhead } from '../engine/festive';
 import { placeInfo } from '../engine/place';
 import { checkCondition, levelUpStatus, upgradeSchool, type ConditionStatus } from '../engine/progression';
-import { weeklyPeriods } from '../engine/scheduler';
-import { hireTeacher } from '../engine/staff';
 import { serialize } from '../engine/storage';
 import { deadlineCountdown, roomNeed } from '../engine/summer';
 import { WEATHER_LABEL, weatherNow, weatherOn } from '../engine/weather';
 import { YARD_SLOT, getSlot, stairsOf } from '../engine/worldLayout';
 import { game, toast, useGame } from '../state/store';
-import type { Confession, SchoolState } from '../types';
+import type { Confession, PostComment, SchoolState } from '../types';
 import { addDays, diffDays, formatDate, weekdayName } from '../utils/date';
 import { formatMillions, formatSignedVND, formatVND } from '../utils/format';
 import { saveTextFile } from '../utils/saveFile';
-import { Icon, Portrait, TraitTag } from './common';
+import { Icon } from './common';
 import { InfoButton } from './Info';
 import { RoomPreview } from './RoomModal';
 
@@ -107,63 +104,6 @@ export function BuildPanel({ school }: { school: SchoolState }) {
 }
 
 // ---------------------------------------------------------------------------
-// Nhân sự
-// ---------------------------------------------------------------------------
-
-export function StaffPanel({ school }: { school: SchoolState }) {
-  const load = weeklyPeriods(school);
-  const { maxTeachers } = getSchoolLevel(school.level).caps;
-  const full = school.teachers.length >= maxTeachers;
-  return (
-    <>
-      <section>
-        <h2>Giáo viên của trường: {school.teachers.length}/{maxTeachers}</h2>
-        <div className="table-scroll">
-          <table>
-            <thead><tr><th>Giáo viên</th><th>Tổ chuyên môn</th><th>Vai trò</th><th>Chuyên môn</th><th>Độ bền</th><th>Hài lòng</th><th>Tiết/tuần</th><th>Lương/tháng</th></tr></thead>
-            <tbody>
-              {school.teachers.map((t) => {
-                const l = load.get(t.id);
-                return (
-                  <tr key={t.id} onClick={() => game.openPerson(t.id)}>
-                    <td><button type="button" className="row-name" onClick={(e) => { e.stopPropagation(); game.openPerson(t.id); }}><Portrait look={t.appearance} scale={1} crop="head" />{t.fullName}</button></td>
-                    <td>{getSubjectGroup(t.subjectGroup).name}</td>
-                    <td>{t.homeroomClass ? `Chủ nhiệm ${t.homeroomClass}` : 'Bộ môn'}</td>
-                    <td className="num">{Math.round(t.stats.chuyenMon)}</td>
-                    <td className="num">{Math.round(t.stats.doBen)}</td>
-                    <td className={`num ${t.stats.haiLong < 35 ? 'is-bad' : ''}`}>{Math.round(t.stats.haiLong)}</td>
-                    <td className="num">{l ? l.own + l.substitute : 0}</td>
-                    <td className="num">{formatVND(t.monthlySalary)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
-      <section>
-        <h2>Hồ sơ xin việc tháng này</h2>
-        {school.teacherMarket.candidates.length === 0 ? <p>Chưa có ai nộp đơn.</p> : (
-          <div className="applicants">
-            {school.teacherMarket.candidates.map((t) => (
-              <article key={t.id} className="applicant">
-                <button type="button" className="face" aria-label={`Xem hồ sơ ${t.fullName}`} onClick={() => game.openPerson(t.id)}><Portrait look={t.appearance} scale={2} crop="head" /></button>
-                <div>
-                  <b>{t.fullName}</b>
-                  <p className="muted">{getSubjectGroup(t.subjectGroup).name}, Chuyên môn <span className="num">{Math.round(t.stats.chuyenMon)}</span>, {formatMillions(t.monthlySalary)}/tháng</p>
-                  <div className="traits">{t.traits.map((id) => <TraitTag key={id} id={id} />)}</div>
-                </div>
-                <button type="button" className="btn btn-small btn-primary" disabled={full} onClick={() => game.run((s) => hireTeacher(s, t.id))}>{full ? 'Hết suất' : 'Mời'}</button>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
-    </>
-  );
-}
-
-// ---------------------------------------------------------------------------
 // Cấp trường, tài chính
 // ---------------------------------------------------------------------------
 
@@ -209,7 +149,7 @@ export function Roadmap({ school }: { school: SchoolState }) {
 }
 
 export function FinancePanel({ school }: { school: SchoolState }) {
-  const p = projectYear(school.students, school.teachers, school.rooms, school.level, school.rules);
+  const p = projectYear(school);
   const month = school.ledger.filter((l) => l.date.slice(0, 7) === school.date.slice(0, 7));
   const income = month.filter((l) => l.amount > 0).reduce((s, l) => s + l.amount, 0);
   const expense = month.filter((l) => l.amount < 0).reduce((s, l) => s + l.amount, 0);
@@ -226,7 +166,8 @@ export function FinancePanel({ school }: { school: SchoolState }) {
         <h3>Dự kiến một năm</h3>
         <dl className="ledger">
           <div><dt>Học phí 9 tháng</dt><dd className="num">{formatSignedVND(p.tuition)}</dd></div>
-          <div><dt>Lương 12 tháng</dt><dd className="num">{formatVND(-p.salaries)}</dd></div>
+          <div><dt>Lương giáo viên 12 tháng</dt><dd className="num">{formatVND(-p.salaries)}</dd></div>
+          {p.workers > 0 && <div><dt>Lương nhân viên 12 tháng</dt><dd className="num">{formatVND(-p.workers)}</dd></div>}
           <div><dt>Bảo trì 12 tháng</dt><dd className="num">{formatVND(-p.maintenance)}</dd></div>
           {p.operating > 0 && <div><dt>Vận hành, học liệu</dt><dd className="num">{formatVND(-p.operating)}</dd></div>}
           {p.policies > 0 && <div><dt>Quỹ vượt khó, phụ cấp giáo viên</dt><dd className="num">{formatVND(-p.policies)}</dd></div>}
@@ -276,6 +217,25 @@ function PostLink({ school, post }: { school: SchoolState; post: Confession }) {
   return person ? <button type="button" className="link" onClick={() => game.openPerson(person.id)}>Hồ sơ {person.fullName}</button> : null;
 }
 
+const SHOWN = 2;
+function CommentName({ by, name }: { by: string | null; name: string }) {
+  return by ? <button type="button" className="link" onClick={() => game.openPerson(by)}>{name}</button> : <b>{name}</b>;
+}
+/** Hai bình luận đầu hiện sẵn, còn lại mở thêm khi bấm. */
+function Comments({ list }: { list: readonly PostComment[] }) {
+  const [all, setAll] = useState(false), rest = list.length - SHOWN;
+  return (
+    <div className="comments">
+      <ul>
+        {(all ? list : list.slice(0, SHOWN)).map((c) => (
+          <li key={c.text}><CommentName by={c.by} name={c.name} /> {c.text}{c.reply && <p className="comment-reply"><CommentName by={c.reply.by} name={c.reply.name} /> {c.reply.text}</p>}</li>
+        ))}
+      </ul>
+      {!all && rest > 0 && <button type="button" className="link" onClick={() => setAll(true)}>Xem thêm {rest} bình luận</button>}
+    </div>
+  );
+}
+
 export function WhisperPanel({ school }: { school: SchoolState }) {
   const [tab, setTab] = useState<'bai' | 'an' | 'nhat_ky'>('bai');
   const hidden = school.confessions.filter((c) => c.hidden), open = school.confessions.filter((c) => !c.hidden).sort((a, b) => Number(b.pinned ?? false) - Number(a.pinned ?? false));
@@ -293,6 +253,7 @@ export function WhisperPanel({ school }: { school: SchoolState }) {
             <li key={c.id} className={c.pinned ? 'is-pinned' : ''}>
               <p className="muted"><b>#{c.number}</b> {formatDate(c.date)}{c.pinned ? ', đã ghim' : ''}</p>
               <p>{c.text}</p>
+              {c.comments && c.comments.length > 0 && <Comments list={c.comments} />}
               <p className="post-likes"><span className="heart" aria-hidden="true" /> <span className="num">{c.likes}</span> lượt thả tim</p>
               <p className="post-tools">
                 <PostLink school={school} post={c} />
@@ -308,10 +269,11 @@ export function WhisperPanel({ school }: { school: SchoolState }) {
 }
 
 /** Lịch năm học gộp với những ngày hội chưa có trong lịch. */
-function comingDays(date: string, count: number): { id: string; start: string; kind: string; name: string }[] {
-  const entries = getUpcomingEntries(date, count);
+function comingDays(school: SchoolState, count: number): { id: string; start: string; kind: string; name: string }[] {
+  const { date } = school, entries = getUpcomingEntries(date, count);
+  const year = academicStartYear(date), contests = contestsFor(school).filter((c) => school.level >= c.level).flatMap((c) => [year, year + 1].map((y) => ({ id: `thi_${c.id}`, start: `${Number(c.date.slice(0, 2)) >= 9 ? y : y + 1}-${c.date}`, kind: 'thi', name: c.name }))).filter((c) => c.start >= date);
   const extra = festivalsAhead(date).filter((f) => !entries.some((e) => e.id === f.def.id && e.start === f.day)).map((f) => ({ id: `hoi_${f.def.id}`, start: f.day, kind: 'su_kien', name: `${f.def.name}: ${f.def.main.toLocaleLowerCase('vi')}` }));
-  return [...entries, ...extra].sort((a, b) => a.start.localeCompare(b.start)).slice(0, count);
+  return [...entries, ...extra, ...contests].sort((a, b) => a.start.localeCompare(b.start)).slice(0, count);
 }
 
 export function CalendarPanel({ school }: { school: SchoolState }) {
@@ -330,36 +292,10 @@ export function CalendarPanel({ school }: { school: SchoolState }) {
       <section>
         <h2>Sắp tới</h2>
         <ul className="calendar">
-          {comingDays(school.date, 14).map((e) => (
+          {comingDays(school, 14).map((e) => (
             <li key={`${e.id}-${e.start}`} className={`cal-${e.kind}`}><span className="num">{formatDate(e.start).slice(0, 5)}</span><span><b>{e.name}</b></span><span className="muted">còn {diffDays(school.date, e.start)} ngày</span></li>
           ))}
         </ul>
-      </section>
-    </>
-  );
-}
-
-export function AlumniPanel({ school }: { school: SchoolState }) {
-  if (school.alumni.length === 0) return <p className="panel-intro">Sổ còn trống.</p>;
-  return (
-    <>
-      <section>
-        <h2>Các khóa đã ra trường</h2>
-        <div className="table-scroll"><table>
-          <thead><tr><th>Khóa</th><th>Sĩ số</th><th>Đỗ tốt nghiệp</th><th>Vào đại học</th><th>Đại học top</th><th>Điểm trung bình</th></tr></thead>
-          <tbody>{school.counters.cohorts.map((c) => <tr key={c.graduationYear}><td className="num">{c.graduationYear}</td><td className="num">{c.studentCount}</td><td className="num">{Math.round(c.passRate)}%</td><td className="num">{Math.round(c.universityRate)}%</td><td className="num">{c.topCount ?? 0}</td><td className="num">{formatMark(c.averageScore)}</td></tr>)}</tbody>
-        </table></div>
-      </section>
-      <section>
-        <h2>Cựu học sinh</h2>
-        <div className="applicants">
-          {school.alumni.slice(0, 120).map((a) => (
-            <article key={a.studentId} className={`applicant ${a.successful ? 'is-selected' : ''}`}>
-              <button type="button" className="face" aria-label={`Mở học bạ ${a.fullName}`} onClick={() => game.openBook(a.studentId)}><Portrait look={a.appearance} scale={2} crop="head" /></button>
-              <div><b>{a.fullName}</b><p>{a.career}{a.successful ? ', thành đạt' : ''}</p>{a.topUniversity && <p>{a.topUniversity}</p>}<p className="muted">Khóa {a.graduationYear}, trung bình {formatMark(a.graduationScore)}{a.donatedTotal > 0 ? `, đã tặng trường ${formatMillions(a.donatedTotal)}` : ''}</p></div>
-            </article>
-          ))}
-        </div>
       </section>
     </>
   );
@@ -393,7 +329,7 @@ export function SettingsPanel({ school }: { school: SchoolState }) {
       </section>
       <section>
         <h2>Thời gian</h2>
-        <label className="check"><input type="checkbox" checked={pauseOnReport} onChange={(e) => game.setPauseOnReport(e.target.checked)} /><span>Dừng lại xem báo cáo lúc 21:00 mỗi ngày</span></label>
+        <label className="check"><input type="checkbox" checked={pauseOnReport} onChange={(e) => game.setPauseOnReport(e.target.checked)} /><span>Dừng lại xem báo cáo cuối mỗi ngày</span></label>
       </section>
       <section>
         <h2>Chơi lại từ đầu</h2>

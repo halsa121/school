@@ -3,28 +3,42 @@ import { ROOM_DEFS, scaled } from '../data/rooms';
 import { fieldIndexes } from '../data/subjects';
 import { sumEffect } from '../data/traits';
 import type { ClassId, FeedItem, SchoolState, Student, Teacher } from '../types';
-import { addDays, formatDate } from '../utils/date';
+import { addDays, formatDate, formatMinute } from '../utils/date';
 import { clamp, formatVND } from '../utils/format';
-import { closeAcademicYear, graduateSeniors, runContest, startNewYear } from './academicYear';
+import { closeAcademicYear, graduateSeniors, startNewYear } from './academicYear';
 import { spend } from './actions';
-import { activeSpeech, averageAffinity, classJoy, clubMembers, groupByClass, inConflict, officerPower, ruleTotal, seatMap, slipOf } from './classLife';
-import { hardshipAid, monthlyMaintenanceCost, monthlyOperatingCost, monthlySalaryCost, monthlyTuitionIncome } from './economy';
-import { postConfession, rollRandomEvent, toiletShortage, triggerDueEvents } from './eventsEngine';
+import { bellsOf, changesSeason } from './bells';
+import { contestToday, runContest } from './contests';
+import { finishTrip, pruneTrips, tripToday } from './dayOff';
+import { NIGHT_END, finishNight, hasNight, refreshNight } from './night';
+import { receiveVisit } from './outreach';
+import { snackRound } from './snacks';
+import { CONFLICT_AFFINITY, activeSpeech, averageAffinity, classJoy, clubMembers, groupByClass, inConflict, officerPower, ruleTotal, seatMap, slipOf } from './classLife';
+import { coolingCost, hardshipAid, monthlyMaintenanceCost, monthlyOperatingCost, monthlyTuitionIncome, teachersPay } from './economy';
+import { enqueueEvent, postConfession, postNotice, rollRandomEvent, toiletShortage, triggerDueEvents } from './eventsEngine';
 import { FESTIVALS, holdFestival } from './festival';
 import { closeFestival, festivalOn, isFestivalDay } from './festive';
 import { flagCeremony } from './flagCeremony';
 import { mean } from './grades';
+import { gateJoy, gateRush } from './gates';
 import { hashId } from './hash';
 import { achievementWeight, computeIndicators, schoolMastery } from './indicators';
-import { bestRoom, commonTestToday, isAbsent, runCommonTest, runPeriod } from './learning';
+import { bestRoom, commonTestToday, heatShare, isAbsent, runCommonTest, runPeriod } from './learning';
 import { meetingOpen, openMeeting } from './meeting';
 import { competitionOf, placeInfo } from './place';
 import { hasFeature } from './progression';
 import { expectedSalary } from './recruitment';
+import { admitMembers, bigCleaning, branchMeeting, labourDay, labourSaving, morningPatrol, unionPlan, youthMonth } from './union';
+import { careerLift, postsJoy, postsPay, upkeepDiscount } from './posts';
+import { publishRanking } from './region';
 import { fondnessTarget, settleRomances } from './relations';
+import { policyMood, policyTotal } from './policies';
 import { newRng } from './rng';
 import { weeklyPeriods } from './scheduler';
-import { refreshTeacherMarket, removeTeacher } from './staff';
+import { growthOf, seniorFame, staminaCap, watchTeachers } from './careers';
+import { refreshTeacherMarket, settleCareers } from './staff';
+import { fillWorkerMarket, refreshWorkerMarket, seasonWorkers, service, workersFame, workersJoy, workersPay } from './workers';
+import { admitSeniors, mockDue, runMock, seniorsOf } from './wishes';
 import { admissionCapacity, enforceDeadline, openAdmissionIfReady, roomNeed } from './summer';
 import { calendarOf, dayKindOf, entriesOn, isExamDay, isFlagPeriod, type DayKind } from './timetable';
 import { isHot, weatherToday } from './weather';
@@ -45,7 +59,7 @@ const isLearningDay = (kind: DayKind) => kind === 'school' || kind === 'half' ||
 export function conductTarget(state: SchoolState, student: Student, classBonus: number): number {
   const C = GAME_CONFIG.conduct;
   const own = sumEffect(student.traits, 'conductDaily', (e) => e.value) * 20;
-  return C.base + (hashId(student.id, 17) * 2 - 1) * C.spread + own + classBonus + state.level * 0.25 + (student.fondness - 50) * 0.06 + (state.clubs.includes('the_thao') ? 1.5 : 0);
+  return C.base + (hashId(student.id, 17) * 2 - 1) * C.spread + own + classBonus + state.level * 0.25 + (student.fondness - 50) * 0.06 + (state.clubs.includes('the_thao') ? 1.5 : 0) + (student.unionSince ? GAME_CONFIG.union.memberConduct : 0);
 }
 function classConduct(state: SchoolState, classId: ClassId, mates: readonly Student[]): number {
   const C = GAME_CONFIG.conduct;
@@ -54,35 +68,40 @@ function classConduct(state: SchoolState, classId: ClassId, mates: readonly Stud
   const from = (t: Teacher) => sumEffect(t.traits, 'classConduct', (e) => e.value);
   return (homeroom?.stats.kyLuat ?? 20) * C.homeroom + (homeroom ? from(homeroom) * 12 : 0) + mean(staff.map(from)) * 6
     + clamp(mates.reduce((sum, s) => sum + sumEffect(s.traits, 'mateConduct', (e) => e.value), 0) * 12, -8, 8)
-    + ruleTotal(state, 'conduct') + (activeSpeech(state) === 'ne_nep' ? 5 : 0) + officerPower(state, classId, 'lop_truong', mates) * 4;
+    + ruleTotal(state, 'conduct') + policyTotal(state, 'conduct') + scaled(E.defenceConduct, bestRoom(state, 'phong_quoc_phong')) + (activeSpeech(state) === 'ne_nep' ? 5 : 0) + officerPower(state, classId, 'lop_truong', mates) * 4;
 }
 
-function settleStudents(state: SchoolState, kind: DayKind): { students: Student[]; points: Partial<Record<ClassId, number>> } {
+function settleStudents(state: SchoolState, kind: DayKind): Student[] {
   const learning = isLearningDay(kind);
-  const points: Partial<Record<ClassId, number>> = { ...state.emulation.points };
   const byClass = groupByClass(state.students);
-  const bonus = new Map([...byClass].map(([id, mates]) => [id, { conduct: classConduct(state, id, mates), calm: officerPower(state, id, 'lop_truong', mates), fond: fondnessTarget(state.teachers.find((t) => t.homeroomClass === id)) }]));
+  const bonus = new Map([...byClass].map(([id, mates]) => [id, { conduct: classConduct(state, id, mates), calm: officerPower(state, id, 'lop_truong', mates), close: 1 + officerPower(state, id, 'bi_thu', mates) * 0.4, fond: fondnessTarget(state.teachers.find((t) => t.homeroomClass === id)) }]));
   const pairs = state.clubs.includes('doi_ban') ? clubMembers(state, 'doi_ban').map((s) => s.id) : [], art = new Set(state.clubs.includes('van_nghe') ? clubMembers(state, 'van_nghe').map((s) => s.id) : []);
   const seats = seatMap(state.seating), people = new Map(state.students.map((s) => [s.id, s]));
-  const students = state.students.map((s): Student => {
+  return state.students.map((s): Student => {
     const mine = s.classId ? bonus.get(s.classId) : undefined;
     if (!mine || !learning) return s;
     const mateId = seats.get(s.id)?.mateId, mate = mateId ? people.get(mateId) : undefined;
     const conflict = mate !== undefined && inConflict(s, mate);
     const absent = kind !== 'ceremony' && isAbsent(state, s);
     const slip = absent || kind === 'ceremony' ? null : slipOf(state, s);
-    if (slip && s.classId && hashId(s.id + state.date, 23) > mine.calm * 0.5) points[s.classId] = (points[s.classId] ?? 0) - 2;
     const conduct = clamp(toward(s.conduct, conductTarget(state, s, mine.conduct) - (conflict ? 7 : 0), GAME_CONFIG.conduct.drift) - (slip ? 0.8 * (1 - mine.calm * 0.4) : 0), 0, 100);
     // Tình bạn lớn dần theo những ngày học chung; hai em đang giận nhau thì không tự hết.
-    const grow = 0.08, desk = pairs.indexOf(s.id), partner = desk < 0 ? undefined : pairs[desk ^ 1];
-    const friends = s.friends.map((f) => (f.affinity <= 15 || f.affinity >= 100 ? f : { ...f, affinity: Math.min(100, f.affinity + grow + (f.studentId === mateId ? grow : 0) + (f.studentId === partner ? grow : 0)) }));
+    const { daily, desk: atDesk, partner: together, start } = GAME_CONFIG.relations, desk = pairs.indexOf(s.id), partner = desk < 0 ? undefined : pairs[desk ^ 1];
+    const known = mateId && !s.friends.some((f) => f.studentId === mateId) ? [...s.friends, { studentId: mateId, affinity: start.min }] : s.friends;
+    // Bí thư lớp hay bày việc chung nên cả lớp mau thân nhau hơn.
+    const friends = known.map((f) => (f.affinity <= CONFLICT_AFFINITY || f.affinity >= 100 ? f : { ...f, affinity: Math.min(100, f.affinity + daily * mine.close + (f.studentId === mateId ? atDesk : 0) + (f.studentId === partner ? together : 0)) }));
     // Đôi bạn cùng tiến kéo môn yếu nhất của em học yếu; nhóm văn nghệ nhích nhóm Sáng tạo.
     const weakest = desk % 2 === 1 ? s.mastery.indexOf(Math.min(...s.mastery)) : -1, creative = art.has(s.id) ? ART : [];
     const mastery = weakest < 0 && creative.length === 0 ? s.mastery : s.mastery.map((m, i) => (i === weakest && m < 7 ? m + D.clubLift : creative.includes(i) && m < 8 ? m + D.clubLift * 0.4 : m));
     const fondness = clamp(toward(s.fondness, mine.fond + (hashId(s.id, 41) - 0.5) * 16 + (slip ? -4 : 0), GAME_CONFIG.relations.fondnessDrift), 0, 100);
     return { ...s, conduct, friends, mastery, fondness, absences: s.absences + (absent ? 1 : 0) };
   });
-  return { students, points };
+}
+
+/** Niềm vui từ sân bãi: sân ngoài trời gặp mưa, nắng gắt thì chỉ dùng được một phần; Nhà Thể chất thì ngày nào cũng như nhau. */
+export function sportJoy(state: SchoolState): number {
+  const gym = state.rooms.find((r) => r.type === 'nha_the_chat'), w = weatherToday(state);
+  return gym ? scaled(E.gymJoy, gym.level) : scaled(E.courtJoy, bestRoom(state, 'san_the_duc')) * (w.rain !== null || isHot(w) ? GAME_CONFIG.sport.courtBad : 1);
 }
 
 /** Mức Hạnh phúc mà trường dần hướng tới. */
@@ -94,32 +113,35 @@ export function happinessTarget(state: SchoolState): number {
     const teacher = homeroom.get(id);
     return Math.min(4, classJoy(mates, lv('can_tin') > 0)) + (teacher ? sumEffect(teacher.traits, 'classJoy', (e) => e.value) : 0);
   });
-  const lowRooms = state.rooms.filter((r) => r.classId !== null && r.level < 5).length / Math.max(1, classes.length);
+  const lowRooms = state.rooms.filter((r) => r.classId !== null && r.level < GAME_CONFIG.cooling.from).length / Math.max(1, classes.length);
   return H.base + mean(classes.map(([id]) => homeroom.get(id)?.stats.truyenCamHung ?? 25)) * H.homeroomInspire + mean(joys)
-    + scaled(E.canteenJoy, lv('can_tin')) + scaled(E.courtJoy, lv('san_the_duc')) + scaled(E.libraryJoy, lv('thu_vien')) + scaled(E.artJoy, lv('phong_nghe_thuat'))
+    + scaled(E.canteenJoy, lv('can_tin')) + sportJoy(state) + scaled(E.libraryJoy, lv('thu_vien')) + scaled(E.artJoy, lv('phong_nghe_thuat'))
+    + scaled(E.unionJoy, lv('phong_doan')) + scaled(E.radioJoy, lv('phong_phat_thanh')) + scaled(E.counselJoy, lv('phong_tam_ly')) + scaled(E.gardenJoy, lv('vuon_sinh_hoc')) + gateJoy(state)
     + H.afternoon[state.afternoonMode] + state.level * H.perLevel + toiletShortage(state) * H.noToilet
     + mean(state.teachers.map((t) => t.stats.haiLong)) * H.teachers + averageAffinity(state.students) * H.friends
     + (isExamDay(state.date) ? H.exam : 0) + (isHot(weatherToday(state)) ? H.hot * lowRooms : 0)
-    + ruleTotal(state, 'happiness') + (activeSpeech(state) === 'phong_trao' ? 3 : 0) + (state.clubs.includes('van_nghe') ? 1.5 : 0) + (state.clubs.includes('the_thao') ? 1 : 0);
+    + ruleTotal(state, 'happiness') + policyMood(state) + (activeSpeech(state) === 'phong_trao' ? 3 : 0) + (state.clubs.includes('van_nghe') ? 1.5 : 0) + (state.clubs.includes('the_thao') ? 1 : 0)
+    + workersJoy(state) + postsJoy(state);
 }
 
 function settleTeachers(state: SchoolState, kind: DayKind): Teacher[] {
   const T = GAME_CONFIG.teacher;
   const staff = bestRoom(state, 'phong_giao_vien');
-  const recover = T.staminaRecover + scaled(E.staffRecover, staff);
+  const recover = T.staminaRecover + scaled(E.staffRecover, staff) * heatShare(state, 'phong_giao_vien');
   const calm = scaled(E.staffCalm, staff) / 100;
   const working = kind === 'school' || kind === 'half';
   const load = weeklyPeriods(state);
   return state.teachers.map((t) => {
-    const st = { ...t.stats };
-    st.doBen = clamp(st.doBen + (working ? recover * (1 - st.doBen / 125) * 1.4 : recover * 0.8), 0, 100);
+    if (t.suspended) return t;
+    const st = { ...t.stats }, cap = staminaCap(t, state.date);
+    st.doBen = clamp(st.doBen + (working ? recover * (1 - st.doBen / 125) * 1.4 : recover * 0.8), 0, cap);
     const pay = clamp((t.monthlySalary / expectedSalary(st.chuyenMon) - 1) * 90, -26, 22) * (1 + sumEffect(t.traits, 'pay', (e) => e.percent) / 100);
     const mine = load.get(t.id), periods = (mine?.own ?? 0) + (mine?.substitute ?? 0);
     const target = 60 + pay + (st.doBen - 60) * 0.22 + (staff - 1) * 1.1 + ruleTotal(state, 'teacher') - Math.max(0, periods - 24) * 0.8;
     // Phòng giáo viên tốt làm sự hài lòng giảm chậm lại.
     st.haiLong = toward(st.haiLong, target, 0.02 * (target < st.haiLong ? 1 - calm : 1));
     if (working) {
-      st.chuyenMon = clamp(st.chuyenMon + T.growthPerDay * (1 - st.chuyenMon / 110) * 2, 0, 96);
+      st.chuyenMon = clamp(st.chuyenMon + T.growthPerDay * growthOf(t, state.date) * careerLift(state, t) * (1 - st.chuyenMon / 110) * 2, 0, 96);
       for (const stat of ['chuyenMon', 'haiLong', 'truyenCamHung', 'kyLuat', 'doBen'] as const) {
         const daily = sumEffect(t.traits, 'teacherDaily', (e) => (e.stat === stat ? e.value : 0));
         if (daily !== 0) st[stat] = clamp(st[stat] + daily * 0.4, 0, 100);
@@ -134,7 +156,7 @@ function settleTeachers(state: SchoolState, kind: DayKind): Teacher[] {
 export function reputationTarget(state: SchoolState): number {
   const { achievement, happiness } = computeIndicators(state), R = D.reputation;
   return clamp(R.base + achievementWeight(achievement) * R.achievement + happiness * R.happiness + state.wordOfMouth * R.wordOfMouth + state.level * R.perLevel + competitionOf(placeInfo(state.place).ward) * R.competition
-    + scaled(E.dormFame, bestRoom(state, 'ky_tuc_xa')) + ruleTotal(state, 'reputation'), 0, R.max);
+    + scaled(E.dormFame, bestRoom(state, 'ky_tuc_xa')) + scaled(E.heritage, bestRoom(state, 'phong_truyen_thong')) + ruleTotal(state, 'reputation') + policyTotal(state, 'reputation') + workersFame(state) + seniorFame(state), 0, R.max);
 }
 
 export const snapshot = (state: SchoolState): SchoolState['dayStart'] => ({
@@ -147,20 +169,14 @@ export const snapshot = (state: SchoolState): SchoolState['dayStart'] => ({
 
 function closeDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed: FeedItem[] } {
   const feed: FeedItem[] = [];
-  const rng = newRng(state, 9);
-  const { students, points } = settleStudents(state, kind);
-  let next: SchoolState = { ...state, students, emulation: { ...state.emulation, points }, teachers: settleTeachers(state, kind) };
+  const students = settleStudents(state, kind);
+  let next: SchoolState = { ...state, students, teachers: settleTeachers(state, kind) };
   if (isLearningDay(kind) && students.length > 0) {
     next = { ...next, counters: { ...next.counters, schoolDays: next.counters.schoolDays + 1 }, romances: settleRomances(next, newRng(state, 10)), happiness: clamp(toward(next.happiness, happinessTarget(next), D.happiness.drift), 0, 100) };
     const goal = reputationTarget(next), fair = kind === 'ceremony' ? 0.1 * (1 + scaled(E.hall, bestRoom(state, 'hoi_truong')) / 100) : 0;
     next = { ...next, reputation: clamp(toward(next.reputation, goal, goal < next.reputation ? D.reputation.fall : D.reputation.drift) + fair, 0, 100) };
   }
-  // Giáo viên quá bất mãn có thể xin nghỉ.
-  const unhappy = next.teachers.find((t) => t.stats.haiLong < GAME_CONFIG.teacher.quitBelow);
-  if (unhappy && next.teachers.length > 2 && rng.chance(GAME_CONFIG.teacher.quitChance)) {
-    next = removeTeacher(next, unhappy.id, 'nghi_viec');
-    feed.push({ icon: 'nguoi', text: `${unhappy.fullName} xin nghỉ việc vì không còn hài lòng.`, tone: 'xau' });
-  }
+  next = watchTeachers(next, isLearningDay(kind));
   if (next.fund < 0) {
     const days = next.counters.consecutiveNegativeDays + 1;
     next = { ...next, counters: { ...next.counters, consecutiveNegativeDays: days, negativeFundDates: [...next.counters.negativeFundDates, next.date].slice(-60) }, gameOver: days >= GAME_CONFIG.bankruptcyDays };
@@ -211,10 +227,42 @@ function openDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed:
     next = deadline.state;
     feed.push(...deadline.feed);
   }
-  if (next.date.slice(5) === GAME_CONFIG.contest.date && next.students.length > 0) {
-    const contest = runContest(next, newRng(next, 14));
+  if (next.date.endsWith('-01')) next = pruneTrips(refreshNight(next));
+  if (next.date.endsWith('-09-08')) next = refreshNight(next);
+  const contestDef = contestToday(next);
+  if (contestDef && next.students.length > 0) {
+    const contest = runContest(next, contestDef, newRng(next, 14));
     next = contest.state;
     feed.push(...contest.feed);
+  }
+  if (mockDue(next)) {
+    const mock = runMock(next, newRng(next, 17));
+    next = mock.state;
+    feed.push(...mock.feed);
+  }
+  if (next.date.slice(5) === GAME_CONFIG.wishes.resultDate) {
+    const results = admitSeniors(next, newRng(next, 18));
+    next = results.state;
+    feed.push(...results.feed);
+  }
+  if (next.date.slice(5) === '05-28' && next.level >= GAME_CONFIG.wishes.yearbookLevel && seniorsOf(next).length > 0) next = enqueueEvent(next, { eventId: 'le_tri_an', studentIds: [], teacherIds: [] });
+  if (next.accreditation.status === 'hen' && next.accreditation.on === next.date) {
+    const visit = receiveVisit(next);
+    next = visit.state;
+    feed.push(...visit.feed);
+  }
+  // Ngày 05/09 cũng là sinh nhật trường.
+  const age = Number(next.date.slice(0, 4)) - Number(GAME_CONFIG.startDate.slice(0, 4));
+  if (next.date.slice(5) === '09-05' && age > 0) {
+    const back = next.alumni.filter((a) => a.successful).length;
+    next = { ...next, happiness: clamp(next.happiness + 1, 0, 100) };
+    if (back > 0) next = spend(next, 'tai_tro', `Cựu học sinh mừng ${age} năm thành lập trường`, -Math.min(40, back) * 1_000_000);
+    feed.push({ icon: 'le', text: `Kỷ niệm ${age} năm thành lập ${next.name}${back > 0 ? `, ${back} cựu học sinh về dự` : ''}.`, tone: 'tot' });
+  }
+  if (next.date.slice(5) === GAME_CONFIG.region.date) {
+    const ranked = publishRanking(next);
+    next = ranked.state;
+    feed.push(...ranked.feed);
   }
   if (day === '01') {
     if ((GAME_CONFIG.tuitionMonths as readonly number[]).includes(Number(month)) && next.students.length > 0) {
@@ -227,19 +275,29 @@ function openDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed:
     const dorm = bestRoom(next, 'ky_tuc_xa');
     if (dorm > 0 && kind !== 'summer') next = spend(next, 'hoc_phi', 'Phí ký túc xá', -Math.round(scaled(GAME_CONFIG.dormIncomePerBed, dorm) / 1000) * 1000 * Math.min(next.students.length, ROOM_DEFS.ky_tuc_xa.levels[dorm - 1]?.capacity ?? 0));
     next = sponsorships(next, rng, feed);
-    next = refreshTeacherMarket(next);
+    next = refreshWorkerMarket(refreshTeacherMarket({ ...next, workers: seasonWorkers(next.workers) }));
   }
   if (Number(day) === GAME_CONFIG.salaryDay) {
-    const salaries = monthlySalaryCost(next.teachers), upkeep = monthlyMaintenanceCost(next.rooms);
+    const salaries = teachersPay(next, Number(month)), crew = workersPay(next.workers), duty = postsPay(next), upkeep = Math.round(monthlyMaintenanceCost(next.rooms) * (1 - upkeepDiscount(next)) * (1 - labourSaving(next)));
     next = spend(next, 'luong', `Lương tháng ${Number(month)}`, salaries);
-    next = spend(next, 'bao_tri', `Bảo trì tháng ${Number(month)}`, upkeep);
+    if (crew > 0) next = spend(next, 'luong', `Lương nhân viên tháng ${Number(month)}`, crew);
+    if (duty > 0) next = spend(next, 'luong', `Phụ cấp chức vụ tháng ${Number(month)}`, duty);
+    next = { ...spend(next, 'bao_tri', `Bảo trì tháng ${Number(month)}`, upkeep), labour: { ...next.labour, sessions: 0 } };
+    const cooling = coolingCost(next.rooms, Number(month));
+    if (cooling > 0) next = spend(next, 'bao_tri', `Tiền điện điều hòa tháng ${Number(month)}`, cooling);
     const operating = (GAME_CONFIG.tuitionMonths as readonly number[]).includes(Number(month)) ? monthlyOperatingCost(next.students, next.level) : 0;
     if (operating > 0) next = spend(next, 'bao_tri', `Vận hành tháng ${Number(month)}`, operating);
     const tea = next.rules.includes('phu_cap_gv') ? next.teachers.length * GAME_CONFIG.rules.teacherAllowance : 0;
     if (tea > 0) next = spend(next, 'luong', 'Phụ cấp chấm bài và trà nước', tea);
-    feed.push({ icon: 'tien', text: `Trả lương và bảo trì: −${formatVND(salaries + upkeep + operating + tea)}`, tone: 'trung_tinh' });
+    feed.push({ icon: 'tien', text: `Trả lương và bảo trì: −${formatVND(salaries + crew + duty + upkeep + cooling + operating + tea)}`, tone: 'trung_tinh' });
   }
-  for (const entry of calendarOf(next.date).filter((e) => e.start === next.date && e.id !== 'hoc_ky_1' && !['han_xay_phong', 'thi_hsg'].includes(e.id))) feed.push({ icon: entry.kind === 'thi' ? 'thi' : 'le', text: entry.name, tone: entry.kind === 'thi' ? 'trung_tinh' : 'tot' });
+  // Miền Bắc đổi giờ đầu tháng 11 và đầu tháng 4.
+  if (changesSeason(next.place) && ['11-01', '04-01'].includes(next.date.slice(5)) && next.students.length > 0) {
+    const winter = month === '11', b = bellsOf(next);
+    feed.push({ icon: 'lop', text: `Đổi giờ mùa ${winter ? 'đông' : 'hè'}: truy bài ${formatMinute(b.review)}, tiết 1 lúc ${formatMinute(b.morning[0]?.[0] ?? 0)}, chiều vào học ${formatMinute(b.afternoon[0]?.[0] ?? 0)}.`, tone: 'trung_tinh' });
+    next = postNotice(next, winter ? 'doi_gio_dong' : 'doi_gio_he', newRng(next, 16));
+  }
+  for (const entry of calendarOf(next.date).filter((e) => e.start === next.date && e.id !== 'hoc_ky_1' && e.id !== 'han_xay_phong')) feed.push({ icon: entry.kind === 'thi' ? 'thi' : 'le', text: entry.name, tone: entry.kind === 'thi' ? 'trung_tinh' : 'tot' });
   const fest = festivalOn(next.date);
   if (fest && next.students.length > 0) {
     if (fest.from === next.date && fest.day !== next.date) feed.push({ icon: 'le', text: fest.def.pitch, tone: 'trung_tinh' });
@@ -250,7 +308,9 @@ function openDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed:
     next = spend(next, 'tai_tro', 'Quà tri ân 20/11 từ phụ huynh', -gift);
     next = { ...next, teachers: next.teachers.map((t) => ({ ...t, stats: { ...t.stats, haiLong: clamp(t.stats.haiLong + 6, 0, 100) } })) };
   }
-  next = triggerDueEvents(next, rng);
+  const careers = settleCareers(fillWorkerMarket(next));
+  next = triggerDueEvents(careers.state, rng);
+  feed.push(...careers.feed);
   return { state: { ...next, dayStart: snapshot(next) }, feed };
 }
 
@@ -262,11 +322,16 @@ function sponsorships(state: SchoolState, rng: ReturnType<typeof newRng>, feed: 
     next = spend(next, 'tai_tro', 'Tài trợ thường niên', -amount);
     feed.push({ icon: 'tien', text: `Tài trợ thường niên: +${formatVND(amount)}`, tone: 'tot' });
   }
+  if (state.accreditation.status === 'dat' && state.date.slice(5, 7) === '01') {
+    next = spend(next, 'tai_tro', 'Tài trợ Trường Đạt Chuẩn', -GAME_CONFIG.accreditation.yearly);
+    feed.push({ icon: 'tien', text: `Tài trợ Trường Đạt Chuẩn: +${formatVND(GAME_CONFIG.accreditation.yearly)}`, tone: 'tot' });
+  }
   if (hasFeature(state, 'tai_tro_doanh_nghiep')) next = spend(next, 'tai_tro', 'Tài trợ doanh nghiệp', -Math.round(state.reputation * 0.12 * boost) * 1_000_000);
   if (hasFeature(state, 'so_cuu_hoc_sinh') || state.alumni.length > 0) {
+    const gift = 1 + scaled(E.heritageGift, bestRoom(state, 'phong_truyen_thong')) / 100;
     for (const a of state.alumni) {
       if (!rng.chance(a.successful ? 0.03 : 0.004)) continue;
-      const amount = rng.int(a.successful ? 5 : 1, a.successful ? 25 : 4) * 1_000_000;
+      const amount = rng.int(a.successful ? 5 : 1, a.successful ? 25 : 4) * 1_000_000 * gift;
       next = spend(next, 'tai_tro', `Cựu học sinh ${a.fullName}`, -amount);
       next = { ...next, alumni: next.alumni.map((x) => (x.studentId === a.studentId ? { ...x, donatedTotal: x.donatedTotal + amount, lastVisitOn: state.date } : x)) };
       feed.push({ icon: 'nguoi', text: `Cựu học sinh ${a.fullName} về thăm, tặng trường ${formatVND(amount)}.`, tone: 'tot' });
@@ -282,13 +347,13 @@ function sponsorships(state: SchoolState, rng: ReturnType<typeof newRng>, feed: 
 type Step = { minute: number; run: (s: SchoolState) => { state: SchoolState; feed?: FeedItem[] } };
 
 function daySteps(state: SchoolState, kind: DayKind): Step[] {
-  const steps: Step[] = [];
+  const steps: Step[] = [], bells = bellsOf(state);
   const at = (minute: number, run: Step['run']) => steps.push({ minute, run });
   /** Tiếng trống trường: báo chung cho cả trường, không kể riêng từng lớp. */
   const bell = (minute: number, text: string) => at(minute, (s) => ({ state: s, feed: [{ icon: 'lop', text, tone: 'trung_tinh' }] }));
   const lessonDay = kind === 'school' || kind === 'half';
   if (lessonDay) {
-    GAME_CONFIG.morningPeriods.forEach(([from, to], i) => {
+    bells.morning.forEach(([from, to], i) => {
       if (kind === 'school' && isFlagPeriod(state.date, i)) {
         bell(from, 'Chào cờ đầu tuần');
         at(to, (s) => flagCeremony(s));
@@ -297,17 +362,30 @@ function daySteps(state: SchoolState, kind: DayKind): Step[] {
       bell(from, `Bắt đầu tiết ${i + 1}`);
       at(to, (s) => runPeriod(s, i, 1));
     });
-    bell(GAME_CONFIG.morningPeriods[2][1], 'Ra chơi');
-    bell(GAME_CONFIG.morningPeriods[4][1], kind === 'half' ? 'Tan học' : 'Nghỉ trưa');
-    if (commonTestToday(state)) at(515, runCommonTest);
-    GAME_CONFIG.events.checkMinutes.forEach((minute, i) => {
-      if (kind === 'half' && minute > 690) return;
-      at(minute, (s) => { const rng = newRng(s, 20 + i); return { state: rng.chance((GAME_CONFIG.events.dailyChance * (isExamDay(s.date) ? 1.5 : 1)) / GAME_CONFIG.events.checkMinutes.length) ? rollRandomEvent(s, rng) : s }; });
+    bell(bells.review, 'Truy bài đầu giờ');
+    at(bells.review + 9, morningPatrol);
+    at(bells.review + 10, gateRush);
+    bell(bells.recess[0], 'Ra chơi');
+    bell(bells.noon, kind === 'half' ? 'Tan học' : 'Nghỉ trưa');
+    if (commonTestToday(state)) at(bells.recess[0], runCommonTest);
+    // Chuyện hay xảy ra vào giờ ra chơi, đầu giờ trưa và giữa ca chiều.
+    [bells.recess[0] + 8, bells.noon + 10, (bells.afternoon[1]?.[0] ?? bells.noon) + 10].forEach((minute, i) => {
+      if (kind === 'half' && minute > bells.noon) return;
+      at(minute, (s) => { const rng = newRng(s, 20 + i); return { state: rng.chance((GAME_CONFIG.events.dailyChance * (isExamDay(s.date) ? 1.5 : 1)) / GAME_CONFIG.events.checks) ? rollRandomEvent(s, rng) : s }; });
     });
   }
+  if (state.students.length > 0) {
+    const plan = unionPlan(state), { youth } = plan;
+    if (plan.admit) at(bells.noon + 3, admitMembers);
+    if (youth) at(bells.leave + 5, (s) => youthMonth(s, youth));
+    if (plan.branch) at(bells.leave + 10, branchMeeting);
+    if (plan.cleaning || (state.accreditation.status === 'hen' && state.accreditation.on === addDays(state.date, 1))) at(bells.leave + 15, bigCleaning);
+    if (plan.labour) at(kind === 'half' ? bells.noon + 15 : 540, labourDay);
+  }
   if (lessonDay || kind === 'ceremony') {
-    at(695, (s) => {
-      const canteen = scaled(GAME_CONFIG.canteenIncomePerStudent, bestRoom(s, 'can_tin'));
+    at(bells.noon + 5, (s) => {
+      // Đủ người, tay nghề tốt thì bán được nhiều hơn; quầy không ai trông thì bán chẳng được bao nhiêu.
+      const canteen = scaled(GAME_CONFIG.canteenIncomePerStudent, bestRoom(s, 'can_tin')) * (0.45 + 0.85 * service(s, 'can_tin')) * (1 + policyTotal(s, 'canteen') / 100);
       const parking = scaled(GAME_CONFIG.parkingIncomePerStudent, bestRoom(s, 'lan_xe'));
       const served = (type: 'can_tin' | 'lan_xe') => Math.min(s.students.length, ROOM_DEFS[type].levels[bestRoom(s, type) - 1]?.capacity ?? 0);
       const income = Math.round((canteen * served('can_tin') + parking * served('lan_xe')) / 1000) * 1000;
@@ -316,17 +394,17 @@ function daySteps(state: SchoolState, kind: DayKind): Step[] {
       const paid = income > 0 ? spend(s, 'can_tin', canteen > 0 ? 'Căn tin và gửi xe' : 'Tiền gửi xe', -income) : s;
       return { state: postConfession(paid, newRng(s, 7)), feed };
     });
-    at(780, (s) => { const rng = newRng(s, 8); return { state: rng.chance(GAME_CONFIG.secondConfession) ? postConfession(s, rng) : s }; });
+    at(bells.noon + 80, (s) => { const rng = newRng(s, 8); return { state: rng.chance(GAME_CONFIG.secondConfession) ? postConfession(s, rng) : s }; });
   }
   if (kind === 'school') {
     const plan = GAME_CONFIG.afternoonLessons[state.afternoonMode];
-    GAME_CONFIG.afternoonPeriods.slice(0, plan.periods).forEach(([from, to], i) => {
+    bells.afternoon.slice(0, plan.periods).forEach(([from, to], i) => {
       bell(from, `Bắt đầu tiết ${i + 1} buổi chiều`);
       at(to, (s) => runPeriod(s, 5 + i, plan.power));
     });
-    bell(GAME_CONFIG.afternoonPeriods[2][1], 'Tan học');
+    bell(bells.leave, 'Tan học');
   }
-  if (kind !== 'off' && kind !== 'summer' && isFestivalDay(state.date)) at(kind === 'ceremony' ? 700 : 1085, closeFestival);
+  if (kind !== 'off' && kind !== 'summer' && isFestivalDay(state.date)) at(kind === 'ceremony' ? bells.noon + 10 : bells.leave + 80, closeFestival);
   for (const entry of calendarOf(state.date)) {
     if (entry.end !== state.date) continue;
     if (entry.id in FESTIVALS) at(1010, (s) => holdFestival(s, entry.id));
@@ -334,6 +412,17 @@ function daySteps(state: SchoolState, kind: DayKind): Step[] {
     if (entry.id === 'be_giang') at(1015, (s) => { const closed = closeAcademicYear(s, newRng(s, 12)); return { ...closed, state: openMeeting(closed.state, 2, newRng(s, 15)) }; });
     if (entry.id === 'tot_nghiep') at(1015, (s) => graduateSeniors(s, newRng(s, 13)));
   }
+  if (lessonDay) {
+    at(bells.morning[0]?.[0] ?? bells.review, (s) => ({ state: snackRound(s, 's') }));
+    at((kind === 'half' ? bells.noon : bells.leave) + 45, (s) => ({ state: snackRound(s, 'c') }));
+  }
+  if (state.nightClasses.length > 0) {
+    if (hasNight(state)) at(bells.night, (s) => ({ state: s, feed: [{ icon: 'lop', text: 'Vào học thêm buổi tối', tone: 'trung_tinh' }] }));
+    at(NIGHT_END, finishNight);
+    at(NIGHT_END + 20, (s) => ({ state: snackRound(s, 't') }));
+  }
+  const trip = tripToday(state);
+  if (trip) at(trip.to, finishTrip);
   at(END, (s) => closeDay(s, kind));
   return steps.sort((a, b) => a.minute - b.minute);
 }
