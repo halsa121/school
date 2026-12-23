@@ -9,7 +9,7 @@ import { gatesOf } from './gates';
 import { activeGrades } from './progression';
 import { openAdmissionIfReady } from './summer';
 import { papersOn } from './timetable';
-import { COLUMNS_PER_STAIRS, MAX_COLUMNS, MAX_FLOORS, SLOTS, YARD_SLOT, getSlot, inFrame, stairsOf, type Slot } from './worldLayout';
+import { COLUMNS_PER_STAIRS, LOBBY_SLOT, MAX_COLUMNS, MAX_FLOORS, SLOTS, YARD_SLOT, getSlot, inFrame, stairsOf, type Slot } from './worldLayout';
 
 type BuildState = Pick<SchoolState, 'level' | 'rooms' | 'grounds' | 'reputation' | 'accreditation' | 'students' | 'alumni' | 'place' | 'counters'>;
 
@@ -65,6 +65,8 @@ export function placementProblem(state: BuildState, type: RoomTypeId, slot: Slot
   const def = ROOM_DEFS[type];
   if ((def.size === null) !== (slot.id === YARD_SLOT.id)) return def.size === null ? `${def.name} nằm ngoài sân trường.` : 'Khoảng sân này chỉ dành cho Sân thể dục.';
   if (roomInSlot(state, slot.id)) return 'Ô này đã có phòng.';
+  if (slot.id === LOBBY_SLOT) return 'Đây là sảnh chính của trường.';
+  if (slot.id !== YARD_SLOT.id && slot.floor === 1 && !def.groundFloorOnly) return 'Tầng 1 chỉ có sảnh, hành lang, nhà xe và cổng phụ. Hãy chọn từ Tầng 2.';
   if (def.size !== null && def.size !== slot.size) return `${def.name} cần ô ${def.size === 'L' ? 'rộng' : 'hẹp'}.`;
   if (type === 'vuon_sinh_hoc' && slot.floor !== state.grounds.floors) return `${def.name} chỉ đặt được ở tầng cao nhất.`;
   if (def.groundFloorOnly && slot.floor !== 1) return `${def.name} chỉ đặt được ở Tầng 1.`;
@@ -79,7 +81,7 @@ export function slotProblem(state: Pick<SchoolState, 'grounds'>, slot: Slot): st
 /** Ô đang hiện trên cảnh và có thể chọn để xây. */
 export function openSlots(state: Pick<SchoolState, 'rooms' | 'grounds'>): Slot[] {
   const taken = new Set(state.rooms.map((r) => r.slot));
-  return SLOTS.filter((slot) => inFrame(slot, state.grounds) && !taken.has(slot.id));
+  return SLOTS.filter((slot) => inFrame(slot, state.grounds) && slot.floor > 1 && !taken.has(slot.id));
 }
 
 // ---------------------------------------------------------------------------
@@ -90,7 +92,9 @@ export type Expansion = 'floor' | 'column' | 'stairs';
 /** Giá đổ khung: càng cao, càng dài càng tốn. */
 export function expansionCost(grounds: SchoolState['grounds'], kind: Expansion): number {
   const { floorCost, columnCost, stairsCost } = GAME_CONFIG.grounds;
-  const raw = kind === 'floor' ? floorCost * (1 + 0.25 * (grounds.floors - 2)) * (grounds.columns / 5) : kind === 'column' ? columnCost * (1 + 0.15 * (grounds.columns - 5)) * (grounds.floors / 2) : stairsCost * (grounds.floors / 2);
+  // Tầng 1 không có phòng nên không tính vào số tầng phải đổ khung.
+  const storeys = grounds.floors - 1;
+  const raw = kind === 'floor' ? floorCost * (1 + 0.25 * (storeys - 2)) * (grounds.columns / 5) : kind === 'column' ? columnCost * (1 + 0.15 * (grounds.columns - 5)) * (storeys / 2) : stairsCost * (storeys / 2);
   return Math.round(raw / 500_000) * 500_000;
 }
 /** Dãy nhà đã đủ năm ô kể từ cầu thang gần nhất: phải xây cầu thang rồi mới nối dài tiếp được. */

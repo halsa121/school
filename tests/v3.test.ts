@@ -112,7 +112,7 @@ describe('nội quy, nhóm chiều, họp phụ huynh, ngày hội', () => {
   });
   it('ngày hội tuyển sinh từ Cấp 5 làm tăng số hồ sơ', () => {
     let s = playUntil(school, '2027-06-10');
-    s = playUntil(buildRoom({ ...s, fund: 5e9, level: 5 }, 'phong_hoc', 't2-2').state, '2027-07-03');
+    s = playUntil(buildRoom({ ...s, fund: 5e9, level: 5 }, 'phong_hoc', 't3-2').state, '2027-07-03');
     expect(s.admission?.status).toBe('open');
     expect(openDayProblem(s)).toBeNull();
     const held = holdOpenDay(s, 'lon');
@@ -126,9 +126,9 @@ describe('nội quy, nhóm chiều, họp phụ huynh, ngày hội', () => {
 const step = (s: SchoolState): SchoolState => (blockReason(s) === 'event' ? answer(s) : advanceTime(s, 5).state);
 
 describe('phòng Hiệu trưởng và hội thoại', () => {
-  it('phòng Hiệu trưởng có sẵn ở Tầng 1; bản lưu chưa có thì được thêm', () => {
+  it('phòng Hiệu trưởng có sẵn ở Tầng 2; bản lưu chưa có thì được thêm', () => {
     const office = school.rooms.find((r) => r.type === 'phong_hieu_truong')!;
-    expect(office.slot).toBe('t1-1');
+    expect(office.slot).toBe('t2-1');
     const old = parseSave(serialize({ ...school, rooms: school.rooms.filter((r) => r !== office) }));
     expect(old.ok && old.data.school.rooms.some((r) => r.type === 'phong_hieu_truong')).toBe(true);
     expect(principalAt(school, 540, todayKind(school))?.roomId).toBe(office.id);

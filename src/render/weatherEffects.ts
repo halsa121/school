@@ -168,7 +168,7 @@ function rainfall(ctx: CanvasRenderingContext2D, weather: Weather, sunny: boolea
 function hail(ctx: CanvasRenderingContext2D, strength: number, falling: boolean, time: number, view: Scene): void {
   const { x, y, w, h, building: b } = view;
   const stone = (sx: number, sy: number, r: number) => { ctx.fillStyle = 'rgba(120,146,166,.7)'; ctx.fillRect(sx - r, sy - r + 0.5, r * 2 + 0.5, r * 2); ctx.fillStyle = '#fbfeff'; ctx.fillRect(sx - r, sy - r, r * 2, r * 2 - 0.5); };
-  for (let i = 0; i < 170 * strength; i++) stone(Math.round(hash2(i, 41) * 1150 - 20) + (i > 85 ? 600 : 0), i > 85 ? 712 + Math.round(hash2(i, 43) * 26) : 480 + Math.round(hash2(i, 43) * 210), i % 3 ? 1 : 1.5);
+  for (let i = 0; i < 170 * strength; i++) stone(Math.round(hash2(i, 41) * 1150 - 20) + (i > 85 ? 860 : 0), i > 85 ? 712 + Math.round(hash2(i, 43) * 26) : 480 + Math.round(hash2(i, 43) * 210), i % 3 ? 1 : 1.5);
   if (!falling) return;
   for (let i = 0; i < 90; i++) {
     const t = frac(time * 0.95 + i * 0.217), n = Math.floor(time * 0.95 + i * 0.217), sx = x + hash2(i, n) * w;

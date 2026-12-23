@@ -1,4 +1,5 @@
 import { PARKING_NOTE, proverbAt } from '../data/proverbs';
+import { SLOT_WIDTH } from '../engine/worldLayout';
 import type { RoomLevel, RoomTypeId } from '../types';
 
 /**
@@ -34,10 +35,10 @@ export function plate(ctx: CanvasRenderingContext2D, text: string, cx: number, y
 export const BAND = 16;
 /** Băng chữ đỏ: tục ngữ trên bảng lớp học, lời nhắc ở nhà gửi xe. `x`, `y` là góc trên trái của phòng. */
 export function banner(ctx: CanvasRenderingContext2D, type: RoomTypeId, level: RoomLevel, floor: number, column: number, x: number, y: number): SignText | null {
-  if (type !== 'phong_hoc' && type !== 'lan_xe') return null;
+  if (type !== 'phong_hoc' && !type.startsWith('lan_xe')) return null;
   const school = type === 'phong_hoc', text = school ? proverbAt(floor, column) : PARKING_NOTE;
   const size = fitText(text, school ? 176 : 138, sizeIn(BAND - 2)), w = Math.ceil(textWidth(text, size)) + 10;
-  const left = Math.round(x + (school ? 154 : 100) - w / 2), top = y + (school ? 22 : 24), led = !school && level >= 8;
+  const left = Math.round(x + (school ? 188 : SLOT_WIDTH[type === 'lan_xe' ? 'L' : 'S'] / 2) - w / 2), top = y + (school ? 27 : 22), led = !school && level >= 8;
   ctx.fillStyle = 'rgba(70,45,55,.25)'; ctx.fillRect(left + 1, top + BAND, w, 1);
   ctx.fillStyle = led ? '#2b2f3a' : !school && level === 1 ? '#7d4a2a' : '#bb342d'; ctx.fillRect(left, top, w, BAND);
   ctx.fillStyle = led ? '#3b4252' : '#fff6e0'; ctx.fillRect(left + 1, top + 1, w - 2, BAND - 2);

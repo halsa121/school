@@ -3,7 +3,7 @@ import { ActorSystem, type Actor } from '../src/engine/actors';
 import { gateLoad, lateToday } from '../src/engine/gates';
 import { isAbsent } from '../src/engine/learning';
 import { ownVehicleOf } from '../src/engine/traffic';
-import { SHED_DOOR, roomRect, parkingSpot } from '../src/engine/worldLayout';
+import { WORLD, SHED_DOOR, shedDoorX, roomRect, parkingSpot } from '../src/engine/worldLayout';
 import type { ClassId, Room, SchoolState } from '../src/types';
 import { makeSchool } from './helpers';
 
@@ -14,8 +14,8 @@ const tall: SchoolState = (() => {
   const copies = Array.from({ length: 8 }, (_, i) => ({ n: i + 2, classId: `10A${i + 2}` as ClassId }));
   return {
     ...small,
-    grounds: { ...small.grounds, floors: 10 },
-    rooms: [...small.rooms, ...copies.map(({ n, classId }) => ({ ...model, id: `lop_${n}`, slot: `t${n + 1}-1`, classId }))],
+    grounds: { ...small.grounds, floors: 11 },
+    rooms: [...small.rooms, ...copies.map(({ n, classId }) => ({ ...model, id: `lop_${n}`, slot: `t${n + 2}-1`, classId }))],
     students: [...small.students, ...copies.flatMap(({ n, classId }) => small.students.map((s) => ({ ...s, id: `${s.id}_${n}`, classId })))],
     seating: { ...small.seating, ...Object.fromEntries(copies.map(({ n, classId }) => [classId, seats.map((id) => (id ? `${id}_${n}` : id))])) },
   };
@@ -25,7 +25,7 @@ const play = (s: SchoolState, from: number, to: number, look: (scene: ActorSyste
   return scene;
 };
 /** Đang bước trên vế thang, tức là đã cao hơn mặt sàn một quãng. */
-const climbing = (a: Actor): boolean => a.zone === 'hall:1' && a.route.length > 0 && a.x > 700 && a.x < 764 && a.y < 660 && a.y > 585;
+const climbing = (a: Actor): boolean => a.zone === 'hall:1' && a.route.length > 0 && a.x > WORLD.corridorX + 125 && a.x < WORLD.corridorX + 195 && a.y < 650 && a.y > 548;
 
 describe('đi lại trong trường', () => {
   it('trường đông: trên một vế thang không ai chồng lên ai, mọi người vẫn vào lớp kịp tiết 1', () => {
@@ -55,13 +55,14 @@ describe('đi lại trong trường', () => {
     expect(scene.actors.filter((a) => a.route.length > 0).length).toBe(0);
   }, 30_000);
   it('xe vào và ra bằng cửa sau nhà gửi xe, không chạy qua sân hay vỉa hè', () => {
-    const shed = small.rooms.find((r) => r.type === 'lan_xe') as Room, rect = roomRect(shed), rode = new Set<string>();
+    const sheds = new Map(small.rooms.filter((r) => r.type.startsWith('lan_xe')).map((r) => [`room:${r.id}` as string, r] as const)), staff = new Set(small.teachers.map((t) => t.id)), rode = new Set<string>();
     const look = ({ actors }: ActorSystem): void => {
       for (const a of actors) if (a.vehicle) {
         if (a.zone === 'away') continue;
-        expect(a.zone).toBe(`room:${shed.id}`);
+        const shed = sheds.get(a.zone) as Room, rect = roomRect(shed);
+        expect(shed.type).toBe(staff.has(a.personId) ? 'lan_xe_gv' : 'lan_xe');
         rode.add(a.personId);
-        if (a.y < rect.y + SHED_DOOR.sill) expect(Math.abs(a.x - rect.x - SHED_DOOR.x)).toBeLessThanOrEqual(SHED_DOOR.w + 10);
+        if (a.y < rect.y + SHED_DOOR.sill) expect(Math.abs(a.x - rect.x - shedDoorX(rect.w))).toBeLessThanOrEqual(SHED_DOOR.w + 10);
       }
     };
     const owners = [...small.students, ...small.teachers].filter((p) => ownVehicleOf(p) !== null && !(p.kind === 'student' && isAbsent(small, p)));
@@ -75,6 +76,6 @@ describe('đi lại trong trường', () => {
     expect(scene.actors.every((a) => a.zone === 'away' && a.vehicle === null)).toBe(true);
   }, 30_000);
   it('chỗ dựng xe chừa lối dắt từ cửa sau xuống', () => {
-    for (const total of [1, 12, 60, 160]) for (let i = 0; i < total; i++) expect(Math.abs(parkingSpot(i, total).x - SHED_DOOR.x)).toBeGreaterThan(24);
+    for (const total of [1, 12, 60, 160]) for (const width of [256, 384]) for (let i = 0; i < total; i++) expect(Math.abs(parkingSpot(i, total, width).x - shedDoorX(width))).toBeGreaterThan(24);
   });
 });

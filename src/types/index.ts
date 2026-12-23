@@ -361,6 +361,7 @@ export type RoomTypeId =
   | 'ky_tuc_xa'
   | 'hoi_truong'
   | 'lan_xe'
+  | 'lan_xe_gv'
   | 'phong_hieu_truong'
   | 'phong_doan'
   | 'phong_giao_vu'
@@ -1040,6 +1041,8 @@ export interface SchoolState {
   uniforms: UniformConfig;
   /** Trường từ bản lưu cũ chưa tự chọn đồng phục lần nào. */
   uniformsUnset?: true;
+  /** Cách bố trí tòa nhà: 2 là Tầng 1 để trống làm sảnh và nhà xe. Bản lưu cũ chưa có thì được dời tầng một lần. */
+  layout: 2;
   /** Khung nhà đã dựng: số tầng và số ô ngang. */
   grounds: { floors: number; columns: number; /** Số cầu thang phụ đã xây; bản lưu cũ chưa có thì tính theo số ô. */ stairs?: number };
   /** 48 ô mỗi lớp: thứ (0 = Thứ 2 … 5 = Thứ 7) × 8 + tiết (0–4 sáng, 5–7 chiều). */

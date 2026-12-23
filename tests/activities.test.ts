@@ -18,7 +18,7 @@ const base = makeSchool(4242);
 function on(date: string, patch: Partial<SchoolState> = {}): SchoolState {
   // Người cuối danh sách dạy Khoa học tự nhiên, để phòng thí nghiệm có người dùng.
   const teachers = base.teachers.map((t, i) => (i === base.teachers.length - 1 ? { ...t, subjectGroup: 'khtn' as const } : t));
-  const s = { ...base, teachers, rooms: [...base.rooms, room('can_tin', 't1-5'), room('lab_ly_hoa_sinh', 't2-3')], dayOpened: true, date, ...patch };
+  const s = { ...base, teachers, rooms: [...base.rooms, room('can_tin', 't2-5'), room('lab_ly_hoa_sinh', 't3-3')], dayOpened: true, date, ...patch };
   for (let seed = 1; seed < 80; seed++) if (weatherToday({ ...s, seed }).rain === null) return { ...s, seed };
   throw new Error('không tìm được ngày nắng');
 }

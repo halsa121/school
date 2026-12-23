@@ -1,4 +1,4 @@
-import * as F from './furniture';
+import * as F from './roomKit';
 import type { Hex, Pt, Px } from './px';
 import { ditherRamp, hash2, mixHex } from './px';
 import { INK, INK_SOFT, R } from './ramps';
@@ -65,9 +65,9 @@ export const phongQuocPhong: Painter = (px, w, lv, art, level) => {
 export const phongPhatThanh: Painter = (px, w, lv, art, level) => {
   shell(px, w, lv, level, { walls: [R.wallLilac, R.wallLilac, R.wallBlue], accents: [R.purple, R.purple, R.navy], floors: [R.floorTan, R.floorGrey, R.wood] });
   // Mút tiêu âm dán kín tường.
-  for (let r = 0; r < 4; r++) for (let c = 0; c < 9; c++) { const x = 32 + c * 15, y = 36 + r * 13; if (x > w - 46) continue; px.box(x, y, 14, 12, ((r + c) % 2 ? R.purple[2] : R.purple[1]) as Hex, R.purple[3]); px.line(x + 2, y + 9, x + 11, y + 2, R.purple[0]); }
+  F.group(px, () => { for (let r = 0; r < 4; r++) for (let c = 0; c < 9; c++) { const x = 32 + c * 15, y = 36 + r * 13; px.box(x, y, 14, 12, ((r + c) % 2 ? R.purple[2] : R.purple[1]) as Hex, R.purple[3]); px.line(x + 2, y + 9, x + 11, y + 2, R.purple[0]); }
   // Cửa kính phòng thu và đèn báo đang phát.
-  px.box(66, 44, 58, 32, (i, j) => ((i + j) % 23 < 4 ? 0xf5fbfd : R.glass[1]), INK); px.box(80, 30, 30, 10, 0xdc4a3a, INK); for (let i = 0; i < 5; i++) px.rect(84 + i * 5, 34, 3, 3, 0xfff0d0);
+  px.box(66, 44, 58, 32, (i, j) => ((i + j) % 23 < 4 ? 0xf5fbfd : R.glass[1]), INK); px.box(80, 30, 30, 10, 0xdc4a3a, INK); for (let i = 0; i < 5; i++) px.rect(84 + i * 5, 34, 3, 3, 0xfff0d0); });
   F.sideWindow(px, w, 'right', 0.2, 0.8, 34, 74, 'sky');
   for (const x of [34, 138]) { px.box(x, 72, 20, 32, R.plastic[2], INK); px.ellipse(x + 10, 93, 7, 7, R.plastic[0], INK); px.ellipse(x + 10, 80, 4, 4, R.plastic[0], INK); }
   prop(art, 54, 108, 28, 42, 138, (p) => F.officeChair(p, 68, 142, R.red));
@@ -127,15 +127,18 @@ export const xuongCongNghe: Painter = (px, w, lv, art, level) => {
 export const vuonSinhHoc: Painter = (px, w, lv, art, level) => {
   shell(px, w, lv, level, { walls: [R.wallBlue, R.wallBlue, R.wallWhite], accents: [R.leafCool, R.leafCool, R.leafCool], floors: [R.cement, R.pave, R.pave], wet: true });
   // Vách kính nhìn ra trời, khung nhà lưới.
-  px.rect(F.INSET + 4, 14, w - F.INSET * 2 - 7, 72, (x, y) => ditherRamp([0xdff1f6, 0xc4e4ef, 0xa6d3e6], (y - 14) / 72 + (level === 1 ? 0.25 : 0), x, y));
-  for (const [x, y, r] of [[80, 38, 14], [98, 42, 10], [204, 30, 12], [222, 34, 9]] as const) px.ellipse(x, y, r, r * 0.42, 0xffffff);
+  F.inPlace(px, () => {
+  px.rect(F.INSET + 4, 14, w - F.INSET * 2 - 7, 90, (x, y) => ditherRamp([0xdff1f6, 0xc4e4ef, 0xa6d3e6], (y - 14) / 90 + (level === 1 ? 0.25 : 0), x, y));
+  for (const [x, y, r] of [[96, 40, 16], [118, 45, 11], [262, 32, 14], [284, 37, 10]] as const) px.ellipse(x, y, r, r * 0.42, 0xffffff);
   const frame = lv === 1 ? R.wood[2] : lv === 2 ? R.leafCool[2] : R.white[0];
-  for (let i = 0; i <= 5; i++) px.rect(F.INSET + 3 + Math.round((i * (w - F.INSET * 2 - 8)) / 5), 13, 3, 74, frame as Hex);
-  for (const y of lv === 1 ? [13, 84] : [13, 48, 84]) px.rect(F.INSET + 3, y, w - F.INSET * 2 - 5, 3, frame as Hex);
+  for (let i = 0; i <= 5; i++) px.rect(F.INSET + 3 + Math.round((i * (w - F.INSET * 2 - 8)) / 5), 13, 3, 92, frame as Hex);
+  for (const y of lv === 1 ? [13, 102] : [13, 56, 102]) px.rect(F.INSET + 3, y, w - F.INSET * 2 - 5, 3, frame as Hex);
   // Giàn leo và chậu treo.
-  if (level >= 3) for (let i = 0; i < 24; i++) { const x = 34 + i * 9; F.bush(px, x, 21 + Math.floor(hash2(i, 1, 5) * 8), 14, 10, i, i % 4 === 0); }
+  if (level >= 3) for (let i = 0; i < 33; i++) { const x = 34 + i * 9; F.bush(px, x, 21 + Math.floor(hash2(i, 1, 5) * 8), 14, 10, i, i % 4 === 0); }
   // Lưới cắt nắng và ống phun sương.
-  if (level >= 5) { px.rect(F.INSET + 6, 16, w - F.INSET * 2 - 11, 10, (x, y) => ((x + y) % 4 < 2 ? R.leafCool[3] : R.leafCool[1]) as Hex); px.rect(F.INSET + 6, 27, w - F.INSET * 2 - 11, 2, R.metal[2]); for (let i = 0; i < 9; i++) for (let k = 0; k < 14; k++) px.tint(44 + i * 26 + Math.round((hash2(i, k, 9) - 0.5) * (4 + k)), 30 + k * 2, 0xffffff, 0.6); }
+  if (level >= 5) { px.rect(F.INSET + 6, 16, w - F.INSET * 2 - 11, 10, (x, y) => ((x + y) % 4 < 2 ? R.leafCool[3] : R.leafCool[1]) as Hex); px.rect(F.INSET + 6, 27, w - F.INSET * 2 - 11, 2, R.metal[2]); for (let i = 0; i < 12; i++) for (let k = 0; k < 18; k++) px.tint(44 + i * 26 + Math.round((hash2(i, k, 9) - 0.5) * (4 + k)), 30 + k * 2, 0xffffff, 0.6); }
+  });
+  if (level >= 8) F.inPlace(px, () => { for (const x of [60, w - 112]) { px.box(x, F.FLOOR_LINE + 34, 52, 12, R.wood[1], INK); px.rect(x + 2, F.FLOOR_LINE + 36, 48, 2, R.wood[0]); for (let k = 0; k < 7; k++) { px.ellipse(x + 7 + k * 6.5, F.FLOOR_LINE + 31, 4, 4, (k % 3 === 0 ? 0xf2a3bd : k % 3 === 1 ? R.leafCool[1] : R.leaf[0]) as Hex, R.leaf[3]); px.dot(x + 7 + k * 6.5, F.FLOOR_LINE + 30, 0xfff6e0); } } });
   if (lv >= 2) for (const x of [72, 150, 228]) { px.line(x - 5, 26, x, 40, INK_SOFT); px.line(x + 5, 26, x, 40, INK_SOFT); F.plant(px, x, 56, 0.55, R.brick, x); }
   // Luống rau dọc vách, bảng tên từng lớp.
   for (const [i, x] of [34, 108, 182].entries()) { F.block(px, x, 108, 66, 13, 7, lv === 3 ? R.white : R.wood, 0); px.rect(x + 3, 90, 62, 4, R.bark[3]); for (let k = 0; k < 5; k++) F.bush(px, x + 8 + k * 12, 93, 13, 9 + (k % 2) * 4 + lv, i * 7 + k, lv > 1 && k % 2 === 0); px.box(x + 26, 98, 16, 7, 0xfff6e0, INK_SOFT); px.rect(x + 29, 101, 10, 1, INK_SOFT); }
@@ -164,7 +167,7 @@ export const phongTruyenThong: Painter = (px, w, lv, art, level) => {
 export const nhaTheChat: Painter = (px, w, lv, art, level) => {
   shell(px, w, lv, level, { walls: [R.wallBlue, R.wallMint, R.wallWhite], accents: [R.blue, R.green, R.navy], floors: [R.woodPale, R.woodPale, R.woodPale] });
   // Vì kèo mái và dãy cửa kính trên cao.
-  for (let x = 28; x < w - 28; x += 40) { px.line(x, 12, x + 20, 20, R.steelBlue[2], 2); px.line(x + 20, 20, x + 40, 12, R.steelBlue[2], 2); }
+  F.inPlace(px, () => { for (let x = 32; x < w - 60; x += 40) { px.line(x, 12, x + 20, 20, R.steelBlue[2], 2); px.line(x + 20, 20, x + 40, 12, R.steelBlue[2], 2); } });
   for (let i = 0; i < 5; i++) px.box(40 + i * 46, 24, 38, 14, (a, b) => ((a + b) % 21 < 4 ? 0xffffff : R.glass[1]), R.metal[2]);
   // Quạt trần công nghiệp và dải cờ các lớp.
   if (level >= 5) { for (const x of [90, 210]) { px.rect(x, 14, 2, 8, R.metal[3]); px.ellipse(x, 23, 24, 3, R.metal[0], INK_SOFT); px.ellipse(x, 23, 4, 3, R.metal[2], INK); } for (let i = 0; i < 22; i++) px.poly([[34 + i * 11, 39], [43 + i * 11, 39], [38 + i * 11, 49]], [0xdc4a3a, 0xf9c846, 0x4077ab, 0x55904a][i % 4] as Hex, INK_SOFT); }
@@ -175,7 +178,7 @@ export const nhaTheChat: Painter = (px, w, lv, art, level) => {
   for (let k = 0; k < (lv === 1 ? 2 : 3); k++) px.box(186, 98 - k * 9, 72 - k * 4, 7, (k % 2 ? R.red[1] : R.blue[1]) as Hex, INK);
   // Vạch sân trên sàn gỗ.
   const line = lv === 3 ? 0xffffff : 0xf0f4f6;
-  px.path([[30, 116], [w - 30, 116], [w - 12, 156], [12, 156]], line, 1, true); px.line(150, 116, 150, 156, line); px.path(Array.from({ length: 24 }, (_, i): Pt => [150 + Math.cos((i * Math.PI) / 12) * 26, 136 + Math.sin((i * Math.PI) / 12) * 9]), line, 1, true);
+  F.inPlace(px, () => { const top = F.FLOOR_LINE + 13, low = F.ROOM_H - 5; px.path([[34, top], [w - 34, top], [w - 13, low], [13, low]], line, 1, true); px.line(w / 2, top, w / 2, low, line); px.path(Array.from({ length: 24 }, (_, i): Pt => [w / 2 + Math.cos((i * Math.PI) / 12) * 32, (top + low) / 2 + Math.sin((i * Math.PI) / 12) * 12]), line, 1, true); });
   if (level >= 8) { px.box(90, 44, 40, 18, R.plastic[2], INK); px.rect(95, 49, 11, 8, 0xdc4a3a); px.rect(114, 49, 11, 8, 0x4fa3d8); px.rect(109, 51, 2, 1, 0xf9c846); px.rect(109, 54, 2, 1, 0xf9c846); }
   prop(art, 262, 112, 34, 40, 142, (p) => { p.box(266, 128, 24, 16, R.steelBlue[1], INK); for (const [i, x] of [272, 279, 286].entries()) p.ellipse(x, 126 - (i % 2) * 3, 5, 5, [0xf9693a, 0xf3f5f7, 0xf9c846][i] as Hex, INK); });
 };

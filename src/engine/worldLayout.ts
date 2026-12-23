@@ -3,19 +3,20 @@ import type { Room, RoomTypeId, SlotSize } from '../types';
 
 /**
  * Hình học thế giới, dùng chung cho mô phỏng nhân vật và phần vẽ. Đơn vị: pixel thế giới.
- * Tòa nhà cắt lớp cao tối đa 15 tầng, dài tối đa 20 ô; mỗi ô (slot) chứa đúng một phòng.
+ * Tòa nhà cắt lớp cao tối đa 16 tầng, dài tối đa 20 ô; mỗi ô (slot) chứa đúng một phòng.
+ * Tầng 1 để trống làm sảnh, hành lang và nhà xe; phòng làm việc, lớp học bắt đầu từ Tầng 2.
  * Mặt đất cố định ở `groundY`, xây cao thì thế giới mở lên phía số âm, xây dài thì mở sang phải.
  */
-export const ROOM_H = 160;
+export const ROOM_H = 196;
 /** Hành lang chạy dọc trước các phòng: mặt sàn sâu bao nhiêu và gờ sàn dày bao nhiêu. */
 export const WALKWAY = 38;
 export const EDGE = 11;
 export const SLAB = WALKWAY + EDGE;
 export const FLOOR_STRIDE = ROOM_H + SLAB;
 /** Đường chân tường sau và độ thụt của hai tường bên trong phòng phối cảnh. */
-export const FLOOR_LINE = 104;
+export const FLOOR_LINE = 122;
 export const INSET = 26;
-export const SLOT_WIDTH: Record<SlotSize, number> = { L: 300, S: 200 };
+export const SLOT_WIDTH: Record<SlotSize, number> = { L: 384, S: 256 };
 
 export const WORLD = {
   height: 870,
@@ -28,14 +29,14 @@ export const WORLD = {
   roadBottom: 836,
   /** Mép trên của sân lát gạch. */
   yardTop: 384,
-  corridorX: 600,
-  corridorW: 155,
-  roomsX: 764,
+  corridorX: 860,
+  corridorW: 190,
+  roomsX: 1059,
   gateX: 118,
   flagX: 300,
 } as const;
 
-export const MAX_FLOORS = 15;
+export const MAX_FLOORS = 16;
 export const MAX_COLUMNS = 20;
 export const COLUMN_SIZES: readonly SlotSize[] = ['L', 'L', 'S', 'S', 'L', 'L', 'L', 'S', 'L', 'L', 'L', 'S', 'L', 'L', 'L', 'S', 'L', 'L', 'L', 'L'];
 const GAP = 9;
@@ -99,6 +100,13 @@ export function getSlot(id: string): Slot {
   return slot;
 }
 
+/** Ô đầu tiên của Tầng 1 luôn là sảnh chính, không xây gì lên được. */
+export const LOBBY_SLOT = 't1-1';
+/** Chỗ đứng chơi trong sảnh, tính từ góc ô. */
+export const LOBBY_SPOTS: readonly Spot[] = [
+  { x: 132, y: 172, pose: 'talk', facing: 1 }, { x: 158, y: 174, pose: 'talk', facing: -1 }, { x: 192, y: 138, pose: 'read', facing: 1 },
+  { x: 238, y: 178, pose: 'wave', facing: 1 }, { x: 266, y: 176, pose: 'talk', facing: -1 }, { x: 320, y: 184, pose: 'idle', facing: -1 },
+];
 export const roomRect = (room: Pick<Room, 'slot'>): Rect => getSlot(room.slot).rect;
 /** Dòng chân người đi trên hành lang, và bề rộng mà họ tản ra hai bên dòng ấy. */
 export const hallLine = (floor: number): number => floorBaseline(floor) + (floor > 1 ? 21 : 8);
@@ -118,10 +126,37 @@ export interface Spot {
   still?: number;
 }
 
+/**
+ * Tọa độ đồ đạc và chỗ đứng của các phòng chức năng ghi theo khung cũ 300 × 160 (ô hẹp 200 × 160). Phòng thật rộng hơn
+ * `SPREAD` lần, tường cao thêm `WALL_LIFT`, sàn sâu hơn; mỗi cụm bàn ghế dời nguyên khối để người vẫn ngồi khít vào bàn.
+ */
+export const SPREAD = 0.28;
+export const WALL_LIFT = 18;
+const DEEPER = 0.32;
+/** Từng cụm: mép trái, mép phải, đường chân xa người xem nhất; thêm hai mốc trên dưới nếu phòng có nhiều dãy. */
+type Cluster = readonly [x0: number, x1: number, base: number, from?: number, to?: number];
+const CLUSTERS: Partial<Record<RoomTypeId, readonly Cluster[]>> = {
+  phong_giao_vien: [[12, 100, 146], [150, 276, 146]], phong_hieu_truong: [[30, 135, 146], [160, 278, 146]],
+  can_tin: [[36, 113, 148], [113, 190.5, 151], [190.5, 262, 148], [263, 296, 150]], thu_vien: [[60, 152, 146], [174, 266, 146], [267, 300, 152]],
+  phong_y_te: [[18, 80, 146], [112, 198, 134]], lab_tin: [[18, 122, 130, 0, 140], [178, 284, 130, 0, 140], [18, 122, 158, 140, 200], [178, 284, 158, 140, 200]],
+  lab_ly_hoa_sinh: [[38, 168, 150]], phong_nghe_thuat: [[12, 59, 148], [60, 126, 128], [126, 198, 136]],
+  phong_ngoai_ngu: ([[0, 140, 132], [140, 200, 158]] as const).flatMap(([from, to, base]) => ([[16, 82], [82, 150], [150, 217], [217, 288]] as const).map(([a, b]): Cluster => [a, b, base, from, to])),
+  ky_tuc_xa: [[46, 108, 144], [206, 240, 146]], hoi_truong: [[0, 300, 126, 0, 130], [0, 300, 142, 130, 148], [0, 300, 158, 148, 200]],
+  phong_doan: [[60, 230, 148]], phong_giao_vu: [[14, 66, 150], [66, 129, 140], [129, 180, 140]], phong_quoc_phong: [[86, 214, 148]], phong_phat_thanh: [[54, 164, 146]], phong_tam_ly: [[50, 168, 147]],
+  phong_doi_tuyen: [[42, 157, 148], [160, 274, 148]], xuong_cong_nghe: [[54, 143, 148], [144, 164, 152], [172, 256, 148]], phong_truyen_thong: [[84, 218, 150]], cong_phu: [[64, 136, 150]],
+};
+/** Dời một điểm từ khung cũ sang phòng thật: phần cộng thêm theo chiều ngang và chiều dọc. */
+export function shiftOf(type: RoomTypeId, x: number, y: number): readonly [number, number] {
+  const group = y > 112 ? CLUSTERS[type]?.find(([a, b, , from = 0, to = 999]) => x >= a && x <= b && y >= from && y < to) : undefined;
+  const [middle, base] = group ? [(group[0] + group[1]) / 2, group[2]] : [x, y];
+  return [Math.round(middle * SPREAD), Math.round(y <= 24 ? 0 : WALL_LIFT + Math.max(0, base - 112) * DEEPER)];
+}
+export const moved = <T extends { x: number; y: number }>(type: RoomTypeId, spot: T): T => { const [dx, dy] = shiftOf(type, spot.x, spot.y); return { ...spot, x: spot.x + dx, y: spot.y + dy }; };
+
 const DESK_ROWS = [
-  { y: 113, x0: 40, x1: 260 },
-  { y: 135, x0: 30, x1: 270 },
-  { y: 158, x0: 20, x1: 280 },
+  { y: 146, x0: 56, x1: 330 },
+  { y: 170, x0: 44, x1: 342 },
+  { y: 194, x0: 32, x1: 354 },
 ] as const;
 export const DESK_W = 53;
 /** Phòng học luôn kê đủ 12 bàn đôi; vị trí ghế khớp với sơ đồ chỗ ngồi. */
@@ -145,14 +180,17 @@ export function classroomSeats(capacity: number): Spot[] {
     .slice(0, capacity);
 }
 
+/** Bảng lớp: góc trên trái và kích thước, tính từ góc phòng. */
+export const BOARD = { x: 104, y: 50, w: 168, h: 42 } as const;
+/** Trên bục giảng, trước bảng. */
 export const TEACHING_SPOTS: readonly Spot[] = [
-  { x: 112, y: 107, pose: 'idle', facing: 1 },
-  { x: 212, y: 107, pose: 'idle', facing: -1 },
-  { x: 160, y: 106, pose: 'idle', facing: 1 },
+  { x: 134, y: 129, pose: 'idle', facing: 1 },
+  { x: 250, y: 129, pose: 'idle', facing: -1 },
+  { x: 190, y: 128, pose: 'idle', facing: 1 },
 ];
 
 /** Chỗ sinh hoạt trong từng loại phòng khi học sinh, giáo viên ghé vào. */
-export const ROOM_SPOTS: Record<RoomTypeId, readonly Spot[]> = {
+const OLD_SPOTS: Record<RoomTypeId, readonly Spot[]> = {
   phong_hoc: [],
   phong_giao_vien: [
     { x: 58, y: 118, pose: 'sit_side', facing: 1 },
@@ -167,7 +205,8 @@ export const ROOM_SPOTS: Record<RoomTypeId, readonly Spot[]> = {
   phong_hieu_truong: [
     { x: 184, y: 150, pose: 'sit_side', facing: 1 }, { x: 274, y: 150, pose: 'sit_side', facing: -1 }, { x: 150, y: 140, pose: 'idle', facing: -1 },
   ],
-  lan_xe: [{ x: 60, y: 156, pose: 'idle', facing: 1 }, { x: 140, y: 156, pose: 'idle', facing: -1 }],
+  lan_xe: [],
+  lan_xe_gv: [],
   nha_ve_sinh: [{ x: 132, y: 128, pose: 'idle', facing: 1 }, { x: 100, y: 144, pose: 'idle', facing: -1 }],
   can_tin: [
     { x: 46, y: 146, pose: 'sit_side', facing: 1 }, { x: 98, y: 146, pose: 'sit_side', facing: -1 },
@@ -217,6 +256,7 @@ export const ROOM_SPOTS: Record<RoomTypeId, readonly Spot[]> = {
   nha_the_chat: [{ x: 46, y: 140, pose: 'racket', facing: 1 }, { x: 128, y: 146, pose: 'racket', facing: -1 }, { x: 250, y: 126, pose: 'talk', facing: -1 }, { x: 226, y: 126, pose: 'talk', facing: 1 }],
   cong_phu: [],
 };
+export const ROOM_SPOTS = Object.fromEntries(Object.entries(OLD_SPOTS).map(([type, spots]) => [type, type === 'san_the_duc' ? spots : spots.map((s) => moved(type as RoomTypeId, s))])) as unknown as Record<RoomTypeId, readonly Spot[]>;
 
 /** Chỗ trò chuyện, đọc sách ngoài sân và trên hành lang; các trò chơi nhóm nằm trong `play.ts`. */
 export const YARD_SPOTS: readonly Spot[] = [
@@ -225,13 +265,14 @@ export const YARD_SPOTS: readonly Spot[] = [
   { x: 550, y: 578, pose: 'talk', facing: 1 }, { x: 577, y: 580, pose: 'wave', facing: -1 },
   { x: 212, y: 474, pose: 'talk', facing: 1 }, { x: 238, y: 476, pose: 'talk', facing: -1 }, 
   { x: 470, y: 528, pose: 'talk', facing: 1 }, { x: 496, y: 530, pose: 'wave', facing: -1 },
+  { x: 690, y: 548, pose: 'talk', facing: 1 }, { x: 716, y: 550, pose: 'talk', facing: -1 }, { x: 762, y: 610, pose: 'wave', facing: 1 }, { x: 788, y: 612, pose: 'talk', facing: -1 },
 ];
 export const CORRIDOR_SPOTS: readonly Spot[] = [
-  { x: 648, y: 684, pose: 'read', facing: 1 }, { x: 690, y: 690, pose: 'talk', facing: 1 }, { x: 716, y: 688, pose: 'talk', facing: -1 },
+  { x: WORLD.corridorX + 52, y: 682, pose: 'read', facing: 1 }, { x: WORLD.corridorX + 96, y: 690, pose: 'talk', facing: 1 }, { x: WORLD.corridorX + 124, y: 688, pose: 'talk', facing: -1 },
 ];
 /** Đứng chơi bên lan can trước lớp học, tính từ mép trái của phòng và mép hành lang. */
 export const BALCONY_SPOTS: readonly Spot[] = [
-  { x: 62, y: 30, pose: 'talk', facing: 1 }, { x: 86, y: 31, pose: 'idle', facing: -1 }, { x: 214, y: 29, pose: 'wave', facing: 1 }, { x: 240, y: 31, pose: 'talk', facing: -1 },
+  { x: 62, y: 30, pose: 'talk', facing: 1 }, { x: 86, y: 31, pose: 'idle', facing: -1 }, { x: 276, y: 29, pose: 'wave', facing: 1 }, { x: 302, y: 31, pose: 'talk', facing: -1 },
 ];
 /** Bảng tin và bồn rửa tay dựng sát hàng cây, chừa trọn khoảng sân. */
 export const NOTICE_BOARD = { x: 380, base: 450 } as const;
@@ -243,22 +284,25 @@ export const BOARD_READERS: readonly Spot[] = [
 /** Đứng sau bồn, tay với xuống vòi. */
 export const WASHERS: readonly Spot[] = [{ x: 12, y: 463, pose: 'push', facing: 1, task: 'rua_tay', still: 0 }, { x: 46, y: 463, pose: 'push', facing: 1, task: 'rua_tay', still: 0 }];
 /** Hàng người chờ mua ở quầy căng tin, tính từ người đứng đầu. */
-export const CANTEEN_QUEUE: readonly Spot[] = [168, 188, 207, 226].map((x, i) => ({ x, y: 126 + (i % 2), pose: 'talk', facing: -1, task: 'xep_hang' }));
+export const CANTEEN_QUEUE: readonly Spot[] = [168, 188, 207, 226].map((x, i) => ({ x: x + 46, y: 149 + (i % 2), pose: 'talk', facing: -1, task: 'xep_hang' }));
 /** Chỗ trực nhật trong lớp: quét lớp, kê bàn, mang sọt rác. */
 export const DUTY_SPOTS: Readonly<Record<'quet_lop' | 'ke_ban' | 'do_rac', Spot>> = {
-  quet_lop: { x: 264, y: 159.4, pose: 'sweep', facing: -1, task: 'quet_lop' }, ke_ban: { x: 286, y: 137, pose: 'push', facing: -1, task: 'ke_ban', still: 0 }, do_rac: { x: 22, y: 159.4, pose: 'push', facing: 1, task: 'do_rac', still: 0 },
+  quet_lop: { x: 340, y: 195.4, pose: 'sweep', facing: -1, task: 'quet_lop' }, ke_ban: { x: 366, y: 176, pose: 'push', facing: -1, task: 'ke_ban', still: 0 }, do_rac: { x: 24, y: 195.4, pose: 'push', facing: 1, task: 'do_rac', still: 0 },
 };
 /** Thầy cô trực đứng trong cổng, cạnh lối vào. */
 export const GATE_WATCH = { x: 292, y: 713 } as const;
 /** Chỗ thầy cô gọi riêng một em ra nói chuyện, ngay đầu cầu thang của tầng. */
-export const REMIND_SPOTS = [{ x: 688, y: 690 }, { x: 716, y: 689 }] as const;
+export const REMIND_SPOTS = [{ x: WORLD.corridorX + 100, y: 690 }, { x: WORLD.corridorX + 128, y: 689 }] as const;
 /** Chỗ đứng trước bảng của lớp học trong giờ ra chơi. */
-export const BOARD_SPOTS: readonly Spot[] = [{ x: 122, y: 108, pose: 'write', facing: 1 }, { x: 178, y: 107, pose: 'write', facing: -1 }];
+export const BOARD_SPOTS: readonly Spot[] = [{ x: 146, y: 130, pose: 'write', facing: 1 }, { x: 228, y: 129, pose: 'write', facing: -1 }];
 
-/** Cửa cuốn ở vách sau nhà gửi xe, tính từ góc phòng: `sill` là chân vách, `lane` là mặt ngõ phía sau. */
-export const SHED_DOOR = { x: 100, w: 64, top: 36, sill: 112, lane: 109 } as const;
-/** Chỗ dựng xe trong lán: ba hàng hai bên, chừa lối dắt ở giữa; càng đông xe càng dựng sít. */
-export function parkingSpot(index: number, total: number): { x: number; y: number } {
-  const half = Math.max(2, Math.ceil(total / 6)), row = 2 - (Math.floor(index / (half * 2)) % 3), i = index % (half * 2), left = i < half, step = 38 / (half - 1);
-  return { x: Math.round((left ? 26 + (i % half) * step : 136 + (i % half) * step) + (2 - row) * 2), y: [124, 140, 156][row] ?? 156 };
+/** Cửa cuốn ở giữa vách sau nhà xe, tính từ góc phòng: `sill` là chân vách, `lane` là mặt ngõ phía sau. */
+export const SHED_DOOR = { w: 72, top: 44, sill: 130, lane: 127 } as const;
+export const shedDoorX = (width: number): number => width / 2;
+const SHED_ROWS = [144, 166, 189] as const;
+/** Chỗ dựng xe: ba hàng hai bên, chừa lối dắt ở giữa; càng đông xe càng dựng sít. `row` là hàng, đếm từ trong ra. */
+export function parkingSpot(index: number, total: number, width: number, row = 2 - (Math.floor(index / Math.max(2, Math.ceil(total / 3))) % 3)): { x: number; y: number } {
+  const line = Math.max(2, Math.ceil(total / 3)), half = Math.ceil(line / 2), i = index % line, left = i < half, far = 26 + (2 - row) * 3, long = width / 2 - 50 - far;
+  const step = long / Math.max(1, half - 1), at = far + (i % half) * step;
+  return { x: Math.round(left ? at : width - at), y: SHED_ROWS[row] ?? SHED_ROWS[2] };
 }

@@ -129,7 +129,7 @@ function settleTeachers(state: SchoolState, kind: DayKind): Teacher[] {
   const T = GAME_CONFIG.teacher;
   const staff = bestRoom(state, 'phong_giao_vien');
   const recover = T.staminaRecover + scaled(E.staffRecover, staff) * heatShare(state, 'phong_giao_vien');
-  const calm = scaled(E.staffCalm, staff) / 100;
+  const calm = Math.min(0.7, (scaled(E.staffCalm, staff) + scaled(E.shadeCalm, bestRoom(state, 'lan_xe_gv'))) / 100);
   const working = kind === 'school' || kind === 'half';
   const load = weeklyPeriods(state);
   return state.teachers.map((t) => {

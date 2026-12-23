@@ -85,7 +85,7 @@ const pages = {
   nang_cap: page('Nâng cấp trường', ['Điều kiện', 'Đạt đủ mọi mục trong danh sách và có đủ quỹ thì nút nâng cấp sáng lên.'], ['Lên cấp để làm gì', 'Được xây cao hơn, rộng hơn, thêm lớp, thêm giáo viên, mở phòng mới và thu học phí khóa mới cao hơn.']),
   xay_dung: page('Xây dựng',
     ['Đặt phòng', 'Chọn một phòng rồi bấm vào ô sáng xanh. Bấm thẳng vào một ô trống cũng được.'],
-    ['Lán xe, Cổng phụ', 'Chỉ đặt được ở Tầng 1. Vườn Sinh học chỉ ở tầng cao nhất. Các phòng khác đặt tầng nào cũng được.'],
+    ['Tầng 1', 'Chỉ có sảnh chính, hành lang, nhà xe học sinh, nhà xe giáo viên và Cổng phụ. Mọi phòng khác đặt từ Tầng 2 trở lên; Vườn Sinh học chỉ ở tầng cao nhất.'],
     ['Điều hòa', `Phòng trong nhà từ bậc ${C.cooling.from} tự có điều hòa, hết sợ nắng trên 35°C. Đổi lại từ tháng 4 đến tháng 9 trả thêm tiền điện bằng ${C.cooling.share * 100}% tiền bảo trì của các phòng đó.`],
     ['Mở rộng', 'Xây thêm tầng ở trên hoặc thêm ô bên phải. Cứ thêm 5 ô thì phải xây một cầu thang rồi mới mở rộng tiếp.'],
     ['Nâng bậc', 'Bấm vào phòng để nâng. Mỗi phòng có 10 bậc, bậc nào cũng đổi hình.'],

@@ -110,6 +110,7 @@ export function createSchool(input: NewSchoolInput): SchoolState {
     admission: null,
     teacherMarket: { month: '', candidates: [] },
     ...freshV3(),
+    layout: 2,
     lastReport: null,
     dayStart: { happiness: GAME_CONFIG.startingHappiness, knowledge: 0, conduct: 0, reputation: GAME_CONFIG.startingReputation, wordOfMouth: GAME_CONFIG.startingWordOfMouth },
     gameOver: false,

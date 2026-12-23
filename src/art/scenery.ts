@@ -38,7 +38,7 @@ function village(px: Px): void {
     px.rect(x, top, 1, YT - top, c);
   }
   // Nhà mái ngói và nhà ống.
-  for (const [x, w, h, kind] of [[18, 74, 26, 0], [104, 34, 62, 1], [150, 66, 24, 0], [262, 30, 50, 1], [296, 36, 70, 1], [350, 78, 28, 0], [470, 32, 56, 1], [508, 70, 26, 0]] as const) {
+  for (const [x, w, h, kind] of [[18, 74, 26, 0], [104, 34, 62, 1], [150, 66, 24, 0], [262, 30, 50, 1], [296, 36, 70, 1], [350, 78, 28, 0], [470, 32, 56, 1], [508, 70, 26, 0], [604, 34, 66, 1], [648, 72, 24, 0], [730, 30, 52, 1], [766, 76, 28, 0]] as const) {
     const y = YT - 14 - h, wall = haze(kind ? [0xe9d3a0, 0xcfdde0, 0xe7c3ae][(x >> 3) % 3] as Hex : 0xeadcb8, 0.38), ink = haze(0x6b5a55, 0.5);
     px.box(x, y, w, h + 16, (i, j) => (i > x + w - 7 ? haze(wall, 0.12) - 0x0a0a08 : smoothNoise(i / 9, j / 7, 4) > 0.66 ? mixHex(wall, 0xffffff, 0.14) : wall), ink);
     if (kind) {
@@ -50,7 +50,7 @@ function village(px: Px): void {
     }
   }
   // Hàng cau thân mảnh, tàu lá xòe.
-  for (const [x, h] of [[96, 96], [232, 112], [246, 90], [444, 104], [458, 84], [592, 98]] as const) {
+  for (const [x, h] of [[96, 96], [232, 112], [246, 90], [444, 104], [458, 84], [592, 98], [642, 106], [724, 90], [738, 112], [846, 94]] as const) {
     const top = YT - 12 - h;
     for (let y = top; y < YT; y++) px.rect(x + Math.sin((y - top) / 40) * 2, y, 2, 1, haze(y % 7 === 0 ? 0x8f8168 : 0xb2a488, 0.22));
     for (let k = 0; k < 9; k++) {
@@ -60,7 +60,7 @@ function village(px: Px): void {
   }
   // Lũy tre và vòm cây sát rào.
   const far: Ramp = R.leafCool.map((c) => haze(c, 0.26));
-  foliage(px, Array.from({ length: 14 }, (_, i) => [i * 46 + 6, YT - 22 - hash2(i, 4) * 14, 32, 16 + hash2(i, 9) * 8] as const), far, 71, { density: 0.42, line: haze(0x3f6a4a, 0.3) });
+  foliage(px, Array.from({ length: 20 }, (_, i) => [i * 46 + 6, YT - 22 - hash2(i, 4) * 14, 32, 16 + hash2(i, 9) * 8] as const), far, 71, { density: 0.42, line: haze(0x3f6a4a, 0.3) });
 }
 
 /** Hàng rào cuối sân: chân tường quét vôi, song sắt mũi giáo, trụ mũ ngói, hoa giấy và bồn hoa dưới chân. */
@@ -82,9 +82,9 @@ function yardFence(px: Px): void {
     px.part(INK, (p) => p.poly([[x - 3, top - 3], [x + 5, top - 10], [x + 7, top - 10], [x + 15, top - 3]], (i, j) => R.roofTile[((j + 400) % 3 === 0 ? 2 : i > x + 6 ? 2 : 0)] as Hex));
   }
   // Hoa giấy vắt qua rào, xen vài khoảng trống để thấy song sắt.
-  for (const [x, seed] of [[26, 13], [172, 29], [330, 17], [502, 41]] as const) foliage(px, [[x, top + 12, 26, 10], [x + 14, top + 22, 18, 9], [x - 14, top + 20, 14, 7]], R.leaf, seed, { density: 0.42, accent: BLOSSOM, accentRate: 0.52 });
+  for (const [x, seed] of [[26, 13], [172, 29], [330, 17], [502, 41], [664, 23], [812, 37]] as const) foliage(px, [[x, top + 12, 26, 10], [x + 14, top + 22, 18, 9], [x - 14, top + 20, 14, 7]], R.leaf, seed, { density: 0.42, accent: BLOSSOM, accentRate: 0.52 });
   // Bồn hoa chạy dọc chân rào.
-  foliage(px, Array.from({ length: 21 }, (_, i) => [i * 30 + 8, base - 1, 18, 6 + hash2(i, 3) * 2.5] as const), R.leaf, 53, { density: 0.6, accent: [0xfff3d6, 0xf7a8b8, 0xf6cf6b, 0xe2632f], accentRate: 0.16 });
+  foliage(px, Array.from({ length: 30 }, (_, i) => [i * 30 + 8, base - 1, 18, 6 + hash2(i, 3) * 2.5] as const), R.leaf, 53, { density: 0.6, accent: [0xfff3d6, 0xf7a8b8, 0xf6cf6b, 0xe2632f], accentRate: 0.16 });
   px.box(-2, base + 4, YARD_END + 2, 7, (x, y) => ((x + (y > base + 7 ? 6 : 0)) % 12 === 0 || y === base + 7 ? R.brick[3] : hash2(x >> 3, y >> 2, 7) > 0.6 ? R.brick[0] : R.brick[1]) as Hex, INK);
   px.tintRect(0, base + 11, YARD_END, 4, 0x5a4a5e, 0.2);
 }
@@ -98,16 +98,16 @@ function paving(px: Px): void {
   const slant = (x: number, y: number) => x + ((y - top) / (G - top)) * 120;
   rows.forEach((y, r) => {
     const next = rows[r + 1] ?? G;
-    for (let i = -1; i < 24; i++) { const n = hash2(i, r, 23); if (n > 0.72 || n < 0.14) { const at = (u: number, v: number): Pt => [u - ((v - top) / (G - top)) * 120, v]; px.tintPoly([at(i * 34, y), at(i * 34 + 34, y), at(i * 34 + 34, next), at(i * 34, next)], n > 0.72 ? 0xfff6dc : R.pave[4], n > 0.72 ? 0.2 : 0.13); } }
+    for (let i = -1; i < 32; i++) { const n = hash2(i, r, 23); if (n > 0.72 || n < 0.14) { const at = (u: number, v: number): Pt => [u - ((v - top) / (G - top)) * 120, v]; px.tintPoly([at(i * 34, y), at(i * 34 + 34, y), at(i * 34 + 34, next), at(i * 34, next)], n > 0.72 ? 0xfff6dc : R.pave[4], n > 0.72 ? 0.2 : 0.13); } }
     for (let x = 0; x < right; x += 0.5) { px.tintRect(x, y, 0.5, 1, R.pave[4], 0.2); }
   });
-  for (let i = 0; i < 24; i++) px.tintPoly([[i * 34, top], [i * 34 + 1, top], [i * 34 - 119, G], [i * 34 - 120, G]], R.pave[4], 0.42);
+  for (let i = 0; i < 32; i++) px.tintPoly([[i * 34, top], [i * 34 + 1, top], [i * 34 - 119, G], [i * 34 - 120, G]], R.pave[4], 0.42);
   // Rêu, cỏ mọc kẽ gạch và lá rơi.
-  for (let i = 0; i < 120; i++) { const y = rows[Math.floor(hash2(i, 41) * rows.length)] ?? top, x = hash2(i, 42) * right; if (smoothNoise(slant(x, y) / 60, y / 30, 9) < 0.52) continue; for (let k = 0; k < 4; k++) px.speck(x + k * 0.5, y - (hash2(i, k) > 0.5 ? 0.5 : 0), R.leaf[2 + (k % 2)] as Hex); }
-  for (let i = 0; i < 60; i++) { const x = hash2(i, 43) * right, y = top + 6 + hash2(i, 44) * (G - top - 12); px.speck(x, y, R.flame[i % 3] as Hex); px.speck(x + 0.5, y, R.flame[1 + (i % 3)] as Hex); px.speck(x + 1, y + 0.5, R.pave[4]); }
+  for (let i = 0; i < 170; i++) { const y = rows[Math.floor(hash2(i, 41) * rows.length)] ?? top, x = hash2(i, 42) * right; if (smoothNoise(slant(x, y) / 60, y / 30, 9) < 0.52) continue; for (let k = 0; k < 4; k++) px.speck(x + k * 0.5, y - (hash2(i, k) > 0.5 ? 0.5 : 0), R.leaf[2 + (k % 2)] as Hex); }
+  for (let i = 0; i < 85; i++) { const x = hash2(i, 43) * right, y = top + 6 + hash2(i, 44) * (G - top - 12); px.speck(x, y, R.flame[i % 3] as Hex); px.speck(x + 0.5, y, R.flame[1 + (i % 3)] as Hex); px.speck(x + 1, y + 0.5, R.pave[4]); }
   px.grain(0, top, right, G - top, R.pave[4], 0.2, 24, 6);
   // Nắng xiên.
-  for (const [a, b] of [[30, 90], [330, 360]] as const) px.tintPoly([[a, top], [b, top], [b - 130, G], [a - 150, G]], 0xfffbe0, 0.16);
+  for (const [a, b] of [[30, 90], [330, 360], [610, 680]] as const) px.tintPoly([[a, top], [b, top], [b - 130, G], [a - 150, G]], 0xfffbe0, 0.16);
 }
 
 /** Sân cầu lông / bóng rổ, đẹp dần theo bậc của Sân thể dục. Bậc 0 = sân đất kẻ vạch tạm. */
@@ -365,21 +365,21 @@ function corridor(px: Px, seed: number): void {
   const y = 0, w = WORLD.corridorW, x = 0;
   px.rect(x, y, w, ROOM_H, (i, j) => ditherRamp([R.wallCream[1], R.wallCream[2], R.wallCream[3]], Math.max(0, 0.8 - (j - y) / 60) + (i - x) / w * 0.2, i, j));
   // Khoảng mở nhìn ra sân.
-  px.box(x + 14, y + 22, 24, 74, (i, j) => (j > y + 66 ? (hash2(i >> 1, j >> 1, 3) > 0.5 ? R.leaf[1] : R.leaf[2]) : 0xd6eaf0), INK); px.box(x + 38, y, 9, 112, R.wallCream[0], INK);
+  px.box(x + 14, y + 26, 32, 88, (i, j) => (j > y + 78 ? (hash2(i >> 1, j >> 1, 3) > 0.5 ? R.leaf[1] : R.leaf[2]) : 0xd6eaf0), INK); px.box(x + 46, y, 10, 130, R.wallCream[0], INK);
   // Sàn.
-  px.poly([[x + 12, y + 108], [x + w, y + 108], [x + w, y + ROOM_H], [x, y + ROOM_H]], (i, j) => ditherRamp([R.floorGrey[0], R.floorGrey[1], R.floorGrey[2]], 0.7 - (j - y - 108) / 70, i, j));
-  for (const d of [12, 27]) for (let i = 0; i < w; i++) px.tint(x + i, y + 108 + d, R.floorGrey[4], 0.5);
-  for (let i = 0; i < 7; i++) px.line(x + 24 + i * 22, y + 109, x + 6 + i * 25, y + ROOM_H - 1, R.floorGrey[3]);
-  px.line(x, y + 108, x + w, y + 108, INK_SOFT);
+  px.poly([[x + 12, y + 126], [x + w, y + 126], [x + w, y + ROOM_H], [x, y + ROOM_H]], (i, j) => ditherRamp([R.floorGrey[0], R.floorGrey[1], R.floorGrey[2]], 0.7 - (j - y - 126) / 92, i, j));
+  for (const d of [12, 28, 47]) for (let i = 0; i < w; i++) px.tint(x + i, y + 126 + d, R.floorGrey[4], 0.5);
+  for (let i = 0; i < 8; i++) px.line(x + 24 + i * 23, y + 127, x + 2 + i * 27, y + ROOM_H - 1, R.floorGrey[3]);
+  px.line(x, y + 126, x + w, y + 126, INK_SOFT);
   // Gầm cầu thang phía trên và bậc thang.
-  px.poly([[x + 50, y], [x + 108, y], [x + 96, y + 58], [x + 70, y + 58]], (i, j) => ditherRamp([R.stone[1], R.stone[2], R.stone[3]], (j - y) / 60, i, j), INK);
-  stairs(px, x + 98, y + 126, 57, 92, 1, 15);
-  px.rect(x + 97, y + 34, 1, 92, INK);
+  px.poly([[x + 60, y], [x + 134, y], [x + 120, y + 70], [x + 84, y + 70]], (i, j) => ditherRamp([R.stone[1], R.stone[2], R.stone[3]], (j - y) / 72, i, j), INK);
+  stairs(px, x + 124, y + 150, 66, 122, 1, 19);
+  px.rect(x + 123, y + 28, 1, 122, INK);
   // Tay vịn.
-  px.poly([[x + 90, y + 132], [x + 96, y + 132], [x + 118, y + 30], [x + 112, y + 30]], R.steelBlue[2], INK);
-  for (let i = 0; i < 9; i++) px.line(x + 92 + i * 2.6, y + 122 - i * 11, x + 92 + i * 2.6, y + 134 - i * 11, INK);
-  px.box(x + 88, y + 98, 8, 38, R.steelBlue[2], INK);
-  px.grain(x, y, w, 108, R.wallCream[4], 0.18, 12, seed + 3);
+  px.poly([[x + 114, y + 156], [x + 120, y + 156], [x + 146, y + 24], [x + 140, y + 24]], R.steelBlue[2], INK);
+  for (let i = 0; i < 11; i++) px.line(x + 116 + i * 2.6, y + 146 - i * 12, x + 116 + i * 2.6, y + 159 - i * 12, INK);
+  px.box(x + 112, y + 120, 8, 40, R.steelBlue[2], INK);
+  px.grain(x, y, w, 126, R.wallCream[4], 0.18, 12, seed + 3);
 }
 
 /** Một tầng hành lang cùng cầu thang; tầng trên có dầm xanh đỡ sàn, gian giữa nhà không có bậc thềm và gờ thò ra sân. Gốc hình lệch (16, 0) so với mép trái phòng hành lang. */

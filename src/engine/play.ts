@@ -148,6 +148,8 @@ export function yardGames(hasCourt: boolean, rng: Rng, stage = false, basket = f
     { kind: 'duoi_bat', x: 360, y: 505 },
     { kind: 'o_an_quan', x: 410, y: 612 },
     { kind: 'oan_tu_ti', x: 556, y: 520 },
+    { kind: 'da_cau', x: 690, y: 604 },
+    { kind: 'nhay_day', x: 730, y: 524 },
   ];
   return rng.shuffle(all);
 }

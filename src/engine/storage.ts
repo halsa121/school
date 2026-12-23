@@ -192,9 +192,27 @@ const validMeeting = (raw: unknown): boolean => isObject(raw) && isList(raw.spea
 function withOffice(rooms: Room[], grounds: SchoolState['grounds'], date: string): Room[] {
   if (rooms.some((r) => r.type === 'phong_hieu_truong')) return rooms;
   const taken = new Set(rooms.map((r) => r.slot));
-  const free = SLOTS.filter((s) => s.size === 'L' && inFrame(s, grounds) && !taken.has(s.id)).sort((a, b) => a.floor - b.floor || a.column - b.column)[0];
+  const free = SLOTS.filter((s) => s.size === 'L' && s.floor > 1 && inFrame(s, grounds) && !taken.has(s.id)).sort((a, b) => a.floor - b.floor || a.column - b.column)[0];
   const number = Math.max(0, ...rooms.map((r) => Number(r.id.split('-')[1]) || 0)) + 1;
   return free ? [...rooms, { id: `phong-${number}`, type: 'phong_hieu_truong', level: 1, slot: free.id, classId: null, builtOn: date }] : rooms;
+}
+
+type Building = { grounds: SchoolState['grounds']; rooms: Room[] };
+/**
+ * Bản cũ có phòng ở Tầng 1. Nay tầng trệt để làm sảnh và nhà xe: cả tòa nhà kê lên một tầng, phòng nào vẫn nằm đúng cột
+ * và cạnh đúng những phòng cũ. Nhà xe học sinh cần ô rộng nên về chỗ mới, thêm nhà xe giáo viên; Cổng phụ ở lại Tầng 1.
+ */
+export function raiseBuilding({ grounds, rooms }: Building, date: string): Building {
+  const taken = new Set(['t1-2', 't1-3']), narrow = SLOTS.filter((s) => s.floor === 1 && s.size === 'S' && s.column < grounds.columns);
+  const gateSlot = (slot: string): string => { const at = taken.has(slot) ? narrow.find((s) => !taken.has(s.id))?.id ?? slot : slot; taken.add(at); return at; };
+  const up = rooms.map((r): Room => {
+    if (r.slot === YARD_SLOT.id) return r;
+    if (r.type === 'lan_xe') return { ...r, slot: 't1-2' };
+    if (r.type === 'cong_phu') return { ...r, slot: gateSlot(r.slot) };
+    return { ...r, slot: r.slot.replace(/^t(\d+)/, (_, f: string) => `t${Number(f) + 1}`) };
+  });
+  const shed = up.find((r) => r.type === 'lan_xe'), number = Math.max(0, ...rooms.map((r) => Number(r.id.split('-')[1]) || 0)) + 2;
+  return { grounds: { ...grounds, floors: grounds.floors + 1 }, rooms: shed ? [...up, { id: `phong-${number}`, type: 'lan_xe_gv', level: shed.level, slot: 't1-3', classId: null, builtOn: date }] : up };
 }
 
 /** Bản cũ gộp Toán với Tự nhiên, Văn với Xã hội. */
@@ -240,6 +258,8 @@ function upgrade(data: SaveData): SaveData {
   const moods = school.students.flatMap((s) => (s.stats ? [((s.stats.tinhThan ?? 60) + 100 - (s.stats.stress ?? 30)) / 2] : []));
   const rooms = old ? school.rooms.map((r) => ({ ...r, level: ([1, 4, 7][r.level - 1] ?? r.level) as RoomLevel })) : school.rooms;
   const used = rooms.filter((r) => r.slot !== YARD_SLOT.id).map((r) => getSlot(r.slot));
+  const frame: SchoolState['grounds'] = isObject(school.grounds) ? school.grounds : { floors: Math.max(2, ...used.map((s) => s.floor)), columns: Math.max(GAME_CONFIG.startingGrounds.columns, ...used.map((s) => s.column + 1)) };
+  const raised = school.layout === 2 ? { grounds: frame, rooms } : raiseBuilding({ grounds: frame, rooms }, school.date), building = { ...raised, rooms: withOffice(raised.rooms, raised.grounds, school.date) };
   const place = isObject(school.place) && PROVINCES_34.some((p) => p.id === school.place.provinceId) && isNumber(school.place.ward) ? { provinceId: school.place.provinceId, ward: getWard(school.place).index } : DEFAULT_PLACE;
   const counters = school.counters;
   const fame = school.termAverage === undefined ? modernFame(school) : { reputation: school.reputation, wordOfMouth: school.wordOfMouth, termAverage: school.termAverage };
@@ -253,8 +273,8 @@ function upgrade(data: SaveData): SaveData {
     ...(school.uniforms === undefined || school.uniformsUnset ? { uniformsUnset: true as const } : {}),
     happiness: number(school.happiness, moods.length ? clamp(mean(moods) * 0.75 + mean(school.teachers.map((t) => t.stats.haiLong)) * 0.25, 0, 100) : GAME_CONFIG.startingHappiness),
     ...fame,
-    grounds: isObject(school.grounds) ? school.grounds : { floors: Math.max(GAME_CONFIG.startingGrounds.floors, ...used.map((s) => s.floor)), columns: Math.max(GAME_CONFIG.startingGrounds.columns, ...used.map((s) => s.column + 1)) },
-    rooms: withOffice(rooms, isObject(school.grounds) ? school.grounds : { floors: Math.max(GAME_CONFIG.startingGrounds.floors, ...used.map((s) => s.floor)), columns: Math.max(GAME_CONFIG.startingGrounds.columns, ...used.map((s) => s.column + 1)) }, school.date),
+    ...building,
+    layout: 2,
     students: school.students.map((s) => friendly(upgradeStudent(s, school.date, true))),
     teachers: school.teachers.map(teacher),
     alumni: school.alumni.map(upgradeAlumni),

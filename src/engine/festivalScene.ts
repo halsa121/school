@@ -63,8 +63,8 @@ export function castShow(state: Pick<SchoolState, 'date' | 'officers'>, show: { 
       team.forEach((s, i) => { const slot = order[i] ?? i; spots.push({ id: s.id, x: 148 + slot * 19, y: 465 + (slot % 2) * 3, pose: i === 0 ? 'talk' : i % 2 ? 'cheer' : 'wave', facing: slot < 3 ? 1 : -1 }); });
       staff(5, 14, 506, 'bo_hoa');
       // Khán giả ngồi ghế nhựa theo lớp, nhìn lên sân khấu; trường nhỏ thì tụm lại phía trước.
-      const fans = Math.min(120, Math.ceil(queue.length * 0.7)), wide = fans > 40;
-      crowd(fans, { x: wide ? 34 : 110, y: 528, w: wide ? 500 : 260, gapX: 19, gapY: 15, depth: wide ? 8 : 5 }, 196, { seat: 'sit_back' });
+      const fans = Math.min(120, Math.ceil(queue.length * 0.7)), wide = fans > 40, all = fans > 80;
+      crowd(fans, { x: wide ? 34 : 110, y: 528, w: all ? 740 : wide ? 500 : 260, gapX: 19, gapY: 15, depth: wide ? 8 : 5 }, 196, { seat: 'sit_back' });
       break;
     }
     case 'keo_co': {

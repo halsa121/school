@@ -59,7 +59,7 @@ describe('thời gian', () => {
   });
 
   it('qua nhanh mùa hè vẫn trả đủ ba tháng lương và lớp 10A1 lên 11A1', () => {
-    const june = buildRoom({ ...playUntil(makeSchool(), '2027-06-05'), fund: 5e8 }, 'phong_hoc', 't2-2').state;
+    const june = buildRoom({ ...playUntil(makeSchool(), '2027-06-05'), fund: 5e8 }, 'phong_hoc', 't3-2').state;
     let result = skipSummer(june);
     // Sự kiện hè và hạn chốt tuyển sinh đều dừng việc tua nhanh để hỏi người chơi.
     for (let guard = 0; blockReason(result.state) && guard < 20; guard++) {
@@ -104,17 +104,19 @@ describe('tiếng trống trường', () => {
 });
 
 describe('xây dựng và cấp trường', () => {
-  it('Tầng 1 có phòng Hiệu trưởng, phòng giáo viên, lán xe, nhà vệ sinh; Tầng 2 có lớp 10A1', () => {
-    expect(makeSchool().rooms.map((r) => [r.slot, r.type])).toEqual([['t1-1', 'phong_hieu_truong'], ['t1-2', 'phong_giao_vien'], ['t1-3', 'lan_xe'], ['t1-4', 'nha_ve_sinh'], ['t2-1', 'phong_hoc']]);
+  it('Tầng 1 chỉ có hai nhà xe, Tầng 2 có phòng Hiệu trưởng, phòng giáo viên, nhà vệ sinh; Tầng 3 có lớp 10A1', () => {
+    expect(makeSchool().rooms.map((r) => [r.slot, r.type])).toEqual([['t2-1', 'phong_hieu_truong'], ['t2-2', 'phong_giao_vien'], ['t1-2', 'lan_xe'], ['t2-3', 'nha_ve_sinh'], ['t3-1', 'phong_hoc'], ['t1-3', 'lan_xe_gv']]);
     expect(makeSchool().rooms.find((r) => r.type === 'phong_hoc')!.classId).toBe('10A1');
   });
 
-  it('có sẵn hai tầng, xây được phòng học ở Tầng 2 ngay từ Cấp 1; ngoài khung thì chưa', () => {
+  it('có sẵn ba tầng, xây được phòng học ở Tầng 3 ngay từ Cấp 1; ngoài khung và Tầng 1 thì không', () => {
     const s = { ...makeSchool(), fund: 5e9 };
-    expect(buildRoom(s, 'phong_hoc', 't2-2').ok).toBe(true);
-    expect(slotProblem(s, getSlot('t3-1'))).toBe('Cần xây thêm tầng trước.');
+    expect(buildRoom(s, 'phong_hoc', 't3-2').ok).toBe(true);
+    expect(buildRoom(s, 'phong_hoc', 't1-5').message).toContain('Tầng 1 chỉ có sảnh');
+    expect(buildRoom({ ...s, rooms: s.rooms.filter((r) => r.type !== 'lan_xe') }, 'lan_xe', 't1-1').message).toContain('sảnh chính');
+    expect(slotProblem(s, getSlot('t4-1'))).toBe('Cần xây thêm tầng trước.');
     expect(slotProblem(s, getSlot('t1-6'))).toBe('Cần mở rộng sang phải trước.');
-    const full = { ...s, rooms: [...s.rooms, { ...s.rooms[0]!, id: 'a', type: 'phong_hoc' as const, slot: 't2-2' }, { ...s.rooms[0]!, id: 'b', type: 'phong_hoc' as const, slot: 't2-4' }] };
+    const full = { ...s, rooms: [...s.rooms, { ...s.rooms[0]!, id: 'a', type: 'phong_hoc' as const, slot: 't3-2' }, { ...s.rooms[0]!, id: 'b', type: 'phong_hoc' as const, slot: 't3-5' }] };
     expect(roomTypeProblem(full, 'phong_hoc')).toContain('tối đa 1 lớp mỗi khối');
   });
 
@@ -150,7 +152,7 @@ describe('tuyển sinh, nhân sự, sự kiện', () => {
     expect(july.admission?.year).not.toBe(2027);
     expect(admissionCapacity(july).seats).toBe(0);
     expect(admissionReminder(july)).toBe('Cần xây thêm 1 phòng học trước 05/08 để mở tuyển sinh khối 10.');
-    const bigger = playUntil(buildRoom({ ...july, fund: 5e8 }, 'phong_hoc', 't2-2').state, '2027-07-03');
+    const bigger = playUntil(buildRoom({ ...july, fund: 5e8 }, 'phong_hoc', 't3-2').state, '2027-07-03');
     expect(bigger.admission?.status).toBe('open');
     const { seats } = admissionCapacity(bigger);
     expect(seats).toBeGreaterThan(0);

@@ -86,7 +86,7 @@ describe('điểm số và học bạ', () => {
   });
 
   it('khóa ra trường vẫn giữ đủ ba trang học bạ trong sổ cựu học sinh', () => {
-    let s = buildRoom(buildRoom({ ...school, fund: 5e9 }, 'phong_hoc', 't2-2').state, 'phong_hoc', 't2-4').state;
+    let s = buildRoom(buildRoom({ ...school, fund: 5e9 }, 'phong_hoc', 't3-2').state, 'phong_hoc', 't3-5').state;
     for (let year = 2027; year <= 2029; year++) s = playUntil({ ...playUntil(s, `${year}-06-10`), fund: 5e9 }, `${year}-07-20`, 600);
     expect(s.alumni.length).toBeGreaterThan(10);
     for (const a of s.alumni) expect(a.records.map((r) => r.grade)).toEqual([10, 11, 12]);
@@ -151,7 +151,7 @@ describe('lớp học', () => {
 });
 
 describe('xây dựng quy mô lớn', () => {
-  it('mở tầng và mở ô theo cấp, cao nhất 15 tầng × 20 ô', () => {
+  it('mở tầng và mở ô theo cấp, cao nhất 16 tầng × 20 ô', () => {
     const s = { ...school, fund: 9e9 };
     const three = expandGrounds(s, 'floor');
     expect(three.ok).toBe(true);
@@ -163,7 +163,7 @@ describe('xây dựng quy mô lớn', () => {
       if (needsStairs(top.grounds)) top = expandGrounds(top, 'stairs').state;
       top = expandGrounds(top, 'column').state;
     }
-    expect(top.grounds).toEqual({ floors: 15, columns: 20, stairs: 3 });
+    expect(top.grounds).toEqual({ floors: 16, columns: 20, stairs: 3 });
     expect(expandGrounds(top, 'floor').ok).toBe(false);
     expect(expandGrounds(top, 'column').ok).toBe(false);
     expect(expandGrounds(top, 'stairs').ok).toBe(false);
@@ -189,14 +189,14 @@ describe('xây dựng quy mô lớn', () => {
     expect(expansionProblem({ ...s, grounds: { floors: 2, columns: 7 } }, 'column')).toBeNull();
   });
 
-  it('lán xe, cổng phụ chỉ đặt ở Tầng 1, mọi phòng khác đặt tầng nào cũng được', () => {
+  it('nhà xe, cổng phụ chỉ đặt ở Tầng 1, mọi phòng khác từ Tầng 2 trở lên', () => {
     const bare: SchoolState = { ...school, fund: 9e9, level: 20, rooms: school.rooms.filter((r) => r.type === 'phong_hoc') };
     // Điều kiện riêng của các phòng mới được kiểm tra ở tests/ban3_7.test.ts.
     const s = bare;
-    const upstairs = SLOTS.filter((x) => x.floor === 2 && x.column < 5 && x.id !== 't2-1');
-    for (const id of ROOM_TYPE_IDS.filter((t) => t !== 'san_the_duc' && roomTypeProblem(s, t) === null)) expect(upstairs.some((x) => placementProblem(s, id, x) === null), id).toBe(id !== 'lan_xe' && id !== 'cong_phu');
-    expect(placementProblem(s, 'lan_xe', getSlot('t2-3'))).toBe('Lán xe chỉ đặt được ở Tầng 1.');
-    expect(placementProblem(s, 'lan_xe', getSlot('t1-3'))).toBeNull();
+    const upstairs = SLOTS.filter((x) => x.floor === 3 && x.column < 5 && x.id !== 't3-1');
+    for (const id of ROOM_TYPE_IDS.filter((t) => t !== 'san_the_duc' && roomTypeProblem(s, t) === null)) expect(upstairs.some((x) => placementProblem(s, id, x) === null), id).toBe(!ROOM_DEFS[id].groundFloorOnly);
+    expect(placementProblem(s, 'lan_xe', getSlot('t2-1'))).toBe('Nhà xe học sinh chỉ đặt được ở Tầng 1.');
+    expect(placementProblem(s, 'lan_xe', getSlot('t1-2'))).toBeNull();
   });
 
   it('mọi phòng có đủ 10 bậc, càng cao càng đắt và cần cấp trường không giảm', () => {
@@ -215,7 +215,7 @@ describe('tuyển sinh và hạn 05/08', () => {
 
   it('đếm ngược tới 05/08, có phòng rồi thì thôi', () => {
     expect(deadlineCountdown(june)).toEqual({ days: 56, missing: 1 });
-    expect(deadlineCountdown(buildRoom({ ...june, fund: 5e8 }, 'phong_hoc', 't2-2').state)).toBeNull();
+    expect(deadlineCountdown(buildRoom({ ...june, fund: 5e8 }, 'phong_hoc', 't3-2').state)).toBeNull();
   });
 
   it('lỡ hạn thì lớp cũ phải chuyển trường nhường phòng, mất uy tín, không có khối 10', () => {
@@ -228,7 +228,7 @@ describe('tuyển sinh và hạn 05/08', () => {
   it('từ Cấp 6 thi tuyển: lấy theo điểm từ cao xuống, hạ điểm sàn được một lần nữa', () => {
     const level = SCHOOL_LEVELS.find((l) => l.unlocks.some((u) => u.kind === 'feature' && u.feature === 'thi_tuyen'))!.level;
     expect(level).toBe(6);
-    const built = playUntil(buildRoom({ ...june, fund: 5e9, level: 6 }, 'phong_hoc', 't2-2').state, '2027-07-05');
+    const built = playUntil(buildRoom({ ...june, fund: 5e9, level: 6 }, 'phong_hoc', 't3-2').state, '2027-07-05');
     expect(usesEntranceExam(built)).toBe(true);
     expect(submitAdmission(built, admissionApplicants(built).slice(0, 3).map((s) => s.id)).ok).toBe(false);
     expect(acceptEntrance(built).ok).toBe(false);
