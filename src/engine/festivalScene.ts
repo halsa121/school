@@ -67,7 +67,7 @@ export function castShow(state: Pick<SchoolState, 'date'>, show: { kind: ShowKin
       const players = take(8);
       if (players.length === 8) tug = { ...TUG, players: players.map((s) => s.id) };
       crowd(Math.min(56, Math.ceil(queue.length * 0.5)), rows(284, 503, 14, 12), TUG.x);
-      take(4).forEach((s, i) => spots.push({ id: s.id, x: 92 + i * 27, y: 520 + (i % 2) * 3, pose: i < 2 ? 'squat' : 'talk', facing: i % 2 ? -1 : 1 }));
+      take(4).forEach((s, i) => spots.push({ id: s.id, x: 92 + i * 27, y: 520 + (i % 2) * 3, pose: i < 2 ? 'sit_floor' : 'talk', facing: i % 2 ? -1 : 1 }));
       break;
     }
     case 'mua_lan': {
@@ -82,7 +82,7 @@ export function castShow(state: Pick<SchoolState, 'date'>, show: { kind: ShowKin
       // Mỗi lớp góp đều người thi, ngồi thành hàng giữa sân.
       for (let i = 0; i < 28; i++) {
         const mates = classes[i % Math.max(1, classes.length)]?.[1] ?? [], s = take(1, mates)[0] ?? take(1)[0];
-        if (s) spots.push({ id: s.id, x: 326 + (i % 7) * 33, y: 506 + Math.floor(i / 7) * 24, pose: 'squat', facing: -1, prop: 'bang_dap_an' });
+        if (s) spots.push({ id: s.id, x: 326 + (i % 7) * 33, y: 506 + Math.floor(i / 7) * 24, pose: 'sit_floor', facing: -1, prop: 'bang_dap_an' });
       }
       teachers.slice(0, 1).forEach((t) => spots.push({ id: t.id, x: 288, y: 500, pose: 'teach', facing: 1 }));
       crowd(Math.min(48, queue.length), rows(30, 534, 12), 400);
@@ -92,7 +92,7 @@ export function castShow(state: Pick<SchoolState, 'date'>, show: { kind: ShowKin
       // Lần lượt từng lớp đứng dưới cổng hoa, hàng trước ngồi, hàng sau đứng.
       const group = take(12, turnClass), back = group.slice(0, 7), lead = teachers.find((t) => t.homeroomClass === turnClass[0]?.classId);
       back.forEach((s, i) => spots.push({ id: s.id, x: 142 + i * 18, y: 492, pose: i % 3 === 0 ? 'cheer' : i % 3 === 1 ? 'wave' : 'hold_up', facing: i < 4 ? 1 : -1 }));
-      group.slice(7).forEach((s, i) => spots.push({ id: s.id, x: 156 + i * 21, y: 506, pose: 'squat', facing: i < 3 ? 1 : -1 }));
+      group.slice(7).forEach((s, i) => spots.push({ id: s.id, x: 156 + i * 21, y: 506, pose: 'sit_floor', facing: i < 3 ? 1 : -1 }));
       if (lead) spots.push({ id: lead.id, x: 120, y: 496, pose: 'idle', facing: 1 });
       take(1).forEach((s) => spots.push({ id: s.id, x: 290, y: 528, pose: 'hold_up', facing: -1, prop: 'may_anh' }));
       crowd(Math.min(50, Math.ceil(queue.length * 0.5)), rows(334, 512, 10, 16), 440);

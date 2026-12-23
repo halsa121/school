@@ -41,9 +41,9 @@ function limb(px: Px, pts: readonly Pt[], w0: number, w1: number, bark: Ramp, se
 }
 
 type Mass = readonly [x: number, y: number, rx: number, ry: number];
-interface Crown { ramp: Ramp; seed: number; /** Cỡ mỗi chùm lá. */ size: number; /** Chùm dẹt hay tròn. */ flat: number; /** Phần mặt trên phủ hoa, 0–1. */ bloom?: number }
+interface Crown { ramp: Ramp; seed: number; /** Cỡ mỗi chùm lá. */ size: number; /** Chùm dẹt hay tròn. */ flat: number; /** Phần mặt trên phủ hoa, 0–1. */ bloom?: number; /** Chùm nằm lọt trong tán: viền nhạt cho lẫn vào lá phía sau. */ inner?: boolean }
 /** Tán lá ghép từ nhiều chùm nhỏ: chùm dưới gối lên bóng của chùm trên, mép tán lởm chởm lá. */
-function crown(px: Px, masses: readonly Mass[], { ramp, seed, size, flat, bloom = 0 }: Crown): void {
+function crown(px: Px, masses: readonly Mass[], { ramp, seed, size, flat, bloom = 0, inner = false }: Crown): void {
   const rng = new Rng(seed), layer = new Px(px.w, px.h, px.k), tone = ramp[ramp.length - 1] as Hex;
   const top = Math.min(...masses.map((m) => m[1] - m[3])), bottom = Math.max(...masses.map((m) => m[1] + m[3])), left = Math.min(...masses.map((m) => m[0] - m[2])), right = Math.max(...masses.map((m) => m[0] + m[2]));
   const clumps: { x: number; y: number; r: number; hue: number }[] = [];
@@ -77,7 +77,7 @@ function crown(px: Px, masses: readonly Mass[], { ramp, seed, size, flat, bloom 
       if (d > 0.9) layer.speck(X + lean * 3, Y + 1, c);
     }
   }
-  layer.outline(mixHex(ramp[Math.max(0, ramp.length - 2)] as Hex, tone, 0.3));
+  layer.outline(inner ? ramp[Math.max(0, ramp.length - 3)] as Hex : mixHex(ramp[Math.max(0, ramp.length - 2)] as Hex, tone, 0.3));
   px.overlay(layer);
 }
 
@@ -89,37 +89,58 @@ function tufts(px: Px, x: number, y: number, w: number, seed: number): void {
   }
 }
 
-/** Phượng vĩ: thân thấp chẻ nhánh sớm, tán xòe ngang như chiếc ô, mùa hè phủ kín hoa đỏ. */
+/** Cành lớn mang theo cành con và nhánh nhỏ, càng ra xa càng mảnh, đầu nhánh vươn vào trong chùm lá. */
+function bough(px: Px, pts: readonly Pt[], w0: number, w1: number, bark: Ramp, seed: number, depth = 1): void {
+  if (depth > 0) for (const [n, t] of [0.52, 0.7, 0.86, 1].entries()) {
+    const [x, y] = curve(pts, t), [x0, y0] = curve(pts, Math.max(0, t - 0.08)), side = (n + seed) % 2 ? 1 : -1;
+    const along = Math.atan2(y - y0, x - x0), bend = 0.45 + hash2(n, seed, 5) * 0.4;
+    // Nhánh chỉ mọc ngang hoặc lên, không chĩa xuống đất.
+    const turn = Math.sin(along + side * bend) > 0.05 ? along - side * bend : along + side * bend, size = (t > 0.8 ? 9 : 17) + hash2(n, seed, 6) * (t > 0.8 ? 5 : 13), w = (w0 + (w1 - w0) * t) * 0.62;
+    // Nhánh con cong dần lên phía có nắng.
+    const mid: Pt = [x + Math.cos(turn) * size * 0.55, y + Math.sin(turn) * size * 0.5 - 2], tip: Pt = [x + Math.cos(turn) * size, y + Math.sin(turn) * size * 0.8 - 7];
+    bough(px, [[x, y], mid, tip], w, 1.2, bark, seed * 3 + n, depth - 1);
+  }
+  limb(px, pts, w0, w1, bark, seed);
+}
+
+/** Phượng vĩ: thân thấp chẻ nhánh sớm, cành xòe ngang đỡ từng tầng lá, mùa hè phủ kín hoa đỏ. */
 export function paintPhuong(bloom: number): Px {
-  const px = finePx(262, 268), full = bloom >= 0.3, leaf = { ramp: LEAF_LIGHT, size: 15, flat: 0.56, bloom: full ? 1 : 0 };
-  // Lớp tán khuất phía sau, tối hơn, nhìn thấy qua kẽ cành.
-  crown(px, [[66, 114, 40, 13], [186, 110, 44, 13], [126, 104, 56, 15]], { ...leaf, ramp: LEAF_LIGHT.slice(2), seed: 5, bloom: 0 });
+  const px = finePx(262, 268), full = bloom >= 0.3, leaf = { ramp: LEAF_LIGHT, size: 13, flat: 0.55, bloom: full ? 1 : 0 }, b = BARK_GREY;
+  // Lớp lá khuất trong lòng tán, nhìn thấy qua kẽ cành.
+  crown(px, [[60, 108, 38, 13], [96, 90, 42, 16], [160, 88, 44, 16], [200, 106, 38, 13], [128, 78, 46, 20]], { ...leaf, ramp: LEAF_LIGHT.slice(2), seed: 5, bloom: 0 });
   px.part(INK, (p) => {
-    const b = BARK_GREY;
     for (const [to, w, n] of [[[88, 257], 9, 1], [[164, 256], 9, 2], [[106, 260], 10, 3], [[146, 260], 10, 4]] as const) limb(p, [[125, 226], [(125 + to[0]) / 2 + (to[0] < 125 ? 5 : -5), 246], to as Pt], w, 3, b, n);
-    limb(p, [[124, 178], [84, 146], [40, 122], [22, 112]], 11, 3, b, 11); limb(p, [[128, 172], [172, 142], [214, 116], [236, 106]], 11, 3, b, 12);
-    limb(p, [[122, 168], [104, 132], [84, 104], [78, 84]], 10, 3, b, 13); limb(p, [[130, 164], [146, 128], [168, 98], [178, 78]], 10, 3, b, 14);
-    limb(p, [[126, 258], [122, 226], [128, 196], [125, 160], [126, 84]], 21, 8, b, 15, 15);
+    // Ba cành cái mọc so le, mỗi cành lại chẻ đôi trước khi vào tán.
+    bough(p, [[128, 158], [131, 128], [126, 96], [130, 58]], 9, 2.4, b, 21);
+    bough(p, [[130, 134], [146, 108], [160, 82], [170, 60]], 6, 2, b, 22); bough(p, [[129, 128], [112, 104], [102, 84], [92, 66]], 6, 2, b, 23);
+    bough(p, [[125, 180], [106, 158], [74, 140], [46, 126], [28, 112]], 11, 2.4, b, 24); bough(p, [[88, 147], [74, 122], [64, 102], [56, 82]], 6.5, 2, b, 25);
+    bough(p, [[126, 170], [152, 150], [184, 134], [212, 120], [230, 108]], 11, 2.4, b, 26); bough(p, [[166, 142], [184, 118], [194, 98], [206, 78]], 6.5, 2, b, 27);
+    limb(p, [[126, 258], [122, 226], [128, 196], [125, 168], [129, 140]], 21, 9, b, 15, 15);
   });
-  crown(px, [[126, 40, 58, 23], [68, 62, 46, 18], [186, 58, 48, 19], [128, 70, 50, 20], [38, 98, 32, 14], [220, 92, 34, 14], [92, 94, 40, 14], [160, 92, 42, 14]], { ...leaf, seed: 11 });
+  // Tầng lá nằm trên đầu cành: hai bên xòe thấp, giữa vồng cao, nên mép dưới tán cong theo cành.
+  crown(px, [[130, 40, 44, 18], [92, 52, 40, 16], [170, 48, 42, 16], [56, 72, 40, 15], [208, 68, 40, 15], [38, 102, 26, 11], [222, 98, 25, 11], [128, 66, 40, 13]], { ...leaf, seed: 11 });
+  // Vài chùm nhỏ rủ trước cành, để cành và lá đan vào nhau.
+  crown(px, [[78, 100, 19, 7], [182, 96, 20, 7], [112, 88, 16, 6], [150, 84, 15, 6], [54, 116, 17, 6], [208, 112, 16, 6]], { ...leaf, size: 9, seed: 31, inner: true });
   tufts(px, 125, 256, 88, 3);
   return soften(px, { blend: 46, line: 0.8 });
 }
 
 /** Cây đa sân trường: gốc bạnh nhiều rễ tròn, tán dày tròn trịa. */
 export function paintBanyan(): Px {
-  const px = finePx(222, 272), b = BARK_WARM;
-  crown(px, [[64, 124, 40, 17], [158, 122, 42, 17], [110, 116, 56, 22]], { ramp: LEAF_DEEP.slice(2), size: 16, flat: 0.72, seed: 8 });
+  const px = finePx(222, 272), b = BARK_WARM, leaf = { ramp: LEAF_DEEP, size: 18, flat: 0.74 };
+  crown(px, [[62, 112, 42, 20], [160, 110, 42, 20], [110, 104, 54, 26]], { ...leaf, ramp: LEAF_DEEP.slice(2), size: 15, seed: 8 });
   px.part(INK, (p) => {
     // Rễ bạnh: rễ ngoài vẽ trước, rễ giữa đè lên, đều thuôn dần rồi lẩn vào cỏ.
     for (const [x, y, w, n] of [[56, 257, 12, 1], [168, 257, 12, 2], [72, 262, 14, 3], [152, 262, 14, 4], [92, 265, 15, 5], [132, 265, 15, 6]] as const) limb(p, [[111 + (x - 111) * 0.16, 186], [111 + (x - 111) * 0.3, 226], [111 + (x - 111) * 0.62, 250], [x, y]], w, 3, b, 20 + n, 0, true);
-    limb(p, [[108, 176], [76, 146], [44, 126], [28, 112]], 16, 5, b, 31); limb(p, [[116, 174], [146, 142], [178, 122], [196, 108]], 16, 5, b, 32);
-    limb(p, [[106, 166], [88, 122], [72, 92]], 13, 5, b, 33); limb(p, [[116, 166], [134, 120], [152, 90]], 13, 5, b, 34);
-    limb(p, [[111, 262], [109, 226], [113, 192], [111, 156], [110, 104]], 34, 13, b, 35, 12);
+    bough(p, [[112, 150], [120, 120], [132, 96], [140, 70]], 11, 3, b, 33); bough(p, [[110, 148], [98, 118], [90, 92], [78, 70]], 11, 3, b, 34);
+    bough(p, [[107, 184], [84, 156], [58, 138], [36, 116]], 15, 3, b, 31); bough(p, [[82, 154], [66, 126], [58, 100]], 8, 2.4, b, 36);
+    bough(p, [[116, 176], [140, 150], [166, 134], [186, 112]], 15, 3, b, 32); bough(p, [[144, 147], [158, 122], [166, 98]], 8, 2.4, b, 37);
+    limb(p, [[111, 262], [109, 226], [113, 192], [111, 164], [112, 136]], 34, 15, b, 35, 12);
     // Hốc cây nhỏ cho thân đỡ trơn.
     p.ellipse(105, 204, 3.4, 5, b[5] as Hex); p.ellipse(105.6, 205, 2, 3.4, 0x2a2024); p.path([[101, 201], [104, 198], [108, 199]], b[1] as Hex);
   });
-  crown(px, [[110, 40, 54, 30], [60, 64, 42, 26], [160, 60, 44, 27], [112, 78, 50, 26], [38, 98, 30, 20], [178, 94, 30, 21], [80, 106, 38, 20], [142, 104, 40, 20]], { ramp: LEAF_DEEP, size: 19, flat: 0.74, seed: 21 });
+  crown(px, [[110, 40, 54, 30], [60, 62, 42, 25], [158, 58, 42, 26], [112, 76, 46, 22], [42, 100, 26, 17], [176, 96, 26, 17], [74, 92, 32, 15], [148, 90, 32, 15]], { ...leaf, seed: 21 });
+  crown(px, [[56, 118, 20, 9], [166, 116, 20, 9], [94, 106, 18, 8], [130, 108, 17, 8]], { ...leaf, size: 11, seed: 41, inner: true });
   tufts(px, 111, 260, 116, 9);
   return soften(px, { blend: 46, line: 0.8 });
 }
@@ -130,10 +151,11 @@ export function paintStreetTree(seed: number): Px {
   shadow(px, 70, 164, 40, 8);
   px.poly([[42, 158], [92, 158], [102, 150], [52, 150]], R.leafCool[3], INK); px.box(40, 158, 54, 9, R.stone[2], INK); px.poly([[93, 158], [103, 149], [103, 158], [93, 167]], R.stone[3], INK);
   px.part(INK, (p) => {
-    limb(p, [[70, 116], [54, 94], [40, 74]], 6, 3, b, 1); limb(p, [[70, 112], [88, 90], [102, 72]], 6, 3, b, 2);
+    bough(p, [[70, 122], [54, 100], [42, 84], [36, 66]], 6, 2, b, 1); bough(p, [[70, 114], [86, 96], [98, 80], [106, 64]], 6, 2, b, 2);
     limb(p, [[70, 157], [68, 130], [71, 104], [70, 72]], 10, 6, b, 3, 7);
   });
   tufts(px, 71, 153, 30, 5);
-  crown(px, [[70, 32, 36, 22], [38, 54, 28, 18], [104, 52, 28, 19], [70, 66, 40, 18], [30, 76, 20, 11], [112, 74, 20, 11]], { ramp: LEAF_LIGHT, size: 14, flat: 0.72, seed: seed + 20 });
+  crown(px, [[70, 32, 36, 22], [40, 52, 26, 18], [102, 50, 26, 18], [70, 58, 36, 16], [32, 74, 17, 10], [110, 72, 17, 10]], { ramp: LEAF_LIGHT, size: 14, flat: 0.72, seed: seed + 20 });
+  crown(px, [[50, 82, 13, 6], [92, 78, 13, 6]], { ramp: LEAF_LIGHT, size: 9, flat: 0.7, seed: seed + 40, inner: true });
   return soften(px, { blend: 46, line: 0.8 });
 }

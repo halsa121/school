@@ -27,7 +27,7 @@ export function decorBox(image: HTMLCanvasElement, d: Pick<Decor, 'x' | 'base'>)
 /** Điểm tay cầm trên hình món đồ, và chỗ bàn tay so với chân nhân vật. */
 export const FEST_GRIP: Readonly<Record<FestProp, { grip: readonly [number, number]; hand: readonly [number, number] }>> = {
   den_cam_tay: { grip: [9, 30], hand: [11, -37] },
-  bang_dap_an: { grip: [13, 15], hand: [8, -12] },
+  bang_dap_an: { grip: [13, 15], hand: [3, -3] },
   bo_hoa: { grip: [8, 16], hand: [9, -20] },
   may_anh: { grip: [6, 6], hand: [11, -41] },
 };

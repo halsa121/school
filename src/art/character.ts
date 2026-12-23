@@ -19,7 +19,9 @@ export type Pose = 'idle' | 'walk' | 'run' | 'cheer' | 'read' | 'teach' | 'racke
   /** Việc thường ngày: quét nhà, ăn uống, đẩy hoặc bê đồ, vươn tay, chắp tay sau lưng, giơ cao một tay. */
   | 'sweep' | 'eat' | 'push' | 'stretch' | 'hands_back' | 'hold_up'
   /** Đứng ăn quà cầm tay. */
-  | 'snack';
+  | 'snack'
+  /** Ngồi bệt xuống sân, khoanh chân; khung 0–1 ngồi yên, khung 2–3 giơ tay. */
+  | 'sit_floor';
 export const POSE_FRAMES: Record<Pose, { count: number; fps: number }> = {
   idle: { count: 4, fps: 2.5 },
   walk: { count: 8, fps: 11 },
@@ -37,6 +39,7 @@ export const POSE_FRAMES: Record<Pose, { count: number; fps: number }> = {
   jump: { count: 6, fps: 9 },
   turn: { count: 8, fps: 11 },
   squat: { count: 4, fps: 3 },
+  sit_floor: { count: 4, fps: 1.6 },
   wave: { count: 4, fps: 6 },
   talk: { count: 4, fps: 3 },
   throw: { count: 6, fps: 9 },
@@ -61,6 +64,8 @@ const HANDS: Partial<Record<Pose, (f: number) => { far: Pt3; near: Pt3 }>> = {
   stretch: (f) => (f % 4 < 2 ? { far: [16, 2, 0], near: [-16, 2, 0] } : { far: [9, -12, 3], near: [-9, -12, -3] }),
   hands_back: () => ({ far: [3, 10, 5], near: [-4, 10, -5] }),
   snack: (f) => ({ far: f % 4 < 2 ? [9, 2, 5] : [9, 7, 3], near: [-7, 12, -1] }),
+  // Hai khung đầu tay đặt trên gối, hai khung sau giơ một tay lên cao.
+  sit_floor: (f) => ({ far: f % 4 < 2 ? [8, 13, 3] : [12, -10, 3], near: [-7, 13, -3] }),
   hold_up: (f) => ({ far: [10, -3 - (f % 4 === 1 ? 1 : 0), 3], near: [-8, 12, -1] }),
 };
 type Pt3 = readonly [number, number, number];
@@ -146,18 +151,20 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpressi
   const moving = pose === 'walk' || pose === 'run' || pose === 'walk_back' || pose === 'push' || pose === 'hands_back';
   /** Ngồi ghế nhìn ngang. */
   const seated = pose === 'sit_side' || pose === 'eat';
+  /** Ngồi hẳn xuống đất: khoanh chân ngồi chơi, hoặc với tay chơi ô ăn quan. */
+  const grounded = pose === 'sit_floor' || pose === 'squat';
   const hands = HANDS[pose]?.(frame);
   const run = pose === 'run';
   const t = (frame / POSE_FRAMES[pose].count) * Math.PI * 2;
   const swing = moving ? Math.sin(t) : 0;
   const riding = pose === 'ride' || pose === 'bike';
-  const sitting = pose === 'sit_back' || pose === 'sleep_back' || seated || pose === 'sit_chat' || pose === 'squat' || riding;
+  const sitting = pose === 'sit_back' || pose === 'sleep_back' || seated || pose === 'sit_chat' || grounded || riding;
   /** Độ nhấc chân khi đá, 0–1. */
   const lift6 = pose === 'kick' ? [0, 0.55, 1, 0.9, 0.45, 0][frame % 6] ?? 0 : 0;
   const bob = moving ? Math.round(Math.abs(Math.cos(t)) * (run ? 2 : 1)) - 1 : pose !== 'bike' && pose !== 'jump' && frame % 4 === 2 ? 1 : 0;
   const jump = pose === 'cheer' ? [0, 4, 6, 3][frame % 4] ?? 0 : pose === 'jump' ? [0, 3, 7, 8, 5, 1][frame % 6] ?? 0 : 0;
   const cx = MID_X;
-  const hipY = (seated || pose === 'ride' ? FOOT_Y - 14 : pose === 'bike' ? FOOT_Y - 24 : pose === 'squat' ? FOOT_Y - 8 : sitting ? FOOT_Y - 19 : FOOT_Y - 17 - look.tall) - jump;
+  const hipY = (seated || pose === 'ride' ? FOOT_Y - 14 : pose === 'bike' ? FOOT_Y - 24 : grounded ? FOOT_Y - 5 : sitting ? FOOT_Y - 19 : FOOT_Y - 17 - look.tall) - jump;
   const neckY = hipY - 14 + bob;
   const hx = cx + (run ? 2 : pose === 'bike' || pose === 'squat' ? 1 : 0);
   const headX = hx + (pose === 'sleep_back' ? 3 : 0);
@@ -184,9 +191,18 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpressi
       px.part(tights ? (tights[0] as Hex) : skin.line, (p) => calf(p, (x, y) => (tights ? tone(tights, x > cx + 7 ? 2.8 : 3.8) : y > FOOT_Y - 7 ? tone(look.socks, 4.4) : x > cx + 7 ? skin.shade : skin.base)));
       px.part(bottom[0] as Hex, (p) => thigh(p, skirt ? skirtFill(look, cx, hipY, seed) : fill));
     };
-    if (pose === 'squat') {
-      shoe(px, look, cx - 1, FOOT_Y, 9);
-      folded((p, fill) => tube(p, cx - 3, hipY, 6, cx + 8, FOOT_Y - 9, 5, fill), (p, fill) => tube(p, cx + 8, FOOT_Y - 9, 5, cx + 4, FOOT_Y - 4, 5, fill));
+    if (grounded) {
+      if (skirt) {
+        // Mặc váy thì gập chân sang một bên, vạt váy phủ kín gối.
+        shoe(px, look, cx + 12, FOOT_Y, 6);
+        px.part(look.tights ? (look.tights[0] as Hex) : skin.line, (p) => tube(p, cx + 4, FOOT_Y - 2, 4, cx + 14, FOOT_Y - 2, 4, look.tights ? tone(look.tights, 3.4) : (x, y) => (x > cx + 11 ? tone(look.socks, 4.4) : y > FOOT_Y - 2 ? skin.shade : skin.base)));
+        px.part(bottom[0] as Hex, (p) => p.poly([[cx - 6, hipY - 1], [cx + 7, hipY - 1], [cx + 12, FOOT_Y - 3], [cx + 10, FOOT_Y + 1], [cx - 9, FOOT_Y + 1], [cx - 11, FOOT_Y - 2]], skirtFill(look, cx, hipY, seed)));
+        return;
+      }
+      // Hai đùi mở sang hai bên, cẳng chân bắt chéo phía trước, mũi giày ló ra dưới gối.
+      shoe(px, look, cx - 9, FOOT_Y, 6); shoe(px, look, cx + 5, FOOT_Y, 6);
+      folded((p, fill) => { tube(p, cx + 2, hipY + 1, 7, cx + 12, FOOT_Y - 3, 5, fill); tube(p, cx - 1, hipY + 1, 7, cx - 10, FOOT_Y - 3, 5, fill); }, (p, fill) => { tube(p, cx + 12, FOOT_Y - 2, 4, cx - 3, FOOT_Y - 1, 4, fill); tube(p, cx - 10, FOOT_Y - 2, 4, cx + 4, FOOT_Y - 1, 4, fill); });
+      px.path([[cx - 6, FOOT_Y - 3], [cx, FOOT_Y - 2], [cx + 7, FOOT_Y - 3]], tone(bottom, 1.6));
       return;
     }
     if (seated || pose === 'ride') {
@@ -238,7 +254,7 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpressi
     else if (pose === 'kick') arm(px, look, s, shoulderY, hx + 13, neckY + 6 - lift6 * 3, 1, true);
     else if (pose === 'jump') arm(px, look, s, shoulderY, hx + 11, neckY + 8 - jump * 0.4, 2, true);
     else if (pose === 'turn') arm(px, look, s, shoulderY, hx + 12 + Math.cos(t) * 3, neckY + 4 + Math.sin(t) * 5, 1, true);
-    else if (pose === 'squat') arm(px, look, s - 1, shoulderY, hx + 13, FOOT_Y - 5 - (f4 % 2) * 2, 1, true);
+    else if (pose === 'squat') arm(px, look, s - 1, shoulderY, hx + 14, FOOT_Y - 5 - (f4 % 2) * 2, 1, true);
     else if (pose === 'wave') arm(px, look, s, shoulderY, hx + 11 + ([0, 2, 0, -2][f4] ?? 0), neckY - 7, 3, true);
     else if (pose === 'talk' || pose === 'sit_chat') arm(px, look, s, shoulderY, hx + 11, neckY + 4 + ([0, -2, -3, -1][f4] ?? 0), 1, true);
     else if (pose === 'throw') { const [ax, ay] = ([[-3, -7], [1, -9], [8, -8], [13, -2], [12, 4], [9, 9]] as const)[frame % 6] ?? [9, 9]; arm(px, look, s, shoulderY, hx + ax, neckY + ay, 2, true); }

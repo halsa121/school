@@ -141,6 +141,8 @@ function cloud(seed: number, w: number): HTMLCanvasElement {
 /** Mỗi khung hình chỉ dành chừng này mili giây để vẽ dáng nhân vật mới. */
 const PAINT_BUDGET = 7;
 const CROWDED_ROOMS = 14;
+/** Hết giờ suy nghĩ thì cả sân cùng giơ bảng đáp án. */
+const boardsUp = (time: number): boolean => time % 7 > 4;
 /** Hai gốc cây và cột cờ đứng sát hàng rào cuối sân, nhường cả khoảng sân cho học sinh. */
 const BACK_ROW = 426;
 const FLAG_TOP = 172;
@@ -344,7 +346,7 @@ export class SchoolRenderer {
       if (!person || (!whole && !seen({ x: a.x - 30, y: a.y - 90, w: 60, h: 100 }))) return;
       const look = this.wardrobe.look(person);
       const { count, fps } = POSE_FRAMES[a.pose];
-      const sprite = readySprite(outside(a) || (a.zone === 'yard' && cold) ? look : indoors(look), a.costume ? this.wardrobe.activity(a.costume) : this.wardrobe.outfit(person, minute), a.expression, a.pose, (a.frame ?? Math.floor(a.animTime * fps)) % count) ?? this.lastSprite.get(a.personId);
+      const sprite = readySprite(outside(a) || (a.zone === 'yard' && cold) ? look : indoors(look), a.costume ? this.wardrobe.activity(a.costume) : this.wardrobe.outfit(person, minute), a.expression, a.pose, (a.pose === 'sit_floor' ? (a.prop === 'bang_dap_an' && boardsUp(time) ? 2 : 0) + (Math.floor(a.animTime * fps) % 2) : a.frame ?? Math.floor(a.animTime * fps)) % count) ?? this.lastSprite.get(a.personId);
       if (!sprite) return;
       this.lastSprite.set(a.personId, sprite);
       const x = Math.round(a.x), ground = Math.round(a.y);
@@ -352,7 +354,7 @@ export class SchoolRenderer {
       const focus = (t: HitTarget | null) => t?.type === 'person' && t.id === a.personId;
       if (a.vehicle) this.mount(pen, a.personId, a.vehicle, x, ground, a.facing < 0, Math.floor(a.animTime * fps));
       pen.fillStyle = 'rgba(98,70,76,.26)';
-      if (!a.vehicle && !a.pose.includes('sit') && !a.pose.includes('sleep')) { pen.fillRect(x - 11, y - 1, 23, 1); pen.fillRect(x - 13, y, 27, 1); pen.fillRect(x - 8, y + 1, 17, 1); }
+      if (!a.vehicle && (a.pose === 'sit_floor' || (!a.pose.includes('sit') && !a.pose.includes('sleep')))) { pen.fillRect(x - 11, y - 1, 23, 1); pen.fillRect(x - 13, y, 27, 1); pen.fillRect(x - 8, y + 1, 17, 1); }
       if (focus(this.hovered) || focus(this.selected)) this.sprite(pen, outlineOf(sprite), x, y, a.facing < 0, 2);
       this.sprite(pen, sprite, x, y, a.facing < 0, 0);
       if (raining && !a.vehicle && (a.zone === 'yard' || a.zone === 'walk' || a.zone === 'roof')) stamp(pen, umbrella(a.personId), x - 17, y - (a.pose.includes('sit') || a.pose === 'squat' ? 66 : 74));
@@ -525,9 +527,8 @@ export class SchoolRenderer {
 
   private festProp(ctx: CanvasRenderingContext2D, a: Actor, prop: NonNullable<Actor['prop']>, x: number, y: number, time: number): void {
     const { grip, hand } = FEST_GRIP[prop];
-    // Hết giờ suy nghĩ thì cả sân cùng giơ bảng đáp án.
-    const raised = prop === 'bang_dap_an' && time % 7 > 4 ? 32 : 0, sway = prop === 'den_cam_tay' ? Math.sin(time * 2 + x) : 0;
-    stamp(ctx, festSprite(prop, time), Math.round(x + hand[0] * a.facing - grip[0] + sway), y + hand[1] - raised - grip[1]);
+    const [hx, hy] = prop === 'bang_dap_an' && boardsUp(time) ? [12, -28] : hand, sway = prop === 'den_cam_tay' ? Math.sin(time * 2 + x) : 0;
+    stamp(ctx, festSprite(prop, time), Math.round(x + hx * a.facing - grip[0] + sway), y + hy - grip[1]);
   }
   /** Con lân đi qua đi lại trước đám đông, tới mép thì quay đầu. */
   private lion(ctx: CanvasRenderingContext2D, time: number): Layered {
