@@ -252,7 +252,6 @@ export class SchoolRenderer {
       put('tram_xe_buyt', Ride.paintBusStop, 432, 654, 714),
       { ...put(`cay_via_he${lime ? '_voi' : ''}`, () => limed(Art.paintStreetTree(3)), -14, 548, 712), sways: true },
       put('bon_hoa', Art.paintPlantBox, 92, 664, 709),
-      put('bon_goc_nha', Art.paintCornerBed, Art.CORNER_BED.x, Art.CORNER_BED.y, Art.CORNER_BED.base),
     ];
   }
 
@@ -266,16 +265,16 @@ export class SchoolRenderer {
   private drawBuilding(ctx: CanvasRenderingContext2D, state: SchoolState, seen: (r: Rect) => boolean): void {
     const g = state.grounds, top = frameTop(g), right = frameRight(g), left = WORLD.roomsX - 9, wall = WORLD.corridorX - 16;
     ctx.fillStyle = '#5a767c';
-    ctx.fillRect(left, top - 4, right - left + 8, WORLD.groundY - top + 8);
+    ctx.fillRect(left, top - 4, right - left + 8, WORLD.baseY - top + 8);
     ctx.fillStyle = '#3f545b';
-    ctx.fillRect(right + 5, top - 4, 3, WORLD.groundY - top + 8);
-    ctx.fillRect(left, WORLD.groundY + 2, right - left + 8, 2);
+    ctx.fillRect(right + 5, top - 4, 3, WORLD.baseY - top + 8);
+    ctx.fillRect(left, WORLD.baseY + 2, right - left + 8, 2);
     for (let f = 1; f <= g.floors; f++) {
-      const y = WORLD.groundY - (f - 1) * FLOOR_STRIDE - ROOM_H;
+      const y = WORLD.baseY - (f - 1) * FLOOR_STRIDE - ROOM_H;
       if (seen({ x: wall, y, w: 215, h: 230 })) stamp(ctx, asset(`canh/hanh_lang_${f % 3}`, () => Art.paintCorridor(f % 3)), wall, y);
       for (const bay of stairBays(g)) if (seen({ x: bay - 16, y, w: 215, h: 230 })) stamp(ctx, asset(`canh/cau_thang_${f % 3}`, () => Art.paintCorridor(f % 3, true)), bay - 16, y);
       this.tiled(seen, wall - 4, right + 14, y + ROOM_H, SLAB, (w, x) => stampPart(ctx, asset(f === 1 ? 'canh/them_nha' : 'canh/loi_di', () => Art.paintWalkway(f === 1)), 0, w, x, y + ROOM_H));
-      ctx.fillStyle = '#35453b'; for (const x of [wall - 5, right + 14]) ctx.fillRect(x, y + ROOM_H + (f === 1 ? 0 : WALKWAY), 1, f === 1 ? 18 : EDGE);
+      ctx.fillStyle = '#35453b'; for (const x of [wall - 5, right + 14]) ctx.fillRect(x, y + ROOM_H + WALKWAY, 1, EDGE);
     }
     // Mái: đầu mái có tum cầu thang, phần còn lại ghép từ các đoạn giống nhau.
     const roof = top - Art.PARAPET - Art.ROOF_BASE, solar = state.level >= 8 ? 1 : 0, tile = Art.ROOF_TILE;
@@ -304,12 +303,17 @@ export class SchoolRenderer {
       const w = Math.min(tile, end - x);
       if (seen({ x, y, w, h: 24 })) stampPart(ctx, asset('canh/lan_can_mai', Art.paintRoofRail), 0, w, x, y);
     }
-    for (let f = 2; f <= g.floors; f++) {
-      const y = WORLD.groundY - (f - 1) * FLOOR_STRIDE + WALKWAY - Art.RAIL_H + 2;
-      this.tiled(seen, WORLD.corridorX - 20, end + 3, y, Art.RAIL_H, (w, x) => stampPart(ctx, asset('canh/lan_can', Art.paintHallRail), 0, w, x, y));
+    // Tầng 1: lan can nối vào trụ cuối hàng rào, chỉ chừa lối trước các cổng phụ; đầu phía sân để ngỏ cho mọi người lên hành lang.
+    const doors = state.rooms.filter((r) => r.type === 'cong_phu').map((r) => roomRect(r)).map((r) => r.x + r.w / 2).sort((a, b) => a - b), half = Art.RAMP.w / 2;
+    for (let f = 1; f <= g.floors; f++) {
+      const y = WORLD.baseY - (f - 1) * FLOOR_STRIDE + WALKWAY - Art.RAIL_H + 2, rail = (from: number, to: number) => this.tiled(seen, from, to, y, Art.RAIL_H, (w, x) => stampPart(ctx, asset('canh/lan_can', Art.paintHallRail), 0, w, x, y));
+      if (f === 1) {
+        [...doors, end + 3 + half].reduce((from, door) => { rail(from, door - half); return door + half; }, WORLD.corridorX - 20);
+        for (const door of doors) if (seen({ x: door - half, y, w: Art.RAMP.w, h: Art.RAMP.h })) stamp(ctx, asset('canh/loi_cong_phu', Art.paintRamp), door - half, y);
+      } else rail(WORLD.corridorX - 20, end + 3);
       const { w, h } = Art.RAIL_END, side = y - WALKWAY + 2;
       if (seen({ x: end + 3 - w, y: side, w, h })) stamp(ctx, asset('canh/lan_can_hoi', Art.paintRailEnd), end + 3 - w, side);
-      if (seen({ x: WORLD.corridorX - 20, y: side, w, h })) this.flipped(ctx, asset('canh/lan_can_hoi', Art.paintRailEnd), WORLD.corridorX - 20, side, w, 0, true);
+      if (f > 1 && seen({ x: WORLD.corridorX - 20, y: side, w, h })) this.flipped(ctx, asset('canh/lan_can_hoi', Art.paintRailEnd), WORLD.corridorX - 20, side, w, 0, true);
     }
   }
 
@@ -573,7 +577,7 @@ export class SchoolRenderer {
       }
     }
     for (let floor = 1; floor <= state.grounds.floors; floor++) {
-      const y = WORLD.groundY - ROOM_H - (floor - 1) * FLOOR_STRIDE;
+      const y = WORLD.baseY - ROOM_H - (floor - 1) * FLOOR_STRIDE;
       [WORLD.corridorX, ...stairBays(state.grounds)].forEach((left, i) => { if (seen({ x: left, y, w: 190, h: 30 })) this.plate(ctx, floor > 1 ? `TẦNG ${floor}` : `CẦU THANG ${i + 1}`, left + 92, y + 6); });
     }
     drawFootprints(ctx, air, [WORLD.corridorX, ...stairBays(state.grounds)], state.grounds.floors);
@@ -689,7 +693,7 @@ export class SchoolRenderer {
   private baskets(ctx: CanvasRenderingContext2D, state: SchoolState, seen: (r: Rect) => boolean): void {
     const g = state.grounds, picture = asset('canh_tri/gio_hoa/0', () => paintSight('gio_hoa'));
     for (let f = 2; f <= g.floors; f++) {
-      const y = WORLD.groundY - (f - 1) * FLOOR_STRIDE + WALKWAY - Art.RAIL_H + 1;
+      const y = WORLD.baseY - (f - 1) * FLOOR_STRIDE + WALKWAY - Art.RAIL_H + 1;
       for (let x = WORLD.corridorX + 34; x < frameRight(g) - 20; x += 128) if (seen({ x, y, w: 24, h: 30 })) { stamp(ctx, picture, x, y); this.sightBoxes.push({ id: 'gio_hoa', x, y, w: 24, h: 30 }); }
     }
   }
@@ -980,7 +984,7 @@ export class SchoolRenderer {
       ctx.globalAlpha = 0.1 * night;
       for (const room of lit) { const r = roomRect(room); ctx.fillRect(r.x, r.y, r.w, r.h); }
       ctx.globalCompositeOperation = 'lighter';
-      for (const [x, y, rx] of [[143, 629, 52], [347, 629, 52], [WORLD.corridorX + 80, 600, 80], [getSlot(LOBBY_SLOT).rect.x + 192, 590, 150], ...this.stalls.filter((s) => s.moving === 0).map((s) => [s.x, s.y - 48, 50] as const), ...this.sightBoxes.filter((b) => GLOWING.has(b.id)).map((b) => [b.x + b.w / 2, b.y + b.h * 0.3, b.id === 'den_quan_nuoc' ? 78 : 44] as const), ...(decorToday(state)?.items ?? []).filter((d) => d.glow).map((d) => [d.x, d.base - 34, 46] as const), ...actors.filter((a) => a.prop === 'den_cam_tay' && a.route.length === 0).map((a) => [a.x + 9 * a.facing, a.y - 58, 16] as const)] as const) for (let k = 5; k > 0; k--) {
+      for (const [x, y, rx] of [[143, 629, 52], [347, 629, 52], [WORLD.corridorX + 80, WORLD.baseY - 100, 80], [getSlot(LOBBY_SLOT).rect.x + 192, WORLD.baseY - 110, 150], ...this.stalls.filter((s) => s.moving === 0).map((s) => [s.x, s.y - 48, 50] as const), ...this.sightBoxes.filter((b) => GLOWING.has(b.id)).map((b) => [b.x + b.w / 2, b.y + b.h * 0.3, b.id === 'den_quan_nuoc' ? 78 : 44] as const), ...(decorToday(state)?.items ?? []).filter((d) => d.glow).map((d) => [d.x, d.base - 34, 46] as const), ...actors.filter((a) => a.prop === 'den_cam_tay' && a.route.length === 0).map((a) => [a.x + 9 * a.facing, a.y - 58, 16] as const)] as const) for (let k = 5; k > 0; k--) {
         ctx.globalAlpha = 0.045 * night;
         ctx.beginPath();
         ctx.ellipse(x, y, (rx * k) / 5, (rx * 0.75 * k) / 5, 0, 0, Math.PI * 2);

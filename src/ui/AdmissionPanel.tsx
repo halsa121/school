@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { OPEN_DAY_SCALES } from '../data/classLife';
+import { ENTRY_TOTAL } from '../data/entry';
 import { CAMPAIGNS, acceptEntrance, admissionApplicants, campaignProblem, runCampaign, admissionReminder, entranceResults, holdEntranceExam, holdOpenDay, lowerCutoff, openDayProblem, skipAdmission, submitAdmission, usesEntranceExam } from '../engine/academicYear';
+import { prizeScale } from '../engine/entry';
 import { formatMark, mean } from '../engine/grades';
 import { KIND_NAME } from '../engine/localSchools';
 import { COMPETITION, getProvince, placeInfo } from '../engine/place';
@@ -37,18 +39,20 @@ function FileReview({ school }: { school: SchoolState }) {
 }
 
 const cutoffText = (n: number) => n.toFixed(2).replace('.', ',');
+const plus = (n: number) => (n > 0 ? `+${String(n).replace('.', ',')}` : '');
 /** Từ Cấp 6: công bố điểm sàn, tổ chức thi, rồi chốt danh sách trúng tuyển. */
 function EntranceExam({ school }: { school: SchoolState }) {
   const { seats, classes } = admissionCapacity(school), applicants = admissionApplicants(school);
-  const last = school.lastCutoff, [draft, setDraft] = useState(last?.value ?? 5), [quota, setQuota] = useState(seats);
+  const last = school.lastCutoff, [draft, setDraft] = useState(last?.value ?? 15), [quota, setQuota] = useState(seats);
   const cutoff = school.admission?.cutoff ?? null;
   if (cutoff === null) return (
     <div className="exam-setup">
       <p><b className="num">{applicants.length}</b> thí sinh đăng ký thi vào <b className="num">{seats}</b> chỗ của {classes} lớp 10.</p>
-      <label htmlFor="cutoff">Điểm sàn đầu vào: <b className="cutoff num">{cutoffText(draft)}</b></label>
-      <input id="cutoff" type="range" min={2} max={9} step={0.25} value={draft} onChange={(e) => setDraft(Number(e.target.value))} />
+      <label htmlFor="cutoff">Điểm sàn đầu vào: <b className="cutoff num">{cutoffText(draft)}</b> / {ENTRY_TOTAL}</label>
+      <input id="cutoff" type="range" min={6} max={27} step={0.25} value={draft} onChange={(e) => setDraft(Number(e.target.value))} />
       <label htmlFor="quota">Chỉ tiêu: <b className="cutoff num">{quota}</b> em</label>
       <input id="quota" type="range" min={Math.min(10, seats)} max={seats} step={1} value={quota} onChange={(e) => setQuota(Number(e.target.value))} />
+      <p>Điểm khuyến khích ở {getProvince(school.place.provinceId).name}: {prizeScale(school.place.provinceId).map((n, i) => <span key={n}>{i > 0 && ', '}giải {['Nhất', 'Nhì', 'Ba'][i]} <b className="num">{plus(n)}</b></span>)}</p>
       <RivalCutoffs school={school} />
       <div className="button-row">
         {CAMPAIGNS.map((c) => <button key={c.id} type="button" className="btn btn-small" disabled={campaignProblem(school, c.id) !== null} onClick={() => game.run((s) => runCampaign(s, c.id))}>{c.name}<small>{school.admission?.campaigns?.includes(c.id) ? 'Đã làm' : formatVND(GAME_CONFIG.entrance.cost[c.id])}</small></button>)}
@@ -60,26 +64,33 @@ function EntranceExam({ school }: { school: SchoolState }) {
 }
 
 function ExamResults({ school, cutoff, seats }: { school: SchoolState; cutoff: number; seats: number }) {
-  const { list, accepted, above } = useMemo(() => entranceResults(school), [school]);
+  const { list, accepted, above, direct } = useMemo(() => entranceResults(school), [school]);
   const fee = accepted.reduce((sum, s) => sum + s.monthlyTuition, 0) * GAME_CONFIG.enrollmentFeeMonths;
-  const lower = Math.max(0, cutoff - 0.5);
+  const lower = Math.max(0, cutoff - 1);
   return (
     <>
       <div className="admission-bar">
-        <p>Điểm sàn <b className="num">{cutoffText(cutoff)}</b>: {above} em đạt, <b>{accepted.length}/{seats}</b> em trúng tuyển. Phí nhập học: <b className="num">{formatVND(fee)}</b></p>
+        <p>Điểm sàn <b className="num">{cutoffText(cutoff)}</b>: {above - direct} em đạt{direct > 0 && `, ${direct} em tuyển thẳng`}, <b>{accepted.length}/{seats}</b> em trúng tuyển. Phí nhập học: <b className="num">{formatVND(fee)}</b></p>
         <button type="button" className="btn btn-small" disabled={cutoff <= 0 || accepted.length >= seats} title={accepted.length >= seats ? 'Đã đủ chỉ tiêu, không cần xét bổ sung.' : undefined} onClick={() => game.run((s) => lowerCutoff(s, lower))}>Xét bổ sung, sàn {cutoffText(lower)}</button>
         <button type="button" className="btn btn-small btn-primary" disabled={accepted.length === 0} onClick={() => game.run(acceptEntrance)}>Chốt danh sách trúng tuyển</button>
       </div>
       <div className="table-scroll exam-table">
         <table>
-          <thead><tr><th>Hạng</th><th>Thí sinh</th><th>Toán</th><th>Ngữ văn</th><th>Tiếng Anh</th><th>Trung bình</th><th>Kết quả</th></tr></thead>
+          <thead><tr><th>Hạng</th><th>Thí sinh</th><th>Toán</th><th>Ngữ văn</th><th>Ngoại ngữ</th><th>Ưu tiên</th><th>Khuyến khích</th><th>Điểm thi</th><th>Kết quả</th></tr></thead>
           <tbody>
-            {list.slice(0, 400).map((r, i) => (
-              <tr key={r.student.id} className={r.passed ? 'is-pass' : ''}>
-                <td className="num">{i + 1}</td><td><span className="row-name"><Portrait look={r.student.appearance} scale={1} crop="head" lazy />{r.student.fullName}</span></td><td className="num">{formatMark(r.scores.toan)}</td><td className="num">{formatMark(r.scores.van)}</td><td className="num">{formatMark(r.scores.anh)}</td><td className="num is-strong">{cutoffText(r.scores.average)}</td>
-                <td>{r.passed ? 'Trúng tuyển' : r.rival ? `Chọn ${r.rival}` : r.scores.average >= cutoff ? 'Hết chỗ' : 'Dưới sàn'}</td>
-              </tr>
-            ))}
+            {list.slice(0, 400).map(({ student, scores, passed, rival }, i) => {
+              const { direct: straight, priority, prize } = scores.claims, why = straight ? [straight.label] : [priority?.label, prize?.label].filter(Boolean), mark = (n: number) => <td className="num">{straight ? '' : cutoffText(n)}</td>;
+              return (
+                <tr key={student.id} className={passed ? 'is-pass' : ''}>
+                  <td className="num">{i + 1}</td>
+                  <td><span className="row-name"><Portrait look={student.appearance} scale={1} crop="head" lazy /><span>{student.fullName}{why.map((w) => <small key={w} className="entry-why">{w}</small>)}</span></span></td>
+                  {mark(scores.toan)}{mark(scores.van)}{mark(scores.anh)}
+                  <td className="num">{straight ? '' : plus(scores.priority)}</td><td className="num">{straight ? '' : plus(scores.bonus)}</td>
+                  <td className={straight ? '' : 'num is-strong'}>{straight ? <b>Tuyển thẳng</b> : cutoffText(scores.total)}</td>
+                  <td>{passed ? 'Trúng tuyển' : rival ? `Chọn ${rival}` : straight || scores.total >= cutoff ? 'Hết chỗ' : 'Dưới sàn'}</td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

@@ -1,4 +1,5 @@
 import { GAME_CONFIG } from '../config/gameConfig';
+import { ENTRY_TOTAL } from '../data/entry';
 import { scaleOf } from '../data/provinceScale';
 import type { FeedItem, Ranking, RankingRow, SchoolKind, SchoolState } from '../types';
 import { clamp } from '../utils/format';
@@ -9,7 +10,7 @@ import { directRivals, leaders, schoolsIn, type LocalSchool } from './localSchoo
 import { getProvince } from './place';
 import { bestRoom } from './learning';
 
-export interface Rival { name: string; kind: SchoolKind; reputation: number; average: number; prizes: number; graduation: number; cutoff: number }
+export interface Rival { name: string; kind: SchoolKind; reputation: number; average: number; prizes: number; graduation: number; /** Điểm sàn, thang tổng ba môn 30 điểm. */ cutoff: number }
 type Here = Pick<SchoolState, 'place' | 'seed'>;
 const R = GAME_CONFIG.region;
 
@@ -26,7 +27,7 @@ function detail(state: Here, s: LocalSchool, year: number): Rival {
   const strength = strengthOf(state, s, year), { group } = scaleOf(state.place.provinceId);
   return {
     name: s.name, kind: s.kind, reputation: Math.round(22 + strength * 68), average: averageOf(strength), prizes: prizesOf(strength, `${s.name}${year}`),
-    graduation: Math.round(80 + strength * 19), cutoff: Math.round(clamp(4 + strength * 4 + (R.cutoffLift[group - 1] ?? 0) * (s.kind === 'chuyen' ? 0.4 : 1), 2.5, 8.75) * 4) / 4,
+    graduation: Math.round(80 + strength * 19), cutoff: Math.round(clamp(4 + strength * 4 + (R.cutoffLift[group - 1] ?? 0) * (s.kind === 'chuyen' ? 0.4 : 1), 2.5, 8.75) * ENTRY_TOTAL / 10 * 4) / 4,
   };
 }
 /** Các trường gần trường mình vào mùa hè năm `year`. */

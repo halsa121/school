@@ -85,6 +85,8 @@ export interface NightDraft { subject: ScoredSubjectId; grade: Grade; days: Nigh
 export function nightProblem(state: SchoolState, d: NightDraft): string | null {
   if (!state.students.some((s) => gradeOf(s) === d.grade)) return `Trường chưa có khối ${d.grade}.`;
   if (state.nightClasses.some((n) => n.subject === d.subject && n.grade === d.grade && n.days === d.days)) return 'Lớp này đã mở rồi.';
+  // Mỗi tối một khối chỉ học một môn; lớp mở từ trước ở bản lưu cũ vẫn học tiếp.
+  if (state.nightClasses.some((n) => n.grade === d.grade && overlaps(n.days, d.days))) return `Khối ${d.grade} đã có lớp tối ${NIGHT_DAYS[d.days].name}.`;
   if (!state.teachers.some((t) => t.subjectGroup === getSubject(d.subject).group)) return `Chưa có thầy cô dạy ${getSubject(d.subject).name}.`;
   if (nightTeachers(state, d.subject, d.days).length === 0) return 'Thầy cô môn này đã bận các buổi đó.';
   return freeRoom(state, d.grade, d.days) ? null : 'Hết phòng trống các buổi đó.';

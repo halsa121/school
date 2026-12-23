@@ -1,4 +1,4 @@
-import { SHED_DOOR, WORLD, shedDoorX } from '../engine/worldLayout';
+import { SHED_DOOR, shedDoorX } from '../engine/worldLayout';
 import * as F from './furniture';
 import { ditherRamp, finePx, foliage, hash2, mixHex, smoothNoise, type Hex, type Px, type Ramp } from './px';
 import { INK, INK_SOFT, R } from './ramps';
@@ -128,4 +128,3 @@ export function paintLobby(w: number): Px {
   for (const x of [26, w - 92]) { px.box(x, FL + 2, 66, 5, R.wood[1], INK); px.box(x + 1, FL - 14, 64, 4, R.wood[1], INK); px.box(x + 1, FL - 7, 64, 4, R.wood[2], INK); for (const d of [4, 58]) px.box(x + d, FL + 7, 4, 9, R.wood[3], INK); }
   return soften(px, { round: false });
 }
-export const GROUND = WORLD.groundY;

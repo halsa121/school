@@ -138,6 +138,11 @@ export function wardKm(provinceId: string, a: number, b: number): number {
 /** Xa hơn chừng này thì không đi về trong ngày được. */
 export const DAILY_KM = 35;
 
+/** Tách "Phường, Tỉnh" trong hồ sơ ra tỉnh và phường xã. */
+export function homeWard(hometown: string): { province: ReturnType<typeof getProvince> | null; ward: Ward | null } {
+  const cut = hometown.lastIndexOf(', '), name = hometown.slice(cut < 0 ? 0 : cut + 2), province = PROVINCES_34.find((p) => p.name === name) ?? null;
+  return { province, ward: province && cut >= 0 ? wardsOf(province.id).find((w) => w.name === hometown.slice(0, cut)) ?? null : null };
+}
 const homes = new Map<string, boolean>();
 /** Nhà ở tỉnh khác, hoặc ở xã quá xa trường. `hometown` là "Phường, Tỉnh" hoặc chỉ tên tỉnh. */
 export function livesFar(place: Place, hometown: string): boolean {

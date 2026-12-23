@@ -5,6 +5,7 @@ import type { Room, RoomTypeId, SlotSize } from '../types';
  * Hình học thế giới, dùng chung cho mô phỏng nhân vật và phần vẽ. Đơn vị: pixel thế giới.
  * Tòa nhà cắt lớp cao tối đa 16 tầng, dài tối đa 20 ô; mỗi ô (slot) chứa đúng một phòng.
  * Tầng 1 để trống làm sảnh, hành lang và nhà xe; phòng làm việc, lớp học bắt đầu từ Tầng 2.
+ * Tầng nào cũng có hành lang phía trước; mép ngoài hành lang Tầng 1 nằm đúng đường rào cổng, nên nền nhà `baseY` lùi vào trong so với mặt đường `groundY`.
  * Mặt đất cố định ở `groundY`, xây cao thì thế giới mở lên phía số âm, xây dài thì mở sang phải.
  */
 export const ROOM_H = 196;
@@ -20,8 +21,10 @@ export const SLOT_WIDTH: Record<SlotSize, number> = { L: 384, S: 256 };
 
 export const WORLD = {
   height: 870,
-  /** Mép dưới của các phòng tầng 1. */
+  /** Mép dưới của sân, chân hàng rào cổng. */
   groundY: 700,
+  /** Mép dưới của các phòng tầng 1; từ đây ra tới hàng rào là hành lang. */
+  baseY: 660,
   /** Vỉa hè trước tòa nhà, nơi NPC đi lại. */
   walkY: 722,
   roadY: 742,
@@ -72,7 +75,7 @@ export const stairsOf = (g: Grounds): number => Math.max(g.stairs ?? 0, Math.flo
 export const stairBays = (g: Grounds): number[] => Array.from({ length: stairsOf(g) }, (_, i) => columnEnd((i + 1) * COLUMNS_PER_STAIRS - 1));
 export const frameRight = (g: Grounds): number => columnEnd(g.columns - 1) + (stairsOf(g) * COLUMNS_PER_STAIRS >= g.columns ? STAIR_BAY : 0);
 /** Mép trên của phòng ở tầng cao nhất. */
-export const frameTop = (g: Grounds): number => WORLD.groundY - ROOM_H - (g.floors - 1) * FLOOR_STRIDE;
+export const frameTop = (g: Grounds): number => WORLD.baseY - ROOM_H - (g.floors - 1) * FLOOR_STRIDE;
 /** Giữa lối đi của cổng chính. */
 export const STREET_GATE_X = 245;
 /** Khoảng trời chừa trên mái và đất trống chừa bên phải. */
@@ -85,7 +88,7 @@ export const SLOTS: readonly Slot[] = Array.from({ length: MAX_FLOORS }, (_, i) 
     floor,
     column,
     size,
-    rect: { x: columnX(column), y: WORLD.groundY - ROOM_H - (floor - 1) * FLOOR_STRIDE, w: SLOT_WIDTH[size], h: ROOM_H },
+    rect: { x: columnX(column), y: WORLD.baseY - ROOM_H - (floor - 1) * FLOOR_STRIDE, w: SLOT_WIDTH[size], h: ROOM_H },
   })),
 );
 const SLOT_INDEX = new Map(SLOTS.map((s) => [s.id, s]));
@@ -113,9 +116,9 @@ export const roomRect = (room: Pick<Room, 'slot'>): Rect => getSlot(room.slot).r
 /** Mặt mái: chân của những thứ dựng trên mái, sau lưng các em lên sân thượng. */
 export const roofBase = (g: Grounds): number => frameTop(g) - 46;
 /** Dòng chân người đi trên hành lang, và bề rộng mà họ tản ra hai bên dòng ấy. */
-export const hallLine = (floor: number): number => floorBaseline(floor) + (floor > 1 ? 21 : 8);
-export const hallSpread = (floor: number): number => (floor > 1 ? 7 : 3);
-export const floorBaseline = (floor: number): number => WORLD.groundY - (floor - 1) * FLOOR_STRIDE;
+export const hallLine = (floor: number): number => floorBaseline(floor) + 21;
+export const HALL_SPREAD = 7;
+export const floorBaseline = (floor: number): number => WORLD.baseY - (floor - 1) * FLOOR_STRIDE;
 
 export type SpotPose = 'mark' | 'sit_back' | 'sit_side' | 'read' | 'idle' | 'racket' | 'run' | 'talk' | 'wave' | 'write' | 'sit_chat' | 'back' | 'sweep' | 'push';
 export interface Spot {
@@ -279,7 +282,7 @@ export const YARD_SPOTS: readonly Spot[] = [
   { x: 690, y: 548, pose: 'talk', facing: 1 }, { x: 716, y: 550, pose: 'talk', facing: -1 }, { x: 762, y: 610, pose: 'wave', facing: 1 }, { x: 788, y: 612, pose: 'talk', facing: -1 },
 ];
 export const CORRIDOR_SPOTS: readonly Spot[] = [
-  { x: WORLD.corridorX + 52, y: 682, pose: 'read', facing: 1 }, { x: WORLD.corridorX + 96, y: 690, pose: 'talk', facing: 1 }, { x: WORLD.corridorX + 124, y: 688, pose: 'talk', facing: -1 },
+  { x: WORLD.corridorX + 52, y: WORLD.baseY - 18, pose: 'read', facing: 1 }, { x: WORLD.corridorX + 96, y: WORLD.baseY - 10, pose: 'talk', facing: 1 }, { x: WORLD.corridorX + 124, y: WORLD.baseY - 12, pose: 'talk', facing: -1 },
 ];
 /** Đứng chơi bên lan can trước lớp học, tính từ mép trái của phòng và mép hành lang. */
 export const BALCONY_SPOTS: readonly Spot[] = [
@@ -303,7 +306,7 @@ export const DUTY_SPOTS: Readonly<Record<'quet_lop' | 'ke_ban' | 'do_rac', Spot>
 /** Thầy cô trực đứng trong cổng, cạnh lối vào. */
 export const GATE_WATCH = { x: 292, y: 713 } as const;
 /** Chỗ thầy cô gọi riêng một em ra nói chuyện, ngay đầu cầu thang của tầng. */
-export const REMIND_SPOTS = [{ x: WORLD.corridorX + 100, y: 690 }, { x: WORLD.corridorX + 128, y: 689 }] as const;
+export const REMIND_SPOTS = [{ x: WORLD.corridorX + 100, y: WORLD.baseY - 10 }, { x: WORLD.corridorX + 128, y: WORLD.baseY - 11 }] as const;
 /** Chỗ đứng trước bảng của lớp học trong giờ ra chơi. */
 export const BOARD_SPOTS: readonly Spot[] = [{ x: 146, y: 130, pose: 'write', facing: 1 }, { x: 228, y: 129, pose: 'write', facing: -1 }];
 

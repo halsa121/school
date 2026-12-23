@@ -25,7 +25,7 @@ const play = (s: SchoolState, from: number, to: number, look: (scene: ActorSyste
   return scene;
 };
 /** Đang bước trên vế thang, tức là đã cao hơn mặt sàn một quãng. */
-const climbing = (a: Actor): boolean => a.zone === 'hall:1' && a.route.length > 0 && a.x > WORLD.corridorX + 125 && a.x < WORLD.corridorX + 195 && a.y < 650 && a.y > 548;
+const climbing = (a: Actor): boolean => a.zone === 'hall:1' && a.route.length > 0 && a.x > WORLD.corridorX + 125 && a.x < WORLD.corridorX + 195 && a.y < WORLD.baseY - 50 && a.y > WORLD.baseY - 152;
 
 describe('đi lại trong trường', () => {
   it('trường đông: trên một vế thang không ai chồng lên ai, mọi người vẫn vào lớp kịp tiết 1', () => {

@@ -1,3 +1,4 @@
+import { DIRECT_LABEL, PRIORITY_ONE, PRIORITY_TWO } from './entry';
 import { DORM_GRADES } from './lodging';
 import { PHENOMENA } from './phenomena';
 import { ACTIVITY_NOTES } from './activities';
@@ -14,6 +15,8 @@ import { WORKER_DEFS } from './workers';
 
 /** Một trang hướng dẫn mở từ nút (i): từng dòng gồm mục và lời giải thích. */
 export interface GuidePage { title: string; rows: readonly (readonly [string, string])[] }
+/** Ghép các diện thành một câu, chỉ viết hoa chữ đầu. */
+const joined = (list: readonly string[]): string => list.map((x, i) => (i === 0 ? x : x.charAt(0).toLocaleLowerCase('vi') + x.slice(1))).join('; ');
 const page = (title: string, ...rows: (readonly [string, string])[]): GuidePage => ({ title, rows });
 const C = GAME_CONFIG;
 
@@ -82,13 +85,17 @@ const pages = {
     ['05/08', 'Hạn chót xây phòng. Thiếu phòng thì lớp lớn phải chuyển trường, khối 10 không tuyển được.'],
     ['01/09', 'Khóa mới nhập học, các lớp cũ lên lớp.'],
     ['Xét hồ sơ', 'Từ Cấp 1 đến Cấp 5. Hồ sơ chỉ có ảnh thẻ, họ tên và học lực lớp 9.'],
-    ['Thi tuyển', 'Từ Cấp 6 thi Toán, Ngữ văn, Tiếng Anh rồi tự đặt điểm sàn. Sàn dưới 4 dễ đủ người nhưng nhiều em học vất vả; trên 7,5 thì chỉ trường nổi tiếng mới tuyển đủ.'],
+    ['Thi tuyển', 'Từ Cấp 6. Trường tự đặt điểm sàn trên thang 30. Sàn dưới 12 dễ đủ người nhưng nhiều em học vất vả; trên 22,5 thì chỉ trường nổi tiếng mới tuyển đủ.'],
+    ['Điểm thi', 'Toán + Ngữ văn + Ngoại ngữ + điểm ưu tiên (nếu có) + điểm khuyến khích (nếu có).'],
+    ...([2, 1] as const).map((n) => [`Ưu tiên ${n} điểm`, `${joined(n === 2 ? PRIORITY_TWO.map((r) => r.label) : Object.values(PRIORITY_ONE))}. Hưởng nhiều diện thì chỉ cộng mức cao nhất.`] as const),
+    ['Khuyến khích', 'Giải cấp tỉnh ở cuộc thi quy mô quốc gia như Khoa học Kỹ thuật, Hội khỏe Phù Đổng. Hà Nội cộng 1,5 điểm cho giải Nhất, 1 điểm giải Nhì, 0,5 điểm giải Ba. Mỗi tỉnh một mức riêng, không quá 1,5 điểm.'],
+    ['Tuyển thẳng', `${joined(Object.values(DIRECT_LABEL))}. Các em này không phải thi, được xếp chỗ trước.`],
     ['Trường bạn', 'Em đủ điểm sàn của trường nổi tiếng hơn thì có thể chọn trường đó. Trường Chuyên hút em giỏi từ khắp tỉnh.'],
     ['Sức hút', `Cộng thêm vào Uy tín khi phụ huynh so sánh: mỗi nhóm chiều ${String(C.region.appeal.club).replace('.', ',')} điểm, phòng học có điều hòa tối đa ${C.region.appeal.cooling}, thầy cô vững Chuyên môn, và Ký túc xá.`],
     ['Đô thị lớn', 'Nhiều trường, điểm sàn lên xuống mạnh, phụ huynh đòi hỏi cao. Thiếu sức hút thì em khá giỏi đi trường khác gần hết.'],
     ['Tỉnh ít trường', 'Dễ đủ chỉ tiêu, ít em bỏ sang trường khác. Đổi lại nhiều em ở xa phải ở trọ, Ký túc xá đáng giá hơn hẳn.'],
     ['Điểm sàn cao', 'Sàn từ mức giữa của các trường bạn trở lên mà vẫn tuyển được chín phần mười chỉ tiêu thì Uy tín tăng.'],
-    ['Học bổng Thủ khoa', `${formatVND(C.entrance.cost.hoc_bong)}. Em đứng đầu được miễn học phí, các em từ 8 điểm ít bỏ sang trường bạn.`],
+    ['Học bổng Thủ khoa', `${formatVND(C.entrance.cost.hoc_bong)}. Em đứng đầu được miễn học phí, các em từ ${C.entrance.scholarFrom} điểm ít bỏ sang trường bạn.`],
     ['Tư vấn tại các trường THCS', `${formatVND(C.entrance.cost.tu_van)}. Thêm khoảng một phần năm thí sinh.`],
     ['Lớp chọn', `Từ Cấp ${C.combos.minLevel}. Dồn em giỏi vào lớp đầu, hoặc chia đều học lực cho mọi lớp.`],
     ['Xếp hạng toàn tỉnh', 'Công bố ngày 20/06, tính trên mọi trường THPT của tỉnh, bảng chỉ liệt kê trường gần trường mình và nhóm đầu bảng. Điểm trung bình tối đa 50, giải Học sinh Giỏi tối đa 20, tỉ lệ đỗ tốt nghiệp tối đa 30. Lên hoặc xuống rõ rệt thì Uy tín đổi theo.'],

@@ -121,7 +121,7 @@ export function drawFootprints(ctx: Ctx, air: Air, stairways: readonly number[],
   if (!weather.rain || minute < weather.rain[0] + 6 || minute > weather.rain[1] + 35) return;
   const fade = Math.min(1, (minute - weather.rain[0]) / 20, (weather.rain[1] + 35 - minute) / 25);
   for (let f = 1; f <= Math.min(floors, 4); f++) for (const left of stairways) for (let i = 0; i < 22 - f * 4; i++) {
-    const x = left + 118 + i * 15, y = hallLine(f) + (i % 2 ? 1.5 : -1.5) - (f === 1 ? 20 : 13);
+    const x = left + 118 + i * 15, y = hallLine(f) + (i % 2 ? 1.5 : -1.5) - 13;
     if (x < v.x || x > v.x + v.w || x > b.x + b.w - 20 || y < v.y || y > v.y + v.h) continue;
     ctx.fillStyle = `rgba(74,98,118,${0.34 * fade * (1 - i / 24)})`;
     ctx.beginPath(); ctx.ellipse(x, y, 3.2, 1.1, 0, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.ellipse(x - 3.6, y, 1.3, 0.8, 0, 0, Math.PI * 2); ctx.fill();
@@ -296,4 +296,4 @@ function curtainSway(ctx: Ctx, air: Air, rect: Box, lesson: boolean): void {
   }
 }
 /** Đèn hành lang từng tầng, chỗ mối cánh hay bu. */
-export const hallLamps = (stairways: readonly number[], floors: number): (readonly [number, number])[] => stairways.flatMap((left) => Array.from({ length: Math.min(3, floors) }, (_, f) => [left + 80, WORLD.groundY - f * FLOOR_STRIDE - 118] as const));
+export const hallLamps = (stairways: readonly number[], floors: number): (readonly [number, number])[] => stairways.flatMap((left) => Array.from({ length: Math.min(3, floors) }, (_, f) => [left + 80, WORLD.baseY - f * FLOOR_STRIDE - 118] as const));

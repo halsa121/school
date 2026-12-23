@@ -24,7 +24,7 @@ describe('trường bạn và bảng xếp hạng', () => {
     for (const provinceId of ['01', '79', '46', '92']) for (const ward of [0, 3, 9]) {
       const list = rivalsOf({ place: { provinceId, ward }, seed: 7 }, 2027);
       expect(list.length).toBeGreaterThanOrEqual(5); expect(list.length).toBeLessThanOrEqual(15); expect(new Set(list.map((r) => r.name)).size).toBe(list.length);
-      for (const r of list) { expect(r.average).toBeGreaterThan(5); expect(r.average).toBeLessThan(9); expect(r.cutoff).toBeLessThanOrEqual(8.75); expect(r.graduation).toBeLessThanOrEqual(100); }
+      for (const r of list) { expect(r.average).toBeGreaterThan(5); expect(r.average).toBeLessThan(9); expect(r.cutoff).toBeLessThanOrEqual(26.25); expect(r.graduation).toBeLessThanOrEqual(100); }
       expect(rivalsOf({ place: { provinceId, ward }, seed: 7 }, 2027)).toEqual(list);
     }
   });
@@ -39,21 +39,21 @@ describe('trường bạn và bảng xếp hạng', () => {
 describe('kỳ thi tuyển sinh có cạnh tranh', () => {
   const july: SchoolState = { ...high, date: '2027-07-02', rooms: [...high.rooms, room(1), room(2)], admission: { year: 2027, seed: 4321, status: 'open', cutoff: null, basis: { level: 8, reputation: 30, wordOfMouth: 10 }, accepted: [] } };
   it('chỉ tiêu và điểm sàn đều được tôn trọng; em chọn trường bạn thì không tính', () => {
-    const s = holdEntranceExam(july, 5, 20).state, { list, accepted } = entranceResults(s);
+    const s = holdEntranceExam(july, 15, 20).state, { list, accepted } = entranceResults(s);
     expect(accepted.length).toBeLessThanOrEqual(20);
-    for (const r of list) { if (r.passed) expect(r.scores.average).toBeGreaterThanOrEqual(5); if (r.rival) expect(r.passed).toBe(false); }
-    expect(holdEntranceExam(july, 5, 9999).state.admission!.quota).toBe(admissionCapacity(july).seats);
+    for (const r of list) { if (r.passed && !r.scores.claims.direct) expect(r.scores.total).toBeGreaterThanOrEqual(15); if (r.rival) expect(r.passed).toBe(false); }
+    expect(holdEntranceExam(july, 15, 9999).state.admission!.quota).toBe(admissionCapacity(july).seats);
   });
   it('học bổng và tư vấn chỉ làm một lần, thêm thí sinh và giữ được em giỏi', () => {
     const talk = runCampaign(july, 'tu_van'); expect(talk.ok).toBe(true); expect(runCampaign(talk.state, 'tu_van').ok).toBe(false);
     expect(admissionApplicants(talk.state).length).toBeGreaterThan(admissionApplicants(july).length);
     const award = runCampaign(july, 'hoc_bong').state, rivals = rivalsOf(july, 2027), all = admissionApplicants(july);
-    const lost = (s: SchoolState) => all.filter((x) => chosenRival(s, rivals, x, 8.5)).length;
+    const lost = (s: SchoolState) => all.filter((x) => chosenRival(s, rivals, x, 25.5)).length;
     expect(lost(award)).toBeLessThan(lost(july));
-    const done = acceptEntrance(holdEntranceExam(award, 4).state).state; expect(done.admission!.accepted[0]!.monthlyTuition).toBe(0); expect(done.lastCutoff).toEqual({ year: 2027, value: 4 });
+    const done = acceptEntrance(holdEntranceExam(award, 12).state).state; expect(done.admission!.accepted[0]!.monthlyTuition).toBe(0); expect(done.lastCutoff).toEqual({ year: 2027, value: 12, outOf: 30 });
   });
   it('lớp chọn dồn em giỏi vào lớp đầu, chia đều thì hai lớp ngang nhau', () => {
-    const admitted = acceptEntrance(holdEntranceExam(july, 2).state).state;
+    const admitted = acceptEntrance(holdEntranceExam(july, 6).state).state;
     const gap = (split: SchoolState['classSplit']) => { const s = startNewYear({ ...admitted, classSplit: split, date: '2027-09-01' }, newRng(july, 1)).state, avg = (c: string) => { const m = s.students.filter((x) => x.classId === c); return m.reduce((a, b) => a + b.entryAverage, 0) / m.length; }; expect(s.combos['10A1' as ClassId]).toBeDefined(); return avg('10A1') - avg('10A2'); };
     expect(gap('lop_chon')).toBeGreaterThan(0.6); expect(Math.abs(gap('deu'))).toBeLessThan(0.4);
   });

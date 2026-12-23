@@ -7,8 +7,8 @@ import { TEACHER_TRAITS, getTrait } from '../data/traits';
 import type { ClassId, Friendship, Gender, HairStyle, Place, Potential, PotentialLean, PotentialTier, Student, SubjectGroup, Teacher, TeacherStatKey, TeacherStats, Trait } from '../types';
 import { clamp } from '../utils/format';
 import { studentAppearance, teacherAppearance } from './appearance';
+import { claimsOf, entryNote } from './entry';
 import { emptyBooks, round1, strongSubjects } from './grades';
-import { hashId } from './hash';
 import { createName } from './naming';
 import { contextOf, pickFitting, rollNature, traitList } from './nature';
 import { DEFAULT_PLACE } from './place';
@@ -140,13 +140,6 @@ export function generateStudentApplicants(seed: number, options: CohortOptions =
   }).map((s) => settleHome(s, place, `${cohortYear}-08-05`));
 }
 
-/** Bài thi tuyển sinh lớp 10: Toán, Ngữ văn, Tiếng Anh, làm tròn tới 0,25 điểm. */
-export function entranceScores(student: Student): { toan: number; van: number; anh: number; average: number } {
-  const score = (index: number, salt: number) => clamp(Math.round(((student.mastery[index] ?? 5) + 0.2 + (hashId(student.id, salt) - 0.5) * 1.7) * 4) / 4, 0, 10);
-  const toan = score(0, 41), van = score(1, 42), anh = score(2, 43);
-  return { toan, van, anh, average: Math.round(((toan + van + anh) / 3) * 100) / 100 };
-}
-
 function rollTeacherStats(rng: Rng, traits: readonly Trait[], bonus: number): TeacherStats {
   const roll = (key: TeacherStatKey, low: number, high: number) =>
     clamp(Math.round(rng.range(low, high) + initialDelta(traits, key)), 20, 92);
@@ -223,11 +216,14 @@ export function generateTeacherCandidates(seed: number, tierBonus = 0, place: Pl
 // Gợi ý
 // ---------------------------------------------------------------------------
 
-/** Gợi ý một lớp cân bằng: nửa nam nửa nữ, chỉ nhìn vào học lực trong hồ sơ. */
+/** Gợi ý một lớp cân bằng: em thuộc diện tuyển thẳng trước, rồi nửa nam nửa nữ theo học lực trong hồ sơ. */
 export function suggestStudents(applicants: readonly Student[], target: number = GAME_CONFIG.suggestedStudentCount): string[] {
   const ranked = [...applicants].sort((a, b) => b.entryAverage - a.entryAverage || (a.code < b.code ? -1 : 1));
-  const half = Math.floor(target / 2);
-  const chosen = new Set([...ranked.filter((s) => s.gender === 'nam').slice(0, half), ...ranked.filter((s) => s.gender === 'nu').slice(0, half)]);
+  const chosen = new Set(ranked.filter((s) => claimsOf(s).direct).slice(0, target));
+  for (const gender of ['nam', 'nu'] as const) {
+    const have = [...chosen].filter((s) => s.gender === gender).length, room = Math.min(Math.floor(target / 2) - have, target - chosen.size);
+    for (const s of ranked.filter((x) => x.gender === gender && !chosen.has(x)).slice(0, Math.max(0, room))) chosen.add(s);
+  }
   for (const s of ranked) {
     if (chosen.size >= target) break;
     chosen.add(s);
@@ -302,6 +298,6 @@ export function enrollStudents(applicants: readonly Student[], classId: ClassId,
     ...s,
     classId,
     friends: friendships.get(s.id) ?? [],
-    notes: [{ date, text: `Trúng tuyển vào lớp ${classId}.`, tone: 'tot' as const }],
+    notes: [{ date, text: entryNote(s, classId), tone: 'tot' as const }, ...s.notes],
   }));
 }

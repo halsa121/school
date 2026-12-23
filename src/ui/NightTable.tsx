@@ -64,7 +64,7 @@ function OpenNight({ school, night, onDone }: { school: SchoolState; night: Nigh
   );
 }
 
-/** Lịch học thêm tối, kẻ như thời khóa biểu: mỗi khối một hàng, mỗi tối một cột. */
+/** Lịch học thêm tối, kẻ như thời khóa biểu: mỗi khối một hàng, mỗi tối một cột, mỗi ô một lớp. */
 export function NightTable({ school }: { school: SchoolState }) {
   const [pick, setPick] = useState<Pick | null>(null), today = weekdayIndex(school.date);
   const grades = GRADES.filter((g) => school.students.some((s) => s.classId?.startsWith(String(g))) || school.nightClasses.some((n) => n.grade === g));
@@ -90,7 +90,7 @@ export function NightTable({ school }: { school: SchoolState }) {
                           </button>
                         );
                       })}
-                      <button type="button" className="cell cell-add" aria-pressed={adding} aria-label={`Mở lớp khối ${grade}, ${NIGHT_DAYS[days].name}`} onClick={() => setPick(adding ? null : { grade, days, open: null })}>+</button>
+                      {list.length === 0 && <button type="button" className="cell cell-add" aria-pressed={adding} aria-label={`Mở lớp khối ${grade}, ${NIGHT_DAYS[days].name}`} onClick={() => setPick(adding ? null : { grade, days, open: null })}>+</button>}
                     </td>
                   );
                 })}

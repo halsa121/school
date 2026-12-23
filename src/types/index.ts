@@ -926,7 +926,7 @@ export interface Admission {
   seed: number;
   /** `closed`: quá hạn 05/08 mà chưa đủ phòng nên không được tuyển. */
   status: 'open' | 'done' | 'skipped' | 'closed';
-  /** Điểm sàn kỳ thi tuyển sinh (từ Cấp 6), thang 10; `null` = chưa thi. */
+  /** Điểm sàn kỳ thi tuyển sinh (từ Cấp 6), tính trên tổng ba bài thi 30 điểm; `null` = chưa thi. */
   cutoff: number | null;
   /** Danh tiếng lúc mở đợt, giữ cố định để danh sách hồ sơ không đổi giữa chừng. */
   basis?: { level: number; reputation: number; wordOfMouth: number; appeal?: number };
@@ -936,6 +936,8 @@ export interface Admission {
   quota?: number;
   /** Điểm sàn công bố lần đầu, trước khi xét bổ sung. */
   announced?: number;
+  /** Thang của điểm sàn; bản lưu cũ không ghi thì còn ở thang 10. */
+  outOf?: 30;
   campaigns?: CampaignId[];
   accepted: Student[];
 }
@@ -1136,7 +1138,7 @@ export interface SchoolState {
   classSplit: 'deu' | 'lop_chon';
   /** Bảng xếp hạng các năm, mới nhất đứng đầu. */
   rankings: Ranking[];
-  lastCutoff: { year: number; value: number } | null;
+  lastCutoff: { year: number; value: number; outOf?: 30 } | null;
   yearbooks: Yearbook[];
   policies: Policies;
   /** Ngày đổi gần nhất của từng nội quy. */

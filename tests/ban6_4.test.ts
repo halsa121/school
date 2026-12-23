@@ -49,7 +49,7 @@ describe('bảng xếp hạng toàn tỉnh', () => {
     const mean = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length, cut = (place: Place, y: number) => rivalsOf({ place, seed: 7 }, y).map((r) => r.cutoff);
     const all = (id: string) => [0, 1, 2, 3, 4].map((ward) => ({ provinceId: id, ward })), avg = (id: string) => mean(all(id).flatMap((p) => cut(p, 2027)));
     const swing = (id: string) => mean(all(id).flatMap((p) => [2027, 2028, 2029, 2030].flatMap((y) => { const a = cut(p, y), b = cut(p, y + 1); return a.map((v, i) => Math.abs(v - (b[i] ?? v))); })));
-    expect(avg('01')).toBeGreaterThan(avg('04') + 0.5); expect(swing('01')).toBeGreaterThan(swing('04'));
+    expect(avg('01')).toBeGreaterThan(avg('04') + 1.5); expect(swing('01')).toBeGreaterThan(swing('04'));
   });
   it('bản lưu cũ xếp lại trên quy mô thật, giữ số liệu của trường mình', () => {
     const state = makeSchool(4242, HN), old = { year: 2027, rows: [{ ...row(6.4, 1, 92), score: 58 }, { name: 'THPT Cũ', mine: false, average: 6, prizes: 0, graduation: 90, score: 52 }] };
@@ -62,7 +62,7 @@ describe('bảng xếp hạng toàn tỉnh', () => {
 
 describe('sức hút tuyển sinh theo địa phương', () => {
   const at = (place: Place, more: Partial<SchoolState> = {}): SchoolState => ({ ...makeSchool(4242, place), date: '2027-07-05', level: 8, admission: { year: 2027, seed: 4321, status: 'open', cutoff: null, basis: { level: 8, reputation: 40, wordOfMouth: 10 }, accepted: [] }, ...more });
-  const lost = (s: SchoolState) => { const rivals = [...rivalsOf(s, 2027), ...magnetsOf(s, 2027)], all = admissionApplicants(s); return all.filter((x) => chosenRival(s, rivals, x, 7.5)).length / all.length; };
+  const lost = (s: SchoolState) => { const rivals = [...rivalsOf(s, 2027), ...magnetsOf(s, 2027)], all = admissionApplicants(s); return all.filter((x) => chosenRival(s, rivals, x, 22.5)).length / all.length; };
   it('cùng Uy tín, đô thị lớn mất nhiều em sang trường khác hơn miền núi', () => { const mean = (id: string) => [0, 1, 2, 3, 4, 5].reduce((n, ward) => n + lost(at({ provinceId: id, ward })), 0) / 6; expect(mean('01')).toBeGreaterThan(mean('04') + 0.08); });
   it('nhóm chiều, phòng điều hòa giữ được nhiều em hơn và kéo em khá tới', () => {
     const plain = at(HN), rich: SchoolState = { ...plain, clubs: ['van_nghe', 'the_thao', 'ngoai_ngu'], rooms: plain.rooms.map((r) => (r.type === 'phong_hoc' ? { ...r, level: 6 as const } : r)) };

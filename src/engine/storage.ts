@@ -15,7 +15,7 @@ import { SCHOOL_LEVELS } from '../data/schoolLevels';
 import { PASS_SUBJECTS, SCORED_SUBJECTS } from '../data/subjects';
 import { LEGACY_TRAITS, STUDENT_TRAITS, TEACHER_TRAITS, modernTraits } from '../data/traits';
 import { cleanUniforms } from '../data/uniforms';
-import type { Alumni, PotentialLean, PotentialTier, Room, RoomLevel, SaveData, SchoolState, SemesterBook, Student, SubjectGroup, SubjectMarks, Teacher, YearRecord } from '../types';
+import type { Admission, Alumni, PotentialLean, PotentialTier, Room, RoomLevel, SaveData, SchoolState, SemesterBook, Student, SubjectGroup, SubjectMarks, Teacher, YearRecord } from '../types';
 import { clamp } from '../utils/format';
 import { modernize } from './appearance';
 import { ensureSeating } from './classLife';
@@ -142,6 +142,11 @@ export function parseSave(text: string): ParseResult {
 
 type OldStudent = Student & { tested?: number; stats?: Record<string, number>; examHistory?: unknown[] };
 /** Chỉ số 0–100 cũ quy về sức học thang 10: 33 thành 5,5; 60 thành 7,1; 85 thành 8,6. */
+/** Điểm sàn trước đây ghi theo trung bình ba môn, nay theo tổng ba môn. */
+const toThirty = ({ cutoff = null, announced, outOf }: Admission): Partial<Admission> & Pick<Admission, 'cutoff'> => {
+  const up = (value: number) => (outOf ? value : value * 3);
+  return cutoff === null ? { cutoff } : { cutoff: up(cutoff), announced: up(announced ?? cutoff), outOf: 30 };
+};
 const toTen = (value: number) => clamp(3.5 + value * 0.06, 1, 9.9);
 
 /** Bản lưu cũ chưa ghi môn giỏi nhất: lấy môn đang học khá nhất. */
@@ -275,6 +280,7 @@ function upgrade(data: SaveData): SaveData {
     place,
     // Bảng cũ chỉ vài trường: xếp lại trên quy mô thật của tỉnh.
     rankings: Array.isArray(school.rankings) ? school.rankings.map((r) => upgradeRanking({ place, seed: school.seed }, r)) : [],
+    lastCutoff: school.lastCutoff ? { year: school.lastCutoff.year, value: school.lastCutoff.outOf ? school.lastCutoff.value : school.lastCutoff.value * 3, outOf: 30 } : null,
     uniforms: cleanUniforms(school.uniforms),
     ...(school.uniforms === undefined || school.uniformsUnset ? { uniformsUnset: true as const } : {}),
     happiness: number(school.happiness, moods.length ? clamp(mean(moods) * 0.75 + mean(school.teachers.map((t) => t.stats.haiLong)) * 0.25, 0, 100) : GAME_CONFIG.startingHappiness),
@@ -285,7 +291,7 @@ function upgrade(data: SaveData): SaveData {
     teachers: school.teachers.map(teacher),
     alumni: school.alumni.map(upgradeAlumni),
     teacherMarket: { ...school.teacherMarket, candidates: school.teacherMarket.candidates.map(teacher) },
-    admission: school.admission && { ...school.admission, ...(school.admission.basis ? { basis: { ...school.admission.basis, reputation: fame.reputation, wordOfMouth: fame.wordOfMouth } } : {}), cutoff: school.admission.cutoff ?? null, accepted: school.admission.accepted.map((s) => repairTraits(settleHome(upgradeStudent(s, school.date, false), place, school.date), school.date)) },
+    admission: school.admission && { ...school.admission, ...(school.admission.basis ? { basis: { ...school.admission.basis, reputation: fame.reputation, wordOfMouth: fame.wordOfMouth } } : {}), ...toThirty(school.admission), accepted: school.admission.accepted.map((s) => repairTraits(settleHome(upgradeStudent(s, school.date, false), place, school.date), school.date)) },
     counters: { ...counters, cohorts: counters.cohorts.map((c) => (c.averageScore > 10 ? { ...c, averageScore: toTen(c.averageScore) } : c)) },
     timetables: record(school.timetables, {}), seating: record(school.seating, {}), officers: officersOf(record(school.officers, {})), clubs: Array.isArray(school.clubs) ? school.clubs.filter((id) => CLUBS.some((c) => c.id === id)) : [],
     meeting: validMeeting(school.meeting) ? school.meeting : null, romances: Array.isArray(school.romances) ? school.romances.filter((r) => isObject(r) && isText(r.a) && isText(r.b) && [1, 2, 3, 4].includes(r.stage)) : [],

@@ -2,7 +2,7 @@
 
 Webgame quản lý và nhập vai một trường THPT tư thục ở Việt Nam, nhìn cắt lớp từ bên hông như nhà búp bê. Vite + React + TypeScript, cảnh vẽ bằng Canvas 2D. Chạy hoàn toàn trên trình duyệt, không cần mạng.
 
-Bắt đầu ngày 01/09/2026 với 180 triệu đồng, một dãy nhà hai tầng: Tầng 1 có phòng Hiệu trưởng, phòng giáo viên, lán xe và nhà vệ sinh; Tầng 2 có lớp 10A1. Đích đến là Cấp 20: tòa nhà 15 tầng × 20 ô, mỗi khối tới 15 lớp.
+Bắt đầu ngày 01/09/2026 với 180 triệu đồng, một dãy nhà ba tầng: Tầng 1 có sảnh và hai nhà xe; Tầng 2 có phòng Hiệu trưởng, phòng giáo viên và nhà vệ sinh; Tầng 3 có lớp 10A1. Đích đến là Cấp 20: tòa nhà 15 tầng × 20 ô, mỗi khối tới 15 lớp.
 
 ## Lối chơi
 
@@ -95,7 +95,10 @@ Xe đạp, xe máy vào nhà gửi xe bằng cửa sau (`SHED_DOOR` ở `src/eng
 | Ở trọ | Em ở tỉnh khác hoặc xã xa trên 35 km thuê trọ gần trường, tốn tiền phòng, dễ muộn học hơn; có Ký túc xá (Cấp 12) thì xếp giường theo năm hạng | `data/lodging.ts`, `engine/lodging.ts` |
 | Cá tính | Sinh theo ba bước: tính cách nền và gia cảnh, năng lực và điểm, rồi chọn trong 38 cá tính hợp với cả hai. Mỗi tháng xét lại một lần, đổi chậm | `data/traitFit.ts`, `engine/nature.ts` |
 | Tiềm năng | Chưa bộc lộ → có dấu hiệu nổi trội → lộ rõ môn giỏi nhất, bậc và định hướng. Ngưỡng nằm ở `GAME_CONFIG.insight` | `data/insight.ts`, `engine/insight.ts` |
+| Điểm thi lớp 10 | Toán + Ngữ văn + Ngoại ngữ + điểm ưu tiên (2 hoặc 1) + điểm khuyến khích (không quá 1,5). Năm diện tuyển thẳng được xếp chỗ trước. Điểm sàn tính trên thang 30, bản lưu cũ thang 10 tự đổi. Tỉ lệ gặp từng diện ở `GAME_CONFIG.entrance.claims` | `data/entry.ts`, `engine/entry.ts` |
 | Trường cạnh tranh | Mỗi tỉnh có tổng số trường, số đối thủ trực tiếp và cơ cấu Chuyên, tốp đầu, đại trà, tư thục riêng. Con số là ước lượng, sửa ở `PROVINCE_SCALE` | `data/provinceScale.ts`, `engine/localSchools.ts`, `engine/region.ts` |
+
+Tầng 1 có hành lang như các tầng trên: nền nhà ở `WORLD.baseY`, mép ngoài hành lang trùng đường rào cổng `WORLD.groundY`, lan can nối vào trụ cuối hàng rào và chỉ chừa lối ở cổng phụ. Mọi người ra vào trường đều qua cổng. Lịch tối mỗi khối một lớp mỗi buổi.
 
 Bản lưu cũ tự nâng cấp khi mở: em ở xa chuyển sang ở trọ, cá tính trái hẳn được thay, tiềm năng chỉ giữ cho em từng có giải hoặc học nổi bật lâu dài, bảng xếp hạng tính lại trên toàn tỉnh.
 

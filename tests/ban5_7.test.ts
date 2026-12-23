@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { GATE_ORIGIN, paintGate } from '../src/art/scenery';
+import { FENCE_END, GATE_ORIGIN, paintGate } from '../src/art/scenery';
 import { ActorSystem } from '../src/engine/actors';
 import { bellsOf } from '../src/engine/bells';
 import { isAbsent } from '../src/engine/learning';
-import { NOTICE_BOARD, WORLD } from '../src/engine/worldLayout';
+import { NOTICE_BOARD, WALKWAY, WORLD, hallLine } from '../src/engine/worldLayout';
 import { stallsAt } from '../src/engine/vendors';
 import { isRaining, weatherToday } from '../src/engine/weather';
 import { addDays } from '../src/utils/date';
@@ -12,11 +12,10 @@ import { makeSchool } from './helpers';
 const base = makeSchool();
 
 describe('sân trường cân giữa, rào liền tòa nhà', () => {
-  it('hàng rào mặt tiền chạy tới sát tường tòa nhà', () => {
+  it('trụ cuối của hàng rào là trụ đầu của lan can hành lang Tầng 1, chân hai bên thẳng hàng', () => {
     const end = GATE_ORIGIN.x + paintGate(false).w;
-    // Rào ngàm vào cột góc: phủ hết chân cột mà không lấn quá vào hành lang.
-    expect(end).toBeGreaterThanOrEqual(WORLD.corridorX + 8);
-    expect(end).toBeLessThan(WORLD.corridorX + 16);
+    expect(FENCE_END).toBe(WORLD.corridorX - 20); expect(end).toBeGreaterThan(FENCE_END + 12); expect(end).toBeLessThan(WORLD.corridorX + 16);
+    expect(Math.abs(WORLD.baseY + WALKWAY - WORLD.groundY)).toBeLessThanOrEqual(3); expect(hallLine(1)).toBeGreaterThan(WORLD.baseY); expect(hallLine(1)).toBeLessThan(WORLD.baseY + WALKWAY);
   });
   it('cột cờ và bảng tin nằm ở khoảng giữa sân', () => {
     expect(Math.abs(WORLD.flagX - WORLD.corridorX / 2)).toBeLessThan(40);

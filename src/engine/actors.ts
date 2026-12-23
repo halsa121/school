@@ -37,7 +37,7 @@ import { isHot, isRaining, pouring, weatherToday } from './weather';
 import { lasts, lastingNote } from './lasting';
 import { GAMES, pose as posePlayer, yardGames, type GameKind, type PlayGame } from './play';
 import { charter, curbSpot, dispatch, hashId, ownVehicleOf, stepFleet, transportOf, type OwnVehicle, type Vehicle } from './traffic';
-import { BALCONY_SPOTS, BOARD_READERS, BOARD_SPOTS, CANTEEN_QUEUE, CLASS_SEATS, CORRIDOR_SPOTS, DUTY_SPOTS, SHED_DOOR, LOBBY_SLOT, LOBBY_SEATS, LOBBY_SPOTS, shedDoorX, moved, GATE_WATCH, REMIND_SPOTS, ROOM_SPOTS, STREET_GATE_X, TEACHING_SPOTS, WASHERS, WORLD, YARD_SPOTS, FLOOR_STRIDE, ROOM_H, classroomSeats, floorBaseline, getSlot, hallLine, hallSpread, parkingSpot, roomRect, STAIR_BAY, stairBays, worldWidth, type Spot } from './worldLayout';
+import { BALCONY_SPOTS, BOARD_READERS, BOARD_SPOTS, CANTEEN_QUEUE, CLASS_SEATS, CORRIDOR_SPOTS, DUTY_SPOTS, SHED_DOOR, LOBBY_SLOT, LOBBY_SEATS, LOBBY_SPOTS, shedDoorX, moved, GATE_WATCH, REMIND_SPOTS, ROOM_SPOTS, STREET_GATE_X, TEACHING_SPOTS, WASHERS, WORLD, YARD_SPOTS, FLOOR_STRIDE, ROOM_H, classroomSeats, floorBaseline, getSlot, hallLine, HALL_SPREAD, parkingSpot, roomRect, STAIR_BAY, stairBays, worldWidth, type Spot } from './worldLayout';
 
 /** Vùng vẽ của nhân vật: quyết định lớp trước / sau so với tường nhà. */
 export type Zone = 'yard' | 'walk' | 'roof' | 'away' | `room:${string}` | `hall:${number}` | `stair:${number}`;
@@ -148,8 +148,8 @@ const CUSTOMERS_PER_STALL = 14;
 /** Tiếng rao cách nhau và hiện trong bao lâu, tính bằng giây thật. */
 const CRY = { every: 5.5, shown: 3.4 } as const;
 const AWAY: Waypoint = { x: -60, y: 734, zone: 'away' };
-/** Chỗ từ sân bước sang thềm tòa nhà. */
-const PORCH = { x: WORLD.corridorX - 28, y: 673 }, PORCH_STEP = WORLD.corridorX + 6;
+/** Chỗ từ sân bước sang đầu hành lang Tầng 1. */
+const PORCH = { x: WORLD.corridorX - 30, y: hallLine(1) }, PORCH_STEP = WORLD.corridorX + 6;
 /** Chỗ ngồi chơi trên sân thượng, tính từ mép mái. */
 const roofSpots = (roofY: number): Spot[] => [{ x: WORLD.corridorX + 360, y: roofY - 40, pose: 'idle', facing: 1 }, { x: WORLD.corridorX + 396, y: roofY - 40, pose: 'idle', facing: -1 }, { x: WORLD.corridorX + 500, y: roofY - 46, pose: 'sit_side', facing: 1 }, { x: WORLD.corridorX + 548, y: roofY - 46, pose: 'sit_side', facing: -1 }];
 /** Góc sân thể thao: có hôm đá bóng, có hôm ném bóng rổ. */
@@ -451,7 +451,8 @@ export class ActorSystem {
         // Sắp vào ca chiều thì thôi mua, quay vào lớp ngay.
         const back = phase === 'afternoon' || early;
         if (back && (actor.buying || actor.dining)) Object.assign(actor, { buying: null, dining: false, delay: 0 });
-        const onTheWay = back ? [] : actor.route.filter((w) => w.transit);
+        // Chỉ giữ đoạn đang đi dở. Em còn trong sân mà bỏ ý định ra hàng quà thì quay lại luôn, không cắt ngang qua rào.
+        const cut = actor.route.findIndex((w) => !w.transit), onTheWay = back ? [] : actor.route.slice(0, cut < 0 ? undefined : cut);
         // Nghỉ trưa, em nào thèm quà thì ra cổng mua rồi mới quay vào; em đang có chân trong trò chơi thì không đi.
         const stop = noon && person.kind === 'student' && place.task === undefined && !this.games.some((g) => g.players.includes(person.id)) ? this.stopAt(person.id, 'r') : null;
         const plain = onTheWay.length === 0;
@@ -551,7 +552,7 @@ export class ActorSystem {
   private hurry(actor: Actor): void {
     // Hành lang rộng nên mỗi người đi một lối, không nối đuôi nhau trên cùng một vạch.
     const lane = hashId(actor.personId, 145) * 2 - 1;
-    for (const w of actor.route) if (w.zone.startsWith('hall:')) { const floor = Number(w.zone.slice(5)); if (w.y === hallLine(floor)) w.y = Math.round(w.y + lane * hallSpread(floor)); }
+    for (const w of actor.route) if (w.zone.startsWith('hall:')) { const floor = Number(w.zone.slice(5)); if (w.y === hallLine(floor)) w.y = Math.round(w.y + lane * HALL_SPREAD); }
     let length = 0, { x, y } = actor;
     for (const w of actor.route) { if (w.speed === undefined) length += Math.hypot(w.x - x, w.y - y); x = w.x; y = w.y; }
     actor.pace = Math.max(this.brisk, (length * this.brisk) / (WALK_SPEED * LONGEST_WALK));
