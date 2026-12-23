@@ -398,7 +398,7 @@ function confessionHolds(state: SchoolState, c: ConfessionCondition): boolean {
     case 'society': return societyOn(state, c.id);
     case 'worker': return roleStatus(state, c.role).mood === c.mood;
     case 'gateJam': return state.gateJam !== null;
-    case 'lodging': return state.students.some((s) => s.classId !== null && (c.where === 'o_tro' ? rents(s) : inDorm(s))) && !(c.noDorm && state.rooms.some((r) => r.type === 'ky_tuc_xa')) && !(c.hot && !isHot(weatherToday(state)));
+    case 'lodging': return state.students.some((s) => s.classId !== null && (c.where === 'o_tro' ? rents(s) : inDorm(s))) && !(c.noDorm && (state.rooms.some((r) => r.type === 'ky_tuc_xa') || state.campus.lands.some((l) => l.dorm))) && !(c.hot && !isHot(weatherToday(state)));
     case 'called': return false;
   }
 }

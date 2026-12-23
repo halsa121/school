@@ -1,3 +1,4 @@
+import { campusLevel } from './campusCore';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { ENTRY_TOTAL } from '../data/entry';
 import { scaleOf } from '../data/provinceScale';
@@ -94,7 +95,7 @@ export function appealOf(state: SchoolState): Appeal {
   const teaching = state.teachers.length ? mean(state.teachers.map((t) => t.stats.chuyenMon)) : 50, far = group === 4 ? 1.6 : group === 3 ? 1.2 : 1;
   const parts = [
     { name: 'Nhóm chiều, câu lạc bộ', value: state.clubs.length * A.club + Math.min(4, activeSocieties(state).length * 0.5) }, { name: 'Phòng điều hòa', value: cool * A.cooling }, { name: 'Giảng dạy', value: clamp((teaching - 60) * A.teaching, -4, 7) },
-    { name: 'Ký túc xá', value: bestRoom(state, 'ky_tuc_xa') > 0 ? A.dorm * far : 0 },
+    { name: 'Ký túc xá', value: Math.max(bestRoom(state, 'ky_tuc_xa'), campusLevel(state)) > 0 ? A.dorm * far : 0 },
   ].map((p) => ({ ...p, value: Math.round(p.value * 10) / 10 }));
   return { total: Math.round(parts.reduce((sum, p) => sum + p.value, 0) * 10) / 10, parts };
 }

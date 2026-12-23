@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { GAME_CONFIG } from '../config/gameConfig';
-import { DEPARTMENTS, DEPUTY_POSTS, UNION_POST, type PostDef } from '../data/posts';
+import { DEPARTMENTS, DEPUTY_POSTS, KEEPER_POST, UNION_POST, type PostDef } from '../data/posts';
 import { getSchoolLevel } from '../data/schoolLevels';
 import { getSubjectGroup } from '../data/subjects';
 import { ATTITUDES, workerDef } from '../data/workers';
@@ -57,7 +57,7 @@ function Posts({ school }: { school: SchoolState }) {
   const sent = school.teachers.filter((t) => t.trainedIn === year).length, able = school.teachers.filter((t) => trainingProblem(school, t) === null).sort((a, b) => a.stats.chuyenMon - b.stats.chuyenMon);
   return (
     <>
-      <section><h2>Ban Giám hiệu, Đoàn trường</h2><div className="officers">{[...DEPUTY_POSTS, UNION_POST].map((p) => <PostCard key={p.id} school={school} post={p} />)}</div></section>
+      <section><h2>Ban Giám hiệu, Đoàn trường</h2><div className="officers">{[...DEPUTY_POSTS, UNION_POST, KEEPER_POST].map((p) => <PostCard key={p.id} school={school} post={p} />)}</div></section>
       <section><h2>Bốn tổ chuyên môn</h2><div className="officers">{DEPARTMENTS.map((p) => <PostCard key={p.id} school={school} post={p} />)}</div></section>
       {slots > 0 && summer && (
         <section>

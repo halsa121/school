@@ -4,7 +4,7 @@ import { S as CLB, societyOn } from './societyCore';
 import { clamp } from '../utils/format';
 import { isStaff, isTeaching } from './careers';
 
-type PostState = Pick<SchoolState, 'posts' | 'teachers' | 'level'>;
+type PostState = Pick<SchoolState, 'posts' | 'teachers' | 'level'> & Partial<Pick<SchoolState, 'campus'>>;
 const byId = new Map(POSTS.map((p) => [p.id, p]));
 
 /** Người đang giữ một chức vụ; người đã nghỉ, đang bị đình chỉ hoặc không còn cơ hữu thì coi như trống. */
@@ -17,6 +17,7 @@ export const postsOf = (state: PostState, teacherId: string): PostDef[] => POSTS
 /** Vì sao người này không giữ được chức vụ; `null` = giữ được. */
 export function postProblem(state: PostState, post: PostDef, teacher: Teacher): string | null {
   if (state.level < post.level) return `Mở khóa ở Cấp ${post.level}.`;
+  if (post.id === 'quan_nhiem' && !state.campus?.lands.some((l) => l.dorm)) return 'Cần có khu Ký túc xá trước.';
   if (!isStaff(teacher)) return 'Chỉ giáo viên cơ hữu mới giữ chức vụ.';
   if (!isTeaching(teacher)) return `${teacher.fullName} đang bị tạm đình chỉ.`;
   if (post.groups && !post.groups.includes(teacher.subjectGroup)) return `${teacher.fullName} không thuộc ${post.name}.`;
@@ -24,7 +25,7 @@ export function postProblem(state: PostState, post: PostDef, teacher: Teacher): 
 }
 /** Mức hợp chức vụ, 0–100: tổ trưởng cần chuyên môn, việc phong trào cần truyền cảm hứng. */
 export const postFit = (post: PostDef, t: Teacher): number =>
-  post.id === 'doan' || post.id === 'hieu_pho_pt' ? t.stats.truyenCamHung * 0.7 + t.stats.kyLuat * 0.3 : post.id === 'hieu_pho_cm' ? t.stats.chuyenMon * 0.6 + t.stats.kyLuat * 0.4 : t.stats.chuyenMon * 0.75 + t.stats.truyenCamHung * 0.25;
+  post.id === 'quan_nhiem' ? t.stats.kyLuat * 0.75 + t.stats.truyenCamHung * 0.25 : post.id === 'doan' || post.id === 'hieu_pho_pt' ? t.stats.truyenCamHung * 0.7 + t.stats.kyLuat * 0.3 : post.id === 'hieu_pho_cm' ? t.stats.chuyenMon * 0.6 + t.stats.kyLuat * 0.4 : t.stats.chuyenMon * 0.75 + t.stats.truyenCamHung * 0.25;
 
 /** Sức ảnh hưởng 0–1 của người giữ chức; 0 khi còn trống. */
 export function postPower(state: PostState, id: PostId): number {

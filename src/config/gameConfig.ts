@@ -179,6 +179,14 @@ export const GAME_CONFIG = {
    * Câu lạc bộ chính thức. `joy`, `fame`, `conduct`: phần góp vào Hạnh phúc, Uy tín, Hạnh kiểm khi câu lạc bộ mạnh ở mức 1; tổng có trần.
    * Mỗi buổi: mỗi em thân thêm với `partners` bạn, sức học và dấu hiệu năng khiếu nhích lên ở môn của câu lạc bộ.
    */
+  /** Khu Ký túc xá ngoài trường, quỹ đất và xe buýt. */
+  campus: {
+    busRuns: 2, lateNoBus: 46, freeze: 15, dryer: 6, joy: 0.75, joyMax: 5, half: 0.5, meals: 620_000, shop: 45_000, shopStep: 14_000,
+    /** Sau giờ giới nghiêm 22:00: tự học, tình bạn, chuyện ban đêm. */
+    lift: 0.0085, ceiling: 8.8, insight: 0.55, bondMax: 100, drift: 0.12,
+    sneak: 0.055, quarrel: 0.03, ill: 0.02, restDays: 2, fame: 0.25, word: 0.12, wordMax: 1.5, sneakConduct: 2.5, thanksJoy: 0.15,
+    dry: 0.6,
+  },
   societies: {
     minLevel: 11, perStudent: 2, perAdvisor: 2, least: 4, base: 14, first: 0.98, second: 1.2, steadyDays: 120,
     joy: { the_thao: 1, my_thuat: 0.3, co: 0.35, sach: 0.4, thien_nguyen: 0.3, phat_thanh: 0.9, am_nhac: 1.5, ky_nang: 0.4, nau_an: 0.8, truyen_thong: 0.3, vu_dao: 1.6, tranh_bien: 0.2, ngoai_ngu: 0.3, khkt: 0.2, lich_su: 0.4, thien_van: 0.9 }, joyMax: 5,

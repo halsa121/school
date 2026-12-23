@@ -7,6 +7,7 @@ import type { FeedItem, Place, SchoolState, Student, Teacher } from '../types';
 import { formatVND } from '../utils/format';
 import type { ActionResult } from './actions';
 import { addDrive } from './classLife';
+import { berthOf, keeperOf } from './campusCore';
 import { postNotice } from './eventsEngine';
 import { standingOf } from './grades';
 import { hashId } from './hash';
@@ -23,7 +24,8 @@ export function settleHome<T extends Student>(student: T, place: Place, date: st
   const now = student.family.detail, fits = far ? home.away.includes(now) : !home.away.includes(now), detail = fits ? now : pick(far ? home.away : home.details, student.id);
   const family = detail === now ? student.family : { ...student.family, detail };
   if (!far) {
-    if (!student.lodging) return family === student.family ? student : { ...student, family };
+    // Em được suất học bổng nội trú thì nhà gần vẫn ở khu Ký túc xá.
+    if (!student.lodging || student.lodging.site) return family === student.family ? student : { ...student, family };
     const { lodging: _, ...rest } = student;
     return { ...rest, family } as T;
   }
@@ -44,12 +46,13 @@ const steady = (s: Student): boolean => s.conduct >= GAME_CONFIG.conduct.tot, sh
 /** Không ai gọi dậy, không ai nhắc ngủ. Có nền nếp thì đỡ hẳn; ở Ký túc xá có thầy cô Quản nhiệm điểm danh lúc 22:00. */
 export function lodgerSlip(s: Student, what: keyof typeof LODGING.slip): number {
   if (!s.lodging) return 0;
+  // Ở khu Ký túc xá ngoài trường thì còn tùy phòng tắm, nhà ăn và chỗ trên xe buýt, tính riêng ở campusCore.
   return s.lodging.kind === 'ky_tuc' ? -0.5 : LODGING.slip[what] * (steady(s) ? LODGING.steady : shaky(s) ? LODGING.shaky : 1);
 }
 /** Xa nhà thì em có ý thức tự lập hơn, em chưa vững dễ trượt dài. */
 export function lodgerConduct(state: SchoolState, s: Student): number {
   if (!s.lodging) return 0;
-  if (s.lodging.kind === 'ky_tuc') return LODGING.conduct.dorm * (0.5 + (dormKeeper(state)?.stats.kyLuat ?? 0) / 100);
+  if (s.lodging.kind === 'ky_tuc') return LODGING.conduct.dorm * (0.5 + ((s.lodging.site ? keeperOf(state) : dormKeeper(state))?.stats.kyLuat ?? 0) / 100);
   return steady(s) ? LODGING.conduct.steady : shaky(s) ? LODGING.conduct.shaky : 0;
 }
 /** Nhiều em ở trọ Hạnh kiểm chưa vững thì chuyện trốn tiết dễ xảy ra hơn. */
@@ -79,7 +82,7 @@ export function dormOf(state: Pick<SchoolState, 'rooms' | 'students'>): Dorm | n
   const rooms = state.rooms.filter((r) => r.type === 'ky_tuc_xa');
   if (rooms.length === 0) return null;
   const level = Math.max(...rooms.map((r) => r.level)), grade = dormGrade(level), beds = rooms.reduce((sum, r) => sum + (ROOM_DEFS.ky_tuc_xa.levels[r.level - 1]?.capacity ?? 0), 0);
-  const residents = state.students.filter(inDorm);
+  const residents = state.students.filter((s) => inDorm(s) && !s.lodging?.site);
   const applicants = state.students.filter((s) => rents(s) && s.classId !== null && hashId(s.id, 167) >= LODGING.stayOut[s.family.backgroundId]).map((student) => {
     // Suất ưu tiên xét theo mức của hạng Phổ thông.
     const priority = strapped(student), need = priority ? (DORM_GRADES[0] as DormGrade) : grade;
@@ -113,7 +116,7 @@ export function admitToDorm(state: SchoolState): ActionResult {
 
 /** Đầu ngày: ai mất chỗ hoặc sa sút nền nếp thì ra trọ; mỗi thứ Hai xét đơn một lượt. */
 export function dormDay(state: SchoolState): { state: SchoolState; feed: FeedItem[] } {
-  const feed: FeedItem[] = [], dorm = dormOf(state), living = dorm?.residents ?? state.students.filter(inDorm);
+  const feed: FeedItem[] = [], dorm = dormOf(state), living = dorm?.residents ?? state.students.filter((s) => inDorm(s) && !s.lodging?.site);
   let next = state;
   const over = [...living].sort((a, b) => b.conduct - a.conduct).slice(dorm?.beds ?? 0), out = new Set([...over, ...living.filter((s) => dorm && s.conduct < DORM_GRADES[0]!.conduct - 8)].map((s) => s.id));
   if (out.size > 0) {
@@ -135,8 +138,10 @@ export function rentDay(state: SchoolState): SchoolState {
 }
 
 /** Dòng "Chỗ ở" trong hồ sơ. */
-export function homeText(state: Pick<SchoolState, 'place' | 'rooms'>, s: Student): string {
+export function homeText(state: Pick<SchoolState, 'place' | 'rooms' | 'campus'>, s: Student): string {
   if (!s.lodging) return 'Ở nhà với gia đình';
+  const berth = s.lodging.site ? berthOf(state, s) : null;
+  if (berth) return `Phòng ${berth.room.id}, ${berth.site.name}, hạng ${berth.rank.name}${s.lodging.aid === 'mien' ? ', miễn phí nội trú' : s.lodging.aid === 'giam' ? ', giảm nửa phí' : ''}`;
   if (s.lodging.kind === 'ky_tuc') return `Ký túc xá trường${s.lodging.priority ? ', suất ưu tiên' : ''}`;
   return `Ở trọ gần trường, khoảng ${formatVND(lodgingCost(state.place, s))}/tháng`;
 }

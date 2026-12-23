@@ -1002,3 +1002,45 @@ body:has(.countdown) .toasts { top: 102px; }
 .honour-list { display: grid; gap: 8px; max-height: 320px; overflow-y: auto; font-size: 14px; }
 .honour-list ul { margin-top: 2px; padding-left: 12px; }
 .room-preview.is-small { max-width: 300px; }
+
+/* Đất đai và Ký túc xá */
+.area-switch { position: absolute; z-index: 3; bottom: 66px; left: 50%; transform: translateX(-50%); display: flex; gap: 4px; max-width: calc(100% - 16px); }
+.area-switch .hud-btn { white-space: nowrap; font-size: 13px; padding-inline: 10px; }
+.area-switch .hud-btn[aria-pressed='true'] { background-color: #ffe9a8; }
+.land-market { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; --map-height: 300px; }
+.plots, .rank-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
+.plot { display: grid; gap: 4px; padding: 10px 12px; background: #fff8e6; border: 2px solid #dcc59a; border-radius: 5px; font-size: 14px; align-content: start; }
+.plot.is-open { border-color: #dca02d; background: #fff3cf; }
+.plot.is-own { background: #eef6df; border-color: #a9c98a; }
+.plot.is-locked { opacity: 0.7; }
+.plot .btn { justify-self: start; margin-top: 4px; }
+.cell-head { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; justify-content: space-between; }
+.cell-body { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 14px; align-items: start; }
+.campus-preview { width: 100%; height: auto; border: 2px solid #7a5a63; border-radius: 4px; }
+.feelings { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 2px 18px; font-size: 14px; margin-top: 6px; }
+.feelings li { display: flex; justify-content: space-between; gap: 8px; }
+.mini-house { display: grid; gap: 5px; }
+.mini-floor { display: grid; grid-template-columns: 54px repeat(6, minmax(0, 1fr)); gap: 5px; align-items: stretch; font-size: 13px; }
+.mini-floor > span { align-self: center; color: var(--ink-soft); }
+.mini { display: grid; gap: 1px; min-height: 48px; padding: 5px 6px; background: #fff3d6; border: 2px solid #cdae7c; border-radius: 4px; text-align: left; font-size: 12px; overflow: hidden; }
+.mini b { overflow-wrap: anywhere; line-height: 1.2; }
+.mini span { color: var(--ink-soft); }
+.mini.is-empty { background: #efe6d6; border-style: dashed; }
+.mini.is-alarm { border-color: var(--red); }
+.mini[aria-pressed='true'] { background: #ffe39a; border-color: #b0761f; }
+.dorm-list { display: grid; gap: 4px; font-size: 14px; }
+.dorm-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 4px 6px; border-bottom: 1px solid #e3d3b2; }
+.dorm-list li > div:first-child { grid-column: 1 / 3; }
+.dorm-list small { display: block; color: var(--ink-soft); }
+@media (max-width: 720px) {
+  .land-market, .cell-body { grid-template-columns: minmax(0, 1fr); --map-height: 220px; }
+  .campus-preview { max-width: 230px; }
+  .mini-floor { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .mini-floor > span { grid-column: 1 / -1; }
+  .area-switch .hud-btn { font-size: 12px; padding-inline: 7px; }
+}
+.bed-count { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-bottom: 12px; font-size: 14px; }
+.bed-count div { display: flex; gap: 6px; }
+.bed-count dt { color: var(--ink-soft); }
+.bed-count dd { margin: 0; font-weight: 700; }
+@media (max-width: 480px) { .hud-cap { display: none; } }

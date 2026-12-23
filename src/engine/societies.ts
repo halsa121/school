@@ -1,3 +1,4 @@
+import { bestHall } from './campusCore';
 import { getSociety, type SocietyDef } from '../data/societies';
 import { SCORED_SUBJECTS, getSubject } from '../data/subjects';
 import type { FeedItem, ISODate, SchoolState, ScoredSubjectId, Society, SocietyBudget, SocietyId, Student, Teacher } from '../types';
@@ -120,8 +121,8 @@ function ownNeeds(state: SchoolState, id: SocietyId): Need[] {
 const people2 = (text: string, n: number, from: number): Need => ({ text, ok: n >= from, now: `${n}/${from}` });
 const hired = (state: SchoolState, role: 'thu_thu' | 'y_te', text: string): Need => { const n = roleStatus(state, role).staff.length; return { text, ok: n > 0, now: n > 0 ? 'đã có' : 'chưa có' }; };
 /** Khu Ký túc xá trên đất riêng đã có nhà ăn, sân chơi chưa. */
-export const hasDormHall = (state: SchoolState): boolean => state.level > 99;
-export const hasDormCourt = (state: SchoolState): boolean => state.level > 99;
+export const hasDormHall = (state: SchoolState): boolean => bestHall(state, 'nha_an') > 0;
+export const hasDormCourt = (state: SchoolState): boolean => bestHall(state, 'san') > 0;
 
 /** Toàn bộ điều kiện mở một câu lạc bộ, kèm tình trạng hiện tại. */
 export function needsOf(state: SchoolState, id: SocietyId): Need[] {

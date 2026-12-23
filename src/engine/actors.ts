@@ -584,7 +584,7 @@ export class ActorSystem {
 
   /** Chỗ đứng trong Ký túc xá của em ở nội trú; `null` nếu em ở ngoài. */
   private bunk(person: Student | Teacher): Waypoint | null {
-    if (!this.dorm || person.kind !== 'student' || person.lodging?.kind !== 'ky_tuc') return null;
+    if (!this.dorm || person.kind !== 'student' || person.lodging?.kind !== 'ky_tuc' || person.lodging.site) return null;
     const rect = roomRect(this.dorm);
     return { x: rect.x + 110 + Math.round(hashId(person.id, 170) * 80), y: rect.y + 148 + Math.round(hashId(person.id, 171) * 6), zone: `room:${this.dorm.id}` };
   }

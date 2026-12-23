@@ -45,6 +45,7 @@ export function roomTypeProblem(state: BuildState, type: RoomTypeId): string | n
   const def = ROOM_DEFS[type];
   const need = def.levels[0]?.requiredSchoolLevel ?? 1;
   if (state.level < need) return `Mở khóa ở Cấp ${need}.`;
+  if (type === 'ky_tuc_xa') return 'Ký túc xá nay xây trên đất mua thêm, ở mục Đất đai & Ký túc xá.';
   const count = state.rooms.filter((r) => r.type === type).length;
   if (type === 'phong_hoc') {
     const limit = classroomLimit(state.level);

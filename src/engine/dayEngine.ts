@@ -1,3 +1,5 @@
+import { campusJoy, campusLevel } from './campusCore';
+import { campusCosts, campusIncome, campusMorning, campusNight, campusRush } from './campusLife';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { ROOM_DEFS, scaled } from '../data/rooms';
 import { getSubject } from '../data/subjects';
@@ -138,7 +140,7 @@ export function happinessTarget(state: SchoolState): number {
     + mean(state.teachers.map((t) => t.stats.haiLong)) * H.teachers + averageAffinity(state.students) * H.friends
     + (isExamDay(state.date) ? H.exam * (societyOn(state, 'sach') ? CLB.examCalm : 1) : 0) + (isHot(weatherToday(state)) ? H.hot * lowRooms : 0)
     + ruleTotal(state, 'happiness') + policyMood(state) + (activeSpeech(state) === 'phong_trao' ? 3 : 0) + (state.clubs.includes('van_nghe') ? 1.5 : 0) + (state.clubs.includes('the_thao') ? 1 : 0)
-    + workersJoy(state) + postsJoy(state) + sightJoy(state) + societyJoy(state);
+    + workersJoy(state) + postsJoy(state) + sightJoy(state) + societyJoy(state) + campusJoy(state);
 }
 
 function settleTeachers(state: SchoolState, kind: DayKind): Teacher[] {
@@ -173,7 +175,7 @@ function settleTeachers(state: SchoolState, kind: DayKind): Teacher[] {
 export function reputationTarget(state: SchoolState): number {
   const { achievement, happiness } = computeIndicators(state), R = D.reputation;
   return clamp(R.base + achievementWeight(achievement) * R.achievement + happiness * R.happiness + state.wordOfMouth * R.wordOfMouth + state.level * R.perLevel + competitionOf(placeInfo(state.place).ward) * R.competition
-    + scaled(E.dormFame, bestRoom(state, 'ky_tuc_xa')) + scaled(E.heritage, bestRoom(state, 'phong_truyen_thong')) + ruleTotal(state, 'reputation') + policyTotal(state, 'reputation') + workersFame(state) + seniorFame(state) + societyFame(state), 0, R.max);
+    + scaled(E.dormFame, Math.max(bestRoom(state, 'ky_tuc_xa'), campusLevel(state))) + scaled(E.heritage, bestRoom(state, 'phong_truyen_thong')) + ruleTotal(state, 'reputation') + policyTotal(state, 'reputation') + workersFame(state) + seniorFame(state) + societyFame(state), 0, R.max);
 }
 
 export const snapshot = (state: SchoolState): SchoolState['dayStart'] => ({
@@ -194,7 +196,9 @@ function closeDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed
     next = { ...next, reputation: clamp(toward(next.reputation, goal, goal < next.reputation ? D.reputation.fall : D.reputation.drift) + fair, 0, 100) };
   }
   if (isLearningDay(kind)) { const grown = growTraits(next); next = grown.state; feed.push(...grown.feed); const seen = settleInsight(next); next = seen.star ? postNotice(seen.state, 'lo_nang_khieu', newRng(next, 51), { studentId: seen.star.id }, { mon: getSubject(bestOf(seen.star)).name }) : seen.state; feed.push(...seen.feed); }
-  next = watchTeachers(next, isLearningDay(kind));
+  const night = campusNight(next, kind);
+  next = watchTeachers(night.state, isLearningDay(kind));
+  feed.push(...night.feed);
   if (next.fund < 0) {
     const days = next.counters.consecutiveNegativeDays + 1;
     next = { ...next, counters: { ...next.counters, consecutiveNegativeDays: days, negativeFundDates: [...next.counters.negativeFundDates, next.date].slice(-60) }, gameOver: days >= GAME_CONFIG.bankruptcyDays };
@@ -231,7 +235,7 @@ function openDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed:
 
   if (month === '09' && day === '01' && next.counters.academicYearsCompleted > 0) {
     const year = startNewYear(next, rng);
-    next = year.state;
+    next = { ...year.state, campus: { ...year.state.campus, thanks: 0 } };
     feed.push(...year.feed);
   }
   if (next.date.slice(5) === '08-02' && roomNeed(next).missing > 0) {
@@ -292,6 +296,7 @@ function openDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed:
     }
     const dorm = kind === 'summer' ? 0 : dormIncome(next);
     if (dorm > 0) next = spend(next, 'hoc_phi', 'Phí ký túc xá', -dorm);
+    if (kind !== 'summer') next = campusIncome(next);
     next = sponsorships(next, rng, feed);
     next = refreshWorkerMarket(refreshTeacherMarket({ ...next, workers: seasonWorkers(next.workers) }));
   }
@@ -302,13 +307,15 @@ function openDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed:
     if (duty > 0) next = spend(next, 'luong', `Phụ cấp chức vụ tháng ${Number(month)}`, duty);
     next = { ...spend(next, 'bao_tri', `Bảo trì tháng ${Number(month)}`, upkeep), labour: { ...next.labour, sessions: 0 } };
     next = societyMonth(next);
+    const campus = campusCosts(next, kind);
+    next = campus.state;
     const cooling = coolingCost(next.rooms, Number(month));
     if (cooling > 0) next = spend(next, 'bao_tri', `Tiền điện điều hòa tháng ${Number(month)}`, cooling);
     const operating = (GAME_CONFIG.tuitionMonths as readonly number[]).includes(Number(month)) ? monthlyOperatingCost(next.students, next.level) : 0;
     if (operating > 0) next = spend(next, 'bao_tri', `Vận hành tháng ${Number(month)}`, operating);
     const tea = next.rules.includes('phu_cap_gv') ? next.teachers.length * GAME_CONFIG.rules.teacherAllowance : 0;
     if (tea > 0) next = spend(next, 'luong', 'Phụ cấp chấm bài và trà nước', tea);
-    feed.push({ icon: 'tien', text: `Trả lương và bảo trì: −${formatVND(salaries + crew + duty + upkeep + cooling + operating + tea)}`, tone: 'trung_tinh' });
+    feed.push({ icon: 'tien', text: `Trả lương và bảo trì: −${formatVND(salaries + crew + duty + upkeep + cooling + operating + tea + campus.total)}`, tone: 'trung_tinh' });
   }
   // Miền Bắc đổi giờ đầu tháng 11 và đầu tháng 4.
   if (changesSeason(next.place) && ['11-01', '04-01'].includes(next.date.slice(5)) && next.students.length > 0) {
@@ -329,8 +336,9 @@ function openDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed:
   }
   if (kind !== 'summer') {
     const beds = dormDay(day === '05' ? rentDay(next) : next);
-    next = beds.state;
-    feed.push(...beds.feed);
+    const review = campusMorning(beds.state);
+    next = review.state;
+    feed.push(...beds.feed, ...review.feed);
   }
   if (kind === 'school' || kind === 'half') {
     const clubs = reviewSocieties(next);
@@ -401,6 +409,7 @@ function daySteps(state: SchoolState, kind: DayKind): Step[] {
     bell(bells.review, papers ? 'Gọi tên vào phòng thi' : 'Truy bài đầu giờ');
     at(bells.review + 9, morningPatrol);
     at(bells.review + 10, gateRush);
+    at(bells.review + 11, campusRush);
     if (!papers || papers.length > 1) bell(bells.recess[0], papers ? 'Nghỉ giữa hai môn thi' : 'Ra chơi');
     bell(bells.noon, papers ? 'Thi xong, chiều cả trường nghỉ' : kind === 'half' ? 'Tan học' : 'Nghỉ trưa');
     if (!papers && commonTestToday(state)) at(bells.recess[0], (s) => runCommonTest(s));

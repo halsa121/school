@@ -494,6 +494,10 @@ export function paintRoom(type: RoomTypeId, level: RoomLevel, club?: SocietyId):
       fixtures: drawn.fixtures.map((f) => { const [x, y] = f.kind === 'fan' ? [f.x + Math.round(f.x * SPREAD), f.y] : at(f.x, f.kind === 'steam' ? f.y + 5 : f.y); return { ...f, x, y: f.kind === 'steam' ? y - 5 : y }; }),
     };
   }
+  return finishRoom(art, w);
+}
+/** Bước cuối của mọi căn phòng: làm mềm nét, rọi sáng, đổ bóng dưới chân đồ đạc. */
+export function finishRoom(art: RoomArt, w: number): RoomArt {
   art.props.sort((a, b) => a.baseline - b.baseline);
   soften(art.base, { round: false });
   roomLight(art.base, w);

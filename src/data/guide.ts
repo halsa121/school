@@ -1,5 +1,6 @@
 import { SOCIETIES } from './societies';
 import { DIRECT_LABEL, PRIORITY_ONE, PRIORITY_TWO } from './entry';
+import { CAMPUS_LEVEL, DORM_RANKS, MAX_LANDS } from './campus';
 import { DORM_GRADES } from './lodging';
 import { PHENOMENA } from './phenomena';
 import { ACTIVITY_NOTES } from './activities';
@@ -130,6 +131,16 @@ const pages = {
     ['Giữ nguyên lớp', 'Các em quen chỗ, điểm nhỉnh hơn chút, nhưng dễ xảy ra chuyện nhắc bài, giấu phao.'], ['Theo tên, xen kẽ', 'Bạn ngồi cạnh là người lạ nên phòng thi nghiêm túc hơn.'], ['Coi thi', 'Mỗi phòng một thầy cô, tính Kỷ luật cao thì ít em dám quay cóp. Chọn người đang coi phòng khác thì hai người đổi phòng cho nhau. Phòng thiếu người coi thì điểm không thật.']),
   ngay_nghi: page('Ngày nghỉ & Học thêm tối', ['Tự động x100', 'Ngày nghỉ trống tự lướt qua ở x100, cuối tuần học sinh không đến trường. Buổi tối trống chạy x16. Sang ngày học, tới giờ hoạt động hoặc gặp mốc quan trọng thì về tốc độ cũ. Bấm nút tốc độ khác thì giữ theo ý mình tới hết quãng đó.'], ['Hoạt động ngày nghỉ', 'Mỗi ngày nghỉ xếp được một hoạt động. Dã ngoại, thiện nguyện, thể thao giúp các em thân nhau; bồi dưỡng đội tuyển và phụ đạo hè nâng sức học.'], ['Lớp học tối', `Học từ 18:30 hoặc 18:45 tới 21:00, cần ít nhất ${C.night.minStudents} em. Các em tự đăng ký theo học lực, gia cảnh, tính nết và đèn nguyện vọng lớp 12; đầu tháng đăng ký lại. Tối có lớp thì đồng hồ tự về x1.`], ['Thầy cô, phòng học', 'Máy tự chọn người đúng môn và phòng còn trống, không để trùng buổi. Dạy tối được trả thù lao nhưng hao sức.']),
   tu_cup: page('Giải HSG & Tủ Cúp', ['Đội tuyển', `Mỗi môn chọn một đến ba em có sức học từ ${String(C.contest.minimum).replace('.', ',')} trở lên; kỳ thi trong trường và cấp Quận, Huyện thì lấy thấp hơn.`], ['Tiếng vang', 'Giải Nhất, Nhì và Huy chương Vàng, Bạc làm tăng Truyền miệng. Kỳ thi càng lớn tiếng vang càng xa, thi trong trường thì không tính.'], ['Olympic Quốc tế', 'Dành cho em có giải Nhất, Nhì Quốc gia trong cùng năm học.'], ['Đoàn Thẩm định', `Từ Cấp ${C.accreditation.minLevel}. Đủ bốn tiêu chí thì nhận Bằng Công nhận và mỗi tháng Một có ${formatMillions(C.accreditation.yearly)} tài trợ. Chưa đạt thì ${C.accreditation.retryDays} ngày sau mời lại.`], ['Giao lưu liên trường', 'Từ Cấp 8: bóng rổ tháng 11, văn nghệ tháng 3, rung chuông vàng tháng 4. Nhóm chiều, sân bãi và năng khiếu của các em quyết định thắng thua.']),
+  ky_tuc: page('Đất đai & Ký túc xá', ['Mua đất', `Mở từ Cấp ${CAMPUS_LEVEL}, giữ tối đa ${MAX_LANDS} mảnh. Đất gần trường đắt hơn, học sinh tự đi bộ. Đất xa rẻ và rộng hơn nhưng phải có xe buýt. Giá rao đổi mỗi năm học. Đất chưa dựng gì có thể giữ lại hoặc bán lại, lỗ 15%.`],
+    ...DORM_RANKS.map((r) => [`Hạng ${r.name}`, `Cấp ${r.level}, ${r.beds} em một phòng, phí ${formatVND(r.fee)} mỗi tháng gồm ba bữa ăn. Rèn luyện từ ${r.conduct}. ${r.effect}.`] as const),
+    ['Phòng tắm chung', 'Tầng nào có phòng Phổ thông hay Khá thì tầng đó cần một phòng tắm. Quá đông thì xếp hàng, lỡ bữa sáng, trễ xe. Từ bậc 6 có bình nóng lạnh, từ bậc 9 thêm Hạnh phúc.'],
+    ['Quần áo', 'Mưa phùn, mưa bão kéo dài thì đồ phơi mãi không khô, trừ khi Khu Giặt ủi từ bậc 6. Hạng Cao cấp và Đặc biệt có máy riêng.'],
+    ['Xét duyệt', 'Ưu tiên em đang ở trọ, em khó khăn, rồi khối 12 và đội tuyển. Vào Ký túc xá là hết ở trọ. Thủ khoa đầu vào và em đã lộ tiềm năng nổi bật được suất miễn phí.'],
+    ['Giảm, miễn phí', 'Em khó khăn được đỡ phí thì hăng hái hơn, Truyền miệng nhích lên, mỗi năm học có mức trần.'],
+    ['Điểm danh', 'Sau 22:00 thầy cô Quản nhiệm đi một vòng. Người càng nghiêm, Phòng Trực bậc càng cao thì càng ít chuyện. Có Quầy Tạp hóa thì ít em trốn ra ngoài mua đồ.'],
+    ['Xe buýt', 'Mỗi xe chạy kịp hai chuyến trước giờ truy bài. Thiếu chỗ thì có em đi muộn, Đội Xung kích ghi tên và chuyện lên Góc tâm sự.'],
+    ['Nhân sự', 'Bổ nhiệm Quản nhiệm ở thẻ Chức vụ; tuyển người nấu ăn, người trông tạp hóa và thêm lao công ở thẻ Nhân viên.'],
+    ['Đi lại', 'Nút Trường Chính và KTX Cơ sở nằm phía trên thanh công cụ. Đổi khu vực thì thời gian vẫn chạy.']),
   cuu_hs: page('Sổ Cựu học sinh', ['Khóa đầu tiên', 'Tốt nghiệp vào tháng 6 năm thứ ba.'], ['Kết quả đại học', 'Ngày 20/07 xét lần lượt nguyện vọng 1, 2, 3. Trường và ngành trúng tuyển quyết định nghề nghiệp sau này.'], ['Thủ khoa đầu ra', 'Em có điểm thi tốt nghiệp cao nhất khóa.'], ['Kỷ yếu', `Từ Cấp ${C.wishes.yearbookLevel}, Lễ Tri ân ngày 28/05 quyết định số ảnh mỗi lớp: làm lễ lớn bốn tấm, làm gọn hai tấm. Khóa không làm lễ vẫn có một tấm chung.`], ['Album', 'Mỗi lớp một dãy ảnh. Trên máy tính, bấm vào ảnh để xem to, bấm lần nữa để thu lại.'], ['Về thăm trường', 'Cựu học sinh thành đạt hay về thăm và ủng hộ quỹ.']),
   hoc_ba: page('Học bạ',
     ['Nguyện vọng lớp 12', 'Mỗi em ba nguyện vọng: mơ ước, vừa sức, an toàn. Đèn xanh là dư điểm so với chuẩn năm trước, đèn đỏ là thiếu nhiều. Sổ khóa hết ngày 31/05.'],
@@ -174,4 +185,4 @@ const pages = {
 export type GuideId = keyof typeof pages;
 export const GUIDE: Readonly<Record<GuideId, GuidePage>> = pages;
 /** Mục lục trong trang hướng dẫn chung trên màn hình chơi. */
-export const GUIDE_INDEX: readonly GuideId[] = ['xay_dung', 'quan_ly', 'nhan_su', 'chuc_vu', 'nhan_vien', 'tuyen_sinh', 'nang_cap', 'cong_truong', 'thoi_khoa_bieu', 'thi_cuoi_ky', 'hoc_ba', 'tai_chinh', 'tu_cup', 'ngay_nghi', 'lich', 'hien_tuong', 'sinh_hoat', 'lop_cho_ngoi', 'lop_can_su', 'lop_quan_he', 'lop_so_dau_bai', 'lop_cau_lac_bo', 'lop_thi_dua', 'lop_doan', 'lop_phu_huynh', 'lop_noi_quy', 'lop_nhom'];
+export const GUIDE_INDEX: readonly GuideId[] = ['xay_dung', 'ky_tuc', 'quan_ly', 'nhan_su', 'chuc_vu', 'nhan_vien', 'tuyen_sinh', 'nang_cap', 'cong_truong', 'thoi_khoa_bieu', 'thi_cuoi_ky', 'hoc_ba', 'tai_chinh', 'tu_cup', 'ngay_nghi', 'lich', 'hien_tuong', 'sinh_hoat', 'lop_cho_ngoi', 'lop_can_su', 'lop_quan_he', 'lop_so_dau_bai', 'lop_cau_lac_bo', 'lop_thi_dua', 'lop_doan', 'lop_phu_huynh', 'lop_noi_quy', 'lop_nhom'];

@@ -50,7 +50,7 @@ import { drawFootprints, drawFrontAir, drawGroundAir, drawLongShadow, drawRoomAi
 import { UMBRELLAS, UMBRELLA_GRIP, UMBRELLA_HAND, paintUmbrellaBack, paintUmbrellaFist, paintUmbrellaFront, type UmbrellaState } from '../art/umbrella';
 import { phenomenaAt, type Phenomena } from '../engine/phenomena';
 
-export type HitTarget = { type: 'person'; id: string } | { type: 'room'; id: string } | { type: 'slot'; id: string } | { type: 'stall'; id: string } | { type: 'sight'; id: SightId };
+export type HitTarget = { type: 'person'; id: string } | { type: 'room'; id: string } | { type: 'slot'; id: string } | { type: 'stall'; id: string } | { type: 'sight'; id: SightId } | { type: 'dorm'; id: string };
 
 interface Sprite {
   image: HTMLCanvasElement;
@@ -1176,7 +1176,7 @@ function paintPennant(): Px {
   return soften(px, { round: false });
 }
 
-function ceilingFan(frame: number): Px {
+export function ceilingFan(frame: number): Px {
   const px = finePx(62, 24);
   px.rect(30, 0, 2, 9, R.steelBlue[4]);
   const reach = [26, 20, 9, 18][frame] ?? 20, other = [9, 17, 25, 20][frame] ?? 9;

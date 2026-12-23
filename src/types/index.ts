@@ -216,7 +216,37 @@ export interface Friendship {
 }
 
 /** Chỗ ở của học sinh xa nhà. `priority`: giường Ký túc xá suất ưu tiên, đóng nửa phí. */
-export interface Lodging { kind: 'o_tro' | 'ky_tuc'; since: ISODate; priority?: true }
+export interface Lodging {
+  kind: 'o_tro' | 'ky_tuc'; since: ISODate; priority?: true;
+  /** Ở khu Ký túc xá ngoài trường: khu nào, phòng nào, được giảm hay miễn phí nội trú. */
+  site?: string; room?: string; aid?: DormAid;
+}
+export type DormAid = 'giam' | 'mien';
+export type LandKind = 'gan' | 'xa';
+export type DormRank = 'pho_thong' | 'kha' | 'tieu_chuan' | 'cao_cap' | 'dac_biet';
+export type HallId = 'nha_an' | 'phoi_do' | 'tu_hoc' | 'sinh_hoat' | 'giat_ui' | 'tap_hoa' | 'truc' | 'san';
+export interface DormRoom { id: string; /** Tầng 2 trở lên. */ floor: number; slot: number; rank: DormRank }
+/** Khu Ký túc xá dựng trên một mảnh đất đã mua. */
+export interface DormSite {
+  openedOn: ISODate;
+  rooms: DormRoom[];
+  /** Bậc Phòng tắm chung của từng tầng. */
+  baths: Record<number, number>;
+  halls: Partial<Record<HallId, number>>;
+}
+export interface Land { id: string; kind: LandKind; ward: number; name: string; price: number; boughtOn: ISODate; dorm?: DormSite }
+export interface SchoolBus { id: string; seats: 29 | 45; boughtOn: ISODate }
+/** Quỹ đất, các khu Ký túc xá và đội xe buýt. */
+export interface Campus {
+  lands: Land[];
+  buses: SchoolBus[];
+  /** Mức hỗ trợ phí cho em có hoàn cảnh khó khăn. */
+  aid: 'du' | DormAid;
+  /** Điểm Truyền miệng đã nhận nhờ hỗ trợ phí trong năm học này. */
+  thanks: number;
+  /** Đêm gần nhất có chuyện đáng kể trong khu. */
+  log: { date: ISODate; site: string; text: string; tone: 'tot' | 'xau' | 'trung_tinh' }[];
+}
 
 /** Dấu hiệu năng khiếu gom được và mức đã lộ: 0 chưa bộc lộ, 1 có dấu hiệu, 2 lộ rõ. */
 export interface Insight {
@@ -351,7 +381,7 @@ export interface Contract {
 }
 export type LeaveReason = 'bat_man' | 'ca_nhan' | 'truong_khac';
 
-export type WorkerRole = 'bao_ve' | 'lao_cong' | 'can_tin' | 'thu_thu' | 'y_te';
+export type WorkerRole = 'bao_ve' | 'lao_cong' | 'can_tin' | 'thu_thu' | 'y_te' | 'bep_ktx' | 'tap_hoa_ktx';
 export type WorkerAttitude = 'nhiet_tinh' | 'tan_tuy' | 'can_than' | 'vui_ve' | 'kho_tinh' | 'lo_la';
 /** Nhân viên trường học. */
 export interface Worker {
@@ -905,7 +935,7 @@ export interface SchoolCounters {
 /** Tổ hợp môn của một lớp, từ Cấp 7. */
 export type ComboId = 'tu_nhien' | 'xa_hoi' | 'sang_tao';
 /** Chức vụ do Hiệu trưởng bổ nhiệm. */
-export type PostId = 'hieu_pho_cm' | 'hieu_pho_pt' | 'doan' | 'to_toan_tin' | 'to_van_xh' | 'to_khtn' | 'to_nn_tc';
+export type PostId = 'quan_nhiem' | 'hieu_pho_cm' | 'hieu_pho_pt' | 'doan' | 'to_toan_tin' | 'to_van_xh' | 'to_khtn' | 'to_nn_tc';
 /** Một dòng trong Bảng xếp hạng Giáo dục khu vực. */
 /** Loại hình trường THPT: Chuyên, công lập tốp đầu, công lập đại trà, tư thục. */
 export type SchoolKind = 'chuyen' | 'top' | 'cong_lap' | 'tu_thuc';
@@ -1198,6 +1228,7 @@ export interface SchoolState {
   deeds: Partial<Record<DeedId, number>>;
   /** Lần gần nhất căn tin bị lập biên bản vệ sinh an toàn thực phẩm. */
   foodFault: ISODate | null;
+  campus: Campus;
   lastReport: DailyReport | null;
   /** Mốc đầu ngày để tính chênh lệch cho báo cáo. */
   dayStart: { happiness: number; knowledge: number; conduct: number; reputation: number; wordOfMouth: number };

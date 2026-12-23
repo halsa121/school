@@ -37,6 +37,9 @@ export class Camera {
     this.width = worldWidth(grounds);
   }
 
+  /** Cảnh khác không theo khung nhà của trường: tự cho mép trên và bề ngang. */
+  fitWorld(top: number, width: number): void { this.top = top; this.width = width; }
+
   get scale(): number {
     const landscape = this.cssWidth > this.cssHeight;
     const fit = Math.min((this.cssHeight * this.dpr) / WORLD.height, (this.cssWidth * this.dpr) / (landscape ? OVERVIEW_WIDTH : 560));

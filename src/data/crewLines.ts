@@ -30,6 +30,8 @@ export const CREW_SMALL_TALK: Readonly<Record<WorkerRole, readonly string[]>> = 
   bao_ve: ['Tôi nhớ mặt gần hết các cháu rồi. Nhớ tên thì chưa.', 'Đêm qua có con mèo làm tôi đi soi đèn một vòng.', 'Giờ tan học mà đông quá thì cho tôi thêm một người với.'],
   lao_cong: ['Các cháu trực nhật chịu khó là tôi nhẹ việc hẳn.', 'Chổi cũ mòn rồi, nhưng dùng còn tốt.', 'Sáng sớm sân trường vắng, quét lá nghe vui tai lắm.'],
   can_tin: ['Hôm nào có xôi gấc là hết trước bảy giờ.', 'Có em ăn đúng một món suốt cả học kỳ.', 'Rau tôi rửa ba nước, yên tâm.'],
+  bep_ktx: ['Tối nay có canh chua, các cháu ăn nhiều vào.', 'Nấu cho cả khu quen tay, nấu ở nhà lần nào cũng thừa.', 'Đứa nào bỏ bữa sáng là tôi nhớ mặt.'],
+  tap_hoa_ktx: ['Mì gói với bút bi bán chạy nhất.', 'Gần 22:00 là tôi giục về phòng rồi.', 'Thiếu tiền lẻ thì tôi ghi sổ, mai trả.'],
   thu_thu: ['Truyện trinh thám mượn nhiều nhất, sách bài tập thì chờ mãi.', 'Có em để quên lá thư trong sách. Tôi cất hộ rồi.', 'Phòng đọc mà yên là tôi vui cả ngày.'],
   y_te: ['Mùa thi các em đau bụng nhiều hơn hẳn.', 'Đa số chỉ cần cốc nước ấm và mười phút nằm nghỉ.', 'Tủ thuốc tuần này vẫn đủ.'],
 };
