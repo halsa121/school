@@ -213,7 +213,9 @@ export function toggleClub(state: SchoolState, club: ClubId): ActionResult {
 }
 /** Các em trong nhóm; nhóm Đôi bạn cùng tiến trả về từng cặp: em khá trước, em yếu sau. */
 /** Giờ sinh hoạt nhóm: 45 phút sau giờ tan học những ngày học cả ngày. */
-export const clubTime = (state: Pick<SchoolState, 'seed' | 'place' | 'date' | 'saturdayMorningClasses' | 'clubs'>, minute: number): boolean => state.clubs.length > 0 && minute >= bellsOf(state).leave && minute < bellsOf(state).leave + 45 && dayKindOf(state.date, state.saturdayMorningClasses) === 'school';
+/** 45 phút sau tan học, ai có việc thì còn nán lại trường. */
+export const stayTime = (state: Pick<SchoolState, 'seed' | 'place' | 'date' | 'saturdayMorningClasses'>, minute: number): boolean => minute >= bellsOf(state).leave && minute < bellsOf(state).leave + 45 && dayKindOf(state.date, state.saturdayMorningClasses) === 'school';
+export const clubTime = (state: Pick<SchoolState, 'seed' | 'place' | 'date' | 'saturdayMorningClasses' | 'clubs'>, minute: number): boolean => state.clubs.length > 0 && stayTime(state, minute);
 export function clubMembers(state: Pick<SchoolState, 'students'>, club: ClubId): Student[] {
   const out: Student[] = [];
   for (const mates of groupByClass(state.students).values()) {

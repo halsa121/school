@@ -4,11 +4,13 @@ import type { TripDef } from '../data/dayOff';
 import { FOOD, type SnackId } from '../data/vendors';
 import type { ClassId, EmoteKind, FaceExpression, Room, SchoolState, Student, Teacher } from '../types';
 import { DRILL_MAX, dutyPair, gateTeacher, isDrillDay, parentVisit, remindPair, type ParentVisit } from './activities';
-import { clubMembers, clubTime, driveDays, groupByClass, inConflict, seatMap, slipOf } from './classLife';
+import { clubMembers, clubTime, stayTime, driveDays, groupByClass, inConflict, seatMap, slipOf } from './classLife';
 import { todayKind } from './dayEngine';
 import { castShow, showNow, stageUp, type FestProp } from './festivalScene';
 import { sightsOf } from './sights';
 import { crewAt, type CrewPost } from './crew';
+import { castMoments, seatKey, tooClose, type Ground, type MomentSpot } from './moments';
+import type { MomentTime } from '../data/moments';
 import { CREW_JOBS } from '../data/crewLines';
 import { bandOn, festivalOn, speechAt } from './festive';
 import { ceremonyIndoors } from './flagCeremony';
@@ -177,6 +179,10 @@ type Placement = Waypoint & {
   still?: number;
   /** Đi đi lại lại giữa hai mốc này. */
   patrol?: readonly [number, number];
+  /** Chỗ bàn tay cầm đồ, khi khác cách cầm thường. */
+  hold?: readonly [number, number];
+  /** Đứng nhờ dưới ô của bạn. */
+  shared?: true;
 };
 
 /**
@@ -187,6 +193,9 @@ type Placement = Waypoint & {
 function onDuty(state: SchoolState): SchoolState {
   return state.teachers.some((t) => t.suspended) ? { ...state, teachers: state.teachers.filter((t) => !t.suspended) } : state;
 }
+
+/** Khoảng sân mà một trò chơi chiếm. */
+const gameGround = (g: { kind: GameKind; x: number; y: number }): Ground => { const xs = GAMES[g.kind].players.map((p) => p.dx); return { x0: g.x + Math.min(...xs) - 8, x1: g.x + Math.max(...xs) + 8, y: g.y }; };
 
 export class ActorSystem {
   actors: Actor[] = [];
@@ -233,6 +242,8 @@ export class ActorSystem {
   private cast: string[] = [];
   private shouts: readonly string[] = [];
   private speech: readonly string[] | null = null;
+  /** Các nhóm nán lại sau giờ học hôm nay. */
+  private lingering: { stamp: string; plan: Map<string, Placement>; games: PlayGame[] } | null = null;
   private talkClock = 0;
   /** Hiện tượng thời tiết đáng nói nhất, và em đang buột miệng về nó. */
   private marvel: PhenomenonId | null = null;
@@ -324,7 +335,9 @@ export class ActorSystem {
     // Ngày hội thì cả trường vui chung, các nhóm nghỉ một buổi.
     this.show = showNow(state, minute);
     const staying = !night && !trip && this.show !== null && phase === 'dismiss', holiday = festivalOn(state.date);
-    const club = !night && !trip && !staying && !(holiday?.day === state.date && holiday.def.show) && clubTime(state, minute);
+    // Tan học vẫn có nhóm nán lại: làm bài nhóm, luyện đội tuyển, đá bóng, đợi bố mẹ. Trời quá xấu hay được về sớm thì về hết.
+    const ended = !night && !trip && !staying && !(holiday?.day === state.date && holiday.def.show) && stayTime(state, minute), club = ended && clubTime(state, minute);
+    const linger = ended && !lastingNote(state, 've_som')[0] && !(wet && pouring(weather, minute, minute + 60)), after = club || linger;
     this.stage = stageUp(state);
     const speech = kind === 'ceremony' && !ceremonyIndoors(state) ? speechAt(state, minute) : null;
     if (speech !== this.speech) { this.speech = speech; this.talkClock = 0; }
@@ -348,7 +361,7 @@ export class ActorSystem {
     // Tiết 1 ở ngoài sân thì cuối giờ truy bài cả lớp xuống sân xếp hàng.
     this.seated = (phase === 'ceremony' || flag) && minute >= first + 17;
     const gathering = !night && phase === 'review' && minute >= first - (crowded ? 12 : 6);
-    const key = [night ?? '', trip ? trip.trip.id + trip.stage : '', night ? state.nightClasses.map((n) => n.id + n.students.length).join() : '', early, gathering, this.seated, state.date, wet, flag, club ? state.clubs.join() : '', this.show ? this.show.kind + this.show.turn : '', this.stage, state.grounds.floors, this.stairways.length, seatMapKey(state), examStamp(state), JSON.stringify(state.lasting), JSON.stringify(state.duty), phase, phase === 'lesson' || phase === 'afternoon' ? period : '', state.rooms.map((r) => r.id + r.level + r.classId).join(), state.students.length, state.students[0]?.classId, state.teachers.map((t) => t.id + t.homeroomClass).join()].join('|');
+    const key = [night ?? '', trip ? trip.trip.id + trip.stage : '', night ? state.nightClasses.map((n) => n.id + n.students.length).join() : '', early, gathering, this.seated, state.date, wet, flag, after ? 'tan' : '', club ? state.clubs.join() : '', this.show ? this.show.kind + this.show.turn : '', this.stage, state.grounds.floors, this.stairways.length, seatMapKey(state), examStamp(state), JSON.stringify(state.lasting), JSON.stringify(state.duty), phase, phase === 'lesson' || phase === 'afternoon' ? period : '', state.rooms.map((r) => r.id + r.level + r.classId).join(), state.students.length, state.students[0]?.classId, state.teachers.map((t) => t.id + t.homeroomClass).join()].join('|');
     if (key === this.key) { this.crewTurn(school, minute); return; }
     this.schoolDay = !night && !trip && (kind === 'school' || kind === 'half');
     this.visit = this.remind = null;
@@ -358,7 +371,7 @@ export class ActorSystem {
     for (const [id, gate] of this.gates) this.gates.set(id, { ...gate, line: [], due: 0 });
     this.booked.clear();
     this.talks.clear();
-    this.resting = night ? false : trip ? trip.trip.place !== 'lop' : club || staying || (!early && (phase === 'break' || phase === 'lunch')) || phase === 'free' || (phase === 'afternoon' && (period === null || lessonsAt(state, state.date, period).length === 0));
+    this.resting = night ? false : trip ? trip.trip.place !== 'lop' : after || staying || (!early && (phase === 'break' || phase === 'lunch')) || phase === 'free' || (phase === 'afternoon' && (period === null || lessonsAt(state, state.date, period).length === 0));
 
     this.floorOfRoom = new Map(state.rooms.map((r) => [r.id, getSlot(r.slot).floor]));
     this.opening = phase === 'arrive' && this.schoolDay ? Math.max(0, bells.review - RUSH_HOUR - minute) : 0;
@@ -376,9 +389,11 @@ export class ActorSystem {
     const sessions = night === 'toi' || night === 'hoc' ? nightsToday(state) : null, crew = trip ? tripCrew(state, trip.trip) : [];
     const plan = sessions ? this.classPlan(sessions, night === 'hoc') : trip ? this.tripPlan(state, trip, crew)  : early ? this.plan(state, next, periodSoon(soon, kind, bells), wet, false) : this.plan(state, phase, period, wet, flag);
     if ((crowded && phase === 'arrive') || gathering) this.gatherInYard(state, plan);
-    if (club) this.clubPlan(state, plan, state.students.filter((s) => !isAbsent(state, s)), wet);
+    if (club) this.clubPlan(state, plan, state.students.filter((s) => { const a = this.byId.get(s.id); return !isAbsent(state, s) && (firstTime || (a !== undefined && a.zone !== 'away' && !a.aboard)); }), wet);
+    if (linger) this.afterPlan(state, plan, wet, firstTime);
+    if (phase === 'arrive' && this.schoolDay) this.earlyBirds(state, plan, wet);
     if (staying) this.showPlan(state, plan, state.students.filter((s) => !isAbsent(state, s)));
-    const keep = club || staying, late = !night && this.staying && phase === 'dismiss';
+    const keep = after || staying, late = !night && this.staying && phase === 'dismiss';
     this.staying = keep;
     // Các em ở lại về sau tự đi bộ hoặc đạp xe, xe đón đã đi hết từ trước.
     // Em đi muộn lỡ chuyến xe, phải tự chạy bộ tới trường.
@@ -443,7 +458,19 @@ export class ActorSystem {
     const settled = seen.date !== school.date || Math.abs(at - seen.minute) > 30, rng = this.rng;
     this.crewSeen = { school, minute: at, date: school.date };
     this.rng = new Rng(77 + at);
-    const posts = crewAt(school, at), known = new Map(this.crew.map((a) => [a.personId, a]));
+    const posts = crewAt(school, at).map((post): CrewPost => {
+      // Có bạn trầy gối thì cô y tế băng, bạn đi cùng đứng xem.
+      const friend = post.job === 'truc_y_te' ? this.actors.find((a) => a.task === 'bang_goi' && a.destination?.hold && a.destination.zone === post.zone) : undefined, spot = friend?.destination;
+      if (!friend || !spot) return post;
+      if (spot.pose === 'squat') {
+        const { still: _still, prop: _prop, ...rest } = spot, aside: Placement = { ...rest, x: spot.x - 34, y: spot.y - 6, pose: 'talk' };
+        Object.assign(friend, { destination: aside, prop: null });
+        if (friend.route.length === 0) Object.assign(friend, { x: aside.x, y: aside.y, pose: aside.pose });
+        else friend.route = [...friend.route.slice(0, -1), aside];
+      }
+      const { patrol: _patrol, ...stay } = post;
+      return { ...stay, x: (friend.destination?.x ?? spot.x) + 34, y: (friend.destination?.y ?? spot.y) + 6, pose: 'squat', facing: 1, still: 0, prop: 'cuon_bang' };
+    }), known = new Map(this.crew.map((a) => [a.personId, a]));
     this.crewPosts.clear();
     for (const post of posts) {
       this.crewPosts.set(post.id, post);
@@ -755,14 +782,21 @@ export class ActorSystem {
         // Buổi thì khởi động theo thầy cô, buổi thì chạy bấm giờ, buổi thì tập tự do.
         const style = outdoors && lesson.subject.id === 'the_chat' && lesson.teacher ? (['khoi_dong', 'bam_gio', null] as const)[(schoolWeek(state.date) + (period ?? 0) + turn) % 3] ?? null : null;
         const runners = style === 'bam_gio' && mates.length >= 8 ? mates.slice(0, 4) : [];
+        // Buổi tập nhảy xa thì ba em luân phiên nhảy, cả lớp ngồi giãn cơ chờ lượt. Giờ quốc phòng: buổi đi đều, buổi băng bó cứu thương.
+        const jumpers = outdoors && lesson.subject.id === 'the_chat' && style === null && mates.length >= 7 ? mates.slice(0, 3) : [];
+        const army = outdoors && lesson.subject.id === 'quoc_phong' ? ((schoolWeek(state.date) + turn) % 2 ? 'di_deu' as const : 'bang_bo' as const) : null;
+        if (jumpers.length > 0) this.games.push({ id: `nhay_xa_${lesson.classId}`, kind: 'nhay_xa', zone: 'yard', x: at.x + shift + 118, y: at.y - 14, players: jumpers.map((s) => s.id), clock: null });
         if (runners.length > 0) this.games.push({ id: `chay_${lesson.classId}`, kind: 'chay_vong', zone: 'yard', x: at.x + shift + 84, y: at.y - 13, players: runners.map((s) => s.id), clock: null });
         mates.forEach((s, i) => {
           const seat = seatOf(s);
           const move = { pose: i % 5 === 0 ? 'cheer' as const : i % 3 === 0 ? 'jump' as const : 'idle' as const, facing: i % 2 ? 1 as const : -1 as const, costume: lesson.subject.id === 'quoc_phong' ? 'quoc_phong' as const : 'the_duc' as const };
           const lane = runners.includes(s) ? GAMES.chay_vong.players[i] : undefined;
           if (lane) plan.set(s.id, { x: at.x + shift + 84 + lane.dx, y: at.y - 13 + lane.dy, zone: 'yard', pose: 'stretch', facing: 1, costume: 'the_duc' });
+          else if (jumpers.includes(s)) { const p = GAMES.nhay_xa.players[i]; if (p) plan.set(s.id, { x: at.x + shift + 118 + p.dx, y: at.y - 14 + p.dy, zone: 'yard', pose: 'idle', facing: 1, costume: 'the_duc', task: 'nhay_xa' }); }
+          else if (jumpers.length > 0) { const n = i - jumpers.length; plan.set(s.id, { x: at.x + shift + (n % 8) * 24 + (Math.floor(n / 8) % 2) * 12, y: at.y + 36 + Math.floor(n / 8) * 17, zone: 'yard', pose: 'sit_floor', facing: n % 2 ? 1 : -1, costume: 'the_duc', task: 'gian_co' }); }
+          else if (army === 'bang_bo' && i < 6) plan.set(s.id, { x: at.x + shift + Math.floor(i / 2) * 62 + (i % 2) * 26, y: at.y + 6, zone: 'yard', facing: i % 2 ? -1 : 1, still: 0, costume: 'quoc_phong', task: 'bang_bo', ...(i % 2 ? { pose: 'sit_floor' as const } : { pose: 'squat' as const, prop: 'cuon_bang' as const, hold: [16, -9] as const }) });
           else if (outdoors && s === head && mates.length > 6) plan.set(s.id, { x: at.x + shift + 80, y: at.y + shift / 2 - 15, zone: 'yard', pose: 'idle', facing: 1, costume: move.costume, sign: lesson.classId });
-          else if (outdoors) plan.set(s.id, { x: at.x + shift + (i % 8) * 23 + (Math.floor(i / 8) % 2) * 11, y: at.y + shift / 2 + Math.floor(i / 8) * 20, zone: 'yard', ...move, ...(style === 'khoi_dong' ? { pose: 'stretch' as const, facing: 1 as const, task: 'khoi_dong' as const } : {}) });
+          else if (outdoors) plan.set(s.id, { x: at.x + shift + (i % 8) * 23 + (Math.floor(i / 8) % 2) * 11, y: at.y + shift / 2 + Math.floor(i / 8) * 20, zone: 'yard', ...move, ...(style === 'khoi_dong' ? { pose: 'stretch' as const, facing: 1 as const, task: 'khoi_dong' as const } : army === 'di_deu' ? { pose: 'walk' as const, facing: 1 as const, task: 'di_deu' as const } : army ? { pose: i % 3 ? 'idle' as const : 'talk' as const, y: at.y + 44 + Math.floor(i / 8) * 17 } : {}) });
           else if (inHall && hall) { const rect = roomRect(hall); plan.set(s.id, { x: rect.x + 36 + turn * wide + (i % perRow) * (gym ? 16 : 19), y: rect.y + 112 + Math.floor(i / perRow) * (gym ? 10 : 12), zone: `room:${hall.id}`, ...move }); }
           else if (seat) plan.set(s.id, seat);
         });
@@ -843,11 +877,16 @@ export class ActorSystem {
     // Thứ 3, Thứ 5 trời khô: các lớp xếp hàng tập thể dục, lớp nào hết chỗ thì ra chơi như thường.
     const drill = phase === 'break' && this.schoolDay && !wet && !this.show && !this.stage && isDrillDay(state.date);
     if (drill) this.drillPlan(state, plan, classes);
+    const games = wet || this.show || drill ? [] : yardGames(state.rooms.some((r) => countsAs(r.type, 'san_the_duc')), this.rng, this.stage, basketDay(state.date));
+    // Vài cảnh nhỏ chen vào giữa: mượn bút, gấp sao giấy, tưới cây, so đáp án...
+    const ownerOf = new Map(present.flatMap((s) => { const seat = seatOf(s); return seat ? [[seatKey(seat.zone.slice(5), seat.x, seat.y), s.id] as const] : []; }));
+    const small = this.show ? null : this.moments(state, plan, { when: phase === 'break' ? 'ra_choi' : 'trua', wet, present, share: Math.min(0.34, Math.max(0.12, present.length / 180)), owner: ownerOf, busy: [...games.map(gameGround), ...(drill ? [{ x0: 0, x1: 900, y: 540 }, { x0: 0, x1: 900, y: 590 }] : [])] });
+    const blocked = (p: Pick<Placement, 'x' | 'y' | 'zone'>): boolean => small !== null && [...small.plan.values()].some((q) => tooClose(p, q));
     const pool = this.rng.shuffle(present.filter((s) => !plan.has(s.id)));
     // Trống khiêng ra sân thì có bạn đánh, dịp múa lân có thêm bạn chập chũm chọe.
     const band = wet || drill || this.show ? null : bandOn(state);
     if (band) for (const [spot, pose] of [[band.drum, 'drum'], [band.cymbal, 'cymbal']] as const) { const s = spot && pool.pop(); if (s) plan.set(s.id, { ...spot, zone: 'yard', pose, facing: 1 }); }
-    const court = state.rooms.find((r) => countsAs(r.type, 'san_the_duc')), gym = state.rooms.find((r) => r.type === 'nha_the_chat');
+    const gym = state.rooms.find((r) => r.type === 'nha_the_chat');
     const join = (kind: GameKind, id: string, zone: Zone, x: number, y: number, prefer?: Student['gender'], costume?: Costume): boolean => {
       const { players } = GAMES[kind];
       if (pool.length < players.length) return false;
@@ -872,7 +911,7 @@ export class ActorSystem {
         throwers.forEach((s, i) => { const p = GAMES.may_bay_giay.players[i]; if (p) plan.set(s.id, { x: at.x + p.dx, y: at.y + p.dy, zone, pose: 'wave', facing: p.facing }); });
         this.games.push({ id: `may_bay_${room.id}`, kind: 'may_bay_giay', zone, ...at, players: throwers.map((s) => s.id), clock: null });
       }
-      if (staying.length >= 4) BOARD_SPOTS.forEach((spot, i) => { const s = staying.shift(); if (s) plan.set(s.id, inRoom(room, i === 0 && this.schoolDay ? { ...spot, task: 'lau_bang' } : spot)); });
+      if (staying.length >= 4) BOARD_SPOTS.forEach((spot, i) => { if (blocked(inRoom(room, spot))) return; const s = staying.shift(); if (s) plan.set(s.id, inRoom(room, i === 0 && this.schoolDay ? { ...spot, task: 'lau_bang' } : spot)); });
       staying.forEach((s, i) => { const seat = seatOf(s); if (seat) plan.set(s.id, i % 4 === 3 ? seat : { ...seat, pose: 'sit_chat', facing: i % 2 ? 1 : -1 }); });
     }
     const spots: Placement[] = [
@@ -885,7 +924,7 @@ export class ActorSystem {
     for (const room of state.rooms) if (!['phong_hoc', 'phong_giao_vien', 'phong_hieu_truong', 'san_the_duc', ...(this.games.some((g) => g.id.startsWith('nha_tap')) ? ['nha_the_chat'] : [])].includes(room.type)) spots.push(...ROOM_SPOTS[room.type].map((s) => inRoom(room, s)));
     // Xếp hàng ở căng tin, đọc bảng tin, rửa tay: mỗi nhóm đi cùng nhau, chừa phần lớn các em cho trò chơi.
     const canteen = lasts(state, 'dong_can_tin') ? undefined : state.rooms.find((r) => r.type === 'can_tin'), spare = pool.length * 0.35;
-    const group = (list: readonly Placement[], share: number) => { if (pool.length - list.length < spare || !this.rng.chance(share)) return; for (const spot of list) { const s = pool.pop(); if (s) plan.set(s.id, spot); } };
+    const group = (list: readonly Placement[], share: number) => { if (pool.length - list.length < spare || !this.rng.chance(share) || list.some(blocked)) return; for (const spot of list) { const s = pool.pop(); if (s) plan.set(s.id, spot); } };
     if (canteen) group(CANTEEN_QUEUE.map((s) => inRoom(canteen, s)), 0.9);
     if (!wet && !this.show) {
       group(BOARD_READERS.map((s) => ({ ...s, zone: 'yard' })), 0.8);
@@ -905,12 +944,12 @@ export class ActorSystem {
     }
     // Luôn chừa vài bạn đi dạo, vào căn tin hoặc thư viện.
     const strollers = Math.floor(pool.length * 0.15);
-    for (const g of wet || this.show || drill ? [] : yardGames(court !== undefined, this.rng, this.stage, basketDay(state.date))) {
+    for (const g of games) {
       if (BALLS.includes(g.kind) && lasts(state, 'cam_bong')) continue;
       if (pool.length - strollers < GAMES[g.kind].players.length) continue;
       join(g.kind, g.kind, 'yard', g.x, g.y, g.kind === 'da_bong' || g.kind === 'bong_ro' || g.kind === 'da_cau' ? 'nam' : g.kind === 'nhay_day' || g.kind === 'o_an_quan' ? 'nu' : undefined, g.kind === 'da_bong' || g.kind === 'bong_ro' ? 'ao_clb' : g.kind === 'cau_long' ? 'the_duc' : undefined);
     }
-    const queue = this.rng.shuffle(spots);
+    const queue = this.rng.shuffle(spots.filter((s) => !blocked(s)));
     for (const s of pool) {
       const spot = queue.pop(), seat = seatOf(s);
       if (spot) plan.set(s.id, spot);
@@ -921,6 +960,48 @@ export class ActorSystem {
     const today = festivalOn(state.date);
     if (today?.def.id === 'phu_nu' && today.day === state.date) for (const p of [...present, ...state.teachers]) { const place = plan.get(p.id); if (place && p.gender === 'nu' && hashId(p.id, 71) < 0.6 && !place.act && ['talk', 'idle', 'wave'].includes(place.pose) && !this.games.some((g) => g.players.includes(p.id))) place.prop = 'bo_hoa'; }
     return plan;
+  }
+
+  /** Giao vài cảnh nhỏ cho những em còn rảnh. */
+  private moments(state: SchoolState, plan: Map<string, Placement>, o: { when: MomentTime; wet: boolean; present: readonly Student[]; share: number; most?: number; owner: ReadonlyMap<string, string>; busy: readonly Ground[]; teachers?: readonly Teacher[]; skip?: (site: MomentSpot) => boolean }): ReturnType<typeof castMoments> {
+    const sights = sightsOf(state).filter((s) => s.at === 'san').map((s): Ground => ({ x0: Math.min(s.x, ...s.spots.map((p) => p.x)) - 14, x1: Math.max(s.x, ...s.spots.map((p) => p.x)) + 14, y: s.base }));
+    const pool = this.rng.shuffle(o.present.filter((s) => !plan.has(s.id) || (o.when === 'sang' && plan.get(s.id)?.task === undefined && plan.get(s.id)?.zone.startsWith('room:') === true)));
+    const cast = castMoments({ state, when: o.when, wet: o.wet, rng: this.rng, pool, teachers: o.teachers ?? [], owner: o.owner, busy: [...o.busy, ...sights], most: Math.min(o.most ?? 90, Math.floor(pool.length * o.share)), closed: (room) => room.classId === null && this.stage && room.type === 'hoi_truong' });
+    for (const [id, spot] of cast.plan) plan.set(id, spot);
+    return cast;
+  }
+  /** Tới sớm thì chưa vào chỗ ngay: ăn vội, lục ba lô, giúp thầy bê bóng. */
+  private earlyBirds(state: SchoolState, plan: Map<string, Placement>, wet: boolean): void {
+    this.moments(state, plan, { when: 'sang', wet, present: state.students.filter((s) => plan.has(s.id)), share: 0.2, owner: this.seatOwners(plan), busy: [] });
+  }
+  private seatOwners(plan: ReadonlyMap<string, Placement>): Map<string, string> {
+    return new Map([...plan].filter(([, p]) => p.zone.startsWith('room:') && p.pose === 'sit_back').map(([id, p]) => [seatKey(p.zone.slice(5), p.x, p.y), id] as const));
+  }
+  /** Sau giờ học: vài trò bóng, các nhóm nán lại, và thầy cô ngồi chấm nốt bài. */
+  private afterPlan(state: SchoolState, plan: Map<string, Placement>, wet: boolean, firstTime: boolean): void {
+    // Đã chia nhóm rồi thì giữ nguyên; trời đổi mưa nắng thì chia lại, nhưng chỉ trong số em chưa về.
+    const stamp = `${state.date}|${wet}|${state.clubs.join()}`, kept = this.lingering;
+    if (kept?.stamp === stamp) { for (const [id, place] of kept.plan) if (!plan.has(id)) plan.set(id, place); this.games.push(...kept.games.map((g) => ({ ...g, clock: null }))); return; }
+    const before = new Set(plan.keys()), played = this.games.length;
+    const here = (id: string): boolean => { const a = this.byId.get(id); return firstTime || (a !== undefined && a.zone !== 'away' && !a.aboard && !a.vehicle); };
+    const present = state.students.filter((s) => !isAbsent(state, s) && s.classId !== null && here(s.id)), staff = this.rng.shuffle(state.teachers.filter((t) => !plan.has(t.id) && here(t.id)));
+    const busy: Ground[] = this.games.map(gameGround), pool = this.rng.shuffle(present.filter((s) => !plan.has(s.id)));
+    if (!wet && this.games.length === 0) for (const g of yardGames(state.rooms.some((r) => countsAs(r.type, 'san_the_duc')), this.rng, this.stage, basketDay(state.date))) {
+      const { players } = GAMES[g.kind], lead = g.kind === 'da_bong' || g.kind === 'bong_ro' ? 'nam' : null;
+      if (!['da_cau', 'da_bong', 'cau_long', 'bong_ro'].includes(g.kind) || (BALLS.includes(g.kind) && lasts(state, 'cam_bong')) || pool.length < players.length * 4 || this.games.length >= 2) continue;
+      if (lead) pool.sort((a, b) => Number(b.gender === lead) - Number(a.gender === lead));
+      const team = pool.splice(0, players.length);
+      team.forEach((s, i) => { const p = players[i]; if (p) plan.set(s.id, { x: g.x + p.dx, y: g.y + p.dy, zone: 'yard', pose: 'wave', facing: p.facing, costume: lead ? 'ao_clb' : 'the_duc' }); });
+      this.games.push({ id: `sau_gio_${g.kind}`, kind: g.kind, zone: 'yard', x: g.x, y: g.y, players: team.map((s) => s.id), clock: null });
+      busy.push(gameGround(g));
+    }
+    const seats = seatMap(state.seating), rooms = new Map(state.rooms.flatMap((r) => (r.classId ? [[r.classId, r] as const] : []))), owner = new Map<string, string>();
+    for (const s of present) { const room = s.classId && rooms.get(s.classId), seat = SEAT_SPOTS[seats.get(s.id)?.seat ?? -1]; if (room && seat) { const rect = roomRect(room); owner.set(seatKey(room.id, rect.x + seat.x, rect.y + seat.y), s.id); } }
+    // Hôm nào tối có lớp học thêm thì vài em ở lại luôn, còn lại chừng một phần tư số em nán lại.
+    this.moments(state, plan, { when: 'tan', wet, present, share: 0.26, most: 54, owner, busy, teachers: staff });
+    const office = state.rooms.find((r) => r.type === 'phong_giao_vien');
+    if (office) staff.filter((t) => !plan.has(t.id)).slice(0, 2).forEach((t, i) => { const spot = ROOM_SPOTS.phong_giao_vien[i + 1], rect = roomRect(office); if (spot) plan.set(t.id, { ...spot, x: rect.x + spot.x, y: rect.y + spot.y, zone: `room:${office.id}`, pose: 'mark', task: 'cham_bai' }); });
+    this.lingering = { stamp, plan: new Map([...plan].filter(([id]) => !before.has(id))), games: this.games.slice(played) };
   }
 
   /** Học nhờ phòng lớp khác: ngồi kín từ bàn đầu, thầy cô đứng giảng. */
@@ -1116,9 +1197,14 @@ export class ActorSystem {
         }
       }
       else if (actor.route.length > 0) this.walk(actor, dt);
-      else if (actor.destination?.patrol) this.stroll(actor, actor.destination.patrol, dt * this.animRate);
+      else if (actor.destination?.patrol) this.stroll(actor, actor.destination.patrol, dt * this.animRate * (actor.pose === 'run' ? 3.2 : 1));
       // Tập theo nhịp chung nên cả hàng giơ tay cùng lúc.
-      if (actor.destination?.still !== undefined || actor.task === 'the_duc_giua_gio' || actor.task === 'khoi_dong') actor.frame = actor.route.length > 0 ? null : actor.destination?.still ?? Math.floor(this.clock * 2) % 4;
+      if (actor.destination?.still !== undefined || actor.task === 'the_duc_giua_gio' || actor.task === 'khoi_dong' || actor.task === 'gian_co') actor.frame = actor.route.length > 0 ? null : actor.destination?.still ?? Math.floor(this.clock * 2) % 4;
+      // Đi đều: cả hàng cùng bước chân, tới cuối bãi thì cùng quay đằng sau.
+      if (actor.task === 'di_deu' && actor.destination && actor.route.length === 0 && actor.delay <= 0) {
+        const beat = this.clock % 6, out = beat < 3;
+        Object.assign(actor, { x: actor.destination.x + (out ? beat : 6 - beat) * 9, facing: out ? 1 : -1, pose: 'walk', frame: Math.floor(this.clock * 8) % 8 });
+      }
       if (actor.timer <= 0) {
         actor.timer = this.rng.range(7, 26);
         if (actor.zone !== 'away' && actor.route.length === 0 && this.rng.chance(Math.min(0.35, 60 / this.actors.length))) actor.bubble = { kind: this.mood(actor, mind, state), timeLeft: 2.6 };

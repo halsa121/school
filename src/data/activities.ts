@@ -1,12 +1,15 @@
+import { MOMENTS, type MomentId, type PropId } from './moments';
 /** Việc đang làm của học sinh và thầy cô ngoài giờ học. */
-export type TaskId =
+export type TaskId = MomentId | CoreTask;
+export type CoreTask =
   | 'lau_bang' | 'quet_lop' | 'do_rac' | 'ke_ban' | 'bang_tin' | 'rua_tay' | 'xep_hang' | 'ngoi_quan' | 'the_duc_giua_gio' | 'chay_muon'
-  | 'cham_bai' | 'soan_bai' | 'uong_tra' | 'di_kiem_tra' | 'coi_thi' | 'truc_cong' | 'xung_kich' | 'nhac_nho' | 'tiep_phu_huynh' | 'thi_nghiem' | 'khoi_dong' | 'bam_gio'
+  | 'cham_bai' | 'soan_bai' | 'uong_tra' | 'di_kiem_tra' | 'coi_thi' | 'truc_cong' | 'xung_kich' | 'nhac_nho' | 'tiep_phu_huynh' | 'thi_nghiem' | 'khoi_dong' | 'bam_gio' | 'nhay_xa' | 'gian_co' | 'di_deu' | 'bang_bo'
   /** Bên các món cảnh trí. */
   | 'cho_ca' | 'doc_sach' | 'tuoi_cay' | 'uong_nuoc' | 'lat_so' | 'ngam_bang' | 'xem_so_do' | 'gian_hoa' | 'quan_ngoai' | 'xem_tuong';
 /** Đồ dùng cầm tay hoặc đặt cạnh người đang làm việc. */
 export type ToolId = 'choi' | 'sot_rac' | 'gie_lau' | 'nuoc_rua' | 'ghe_nhua' | 'bai_cham' | 'hoi_tra' | 'giao_an' | 'dong_ho' | 'ong_nghiem' | 'binh_tuoi' | 'vun_banh' | 'coc_nuoc'
-  | 'choi_tre' | 'cay_lau' | 'chum_chia_khoa' | 'gay_chi_duong' | 'khay_com' | 'hop_cuu_thuong' | 'con_dau' | 'hop_do_nghe';
+  | 'choi_tre' | 'cay_lau' | 'chum_chia_khoa' | 'gay_chi_duong' | 'khay_com' | 'hop_cuu_thuong' | 'con_dau' | 'hop_do_nghe'
+  | PropId;
 
 export interface TaskDef {
   tool?: ToolId;
@@ -14,7 +17,7 @@ export interface TaskDef {
   lines: readonly (readonly string[])[];
 }
 
-export const TASKS: Readonly<Record<TaskId, TaskDef>> = {
+export const CORE_TASKS: Readonly<Record<CoreTask, TaskDef>> = {
   coi_thi: { lines: [
     ['Còn ba mươi phút nữa. Các em soát lại họ tên, số báo danh giúp {thay}.'], ['Bàn thứ ba, quay lên. {thay} không nhắc lần nữa đâu.'], ['Ai cần giấy nháp thì giơ tay, ngồi yên tại chỗ nhé.'],
     ['Bút hết mực thì mượn {thay}, đừng quay sang bạn.'], ['Điện thoại để hết trên bục rồi đúng không? {thay} đếm lại đấy.'], ['Làm câu dễ trước, câu khó để đó tính sau.'],
@@ -98,7 +101,13 @@ export const TASKS: Readonly<Record<TaskId, TaskDef>> = {
   thi_nghiem: { tool: 'ong_nghiem', lines: [['Màu lên đẹp rồi. Chiều cho các em làm thử.'], ['Nhỏ thêm một giọt nữa thôi...'], ['Thử trước cho chắc, hôm nọ trào cả ra bàn.'], ['Đếm lại ống nghiệm cái đã, thiếu mất một.']] },
   khoi_dong: { lines: [] },
   bam_gio: { tool: 'dong_ho', lines: [] },
+  nhay_xa: { lines: [['Lần này phải qua vạch bốn mét!'], ['Đừng giẫm vạch nhé.', 'Biết rồi, nhìn đây.']] },
+  gian_co: { lines: [['Ngồi giãn mà nghe khớp kêu răng rắc.'], ['Mai chắc đau chân không leo nổi cầu thang.', 'Thế thì trượt tay vịn.']] },
+  di_deu: { lines: [['Một, hai, một!'], ['Chân trái! Chân trái của cậu ở bên kia cơ!']] },
+  bang_bo: { lines: [['Quấn thế này là thành xác ướp rồi.', 'Thầy bảo phải chặt mới cầm máu.'], ['Thương binh thì đừng cười chứ!']] },
 };
+/** Việc thường ngày cộng với các cảnh nhỏ. */
+export const TASKS = { ...CORE_TASKS, ...Object.fromEntries(MOMENTS.map((m) => [m.id, { lines: m.lines }])) } as Readonly<Record<TaskId, TaskDef>>;
 
 /** Thầy cô chủ nhiệm nói riêng với em vừa đi muộn hoặc ngủ gật; câu lẻ của thầy cô. {thay} là thầy hoặc cô. */
 export const REMIND_CHATS: Readonly<Record<'di_muon' | 'ngu_gat', readonly (readonly string[])[]>> = {

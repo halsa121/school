@@ -140,6 +140,7 @@ export const ACTIVITY_OUTFITS = {
   ao_doan: { label: 'Áo xanh thanh niên' },
   ao_lop: { label: 'Áo lớp in hình' },
   ao_clb: { label: 'Áo đấu câu lạc bộ' },
+  vo_phuc: { label: 'Võ phục xanh' },
 } as const;
 export type ActivityOutfit = keyof typeof ACTIVITY_OUTFITS;
 

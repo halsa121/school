@@ -170,7 +170,7 @@ describe('phòng Hiệu trưởng và hội thoại', () => {
     const s = { ...playUntil(school, '2026-10-07'), clubs: ['van_nghe', 'doi_ban'] as SchoolState['clubs'] }, actors = new ActorSystem();
     actors.sync(s, 1000); actors.step(0.05, s);
     const at = (minute: number) => { for (let t = 0; t < 60; t += 0.05) { actors.sync(s, minute); actors.step(0.05, s); } return actors.actors.filter((a) => a.kind === 'student' && a.zone !== 'away').map((a) => a.personId); };
-    const stay = at(1010);
+    const stay = at(1010).filter((id) => actors.actors.find((a) => a.personId === id)?.task === null && !actors.games.some((g) => g.players.includes(id)));
     expect(stay.length).toBeGreaterThan(3);
     const members = new Set([...clubMembers(s, 'van_nghe'), ...clubMembers(s, 'doi_ban')].map((x) => x.id));
     expect(stay.every((id) => members.has(id))).toBe(true);

@@ -96,7 +96,7 @@ describe('tóc, trang phục, phụ kiện', () => {
   it('đủ danh mục theo yêu cầu', () => {
     const count = (gender: Gender, table: Record<string, { gender: Gender }>) => Object.values(table).filter((x) => x.gender === gender).length;
     expect([count('nu', HAIR_STYLES), count('nam', HAIR_STYLES), count('nu', FRINGES), count('nam', FRINGES)]).toEqual([39, 37, 7, 7]);
-    expect([Object.keys(DAILY_OUTFITS).length, Object.keys(ACTIVITY_OUTFITS).length]).toEqual([14, 5]);
+    expect([Object.keys(DAILY_OUTFITS).length, Object.keys(ACTIVITY_OUTFITS).length]).toEqual([14, 6]);
     for (const id of HAIR) { const def = HAIR_STYLES[id]; expect(def.fringes.length).toBeGreaterThan(0); def.fringes.forEach((f) => expect(FRINGES[f].gender).toBe(def.gender)); }
     const used = new Set<Fringe>(HAIR.flatMap((id) => [...HAIR_STYLES[id].fringes]));
     expect(used.size).toBe(Object.keys(FRINGES).length);

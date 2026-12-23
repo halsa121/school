@@ -51,7 +51,7 @@ export function lookOf(a: Appearance, costume: Costume, seed: number): Look {
 
 const NAVY_KNIT = cloth(0x3f5688), BEIGE_KNIT = cloth(0xd8b88e), NAVY_WOOL = cloth(0x33466f), WINE = cloth(0x8f3445), GREY_WOOL = cloth(0x8d93a3);
 const SKY = cloth(0xa9cdee), HUE_PURPLE = cloth(0x9a74bd), WIND_BLUE = cloth(0x3d74bd), BOMBER = cloth(0x3a5a4e), CREAM = cloth(0xf0e4cc);
-const OLIVE = cloth(0x7c8852), UNION = cloth(0x3a6cc0), CLASS_TEE = cloth(0x4fae9d), JERSEY = cloth(0xd9534a), PE_BLUE = cloth(0x4a83c4), PE_PANTS = cloth(0x35528a);
+const OLIVE = cloth(0x7c8852), UNION = cloth(0x3a6cc0), CLASS_TEE = cloth(0x4fae9d), JERSEY = cloth(0xd9534a), VOVINAM = cloth(0x4a8fd0), PE_BLUE = cloth(0x4a83c4), PE_PANTS = cloth(0x35528a);
 const FLEECE = cloth(0x2f5fa3), GREY_VEST = cloth(0x55617d), PUFFER = cloth(0x34507f), PUFFER_RED = cloth(0xb0413f), PUFFER_MINT = cloth(0x5fa99a), PUFFER_CAMEL = cloth(0xc89a62), TURTLENECK = cloth(0xeadfc8), WOOL_SKIRT = cloth(0x4a5670), TIGHTS = cloth(0x3b3a49);
 const PUFFERS: readonly Ramp[] = [PUFFER, PUFFER_RED, PUFFER_MINT, PUFFER_CAMEL];
 const WOOLS: readonly Ramp[] = [0xc8463f, 0x3f6fb0, 0xe3b04b, 0x4f8f74, 0xe9e2d2, 0x8a5f9c].map(cloth);
@@ -135,6 +135,7 @@ function dress(a: Appearance, costume: Costume, seed: number): Look {
     case 'ao_doan': return { ...base, top: UNION, sleeve: UNION, longSleeve: true, bottom: CHARCOAL, flare: 0.7 };
     case 'ao_lop': return { ...base, top: CLASS_TEE, sleeve: CLASS_TEE, outer: true, loose: 1, bottom: DENIM, shoes: SHOES_WHITE };
     case 'ao_clb': return { ...base, top: JERSEY, sleeve: JERSEY, cuff: 0xfcfcfb, outer: true, legs: 'dui', bottom: WHITE, socks: JERSEY, shoes: SHOES_WHITE };
+    case 'vo_phuc': return { ...base, top: VOVINAM, sleeve: VOVINAM, longSleeve: true, outer: true, loose: 0.8, bottom: VOVINAM, flare: 1.4 };
     case 'gv_so_mi': return { ...base, top: color, sleeve: color, bottom: CHARCOAL, shoes: LEATHER, tall: 3, longSleeve: true, flare: 0.6 };
     case 'gv_ao_dai': return { ...base, top: color, sleeve: color, bottom: WHITE, shoes: LEATHER, dress: true, tall: 3, longSleeve: true };
     case 'gv_vest': return { ...base, top: CHARCOAL, sleeve: CHARCOAL, bottom: CHARCOAL, shoes: LEATHER, tall: 3, longSleeve: true, flare: 0.6, outer: true };
@@ -437,6 +438,7 @@ export function garmentDetails(px: Px, t: Torso): void {
       // Hình in: ngôi sao cười.
       px.poly([[hx + 1, neckY + 3], [hx + 5, neckY + 7], [hx + 1, neckY + 11], [hx - 2, neckY + 7]], 0xffd96a); px.dot(hx, neckY + 6, 0x7a4a2c); px.dot(hx + 3, neckY + 6, 0x7a4a2c); px.rect(hx + 1, neckY + 8, 2, 1, 0xd9584a);
       break;
+    case 'vo_phuc': px.path([[hx - 3, neckY], [hx, neckY + 6], [hx + 1, hipY - 2]], tone(c, 6), 1); px.path([[hx + 4, neckY], [hx + 1, neckY + 5]], tone(c, 6), 1); px.rect(hx - 6, hipY - 2, 13, 2, 0xf2c14a); px.rect(hx, hipY, 1, 5, 0xe0a52c); px.rect(hx + 2, hipY, 1, 4, 0xf2c14a); break;
     case 'ao_clb': collar(0xfcfcfb); px.rect(hx - 2, neckY + 5, 1, 5, 0xfcfcfb); px.box(hx, neckY + 5, 4, 5, tone(c, 4), 0xfcfcfb); break;
     case 'gv_vest':
       px.poly([[hx - 1, neckY], [hx + 4, neckY], [hx + 1.5, neckY + 7]], (x, y) => tone(WHITE, 5.6 - (x + y) % 2));

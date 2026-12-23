@@ -38,6 +38,7 @@ import { CHAR_H, CHAR_W, FOOT_Y, MID_X, asset, assetState, bubbleSprite, charact
 import { GRIP, bannerSprite, chalkSprite, decorBox, decorToday, festSprite, isTool, toolSprite } from './festive';
 import { DRUM } from '../engine/festive';
 import { BELL_DRUM, crewLook, crewOf } from '../engine/crew';
+import { paintSandpit } from '../art/props';
 import { CLASS_SIGN, STACK_MAX, STOOL, STOOL_COLORS, UNDER, paintClassSign, paintStool, paintStoolStack, paintBasketball, paintHandSign, paintHoop, paintNoticeBoard, paintSchoolDrum, paintWashTrough } from '../art/tools';
 import type { ToolId } from '../data/activities';
 import { GUEST_ID } from '../engine/activities';
@@ -378,9 +379,9 @@ export class SchoolRenderer {
       const worn = helper ? crewLook(helper, scene.crewPosts.get(a.personId)?.gear ?? []) : person ? this.wardrobe.look(person) : null;
       if (!worn) return;
       const look = person?.kind === 'student' ? withBag(worn, person.id, a.bag) : worn;
-      const open = raining && !a.vehicle && (a.zone === 'yard' || a.zone === 'walk' || a.zone === 'roof'), coat = open && ((helper && a.costume !== 'bv_ao_mua') || (person?.kind === 'student' && hashId(a.personId, 63) < 0.2));
+      const open = raining && !a.vehicle && (a.zone === 'yard' || a.zone === 'walk' || a.zone === 'roof'), coat = open && a.task !== 'chung_o' && ((helper && a.costume !== 'bv_ao_mua') || (person?.kind === 'student' && hashId(a.personId, 63) < 0.2));
       // Ngoài mưa thì cầm ô hoặc khoác áo mưa; ngồi, chơi thì giữ nguyên tư thế.
-      const covered = open && !coat && person && UPRIGHT.has(a.pose), pose: Pose = covered ? (STEPPING.has(a.pose) ? 'umbrella_walk' : 'umbrella') : a.pose;
+      const covered = open && !coat && person && UPRIGHT.has(a.pose) && !(a.destination?.shared && a.route.length === 0), pose: Pose = covered ? (STEPPING.has(a.pose) ? 'umbrella_walk' : 'umbrella') : a.pose;
       const { count, fps } = POSE_FRAMES[pose];
       const sprite = readySprite(outside(a) || (a.zone === 'yard' && cold) ? look : indoors(look), coat ? 'bh_ao_mua' : a.costume ? this.wardrobe.activity(a.costume) : person ? this.wardrobe.outfit(person, minute) : 'gv_so_mi', a.expression, pose, (a.pose === 'sit_floor' ? (a.prop === 'bang_dap_an' && boardsUp(time) ? 2 : 0) + (Math.floor(a.animTime * fps) % 2) : a.frame ?? Math.floor(a.animTime * fps)) % count) ?? this.lastSprite.get(a.personId);
       if (!sprite) return;
@@ -396,14 +397,15 @@ export class SchoolRenderer {
       const there = a.route.length === 0, sitting = a.pose.startsWith('sit') || a.pose.startsWith('sleep'), hue = a.stool ? stoolHue(classOf(person)) : 0, fromBehind = a.pose === 'sit_back';
       if (a.stool && there && !fromBehind && (sitting || a.pose !== 'back')) this.stool(pen, hue, x - (sitting ? (a.pose === 'sit_side' ? 3 * a.facing : 0) : 0), y + (sitting ? 1 : -3));
       pen.fillStyle = 'rgba(98,70,76,.26)';
-      if (!a.vehicle && (a.pose === 'sit_floor' || (!a.pose.includes('sit') && !a.pose.includes('sleep')))) { pen.fillRect(x - 11, y - 1, 23, 1); pen.fillRect(x - 13, y, 27, 1); pen.fillRect(x - 8, y + 1, 17, 1); }
+      if (!a.vehicle && (a.pose === 'sit_floor' || (!a.pose.includes('sit') && !a.pose.includes('sleep') && a.pose !== 'lie'))) { pen.fillRect(x - 11, y - 1, 23, 1); pen.fillRect(x - 13, y, 27, 1); pen.fillRect(x - 8, y + 1, 17, 1); }
       if (focus(this.hovered) || focus(this.selected)) this.sprite(pen, outlineOf(sprite), x, y, a.facing < 0, 2);
       const hold = covered && person ? this.umbrella(pen, a, person, x, y, pose === 'umbrella_walk' ? Math.floor(a.animTime * fps) % count : -1, now, time) : null;
       hold?.back();
       // Đứng sau quầy thì chỉ thấy nửa người trên.
       const cut = helper && a.route.length === 0 ? scene.crewPosts.get(a.personId)?.cut : undefined;
       if (cut !== undefined) { pen.save(); pen.beginPath(); pen.rect(x - 40, y - 100, 80, cut - y + 100); pen.clip(); }
-      this.sprite(pen, sprite, x, y, a.facing < 0, 0);
+      if (a.pose === 'lie') { pen.save(); pen.translate(x, y); pen.rotate(Math.PI / 2); this.sprite(pen, sprite, 0, 0, false, 0); pen.restore(); }
+      else this.sprite(pen, sprite, x, y, a.facing < 0, 0);
       if (cut !== undefined) pen.restore();
       hold?.front();
       const outdoors = a.zone === 'yard' || a.zone === 'walk';
@@ -422,7 +424,7 @@ export class SchoolRenderer {
       this.drawn.push({ actor: a, x, y });
     };
     const layered = (sprites: readonly Sprite[], list: readonly Actor[], more: readonly Layered[] = []) => {
-      const items: Layered[] = [...more, ...sprites.map((s) => ({ baseline: s.baseline, draw: () => image(s) })), ...list.map((a) => ({ baseline: a.y, draw: () => drawActor(a) }))];
+      const items: Layered[] = [...more, ...sprites.map((s) => ({ baseline: s.baseline, draw: () => image(s) })), ...list.map((a) => ({ baseline: a.y + (a.prop ? 0.3 : 0), draw: () => drawActor(a) }))];
       items.sort((a, b) => a.baseline - b.baseline).forEach((i) => i.draw());
     };
     // Đồ trang trí của dịp lễ, xếp chung lớp với người và cây cối.
@@ -445,6 +447,7 @@ export class SchoolRenderer {
       stampPart(ctx, sheet, pad, chunk, k * chunk, 0);
     }
     drawPuddles(ctx, now.get('vung_nuoc') ?? 0, raining, time, { x: camX, y: camY, w, h });
+    for (const g of scene.games) if (g.kind === 'nhay_xa') stamp(ctx, asset('do_choi/ho_cat', paintSandpit), Math.round(g.x - 32), Math.round(g.y - 16));
     for (const g of scene.games) if (g.kind === 'o_an_quan' && g.zone === 'yard') stamp(ctx, asset('do_choi/o_an_quan', Ride.paintSquares), Math.round(g.x - 23), Math.round(g.y - 12));
     const boss = principalAt(state, minute, todayKind(state));
     const bossLayer = (to: () => CanvasRenderingContext2D): Layered[] => (boss ? [{ baseline: boss.y, draw: () => this.drawExtra(to(), { look: principalLook(state.principal), costume: 'gv_vest', pose: boss.place === 'san' ? 'idle' : 'sit_side', x: boss.x, y: boss.y }, time) }] : []);
@@ -693,7 +696,7 @@ export class SchoolRenderer {
     };
   }
   private heldProp(ctx: CanvasRenderingContext2D, a: Actor, prop: NonNullable<Actor['prop']>, x: number, y: number, time: number): void {
-    const { grip, hand } = GRIP[prop];
+    const { grip } = GRIP[prop], hand = a.destination?.hold ?? GRIP[prop].hand;
     const [hx, hy] = prop === 'bang_dap_an' && boardsUp(time) ? [12, -28] : hand, sway = prop === 'den_cam_tay' ? Math.sin(time * 2 + x) : 0;
     if (isTool(prop)) { this.flipped(ctx, toolSprite(prop, a.animTime), x + hx * a.facing, y + hy, grip[0], grip[1], a.facing < 0); return; }
     stamp(ctx, festSprite(prop, time), Math.round(x + hx * a.facing - grip[0] + sway), y + hy - grip[1]);
@@ -805,7 +808,7 @@ export class SchoolRenderer {
       if (game.clock === null || passOf(game).t < 0.5) return;
       handsOf(game).forEach((hand, i) => { const picture = asset(`do_choi/tay_${hand}`, () => paintHandSign(hand)); stamp(ctx, picture, game.x + (i ? 17 : -17) - 10, game.y - 86); });
     } };
-    if (game.kind === 'chay_vong') return { baseline: game.y, draw: () => undefined };
+    if (game.kind === 'chay_vong' || game.kind === 'nhay_xa') return { baseline: game.y, draw: () => undefined };
     if (game.clock === null || game.kind === 'duoi_bat' || game.kind === 'o_an_quan') return { baseline: game.y, draw: () => undefined };
     if (game.kind === 'keo_co') {
       const x = game.x + tugOf(game.clock);

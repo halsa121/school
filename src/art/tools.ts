@@ -1,3 +1,4 @@
+import { PROPS } from './props';
 import type { ToolId } from '../data/activities';
 import { caption } from './library/glyphs';
 import { INK, INK_SOFT, R, clip, down, dyeRamp, object, shadow, still, type LibraryItem } from './library/kit';
@@ -7,6 +8,7 @@ import { hash2, type Hex, type Px } from './px';
 const moving = (id: string, label: string, w: number, h: number, frames: number, fps: number, draw: (p: Px, f: number) => void): LibraryItem => clip(id, label, frames, fps, (f) => object(w, h, (p) => draw(p, f), { line: 0.6 }));
 
 export const TOOLS: Readonly<Record<ToolId, LibraryItem>> = {
+  ...PROPS,
   // Nhịp chổi trùng với nhịp tay của dáng quét.
   choi: moving('choi', 'Chổi đót', 38, 44, 4, 4, (p, f) => {
     const s = [0, 2, 4, 2][f] ?? 0;
@@ -112,7 +114,7 @@ export const TOOLS: Readonly<Record<ToolId, LibraryItem>> = {
   }),
 };
 /** Phần chìm xuống dưới người: ghế vẽ trước, người ngồi lên trên. */
-export const UNDER: ReadonlySet<ToolId> = new Set(['ghe_nhua', 'bai_cham']);
+export const UNDER: ReadonlySet<ToolId> = new Set(['ghe_nhua', 'bai_cham', 'sap_truyen']);
 
 /** Bảng tin có mái ngói cạnh cột cờ. */
 export const paintNoticeBoard = (): Px => object(76, 92, (p) => {

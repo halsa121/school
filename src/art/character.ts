@@ -27,7 +27,9 @@ export type Pose = 'idle' | 'walk' | 'run' | 'cheer' | 'read' | 'teach' | 'racke
   /** Cầm ô: đứng và đi, một tay nắm cán ô trước ngực. */
   | 'umbrella' | 'umbrella_walk'
   /** Ngồi bàn chấm bài; đánh trống bằng hai dùi; chập chũm chọe. */
-  | 'mark' | 'drum' | 'cymbal';
+  | 'mark' | 'drum' | 'cymbal'
+  /** Đưa hai tay ra sau gáy buộc tóc; đấm thẳng trong bài võ; nằm nghỉ (hình đứng, xoay ngang khi vẽ). */
+  | 'tie_hair' | 'punch' | 'lie';
 export const POSE_FRAMES: Record<Pose, { count: number; fps: number }> = {
   idle: { count: 4, fps: 2.5 },
   walk: { count: 8, fps: 11 },
@@ -65,6 +67,9 @@ export const POSE_FRAMES: Record<Pose, { count: number; fps: number }> = {
   mark: { count: 4, fps: 3 },
   drum: { count: 4, fps: 7 },
   cymbal: { count: 4, fps: 6 },
+  tie_hair: { count: 4, fps: 2.4 },
+  punch: { count: 4, fps: 3 },
+  lie: { count: 1, fps: 1 },
 };
 
 /** Bàn tay của các tư thế khai báo bằng số: [x, y, độ gập khuỷu] so với cổ; `far` là tay phía xa. */
@@ -83,6 +88,8 @@ const HANDS: Partial<Record<Pose, (f: number) => { far: Pt3; near: Pt3 }>> = {
   mark: (f) => ({ far: [14 + ([0, 1, 3, 1][f % 4] ?? 0), 8 + (f % 2), 1], near: [10, 11, -1] }),
   drum: (f) => (f % 4 < 2 ? { far: [12, -5 + (f % 2) * 2, 3], near: [10, 6, 0] } : { far: [12, 5, 1], near: [9, -4 + (f % 2) * 2, 2] }),
   cymbal: (f) => { const gap = [0, 3, 6, 3][f % 4] ?? 0; return { far: [8 + gap, 4 - gap / 2, 3], near: [2 - gap, 5 - gap / 2, -3] }; },
+  tie_hair: (f) => ({ far: [6 + (f % 2), -9, 5], near: [-8 - (f % 2), -9, -5] }),
+  punch: (f) => (f % 4 < 2 ? { far: [16, 3, 0], near: [-7, 8, -4] } : { far: [6, 8, 3], near: [13, 4, 1] }),
   hold_up: (f) => ({ far: [10, -3 - (f % 4 === 1 ? 1 : 0), 3], near: [-8, 12, -1] }),
 };
 type Pt3 = readonly [number, number, number];
@@ -247,7 +254,7 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpressi
       return;
     }
     const lift = (phase: number) => (moving ? Math.max(0, Math.cos(phase)) * (run ? 6 : 3) : 0);
-    const spread = pose === 'racket' || pose === 'throw' ? 3 : 0;
+    const spread = pose === 'racket' || pose === 'throw' ? 3 : pose === 'punch' ? 4 : 0;
     const stride = run ? 8 : 5;
     limb(cx - 2, [cx - 3 - spread - swing * stride, FOOT_Y - lift(t + Math.PI) - jump], false);
     limb(cx + 3, [cx + 4 + spread + swing * stride + lift6 * 9, FOOT_Y - lift(t) - jump - lift6 * 10], true);
@@ -328,7 +335,7 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpressi
   };
   const neck = () => px.part(look.skin.line, (p) => p.rect(headX - 1, headY + 5, 4, 4, (x, y) => (y < headY + 7 ? look.skin.deep : x > headX + 1 ? look.skin.shade : look.skin.base)));
   /** Giờ thể dục, quốc phòng, đá bóng thì để cặp lại lớp. */
-  const daily = costume !== 'the_duc' && costume !== 'the_duc_dong' && costume !== 'dp_the_duc' && costume !== 'dp_the_duc_dong' && costume !== 'quoc_phong' && costume !== 'ao_clb';
+  const daily = costume !== 'the_duc' && costume !== 'the_duc_dong' && costume !== 'dp_the_duc' && costume !== 'dp_the_duc_dong' && costume !== 'quoc_phong' && costume !== 'ao_clb' && costume !== 'vo_phuc' && pose !== 'lie';
   const carried = a.bag ? a.bag.worn : daily, room = !sitting || riding;
   const tote = has('tui_vai') && !has('cap_sach') && room && carried;
   const bag = (has('cap_sach') || a.bag !== undefined) && !tote && room && carried, bagSeed = a.bag?.code ?? seed;
