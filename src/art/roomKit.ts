@@ -9,7 +9,8 @@ import { DETAIL, Px, type Fill, type Hex, type Pt } from './px';
  */
 interface Box { x0: number; y0: number; x1: number; y1: number }
 type Shift = readonly [number, number];
-const joined = (a: Box, b: Box): boolean => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+/** Chạm nhau hoặc kề sát nhau là cùng một món, để chân đế không rời khỏi thân. */
+const joined = (a: Box, b: Box): boolean => a.x0 < b.x1 + 0.6 && b.x0 < a.x1 + 0.6 && a.y0 < b.y1 + 0.6 && b.y0 < a.y1 + 0.6;
 
 export class RoomPx extends Px {
   /** Khung bao của từng lệnh vẽ trong lượt nháp; `null` là lệnh không dời. */
@@ -31,6 +32,8 @@ export class RoomPx extends Px {
     else { this.clearBounds(); draw(); this.seen.push(this.bounds()); }
     this.busy = false;
   }
+  /** Bày xong đồ: từ đây mọi nét (bóng đổ, vệt nắng) vẽ đúng tọa độ thật, không dời theo cụm nào nữa. */
+  settle(): void { this.busy = true; }
   /** Phần vẽ đã tính theo kích thước thật của phòng, giữ nguyên chỗ. */
   raw(draw: () => void): void {
     if (this.busy) { draw(); return; }
@@ -53,6 +56,10 @@ export class RoomPx extends Px {
   override line(x0: number, y0: number, x1: number, y1: number, c: Hex, th = 1): void { if (this.busy) super.line(x0, y0, x1, y1, c, th); else this.unit(() => super.line(x0, y0, x1, y1, c, th)); }
   override path(pts: readonly Pt[], c: Hex, th = 1, close = false): void { this.placed(pts, () => super.path(pts, c, th, close)); }
   override poly(pts: readonly Pt[], fill: Fill, line?: Hex): void { this.placed(pts, () => super.poly(pts, fill, line)); }
+  override slab(x: number, y: number, w: number, h: number, r: number, fill: Fill | null, line?: Hex, th = 1, fine = false): void { if (this.busy) super.slab(x, y, w, h, r, fill, line, th, fine); else this.unit(() => super.slab(x, y, w, h, r, fill, line, th, fine)); }
+  override ring(cx: number, cy: number, rx: number, ry: number, th: number, c: Hex): void { this.unit(() => super.ring(cx, cy, rx, ry, th, c)); }
+  override curve(pts: readonly Pt[], c: Hex, th = 1, close = false): void { this.placed(pts, () => super.curve(pts, c, th, close)); }
+  override polyFine(pts: readonly Pt[], fill: (x: number, y: number) => Hex | null): void { this.placed(pts, () => super.polyFine(pts, fill)); }
   override ellipse(cx: number, cy: number, rx: number, ry: number, fill: Fill, line?: Hex): void { this.unit(() => super.ellipse(cx, cy, rx, ry, fill, line)); }
   override part(line: Hex, draw: (p: Px) => void): void { this.unit(() => super.part(line, draw)); }
   override dot(x: number, y: number, c: Hex): void { if (this.busy) super.dot(x, y, c); else this.loose(x, y, () => super.dot(x, y, c)); }
@@ -105,10 +112,11 @@ export { FLOOR_LINE };
 export { INSET, ROOM_H, type FloorKind } from './furniture';
 export const wallQuad = (...args: Parameters<typeof Furniture.wallQuad>): Pt[] => { const quad = Furniture.wallQuad(...args); onWall.add(quad); return quad; };
 export const wallPoint = Furniture.wallPoint;
-export const roomShell = fixed(Furniture.roomShell), wainscot = fixed(Furniture.wainscot), ceiling = fixed(Furniture.ceiling), carpet = fixed(Furniture.carpet), mat = fixed(Furniture.mat), curtains = fixed(Furniture.curtains), sideWindow = fixed(Furniture.sideWindow);
+export const roomShell = fixed(Furniture.roomShell), wainscot = fixed(Furniture.wainscot), ceiling = fixed(Furniture.ceiling), carpet = fixed(Furniture.carpet), mat = fixed(Furniture.mat), ceramic = fixed(Furniture.ceramic), sideScreen = fixed(Furniture.sideScreen), sideBoard = fixed(Furniture.sideBoard), onSide = fixed(Furniture.onSide), frieze = fixed(Furniture.frieze), stripe = fixed(Furniture.stripe), wallpaper = fixed(Furniture.wallpaper), curtains = fixed(Furniture.curtains), drape = fixed(Furniture.drape), sideWindow = fixed(Furniture.sideWindow);
 export const chandelier = item(Furniture.chandelier), bareBulb = item(Furniture.bareBulb), armchair = item(Furniture.armchair), block = item(Furniture.block), table = item(Furniture.table), chairBack = item(Furniture.chairBack), chairSide = item(Furniture.chairSide);
 export const poster = item(Furniture.poster), blackboard = item(Furniture.blackboard), backWindow = item(Furniture.backWindow), bookcase = item(Furniture.bookcase), plant = item(Furniture.plant), bush = item(Furniture.bush), trophy = item(Furniture.trophy), lamp = item(Furniture.lamp), tubeLight = item(Furniture.tubeLight);
-export const aircon = item(Furniture.aircon), monitor = item(Furniture.monitor), officeChair = item(Furniture.officeChair), stool = item(Furniture.stool), locker = item(Furniture.locker);
+export const aircon = item(Furniture.aircon), monitor = item(Furniture.monitor), officeChair = item(Furniture.officeChair), stool = item(Furniture.stool), sofa = item(Furniture.sofa), face = item(Furniture.face), heart = item(Furniture.heart), star = item(Furniture.star), scribble = item(Furniture.scribble), books = item(Furniture.books), pin = item(Furniture.pin), wallClock = item(Furniture.wallClock), mirror = item(Furniture.mirror), showcase = item(Furniture.showcase), hangCloth = item(Furniture.hangCloth), stageCurtain = item(Furniture.stageCurtain), wavingFlag = item(Furniture.wavingFlag), bronzeDrum = item(Furniture.bronzeDrum), staves = item(Furniture.staves), guitar = item(Furniture.guitar), micStand = item(Furniture.micStand), speaker = item(Furniture.speaker), easel = item(Furniture.easel), shadow = item(Furniture.shadow), piano = item(Furniture.piano), foam = item(Furniture.foam), floorLamp = item(Furniture.floorLamp), toolBoard = item(Furniture.toolBoard), robot = item(Furniture.robot), wateringCan = item(Furniture.wateringCan), bigDrum = item(Furniture.bigDrum), bunting = item(Furniture.bunting), ball = item(Furniture.ball), hoop = item(Furniture.hoop), pane = item(Furniture.pane), locker = item(Furniture.locker);
+export const { wash, outdoors, brickwork, mapFill } = Furniture;
 /** Vẽ một đoạn theo kích thước thật của phòng. */
 export const inPlace = (px: Px, draw: () => void): void => { if (px instanceof RoomPx) px.raw(draw); else draw(); };
 /** Gom nhiều nét lẻ thành một món. */

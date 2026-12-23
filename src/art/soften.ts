@@ -31,7 +31,7 @@ const veinTile = (): Float32Array => {
   if (veins) return veins;
   veins = new Float32Array(TILE * TILE);
   const wrap = (x: number, y: number) => { const [a, b] = [x / TILE, y / TILE], n = (u: number, v: number) => smoothNoise(u / 5, v / 4, 31); return (n(x, y) * (1 - a) + n(x - TILE, y) * a) * (1 - b) + (n(x, y - TILE) * (1 - a) + n(x - TILE, y - TILE) * a) * b; };
-  for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) veins[y * TILE + x] = (wrap(x, y) - 0.5) * 0.1 + (hash2(x, y, 17) - 0.5) * 0.045;
+  for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) veins[y * TILE + x] = (wrap(x, y) - 0.5) * 0.05 + (hash2(x, y, 17) - 0.5) * 0.01;
   return veins;
 };
 
@@ -54,6 +54,14 @@ export function soften<T extends Px>(px: T, { blend = 78, round = true, line = 0
   const vein = fine ? veinTile() : null;
   for (let i = 0; i < source.length; i++) if ((source[i] ?? 0) >>> 24 && isInk(toHex(source[i] ?? 0))) ink[i] = 1;
 
+  /** Nét nằm giữa hai mảng cùng tông là nét trong lòng vật: vẽ nhạt để không cắt vật thành từng mảnh. */
+  const calm = (i: number, step: number, room: number, back: number): boolean => {
+    let a = -1, b = -1;
+    for (let n = 1; n <= 4; n++) { if (a < 0 && n <= back && !ink[i - n * step]) a = i - n * step; if (b < 0 && n <= room && !ink[i + n * step]) b = i + n * step; }
+    if (a < 0 || b < 0) return false;
+    const p = source[a] as number, q = source[b] as number;
+    return p >>> 24 !== 0 && q >>> 24 !== 0 && far(toHex(p), toHex(q)) < 96;
+  };
   const [near, wide] = fine ? [FINE_NEAR, FINE_WIDE] : [NEAR, WIDE];
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = y * w + x;
@@ -74,7 +82,7 @@ export function soften<T extends Px>(px: T, { blend = 78, round = true, line = 0
     }
     if (n > 0) { r /= n; g /= n; b /= n; } else { r = or; g = og; b = ob; }
     let t = 0;
-    if (dark) { t = n > 0 ? line : 0.9; r += (0x3b - r) * t; g += (0x23 - g) * t; b += (0x31 - b) * t; }
+    if (dark) { t = n > 0 ? (fine && (calm(i, 1, w - 1 - x, x) || calm(i, w, h - 1 - y, y)) ? line * 0.5 : line) : 0.9; r += (0x3b - r) * t; g += (0x23 - g) * t; b += (0x31 - b) * t; }
     else if (vein) {
       // Mép trên, mép trái bắt sáng; mép dưới, mép phải ngả bóng; thêm vân mịn của bề mặt.
       t = vein[(y % TILE) * TILE + (x % TILE)] as number;

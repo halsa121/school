@@ -162,8 +162,52 @@ export class Px {
     }
   }
 
-  /** Hình chữ nhật có viền một đơn vị. */
+  /**
+   * Khối chữ nhật bo góc bán kính `r`, dựng trên lưới mịn nên cung tròn liền nét.
+   * `fine` = hàm màu nhận tọa độ lẻ của từng điểm ảnh thay vì ô đơn vị.
+   */
+  slab(x: number, y: number, w: number, h: number, r: number, fill: Fill | null, line?: Hex, th = 1, fine = false): void {
+    const { k } = this, X0 = Math.round(x * k), Y0 = Math.round(y * k), W = Math.round(w * k), H = Math.round(h * k), rad = Math.min(r * k, W / 2, H / 2), rim = line === undefined ? 0 : th * k;
+    const top = Math.max(0, -this.oy * k - Y0), bottom = Math.min(H, this.ph - this.oy * k - Y0), left = Math.max(0, -this.ox * k - X0), right = Math.min(W, this.pw - this.ox * k - X0);
+    for (let j = top; j < bottom; j++) for (let i = left; i < right; i++) {
+      const a = Math.min(i + 0.5, W - i - 0.5), b = Math.min(j + 0.5, H - j - 0.5);
+      // Khoảng cách tới mép: trong góc thì đo theo cung tròn.
+      const edge = a < rad && b < rad ? rad - Math.hypot(rad - a, rad - b) : Math.min(a, b);
+      if (edge < 0) continue;
+      if (edge < rim) { this.spot(X0 + i, Y0 + j, line as Hex); continue; }
+      if (fill === null) continue;
+      const c = typeof fill === 'number' ? fill : fine ? fill((X0 + i) / k, (Y0 + j) / k) : fill(Math.floor((X0 + i) / k), Math.floor((Y0 + j) / k));
+      if (c !== null) this.spot(X0 + i, Y0 + j, c);
+    }
+  }
+  /** Vành tròn hoặc bầu dục rỗng ruột. */
+  ring(cx: number, cy: number, rx: number, ry: number, th: number, c: Hex): void {
+    const { k } = this, a = rx * k, b = ry * k, t = th * k, X0 = cx * k, Y0 = cy * k;
+    for (let Y = Math.floor(Y0 - b); Y <= Math.ceil(Y0 + b); Y++) for (let X = Math.floor(X0 - a); X <= Math.ceil(X0 + a); X++) {
+      const u = X + 0.5 - X0, v = Y + 0.5 - Y0;
+      if ((u / a) ** 2 + (v / b) ** 2 <= 1 && (u / Math.max(0.1, a - t)) ** 2 + (v / Math.max(0.1, b - t)) ** 2 > 1) this.spot(X, Y, c);
+    }
+  }
+  /** Đường cong mượt đi qua mọi điểm đã cho, đầu nét tròn. */
+  curve(pts: readonly Pt[], c: Hex, th = 1, close = false): void {
+    const n = pts.length, { k } = this, r = (th * k) / 2, at = (i: number): Pt => (close ? pts[(i + n) % n] : pts[Math.max(0, Math.min(n - 1, i))]) as Pt;
+    for (let i = 0; i < (close ? n : n - 1); i++) {
+      const [p0, p1, p2, p3] = [at(i - 1), at(i), at(i + 1), at(i + 2)], steps = Math.max(2, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) * k * 1.5));
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps, mix = (q: 0 | 1) => 0.5 * (2 * p1[q] + (p2[q] - p0[q]) * t + (2 * p0[q] - 5 * p1[q] + 4 * p2[q] - p3[q]) * t * t + (3 * p1[q] - p0[q] - 3 * p2[q] + p3[q]) * t * t * t);
+        this.blot(mix(0) * k, mix(1) * k, r, c);
+      }
+    }
+  }
+  /** Một chấm tròn của đầu bút, bán kính tính bằng điểm ảnh. */
+  private blot(X: number, Y: number, r: number, c: Hex): void {
+    if (r <= 0.6) { this.spot(Math.floor(X), Math.floor(Y), c); return; }
+    for (let j = Math.floor(Y - r); j <= Math.ceil(Y + r); j++) for (let i = Math.floor(X - r); i <= Math.ceil(X + r); i++) if ((i + 0.5 - X) ** 2 + (j + 0.5 - Y) ** 2 <= r * r + 0.1) this.spot(i, j, c);
+  }
+
+  /** Hình chữ nhật có viền một đơn vị; ở lưới mịn thì bốn góc bo tròn theo cỡ hình. */
   box(x: number, y: number, w: number, h: number, fill: Fill, line: Hex): void {
+    if (this.k > 1 && w >= 3 && h >= 3) { this.slab(x, y, w, h, cornerOf(w, h), fill, line); return; }
     this.rect(x, y, w, h, line);
     this.rect(x + 1, y + 1, w - 2, h - 2, fill);
   }
@@ -173,13 +217,13 @@ export class Px {
   }
 
   line(x0: number, y0: number, x1: number, y1: number, c: Hex, th = 1): void {
-    const { k } = this, size = th * k, o = Math.floor((th - 1) / 2) * k;
+    const { k } = this, size = Math.max(1, th * k), o = th < 1 ? 0 : Math.floor((th - 1) / 2) * k, soft = size >= 4;
     x0 = Math.round(x0 * k); y0 = Math.round(y0 * k); x1 = Math.round(x1 * k); y1 = Math.round(y1 * k);
     const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0);
     const sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
     let e = dx + dy;
     for (;;) {
-      for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) this.spot(x0 - o + i, y0 - o + j, c);
+      for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) if (!soft || (i > 0 && i < size - 1) || (j > 0 && j < size - 1)) this.spot(x0 - o + i, y0 - o + j, c);
       if (x0 === x1 && y0 === y1) return;
       const e2 = 2 * e;
       if (e2 >= dy) { e += dy; x0 += sx; }
@@ -211,8 +255,14 @@ export class Px {
     }
   }
 
+  /** Tô đa giác bằng hàm màu nhận tọa độ lẻ của từng điểm ảnh. */
+  polyFine(pts: readonly Pt[], fill: (x: number, y: number) => Hex | null): void {
+    const { k } = this;
+    this.scan(pts, (X, Y) => { const v = fill(X / k, Y / k); if (v !== null) this.spot(X, Y, v); });
+  }
   poly(pts: readonly Pt[], fill: Fill, line?: Hex): void {
     const { k } = this;
+    if (k > 1 && line !== undefined) pts = roundCorners(pts, 1.4);
     this.scan(pts, (X, Y) => {
       const v = typeof fill === 'number' ? fill : fill(Math.floor(X / k), Math.floor(Y / k));
       if (v !== null) this.spot(X, Y, v);
@@ -320,6 +370,55 @@ export class Px {
     canvas.getContext('2d')?.putImageData(image, 0, 0);
     return this.k === 1 ? canvas : markDensity(canvas, this.k);
   }
+}
+
+/**
+ * Bụi cây mềm: mỗi bụi là nhiều búi tròn chồng nhau, sáng ở đỉnh, dịu dần xuống chân, điểm vài chiếc lá và bông hoa nhỏ.
+ * Nhận cùng tham số với `foliage` nên thay cho nhau được.
+ */
+export function clump(px: Px, blobs: readonly (readonly [number, number, number, number])[], ramp: Ramp, seed: number, opts: { accent?: Ramp; accentRate?: number; line?: Hex } = {}): void {
+  const layer = new Px(px.w, px.h, px.k), q = 1 / px.k, puffs: [number, number, number][] = [], at = (i: number) => ramp[Math.min(ramp.length - 1, i)] as Hex;
+  layer.ox = px.ox; layer.oy = px.oy;
+  blobs.forEach(([cx, cy, rx, ry], b) => {
+    const r = Math.max(2, Math.min(7.5, Math.min(rx, ry) * 0.62)), n = Math.max(4, Math.round((rx * ry) / (r * r) * 1.5));
+    for (let i = 0; i < n; i++) { const a = i * 2.4 + hash2(b, i, seed), d = Math.sqrt((i + 0.5) / n); puffs.push([cx + Math.cos(a) * d * Math.max(0, rx - r * 0.7), cy + Math.sin(a) * d * Math.max(0, ry - r * 0.7), r * (0.82 + hash2(i, b, seed + 2) * 0.36)]); }
+  });
+  puffs.sort((a, b) => a[1] - b[1]);
+  // Loài hoa nở rộ (`accentRate` từ 0,5) thì cả búi mang màu hoa, xen với búi lá.
+  const full = (opts.accentRate ?? 0) >= 0.5 && opts.accent ? opts.accent : null, leafy = ramp;
+  puffs.forEach(([x, y, r], i) => {
+    const tint = full && hash2(i, 9, seed) < (opts.accentRate ?? 0) ? full : leafy, at = (n: number) => tint[Math.min(tint.length - 1, n)] as Hex;
+    for (let j = -r; j <= r; j += q) for (let k = -r; k <= r; k += q) {
+      const d = Math.hypot(j, k);
+      if (d > r) continue;
+      const light = (-j * 0.75 - k * 0.35) / r;
+      layer.speck(x + k, y + j, light > 0.42 ? at(0) : light > -0.18 ? at(1) : light > -0.62 ? mixHex(at(1), at(2), 0.7) : at(2));
+    }
+    // Ba nét lá nhỏ trên đỉnh búi.
+    for (let t = 0; t < 3; t++) { const lx = x + (hash2(i, t, seed + 5) - 0.6) * r, ly = y - r * 0.2 + (hash2(t, i, seed + 7) - 0.5) * r; layer.speck(lx, ly, mixHex(at(0), 0xffffff, 0.35)); layer.speck(lx + q, ly - q, mixHex(at(0), 0xffffff, 0.35)); }
+  });
+  if (opts.accent) {
+    const petal = opts.accent, count = Math.round(puffs.length * (opts.accentRate ?? 0.1) * 3.2);
+    for (let i = 0; i < count; i++) {
+      const [x, y, r] = puffs[Math.floor(hash2(i, 3, seed + 11) * puffs.length)] as [number, number, number], a = hash2(i, 4, seed) * 6.28, d = Math.sqrt(hash2(i, 5, seed)) * r * 0.8, fx = x + Math.cos(a) * d, fy = y + Math.sin(a) * d, c = petal[Math.floor(hash2(i, 6, seed) * Math.min(3, petal.length))] as Hex;
+      for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0], [0, 0], [1, -1], [-1, -1], [1, 1], [-1, 1]] as const) layer.speck(fx + dx * q, fy + dy * q, dx === 0 && dy === 0 ? 0xfff3b8 : c);
+    }
+  }
+  layer.outline(opts.line ?? mixHex(at(ramp.length - 1), 0x4a3438, 0.35));
+  px.overlay(layer);
+}
+
+/** Bán kính bo góc hợp với cỡ hình. */
+export const cornerOf = (w: number, h: number): number => Math.max(0.75, Math.min(3, Math.min(w, h) * 0.24));
+/** Cắt mỗi góc nhọn thành một cung nhỏ, giữ nguyên các cạnh. */
+export function roundCorners(pts: readonly Pt[], r: number): Pt[] {
+  const n = pts.length;
+  return pts.flatMap((p, i) => {
+    const a = pts[(i + n - 1) % n] as Pt, b = pts[(i + 1) % n] as Pt, la = Math.hypot(a[0] - p[0], a[1] - p[1]), lb = Math.hypot(b[0] - p[0], b[1] - p[1]), cut = Math.min(r, la * 0.3, lb * 0.3);
+    if (cut < 0.3) return [p];
+    const s: Pt = [p[0] + ((a[0] - p[0]) / la) * cut, p[1] + ((a[1] - p[1]) / la) * cut], e: Pt = [p[0] + ((b[0] - p[0]) / lb) * cut, p[1] + ((b[1] - p[1]) / lb) * cut];
+    return [s, [(s[0] + e[0] + p[0] * 2) / 4, (s[1] + e[1] + p[1] * 2) / 4] as Pt, e];
+  });
 }
 
 /** Tấm vẽ mật độ cao cho phòng, nhà, cây cối, xe cộ. */

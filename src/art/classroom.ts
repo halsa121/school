@@ -1,6 +1,6 @@
 import { BOARD, CLASS_SEATS, DESK_W, classroomDesks } from '../engine/worldLayout';
 import * as F from './furniture';
-import { ditherRamp, hash2, mixHex, smoothNoise, type Hex, type Px, type Ramp } from './px';
+import { hash2, mixHex, smoothNoise, type Hex, type Px, type Ramp } from './px';
 import { INK, INK_SOFT, R } from './ramps';
 import { prop, shell, type Painter } from './rooms';
 
@@ -9,22 +9,23 @@ const FL = F.FLOOR_LINE, { x: BX, y: BY, w: BW, h: BH } = BOARD;
 /** Bảng đen cũ, bảng xanh chống lóa, rồi bảng tương tác. Phấn viết trên bảng do cảnh vẽ theo tiết học. */
 function board(px: Px, level: number): void {
   const smart = level >= 9;
-  px.tintRect(BX - 1, BY + 4, BW + 6, BH + 4, 0x2b2336, 0.18);
-  px.box(BX - 4, BY - 4, BW + 8, BH + 8, (smart ? R.metal[2] : level === 1 ? R.woodDark[2] : R.wood[2]) as Hex, INK);
-  if (!smart) px.rect(BX - 3, BY - 3, BW + 6, 1, (level === 1 ? R.woodDark[1] : R.wood[0]) as Hex);
-  px.box(BX, BY, BW, BH, (i, j) => (smart ? ditherRamp([0xeaf6fb, 0xcfe8f3, 0xb8dbea], (i - BX + j - BY) / (BW + BH), i, j) : level === 1 ? ditherRamp([0x4a4f52, 0x3a3f43, 0x2e3236], 0.35 + ((j - BY) / BH) * 0.35 + smoothNoise(i / 26, j / 9, 5) * 0.35, i, j) : ditherRamp([R.board[1], R.board[2], R.board[3]], 0.3 + ((j - BY) / BH) * 0.5 + hash2(i >> 2, j >> 1, 5) * 0.12, i, j)), INK);
+  const wood = (smart ? R.metal : level === 1 ? R.woodDark : R.wood) as Ramp;
+  px.tintRect(BX - 1, BY + 5, BW + 6, BH + 3, 0x4a3350, 0.14);
+  px.part(INK, (p) => p.slab(BX - 4, BY - 4, BW + 8, BH + 8, 3.5, (_, j) => (j < BY - 2.4 ? mixHex(wood[0] as Hex, 0xffffff, 0.25) : j > BY + BH + 2 ? (wood[2] as Hex) : (wood[1] as Hex)), undefined, 1, true));
+  px.slab(BX, BY, BW, BH, 2.2, (i, j) => (smart ? F.wash([0xf2fbfd, 0xd9eff7, 0xc3e3ef], (i - BX + j - BY) / (BW + BH), i, j) : level === 1 ? F.wash([0x737a7c, 0x646a6d, 0x585e61], 0.15 + ((j - BY) / BH) * 0.5 + smoothNoise(i / 26, j / 11, 5) * 0.3, i, j) : F.wash([0x4b8d6f, 0x3f7a5f, 0x356a52], 0.12 + ((j - BY) / BH) * 0.65, i, j)), undefined, 1, true);
   if (smart) { px.box(BX + BW + 5, BY + 10, 7, 20, R.plastic[1], INK); px.rect(BX + BW / 2 - 4, BY + BH + 1, 8, 2, 0x55d06a); return; }
   // Công thức xóa chưa sạch, bụi phấn lem ở mép dưới.
-  for (let r = 0; r < 4; r++) for (let i = 0; i < BW - 60; i++) if (hash2(i >> 1, r, 11) > 0.62) px.tint(BX + 10 + i, BY + 9 + r * 8 + Math.round(hash2(i >> 3, r, 2)), 0xe8efe6, 0.13);
-  for (const [cx, cy, rx, ry] of [[BX + 58, BY + 22, 30, 9], [BX + 120, BY + 28, 24, 7]] as const) px.tintEllipse(cx, cy, rx, ry, 0xdfe8e2, 0.09);
-  for (let i = 0; i < BW - 4; i++) px.tint(BX + 2 + i, BY + BH - 3, 0xe8efe6, hash2(i, 1, 6) * 0.25);
+  const ghost = level === 1 ? 0x81888a : 0x5d9a7f;
+  for (let r = 0; r < 4; r++) F.scribble(px, BX + 10, BY + 10 + r * 9, (BW - 70) * (r % 2 ? 0.6 : 0.9), r + 21, ghost);
+  for (const [cx, cy, rx, ry] of [[BX + 58, BY + 22, 30, 9], [BX + 120, BY + 28, 24, 7]] as const) { px.tintEllipse(cx, cy, rx, ry, 0xdfe8e2, 0.07); px.tintEllipse(cx - 3, cy, rx * 0.66, ry * 0.7, 0xdfe8e2, 0.07); }
+  px.tintRect(BX + 3, BY + BH - 4, BW - 6, 2, 0xe8efe6, 0.12);
   // Vạch chia góc ghi ngày tháng, sĩ số ở mép phải bảng.
   for (let j = 3; j < BH - 3; j++) px.tint(BX + BW - 45, BY + j, 0xf2f6ee, 0.55);
   // Khay phấn: phấn vụn đủ màu và khăn lau bạc bụi.
-  px.box(BX - 2, BY + BH + 3, BW + 4, 4, (level === 1 ? R.woodDark[1] : R.metal[0]) as Hex, INK);
-  for (const [dx, c, long] of [[14, 0xffffff, 5], [22, 0xf6cf6b, 4], [29, 0xf2a3bd, 3], [35, 0x9ccbee, 4], [96, 0xffffff, 3]] as const) px.rect(BX + dx, BY + BH + 2, long, 2, c);
+  px.part(INK_SOFT, (p) => p.slab(BX - 1, BY + BH + 3.5, BW + 2, 3, 1.5, (_, j) => (j < BY + BH + 4.6 ? 0xfdfaf4 : (level === 1 ? R.woodDark[0] : R.metal[0]) as Hex), undefined, 1, true));
+  for (const [dx, c, long] of [[14, 0xffffff, 5], [22, 0xf6cf6b, 4], [29, 0xf2a3bd, 3], [35, 0x9ccbee, 4], [96, 0xffffff, 3]] as const) px.slab(BX + dx, BY + BH + 1.5, long, 2, 1, c);
   px.box(BX + 62, BY + BH - 1, 14, 5, 0x6d7f9c, INK_SOFT); px.rect(BX + 63, BY + BH + 2, 12, 1, 0xe8ecef);
-  for (let i = 0; i < 26; i++) px.tint(BX + 8 + hash2(i, 3, 9) * 90, BY + BH + 8 + hash2(i, 4, 9) * 14, 0xffffff, 0.3);
+  
 }
 
 /** Mảng tường bên trái bảng: công tắc, móc treo áo mưa, lịch, hộp thuốc. */
@@ -49,7 +50,7 @@ function leftWall(px: Px, level: number): void {
 /** Mảng tường bên phải bảng: loa, thời khóa biểu, lịch trực nhật và góc học tập của lớp. */
 function rightWall(px: Px, level: number, era: number): void {
   // Loa phát thanh hình chữ nhật.
-  px.box(286, 30, 26, 15, (_, j) => (j % 3 === 0 ? 0x6b625a : 0x8f857a) as Hex, INK); px.box(288, 32, 22, 11, (i, j) => ((i + j) % 2 ? 0x4a4440 : 0x7a7067) as Hex, 0x4a4440); px.rect(306, 41, 3, 1, 0x55d06a);
+  px.box(286, 30, 26, 15, 0x9a8f86, INK); px.box(288, 32, 22, 11, 0x756a64, 0x6b5f5a); for (let i = 0; i < 9; i++) for (let j = 0; j < 4; j++) px.slab(290 + i * 2.1, 34 + j * 2.1, 1, 1, 0.5, 0xa59a92); px.slab(307, 41.5, 2, 1, 0.5, 0x6fd68a);
   // Bảng góc học tập: thời khóa biểu, lịch trực nhật, bài viết đẹp, ảnh lớp.
   px.box(282, 50, 62, 36, R.clay[1], R.wood[3]); px.rect(283, 51, 60, 1, R.clay[0]);
   px.box(285, 53, 22, 17, 0xfffdf4, INK_SOFT); px.rect(286, 54, 20, 3, 0x4077ab); for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) px.rect(287 + c * 4, 59 + r * 4, 3, 2, ([0xf6b3bd, 0xbfe3f0, 0xcfe8a8, 0xf9e27a] as Hex[])[(r * 2 + c) % 4] as Hex);
@@ -79,11 +80,19 @@ function cleaning(px: Px, level: number): void {
 /** Cửa lớp ở vách trái: ô kính phía trên, biển tên lớp. */
 function door(px: Px, w: number, era: number, level: number): void {
   const wood = era === 1 ? (level === 1 ? R.woodDark : R.green) : era === 2 ? R.wood : R.woodPale;
-  px.poly(F.wallQuad(w, 'left', 0.24, 0.8, 0, 78), wood[1] as Hex, INK); px.path(F.wallQuad(w, 'left', 0.24, 0.8, 0, 78), wood[3] as Hex, 2, true);
-  px.poly(F.wallQuad(w, 'left', 0.33, 0.71, 44, 72), (x, y) => ((x * 2 + y) % 17 < 4 ? 0xffffff : R.glass[1]) as Hex, INK);
-  px.poly(F.wallQuad(w, 'left', 0.33, 0.71, 6, 36), wood[2] as Hex, wood[3] as Hex);
-  const [hx, hy] = F.wallPoint(w, 'left', 0.72, 36); px.rect(hx, hy - 2, 2, 5, R.gold[1]);
-  px.poly(F.wallQuad(w, 'left', 0.34, 0.7, 82, 91), 0x305c89, INK); px.poly(F.wallQuad(w, 'left', 0.42, 0.62, 85, 88), 0xffffff);
+  // Khung, cánh, ô kính và ô gỗ đều bo góc, dựng thẳng trên mặt tường nghiêng.
+  const inset = (a: number, b: number, W: number, H: number, r: number) => { const x = Math.min(a, W - a), y = Math.min(b, H - b); return x < r && y < r ? r - Math.hypot(r - x, r - y) : Math.min(x, y); };
+  F.onSide(px, w, 'left', 0.22, 0.82, 0, 80, (a, b, W, H) => {
+    const e = b > H - 3 ? Math.min(a, W - a) : inset(a, b, W, H, 2.4);
+    if (e < 0) return null;
+    if (e < 0.6) return mixHex(wood[3] as Hex, 0x4a3438, 0.45);
+    if (e < 2) return (a > W - 2.2 || b < 2 ? mixHex(wood[0] as Hex, 0xffffff, 0.2) : wood[2]) as Hex;
+    const pane = inset(a - 3.6, b - 8, W - 7.2, 29, 1.8), low = inset(a - 3.6, b - 45, W - 7.2, H - 51, 1.8);
+    if (pane >= 0) return pane < 0.6 ? (wood[3] as Hex) : (a * 2 + b) % 21 < 4 ? 0xf6fcfd : (R.glass[0] as Hex);
+    if (low >= 0) return low < 0.7 ? (wood[2] as Hex) : mixHex(wood[0] as Hex, wood[1] as Hex, 0.4);
+    return Math.abs(a - 2.8) < 0.7 && Math.abs(b - 42) < 2.6 ? R.gold[1] : (wood[1] as Hex);
+  });
+  F.onSide(px, w, 'left', 0.33, 0.71, 84, 93, (a, b, W, H) => { const e = inset(a, b, W, H, 1.6); return e < 0 ? null : e < 0.6 ? 0x3a5f86 : Math.abs(b - H / 2) < 1 && Math.min(a, W - a) > 1.8 ? 0xffffff : 0x6b9fd0; });
 }
 
 /** Bàn giáo viên: sổ đầu bài mở, bút đỏ, lọ hoa nhựa, thước gỗ dài. */
@@ -102,8 +111,7 @@ function teacherDesk(px: Px, level: number, era: number): void {
 /** Bục giảng thấp chạy dọc dưới bảng. */
 function podium(px: Px, era: number): void {
   const ramp = era === 1 ? R.cement : era === 2 ? R.wood : R.woodPale, x0 = BX - 6, x1 = BX + BW + 10;
-  px.poly([[x0 + 4, FL], [x1 - 4, FL], [x1, FL + 9], [x0, FL + 9]], (x, y) => ditherRamp([ramp[0], ramp[1], ramp[2]] as Hex[], 0.25 + (y - FL) / 22 + (Math.floor(x / 26) % 2) * 0.08, x, y), INK_SOFT);
-  px.box(x0, FL + 9, x1 - x0, 4, ramp[2] as Hex, INK_SOFT);
+  px.part(INK_SOFT, (p) => { p.slab(x0 + 1, FL + 8, x1 - x0 - 2, 4.5, 2, ramp[2] as Hex); p.polyFine([[x0 + 4, FL + 1], [x1 - 4, FL + 1], [x1 - 1, FL + 9], [x0 + 1, FL + 9]], (x, y) => (y > FL + 8 ? mixHex(ramp[0] as Hex, 0xffffff, 0.35) : F.wash([ramp[0], ramp[1]] as Hex[], 0.15 + (y - FL) / 14, x, y))); });
 }
 
 /** Đồ để cuối lớp, sát mép dưới: bó giấy vụn, chiếu cuộn, ô và túi bỏ quên. */
@@ -124,7 +132,7 @@ function wallsAndWindow(px: Px, w: number, level: number, era: number): void {
   sill(px, w);
   if (level >= 4) {
     const curtain: Ramp = level === 4 ? R.green : era === 2 ? R.leafCool : level === 10 ? R.gold : R.blue;
-    for (const [u0, u1] of [[0.07, 0.22], [0.78, 0.95]] as const) px.poly(F.wallQuad(w, 'right', u0, u1, 24, 95), (x) => (x % 3 === 0 ? curtain[2] : curtain[1]) as Hex, INK);
+    for (const [u0, u1] of [[0.07, 0.22], [0.78, 0.95]] as const) F.drape(px, w, 'right', u0, u1, 22, 95, curtain);
   }
   // Vết giày quệt chân tường.
   if (level < 9) for (const [x, n] of [[112, 5], [168, 7], [226, 4], [324, 5]] as const) for (let i = 0; i < n; i++) px.tint(x + i * 2, FL - 9 - (i % 3), 0x5a4a40, 0.35);
@@ -139,8 +147,8 @@ function desks(art: Parameters<Painter>[3], level: number, era: number): void {
       // Ngăn bàn nhét sách giáo khoa, hộp bút.
       p.rect(d.x + 3, d.y - 13, DESK_W - 6, 4, mixHex(ramp[4] as Hex, 0x201820, 0.35)); for (let k = 0; k < 9; k++) if (hash2(i, k, 21) > 0.35) p.rect(d.x + 5 + k * 5, d.y - 13 + (k % 2), 4, 3, ([0xbb342d, 0x4077ab, 0xf6cf6b, 0x55904a, 0xfbfaf4] as Hex[])[Math.floor(hash2(k, i, 4) * 5)] as Hex);
       // Hình vẽ bằng bút xóa, vết khắc tên.
-      if (i % 3 === 0) { p.path([[d.x + 22, d.y - 27], [d.x + 24, d.y - 29], [d.x + 26, d.y - 27], [d.x + 24, d.y - 25]], 0xffffff, 1, true); p.rect(d.x + 28, d.y - 27, 4, 1, 0xffffff); }
-      if (i % 4 === 1) { p.dot(d.x + 24, d.y - 28, 0xffffff); p.dot(d.x + 26, d.y - 28, 0xffffff); p.rect(d.x + 24, d.y - 26, 3, 1, 0xffffff); }
+      if (i % 3 === 0) F.heart(p, d.x + 26, d.y - 27, 1.8, 0xfffdf6);
+      if (i % 4 === 1) { p.speck(d.x + 24.5, d.y - 28, 0xfffdf6); p.speck(d.x + 27, d.y - 28, 0xfffdf6); p.curve([[d.x + 24, d.y - 26.5], [d.x + 26, d.y - 25.6], [d.x + 28, d.y - 26.5]], 0xfffdf6, 0.5); }
       if (level === 1 && i % 2 === 0) for (let k = 0; k < 7; k++) p.dot(d.x + 8 + k * 5, d.y - 15 + (k % 3), R.woodDark[4]);
       // Vở mở, sách có giấy nhớ, chai nước, quạt mini.
       p.box(d.x + 6, d.y - 30, 10, 5, 0xfbfaf4, INK_SOFT); p.rect(d.x + 8, d.y - 28, 6, 1, 0x9ccbee);
@@ -173,8 +181,8 @@ export const phongHoc: Painter = (px, w, era, art, level) => {
   if (level >= 5) art.fixtures.push({ kind: 'wall_fan', x: 40, y: 38 }, ...(level < 8 ? [{ kind: 'wall_fan' as const, x: 350, y: 38 }] : []));
   if (level === 7 || level === 8) {
     // Màn chiếu kéo xuống che nửa phải bảng.
-    px.box(BX + 74, BY - 5, 78, 42, 0xffffff, INK); px.rect(BX + 74, BY - 5, 78, 4, R.metal[2]);
-    px.rect(BX + 78, BY + 2, 70, 32, (x, y) => ditherRamp([R.screen[0], R.screen[1]], (y - BY) / 34, x, y)); px.rect(BX + 83, BY + 5, 30, 2, 0x305c89); for (let i = 0; i < 5; i++) { px.rect(BX + 83, BY + 10 + i * 4, 22 + ((i * 7) % 14), 1, 0x305c89); px.rect(BX + 122 + i * 5, BY + 28 - i * 5, 4, 4 + i * 5, i % 2 ? 0xf9c846 : 0xf07a5c); }
+    px.part(INK, (p) => { p.slab(BX + 75, BY - 4, 76, 40, 2.5, 0xffffff); p.slab(BX + 73, BY - 6, 80, 5, 2.4, R.metal[1]); });
+    px.slab(BX + 78, BY + 2, 70, 31, 2, (x, y) => F.wash([0xd3f1f9, 0xa9ddee], (y - BY) / 34, x, y), undefined, 1, true); px.slab(BX + 83, BY + 5, 30, 2, 1, 0x4a78a8); for (let i = 0; i < 5; i++) { px.slab(BX + 83, BY + 10 + i * 4, 22 + ((i * 7) % 14), 1.5, 0.7, 0x7ea6cc); px.slab(BX + 121 + i * 5, BY + 27 - i * 4.6, 4, 4 + i * 4.6, 1.2, i % 2 ? 0xfbcf5f : 0xf5907a); }
   }
   if (level >= 7) { px.box(178, 0, 24, 9, R.white[1], INK_SOFT); px.rect(187, 9, 6, 2, R.screen[0]); }
   if (level >= 8) {
@@ -182,7 +190,7 @@ export const phongHoc: Painter = (px, w, era, art, level) => {
     for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { const x = 254 + i * 7, y = FL - 33 + j * 17; if (x > 276) continue; px.box(x, y, 8, 17, [R.blue[0], R.gold[1], R.red[0], R.green[1]][(i + j) % 4] as Hex, INK_SOFT); px.dot(x + 5, y + 8, INK); }
   }
   if (level >= 5) { const pot = level === 10 ? R.gold : level >= 8 ? R.white : R.brick; F.plant(px, 360, FL + 14, 0.95, pot); F.plant(px, 20, FL + 28, 0.9, pot, 5); }
-  if (level === 10) { px.ellipse(108, 101, 6, 6, (x, y) => (hash2(x >> 1, y >> 1, 3) > 0.5 ? R.leaf[1] : R.blue[1]) as Hex, INK); px.rect(107, 108, 3, 6, R.gold[3]); px.rect(103, 114, 11, 2, R.gold[3]); }
+  if (level === 10) { px.part(INK, (p) => { p.slab(107, 107, 3, 7, 1, R.gold[2]); p.slab(103, 113, 11, 2.5, 1.2, R.gold[2]); p.ellipse(108.5, 101, 6, 6, F.mapFill(100, 92, 9)); }); }
   teacherDesk(px, level, era);
   backCorner(px, level, w);
   desks(art, level, era);
