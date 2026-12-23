@@ -3,10 +3,13 @@ import { festivalOn } from './festive';
 import { AFTER_EXAMS, AFTER_PAPER, BETWEEN_PAPERS, PAPER_CHATS, PROCTOR_CHATS } from '../data/examChats';
 import { bellsOf } from './bells';
 import { ENCOURAGE_CHATS, LESSON_INTRO, OFFICE_CHATS, STAFF_CHATS, STUDENT_ASIDE, STUDENT_CHATS, TEACHER_CALL, TEACHER_CORRECT, TEACHER_OPEN, TEACHER_PASS, TEACHER_PRAISE, TEACHER_WAKE, type ChatWhen } from '../data/dialogues';
+import { SUBJECT_ASIDE, SUBJECT_CALL, SUBJECT_OPEN } from '../data/lessonTalk';
+import { BEST_CHATS, ORAL_CHATS, PLACE_CHATS, SUBJECT_CHATS, TIME_CHATS, type ChatPlace, type ChatTime } from '../data/placeChats';
 import { LECTURES, type Lecture } from '../data/lectures';
 import { SCORED_SUBJECTS, getSubject } from '../data/subjects';
-import type { SchoolState, Student, Teacher } from '../types';
+import type { ClassId, SchoolState, Student, Teacher } from '../types';
 import { diffDays } from '../utils/date';
+import { ceremonyIndoors } from './flagCeremony';
 import { fillText, givenName as given, politeName } from '../utils/names';
 import { driveDays, inConflict, slipOf } from './classLife';
 import { formatMark, standingOf } from './grades';
@@ -14,7 +17,7 @@ import { hashId } from './hash';
 import { extremes } from './meeting';
 import { PRINCIPAL_ID, principalTitle } from './principal';
 import { affinityBetween, romanceOf } from './relations';
-import { calendarOf, finalExamNear, isExamDay, papersOn, type Lesson } from './timetable';
+import { calendarOf, finalExamNear, isExamDay, lessonsAt, papersOn, weekdayIndex, type Lesson } from './timetable';
 import { phenomenaAt } from './phenomena';
 import { isCold, isHot, weatherToday } from './weather';
 
@@ -54,13 +57,13 @@ export function lessonScript(state: SchoolState, lesson: Lesson, period: number,
   return {
     lecture,
     lines: [
-      say(byTrait(TEACHER_OPEN, teacher.traits, key, 2)),
+      say(hashId(key, 148) < 0.6 ? pick(SUBJECT_OPEN[lesson.subject.id], key, 2) : byTrait(TEACHER_OPEN, teacher.traits, key, 2)),
       say(pick(LESSON_INTRO, key, 6)),
       say(first),
-      ...(aside ? [{ speakerId: aside.id, text: fillText(byTrait(STUDENT_ASIDE, aside.traits, key, 3), { gv }), whisper: true as const }] : []),
+      ...(aside ? [{ speakerId: aside.id, text: fillText(hashId(key, 149) < 0.6 ? pick(SUBJECT_ASIDE[lesson.subject.id], key, 3) : byTrait(STUDENT_ASIDE, aside.traits, key, 3), { gv }), whisper: true as const }] : []),
       ...rest.map((text) => say(text)),
       ...(sleeper ? [say(pick(TEACHER_WAKE, key, 7), sleeper)] : []),
-      say(`${lecture.ask} ${pick(TEACHER_CALL, key, 8)}`, weak ?? strong),
+      say(`${lecture.ask} ${pick(hashId(key, 150) < 0.65 ? SUBJECT_CALL[lesson.subject.id] ?? TEACHER_CALL : TEACHER_CALL, key, 8)}`, weak ?? strong),
       ...(weak ? [{ speakerId: weak.id, text: lecture.wrong }, say(byTrait(TEACHER_CORRECT, teacher.traits, key, 4)), say(pick(TEACHER_PASS, key, 9), strong)] : []),
       { speakerId: strong.id, text: lecture.right },
       say(byTrait(TEACHER_PRAISE, teacher.traits, key, 5)),
@@ -109,8 +112,46 @@ function examTalk(state: SchoolState, key: string, turn: number): { lines: reado
   return past && hashId(key, turn * 3 + 11) < 0.55 ? { lines: pick(AFTER_EXAMS, key, turn * 3 + 13), mon: '', sau: '' } : null;
 }
 
-/** Hai em nói chuyện, nội dung theo quan hệ, điểm số, thời tiết và lịch thi thật. */
-export function chatScript(state: SchoolState, a: Student, b: Student, turn = 0): Line[] {
+/** Buổi trong ngày, ngày trong tuần, mùa trong năm và khối lớp đang đúng với hai em. */
+function chatTimes(state: SchoolState, a: Student): ChatTime[] {
+  const bells = bellsOf(state), now = state.minuteOfDay, day = weekdayIndex(state.date), month = Number(state.date.slice(5, 7)), out: ChatTime[] = [];
+  const first = bells.morning[0]?.[1] ?? 0;
+  out.push(now < first ? 'sang_som' : now >= bells.night - 40 ? 'buoi_toi' : now >= bells.noon && now < (bells.afternoon[0]?.[0] ?? bells.leave) ? 'nghi_trua' : now >= bells.leave - 20 ? 'cuoi_chieu' : 'ra_choi');
+  if (day === 0 && now > first && !ceremonyIndoors(state)) out.push('thu_hai');
+  if (day === 4) out.push('thu_sau');
+  if (day === 5) out.push('thu_bay');
+  if (month === 9) out.push('dau_nam');
+  if (month === 5) out.push('cuoi_nam');
+  if (calendarOf(state.date).some((e) => e.id === 'tet_nguyen_dan' && e.end < state.date && diffDays(e.end, state.date) <= 12)) out.push('sau_tet');
+  const grade = a.classId?.slice(0, 2);
+  if (grade === '10' && (month >= 9 && month <= 11)) out.push('lop_10');
+  if (grade === '11') out.push('lop_11');
+  if (grade === '12' && (month <= 5 || month >= 11)) out.push('lop_12');
+  return out;
+}
+/** Tiết vừa học xong và tiết sắp tới của lớp trong ngày. */
+function lessonsAround(state: SchoolState, classId: ClassId | null): { last: Lesson | null; next: Lesson | null; lastPeriod: number } {
+  if (!classId || papersOn(state.date)) return { last: null, next: null, lastPeriod: -1 };
+  const bells = bellsOf(state), spans = [...bells.morning, ...bells.afternoon], of = (period: number) => (period < 0 ? null : lessonsAt(state, state.date, period).find((l) => l.classId === classId) ?? null);
+  const done = spans.filter(([, to]) => to <= state.minuteOfDay).length - 1, ahead = spans.findIndex(([from]) => from >= state.minuteOfDay);
+  return { last: of(done), next: ahead >= 0 && (spans[ahead]?.[0] ?? 0) - state.minuteOfDay < 60 ? of(ahead) : null, lastPeriod: done };
+}
+interface Topic { lines: readonly string[]; mon?: string; gvMon?: string; mieng?: string }
+/** Chuyện hợp với chỗ đứng, giờ giấc, môn vừa học, điểm miệng vừa được ghi. */
+function sceneTalk(state: SchoolState, a: Student, key: string, turn: number, place: ChatPlace | null): Topic | null {
+  const salt = turn * 3 + 13, roll = hashId(key, turn * 3 + 14), { last, next, lastPeriod } = lessonsAround(state, a.classId);
+  const about = (lesson: Lesson) => ({ mon: lesson.subject.name, gvMon: lesson.teacher ? politeName(lesson.teacher) : 'thầy cô' });
+  const line = last && a.classId ? state.classBooks[a.classId]?.find((w) => diffDays(w.monday, state.date) < 7 && w.monday <= state.date)?.lines.find((l) => l.o === weekdayIndex(state.date) * 8 + lastPeriod) : undefined, oral = line?.mieng?.find(([id]) => id === a.id);
+  if (last && oral && (oral[1] >= 8 || oral[1] < 5) && roll < 0.7) return { lines: pick(ORAL_CHATS[oral[1] >= 8 ? 'cao' : 'kem'], key, salt), ...about(last), mieng: formatMark(oral[1]) };
+  if (roll < 0.3 && last) return { lines: pick(SUBJECT_CHATS[last.subject.id].sau, key, salt), ...about(last) };
+  if (roll < 0.42 && next) return { lines: pick(SUBJECT_CHATS[next.subject.id].truoc, key, salt), ...about(next) };
+  if (roll < 0.72 && place) return { lines: pick(PLACE_CHATS[place], key, salt) };
+  if (roll < 0.93) return { lines: pick(TIME_CHATS[pick(chatTimes(state, a), key, salt + 1)], key, salt) };
+  return a.best ? { lines: pick(BEST_CHATS, key, salt), mon: getSubject(a.best).name } : null;
+}
+
+/** Hai em nói chuyện, nội dung theo chỗ đứng, giờ giấc, môn học, quan hệ, điểm số, thời tiết và lịch thi thật. */
+export function chatScript(state: SchoolState, a: Student, b: Student, turn = 0, place: ChatPlace | null = null): Line[] {
   const { list, days } = chatContexts(state, a, b);
   const pool = STUDENT_CHATS.filter((c) => list.includes(c.when) && (!c.trait || a.traits.includes(c.trait)));
   // Chuyện riêng của hai em và chuyện đang nóng được ưu tiên hơn chuyện phiếm.
@@ -119,8 +160,10 @@ export function chatScript(state: SchoolState, a: Student, b: Student, turn = 0)
   const fest = inConflict(a, b) ? null : festivalOn(state.date), festive = fest && hashId(key, turn * 3) < (fest.day === state.date ? 0.65 : 0.4) ? pick(FESTIVAL_CHATS[fest.def.id], key, turn * 3 + 2) : null;
   const chat = pick(special.length > 0 && hashId(key, turn * 3 + 1) < 0.7 ? special : pool, key, turn * 3 + 2);
   const homeroom = state.teachers.find((t) => t.homeroomClass === a.classId), exam = inConflict(a, b) ? null : examTalk(state, key, turn);
-  const values = { mon: exam?.mon ?? '', sau: exam?.sau ?? '', a: given(a.fullName), b: given(b.fullName), lop: a.classId ?? '', diem: formatMark(standingOf(a).average), ngay: String(days), gv: homeroom ? politeName(homeroom) : 'cô chủ nhiệm' };
-  return (exam?.lines ?? festive ?? chat.lines).map((text, i) => ({ speakerId: i % 2 === 0 ? a.id : b.id, text: fillText(text, values) }));
+  // Quá nửa số chuyện là chuyện ngay lúc này, ngay chỗ này; còn lại là chuyện riêng và chuyện phiếm.
+  const scene = exam || festive || inConflict(a, b) || hashId(key, turn * 3 + 15) >= 0.62 ? null : sceneTalk(state, a, key, turn, place);
+  const values = { mon: exam?.mon ?? scene?.mon ?? '', gv_mon: scene?.gvMon ?? '', mieng: scene?.mieng ?? '', sau: exam?.sau ?? '', a: given(a.fullName), b: given(b.fullName), lop: a.classId ?? '', diem: formatMark(standingOf(a).average), ngay: String(days), gv: homeroom ? politeName(homeroom) : 'cô chủ nhiệm' };
+  return (exam?.lines ?? festive ?? scene?.lines ?? chat.lines).map((text, i) => ({ speakerId: i % 2 === 0 ? a.id : b.id, text: fillText(text, values) }));
 }
 
 const someClass = (state: SchoolState, t: Teacher): string => t.homeroomClass ?? t.assignedClasses[0] ?? state.students[0]?.classId ?? '10A1';

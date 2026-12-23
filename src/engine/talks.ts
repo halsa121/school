@@ -1,5 +1,6 @@
-import type { SchoolState, Student, Teacher } from '../types';
-import type { Actor } from './actors';
+import type { ChatPlace } from '../data/placeChats';
+import type { RoomTypeId, SchoolState, Student, Teacher } from '../types';
+import type { Actor, Zone } from './actors';
 import { parentScript, remindScript, taskScript, type ParentVisit, type remindPair } from './activities';
 import { groupByClass } from './classLife';
 import { chatScript, lessonScript, officeScript, staffScript, type Line } from './dialogue';
@@ -20,6 +21,18 @@ const MAX_CHATS = 9;
 const QUIET_CHATS = 2;
 const CHATTY = new Set(['talk', 'sit_chat', 'idle', 'read', 'write']);
 
+const ROOM_PLACE: Partial<Record<RoomTypeId, ChatPlace>> = {
+  phong_hoc: 'trong_lop', can_tin: 'can_tin', thu_vien: 'thu_vien', lan_xe: 'nha_xe', phong_y_te: 'y_te', ky_tuc_xa: 'ky_tuc', phong_doan: 'phong_doan', lab_tin: 'phong_may', phong_nghe_thuat: 'nghe_thuat', nha_the_chat: 'nha_the_chat',
+};
+/** Hai em đang đứng ở đâu; tầng trệt không có lan can nên không tính. */
+export function placeOf(state: Pick<SchoolState, 'rooms'>, zone: Zone): ChatPlace | null {
+  if (zone === 'yard') return 'san';
+  if (zone === 'roof') return 'san_thuong';
+  if (zone.startsWith('hall:')) return zone === 'hall:1' ? null : 'lan_can';
+  const room = zone.startsWith('room:') ? state.rooms.find((r) => r.id === zone.slice(5)) : undefined;
+  return room ? ROOM_PLACE[room.type] ?? null : null;
+}
+
 /**
  * Điều khiển lời nói trên cảnh: mỗi lớp đang học có một đoạn giảng bài,
  * giờ ra chơi thì vài cặp đứng gần nhau trò chuyện. Chỉ lo chữ, không đổi trạng thái trường.
@@ -31,6 +44,8 @@ export class TalkDirector {
   private chats: Talk[] = [];
   private taught = new Set<string>();
   private spoken = new Set<string>();
+  /** Câu mở đầu của những chuyện vừa nghe, để không gặp lại ngay. */
+  private recent: string[] = [];
   private heard = new Set<string>();
   private wait = 1;
   private turn = 0;
@@ -119,9 +134,21 @@ export class TalkDirector {
     const near = free.filter((a) => a !== lead && a.kind === lead.kind && a.zone === lead.zone && Math.hypot(a.x - lead.x, (a.y - lead.y) * 2) <= reach).sort((a, b) => Math.abs(a.x - lead.x) - Math.abs(b.x - lead.x));
     const other = near[0] && people.get(near[0].personId);
     if (!other) return false;
-    if (me.kind === 'student' && other.kind === 'student') this.begin(chatScript(state, me, other, Math.floor(hashId(me.id, this.turn++) * 40)), [me.id, other.id]);
+    if (me.kind === 'student' && other.kind === 'student') this.begin(this.freshChat(state, me, other, placeOf(state, lead.zone)), [me.id, other.id]);
     else if (me.kind === 'teacher' && other.kind === 'teacher') this.begin(staffScript(state, me, other, this.turn++), [me.id, other.id]);
     return true;
+  }
+  /** Thử vài chuyện, chọn chuyện chưa ai nói gần đây. */
+  private freshChat(state: SchoolState, a: Student, b: Student, place: ChatPlace | null): Line[] {
+    let lines: Line[] = [];
+    for (let i = 0; i < 6; i++) {
+      lines = chatScript(state, a, b, Math.floor(hashId(a.id, this.turn++) * 40), place);
+      if (!this.recent.includes(lines[1]?.text ?? '')) break;
+    }
+    // Nhớ câu thứ hai vì câu đầu hay có tên người.
+    this.recent.push(lines[1]?.text ?? '');
+    if (this.recent.length > 60) this.recent.shift();
+    return lines;
   }
   private begin(lines: readonly Line[], ids: readonly string[]): void {
     for (const id of ids) this.spoken.add(id);
