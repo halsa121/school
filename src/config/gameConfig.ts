@@ -199,6 +199,11 @@ export const GAME_CONFIG = {
   /** Cá tính đổi theo thời gian: hai môn cao vượt `skew` điểm là học lệch; mỗi em nghỉ `rest` ngày giữa hai lần đổi; còn lại là khả năng mỗi tháng. */
   traits: { skew: 1.15, rest: 120, debate: 0.3, mentor: 0.12, closeFrom: 68, inspireFrom: 62, replace: 0.35, open: 0.05, fall: 1.2 },
   contest: { minimum: 7.6, prizes: [9.35, 8.95, 8.6, 8.25] },
+  /** Đội tuyển ba cấp: điều kiện dự chọn, sức các trường bạn, ôn chiều và cái giá của đặc cách. */
+  teams: {
+    mark10: 7.5, mark11: 8.2, luck: 1.1, spare: 3, early: 30, hostLevel: 14, host: 0.22, rival: [8.75, 8.3], rivalSpread: 1.5,
+    lift: 0.011, insight: 0.9, stamina: 1.6, ill: 0.012, strain: 0.012, strainMax: 0.25, leave: [1, 1.3, 1.65], gap: [0, 0.25, 0.5], catchUp: 0.02, tutorFee: 60_000,
+  },
   /** Giao hữu với trường đối thủ. */
   friendly: { winJoy: 3, loseJoy: 0.8, winFame: 4, loseFame: 0.5, bond: 0.8 },
   /** Đoàn Thẩm định Trường Đạt Chuẩn. */

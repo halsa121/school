@@ -6,6 +6,7 @@ import { addDays, diffDays, formatDate } from '../utils/date';
 import { clamp, formatVND } from '../utils/format';
 import { spend, type ActionResult } from './actions';
 import { clusterMedals, provinceAwards } from './contests';
+import { teamDay } from './teamCore';
 import { postNotice } from './eventsEngine';
 import { conductOf, standingOf } from './grades';
 import { hashId } from './hash';
@@ -257,7 +258,7 @@ export const meetingToday = (state: Pick<SchoolState, 'societies' | 'date'>): So
 /** Em nào vắng buổi này: nghỉ học, hoặc trùng ca ôn đội tuyển. */
 export const attendees = (state: SchoolState, id: SocietyId): Student[] => { const mine = new Set(state.societies[id]?.members ?? []); return state.students.filter((s) => mine.has(s.id) && !isAbsent(state, s) && !coaching(state, s)); };
 /** Đang ôn đội tuyển chiều nay thì được miễn buổi sinh hoạt trùng giờ. */
-const coaching = (state: SchoolState, s: Student): boolean => state.level > 99 && s.id === '';
+const coaching = (state: SchoolState, s: Student): boolean => teamDay(state).train.has(s.id);
 
 export function meetSocieties(state: SchoolState): Out {
   const today = meetingToday(state);

@@ -7,6 +7,7 @@ import { campusEmpty } from './campusLife';
 import { hashId } from './hash';
 import { isAbsent } from './learning';
 import { NIGHT_END, nightsToday } from './night';
+import { TRAIN_OVER, teamDay } from './teamCore';
 import { schoolWeek, type DayKind } from './timetable';
 import { FLOOR_STRIDE, ROOM_H, WORLD } from './worldLayout';
 import { isRaining, weatherToday } from './weather';
@@ -70,7 +71,7 @@ function hoursOf(state: SchoolState, site: Site, kind: DayKind): Hours {
 export function busTimes(state: SchoolState, kind: DayKind): { label: string; minute: number }[] {
   const b = bellsOf(state), school = kind === 'school' || kind === 'half' || kind === 'ceremony';
   if (!school) return [];
-  return [{ label: 'Đón đi học', minute: b.review - 34 }, { label: kind === 'school' ? 'Về sau giờ tan chiều' : 'Về buổi trưa', minute: (kind === 'school' ? b.leave : b.noon) + 18 }, ...(nightsToday(state).length > 0 ? [{ label: 'Chuyến muộn sau lớp tối', minute: NIGHT_END + 5 }] : [])];
+  return [{ label: 'Đón đi học', minute: b.review - 34 }, { label: kind === 'school' ? 'Về sau giờ tan chiều' : 'Về buổi trưa', minute: (kind === 'school' ? b.leave : b.noon) + 18 }, ...(kind === 'school' && teamDay(state).train.size > 0 ? [{ label: 'Về sau ca ôn đội tuyển', minute: b.leave + TRAIN_OVER + 12 }] : []), ...(nightsToday(state).length > 0 ? [{ label: 'Chuyến muộn sau lớp tối', minute: NIGHT_END + 5 }] : [])];
 }
 
 function placeOf(state: SchoolState, site: Site, s: Student, minute: number, h: Hours, wet: boolean, late: ReadonlySet<string>): Place {
@@ -100,13 +101,15 @@ function placeOf(state: SchoolState, site: Site, s: Student, minute: number, h: 
 export function dwellersOf(state: SchoolState, siteId: string, minute: number, kind: DayKind): Dweller[] {
   const site = siteById(state, siteId);
   if (!site) return [];
-  const out: Dweller[] = [], away = campusEmpty(state, kind), h = hoursOf(state, site, kind), wet = isRaining(weatherToday(state), minute);
+  const out: Dweller[] = [], away = campusEmpty(state, kind), usual = hoursOf(state, site, kind), training = kind === 'school' ? teamDay(state).train : new Set<string>(), wet = isRaining(weatherToday(state), minute);
   const used = new Map<string, number>(), take = (key: string): number => { const n = used.get(key) ?? 0; used.set(key, n + 1); return n; };
-  const late = new Set(h.school ? nightsToday(state).flatMap((n) => n.night.students) : []);
+  const late = new Set(usual.school ? nightsToday(state).flatMap((n) => n.night.students) : []);
   const put = (s: Student, key: string, box: { x: number; y: number }, spot: Spot, home: boolean) => out.push({ id: s.id, student: s, role: 'hoc_sinh', x: box.x + spot.x, y: box.y + spot.y, base: box.y + (spot.base ?? spot.y), pose: spot.pose, facing: spot.facing, where: key, walking: false, home });
   if (!away) for (const s of residentsOf(state, siteId)) {
     const berth = berthOf(state, s);
     if (!berth) continue;
+    // Em ôn đội tuyển về chuyến sau.
+    const h = training.has(s.id) ? { ...usual, back: usual.back + TRAIN_OVER } : usual;
     let place = placeOf(state, site, s, minute, h, wet, late);
     if (place === 'ngoai') continue;
     if (place === 'di' || place === 've') {
@@ -131,13 +134,13 @@ export function dwellersOf(state: SchoolState, siteId: string, minute: number, k
   }
   // Thầy cô Quản nhiệm trực từ chiều, 21 giờ đi một vòng các tầng.
   const keeper = keeperOf(state), floors = livingFloors(site.land);
-  if (keeper && !away && site.no === 1 && (minute < h.out || minute >= 1050 || !h.school)) {
+  if (keeper && !away && site.no === 1 && (minute < usual.out || minute >= 1050 || !usual.school)) {
     const round = minute >= NIGHT_END, floor = floors[Math.min(floors.length - 1, Math.floor((minute - NIGHT_END) / (30 / floors.length)))] ?? 2, t = (minute % 10) / 10, box = cellRect(1, 0);
     out.push({ id: keeper.id, student: null, role: 'quan_nhiem', x: round ? PLAN.roomsX + 60 + t * 1300 : box.x + 72, y: round ? cellRect(floor, 0).y + ROOM_H + 26 : box.y + (hallLevel(site.dorm, 'truc') > 0 ? 190 : 214), base: round ? cellRect(floor, 0).y + ROOM_H + 26 : box.y + 190, pose: round ? 'walk' : 'read', facing: 1, where: round ? `tuan${floor}` : 'truc', walking: round, home: true });
   }
   const crew = (role: 'bep_ktx' | 'tap_hoa_ktx', hall: 'nha_an' | 'tap_hoa', as: 'bep' | 'tap_hoa', x: number, y: number, open: boolean) => { const w = state.workers.filter((m) => m.role === role)[site.no - 1]; if (w && open && !away && hallLevel(site.dorm, hall) > 0) { const box = cellRect(1, hallDef(hall).slot - 1); out.push({ id: w.id, student: null, role: as, x: box.x + x, y: box.y + y, base: box.y + y, pose: 'idle', facing: 1, where: hall, walking: false, home: true }); } };
   crew('bep_ktx', 'nha_an', 'bep', 88, 122, minute < 460 || (minute > 600 && minute < 780) || minute > 990);
-  crew('tap_hoa_ktx', 'tap_hoa', 'tap_hoa', 96, 142, minute < 430 || minute > 960 || !h.school);
+  crew('tap_hoa_ktx', 'tap_hoa', 'tap_hoa', 96, 142, minute < 430 || minute > 960 || !usual.school);
   return out;
 }
 /** Xe buýt đậu trước cổng khu xa trường: đón sáng, trả chiều và chuyến muộn. */

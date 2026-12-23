@@ -1,0 +1,297 @@
+import { GAME_CONFIG } from '../config/gameConfig';
+import { academicStartYear } from '../data/calendarVN';
+import { scaled } from '../data/rooms';
+import { scaleOf } from '../data/provinceScale';
+import { SCORED_SUBJECTS, getSubject, scoredIndex } from '../data/subjects';
+import { PROVINCE_ROUND, QUOTAS, RANK_FROM, TEAM_DEFS, TEAM_KINDS, TEAM_SUBJECTS } from '../data/teams';
+import { sumEffect } from '../data/traits';
+import type { FeedItem, LeaveLevel, MarkKind, ScoredSubjectId, SchoolState, Squad, Student, SubjectMarks, Teacher, TeamEntry, TeamKind } from '../types';
+import { addDays } from '../utils/date';
+import { clamp } from '../utils/format';
+import { spend, type ActionResult } from './actions';
+import { driveDays } from './classLife';
+import { postNotice } from './eventsEngine';
+import { provisionalAverage, subjectResults } from './grades';
+import { hashId } from './hash';
+import { noticeStudy, noticeTalent } from './insight';
+import { bestRoom, completeBook, heatShare, isAbsent, recordMark, rollMark } from './learning';
+import { schoolsIn } from './localSchools';
+import { nightsToday } from './night';
+import { trophies } from './contests';
+import { newRng } from './rng';
+import { contestOf, gradeOf, inSprint, isActive, membersOf, prizeOf, prizesOf, seasonOf, teamDay, type Prize } from './teamCore';
+
+type Out = { state: SchoolState; feed: FeedItem[] };
+const T = GAME_CONFIG.teams;
+/** Điểm thang 10 đổi ra thang 20 của bài thi học sinh giỏi, lẻ nửa điểm. */
+const paper = (ten: number): number => Math.round(clamp(ten, 0, 10) * 4) / 2;
+export const squadTitle = (q: Pick<Squad, 'subject' | 'grade'>): string => `${getSubject(q.subject).name}${q.grade ? ` khối ${q.grade}` : ''}`;
+
+// ---------------------------------------------------------------------------
+// Chỉ tiêu
+// ---------------------------------------------------------------------------
+
+/** 0 = trường thường, 1 = Chất lượng cao, 2 = Chuyên. */
+export const teamRank = (level: number): 0 | 1 | 2 => (level >= RANK_FROM[2] ? 2 : level >= RANK_FROM[1] ? 1 : 0);
+/** Giải của trường ở một kỳ thi năm trước, tính cả cựu học sinh vừa ra trường. */
+function lastYear(state: SchoolState, kind: TeamKind, subject: ScoredSubjectId, year: number): Prize[] {
+  const id = contestOf(state, kind).id;
+  return trophies(state).flatMap((t) => { const p = t.year === year - 1 ? prizeOf({ date: `${t.year}-10-01`, title: t.title }) : null; return p && p.contest === id && p.subject === subject ? [p] : []; });
+}
+const between = ([low, high]: readonly [number, number], share: number): number => Math.round(low + (high - low) * clamp(share, 0, 1));
+/** Năm nay trường có được chọn làm nơi đăng cai cụm chuyên không. */
+export const hosts = (state: Pick<SchoolState, 'level' | 'place' | 'reputation'>, year: number): boolean => state.level >= T.hostLevel && hashId(`${state.place.provinceId}-${state.place.ward}-${year}`, 460) < T.host * (state.reputation / 60);
+
+export interface Quota { quota: number; province?: number }
+/** Suất dự thi của một môn: khung của tỉnh, bậc của trường, uy tín, và suất cộng thêm nhờ giải năm trước. */
+export function quotaOf(state: SchoolState, kind: TeamKind, subject: ScoredSubjectId, year: number): Quota {
+  const row = QUOTAS[scaleOf(state.place.provinceId).group], wave = hashId(`${state.place.provinceId}-${subject}-${year}`, 461), before = lastYear(state, kind, subject, year);
+  if (kind === 'tinh') {
+    const range = row.tinh[teamRank(state.level)], base = between(range, state.reputation / 160 + wave * 0.4);
+    return { quota: Math.min(range[1], base + Math.min(2, before.filter((p) => p.place <= 1).length)) };
+  }
+  if (kind === 'cum') return { quota: Math.min(row.cumMax, between(row.cum, wave) + (before.some((p) => p.place === 0) || hosts(state, year) ? 1 : 0)) };
+  // Sở mở vòng chọn rộng gấp rưỡi tới gấp đôi số em trường mong có trong đội tuyển.
+  const province = between(row.quoc_gia, wave), hope = Math.max(1, province * clamp(0.1 + state.reputation / 500 + lastYear(state, 'tinh', subject, year).filter((p) => p.place <= 2).length * 0.03, 0.1, 0.45));
+  return { quota: Math.max(2, Math.round(hope * (1.5 + hashId(`${subject}-${year}`, 462) * 0.5))), province };
+}
+
+// ---------------------------------------------------------------------------
+// Điều kiện dự vòng chọn
+// ---------------------------------------------------------------------------
+
+/** Trung bình môn đang có trong sổ điểm, thứ thầy cô nhìn thấy. */
+function markIn(s: Student, index: number): number | null {
+  const last = s.records[s.records.length - 1], empty: SubjectMarks = [null, null, null, null], [first, second] = [provisionalAverage(s.books[0].marks[index] ?? empty), provisionalAverage(s.books[1].marks[index] ?? empty)];
+  return first !== null && second !== null ? (first + second * 2) / 3 : second ?? first ?? (last ? subjectResults(last.books)[index]?.year ?? null : null);
+}
+/** Vì sao em chưa được dự vòng chọn; `null` là đủ điều kiện. Chỉ xét giải đã có và điểm trong sổ. */
+export function selectionProblem(s: Student, kind: TeamKind, subject: ScoredSubjectId, year: number): string | null {
+  const grade = gradeOf(s), mine = prizesOf(s).filter((p) => p.subject === subject), has = (contests: readonly string[], place: number, since: number) => mine.some((p) => contests.includes(p.contest) && p.place <= place && p.year >= since);
+  if (s.classId === null) return 'Chưa xếp lớp.';
+  if (kind === 'tinh') return has(['quan'], 2, year - 1) ? null : 'Cần Giải Ba cấp Quận, Huyện trở lên trong năm nay hoặc năm trước.';
+  if (kind === 'quoc_gia') return grade < 11 ? 'Chỉ dành cho khối 11 và 12.' : has(['tinh'], 2, year - 1) ? null : 'Cần Giải Ba cấp Tỉnh trở lên ở kỳ thi gần nhất.';
+  if (grade !== 10 && grade !== 11) return 'Chỉ dành cho khối 10 và 11.';
+  const mark = markIn(s, scoredIndex(subject)) ?? 0;
+  if (grade === 10) return mark >= T.mark10 || has(['truong'], 2, year) ? null : 'Cần điểm trung bình môn từ 7,5 hoặc Giải Ba cấp Trường.';
+  return mark >= T.mark11 || has(['truong'], 2, year - 1) || has(['quan', 'tinh', 'cum_nam', 'cum_nui', 'cum_duyen_hai'], 3, year - 1) ? null : 'Cần điểm trung bình môn từ 8,2 hoặc từng có giải.';
+}
+export const candidates = (state: SchoolState, kind: TeamKind, subject: ScoredSubjectId, grade: 10 | 11 | null, year = academicStartYear(state.date)): Student[] => state.students.filter((s) => (grade === null || gradeOf(s) === grade) && selectionProblem(s, kind, subject, year) === null);
+
+/** Điểm một bài thi chọn, thang 10: sức làm bài hôm đó và chút lợi thế của em đã quen phòng thi. Không dùng tới tiềm năng còn ẩn. */
+function sitPaper(state: SchoolState, s: Student, subject: ScoredSubjectId, turn: number): number {
+  const key = `${s.id}-${subject}-${state.date}-${turn}`, steady = sumEffect(s.traits, 'steady', (e) => e.value), luck = (hashId(key, 463) + hashId(key, 464) - 1) * T.luck;
+  const best = Math.min(9, ...prizesOf(s).filter((p) => p.subject === subject).map((p) => p.place));
+  return (s.mastery[scoredIndex(subject)] ?? 0) + (steady > 0 ? Math.max(0, luck) + steady : luck) + Math.sign(driveDays(s, state.date)) * 0.15 + (best <= 2 ? (3 - best) * 0.08 : 0);
+}
+
+// ---------------------------------------------------------------------------
+// Vòng chọn
+// ---------------------------------------------------------------------------
+
+/** Thầy cô bồi dưỡng hợp nhất: đúng tổ, giỏi chuyên môn, chưa phải ôn đội khác. */
+export function coachesFor(state: SchoolState, subject: ScoredSubjectId): Teacher[] {
+  const group = getSubject(subject).group;
+  return state.teachers.filter((t) => t.subjectGroup === group && !t.suspended).sort((a, b) => skill(b) - skill(a));
+}
+const skill = (t: Teacher): number => t.stats.chuyenMon + sumEffect(t.traits, 'contest', (e) => e.value) * 60;
+const teams = (state: SchoolState, patch: Partial<SchoolState['teams']>): SchoolState => ({ ...state, teams: { ...state.teams, ...patch } });
+
+function rank(list: readonly { id: string; score: number }[], quota: number, floor: number): TeamEntry[] {
+  let taken = 0, spare = 0;
+  return [...list].sort((a, b) => b.score - a.score).slice(0, Math.max(quota + 6, 10)).map((e): TeamEntry => {
+    const status = e.score < floor ? 'truot' : taken < quota ? 'dau' : spare < T.spare ? 'du_bi' : 'truot';
+    if (status === 'dau') taken++; else if (status === 'du_bi') spare++;
+    return { ...e, status, prep: 0 };
+  });
+}
+/** Thi chọn đội tuyển trong trường, mọi môn cùng một buổi. */
+export function holdSelection(state: SchoolState, kind: TeamKind): Out {
+  const year = academicStartYear(state.date), def = TEAM_DEFS[kind], floor = paper(def.floor), busy = new Map<string, number>(), squads: Squad[] = [];
+  for (const grade of kind === 'cum' ? [10, 11] as const : [null]) for (const subject of TEAM_SUBJECTS) {
+    const list = candidates(state, kind, subject, grade, year).filter((s) => !isAbsent(state, s));
+    if (list.length === 0) continue;
+    const { quota, province } = quotaOf(state, kind, subject, year), entries = rank(list.map((s) => ({ id: s.id, score: paper(sitPaper(state, s, subject, 0)) })), quota, floor);
+    // Mỗi thầy cô nhận tối đa hai đội cho khỏi quá sức.
+    const coach = coachesFor(state, subject).sort((a, b) => (busy.get(a.id) ?? 0) * 25 - (busy.get(b.id) ?? 0) * 25 + skill(b) - skill(a))[0];
+    if (coach) busy.set(coach.id, (busy.get(coach.id) ?? 0) + 1);
+    squads.push({ id: `${kind}-${year}-${grade ?? 'chung'}-${subject}`, kind, grade, subject, year, on: state.date, quota, ...(province ? { province } : {}), floor, round: 1, entries, coachId: coach?.id ?? null, perWeek: 3, leave: 1, sessions: 0 });
+  }
+  let next = teams(state, { squads: [...state.teams.squads.filter((q) => q.kind !== kind), ...squads], held: { ...state.teams.held, [kind]: year } });
+  const chosen = new Set(squads.flatMap(membersOf)), name = contestOf(state, kind).name;
+  if (squads.length === 0) return { state: next, feed: [{ icon: 'thi', text: `Chưa có em nào đủ điều kiện dự vòng chọn ${name}.`, tone: 'trung_tinh' }] };
+  const seat = squads.flatMap((q) => q.entries.filter((e) => e.status === 'dau').map((e) => ({ q, e }))).sort((a, b) => b.e.score - a.e.score)[0];
+  if (seat && kind !== 'quoc_gia') next = postNotice(next, 'dt_chon', newRng(next, 76), { studentId: seat.e.id }, { mon: getSubject(seat.q.subject).name });
+  return { state: next, feed: [{ icon: 'thi', text: kind === 'quoc_gia' ? `Vòng loại ${name}: trường cử ${chosen.size} em dự vòng chọn của Sở.` : `Thi chọn ${name}: ${chosen.size} em vào đội tuyển.`, tone: 'tot' }] };
+}
+
+/** Bài thi của các trường bạn trong tỉnh ở vòng chọn Quốc gia. */
+export function rivalScores(state: Pick<SchoolState, 'place'>, subject: ScoredSubjectId, year: number, province: number): number[] {
+  const strong = schoolsIn(state.place.provinceId).filter((s) => s.kind === 'chuyen' || s.kind === 'top'), out: number[] = [];
+  const count = Math.round(province * 1.9);
+  for (let i = 0; i < count; i++) {
+    const school = strong[i % Math.max(1, strong.length)], key = `${school?.name ?? 'tinh'}-${subject}-${year}-${i}`, base = school?.kind === 'chuyen' ? T.rival[0] : T.rival[1];
+    out.push(paper(base + (hashId(key, 465) + hashId(key, 466) - 1) * T.rivalSpread));
+  }
+  return out.sort((a, b) => b - a);
+}
+/** Vòng chọn đội tuyển chính thức của Sở: hai lượt chấm, tranh suất với các trường Chuyên và tốp đầu trong tỉnh. */
+export function provinceRound(state: SchoolState): Out {
+  const mine = new Map(state.students.map((s) => [s.id, s])), young: { id: string; q: Squad }[] = [];
+  const squads = state.teams.squads.map((q): Squad => {
+    if (q.kind !== 'quoc_gia' || q.round === 2 || q.done) return q;
+    const province = q.province ?? 8, sent = membersOf(q).flatMap((id) => { const s = mine.get(id); return s ? [{ id, score: Math.round((paper(sitPaper(state, s, q.subject, 1)) + paper(sitPaper(state, s, q.subject, 2))) * 2) / 4 }] : []; });
+    const rivals = rivalScores(state, q.subject, q.year, province), place = (score: number) => rivals.filter((r) => r > score).length + sent.filter((e) => e.score > score).length;
+    const entries = sent.sort((a, b) => b.score - a.score).map((e): TeamEntry => ({ ...e, prep: 0, status: e.score < q.floor ? 'truot' : place(e.score) < province ? 'dau' : place(e.score) < province + 4 ? 'du_bi' : 'truot' }));
+    const all = [...rivals, ...sent.map((e) => e.score)].filter((s) => s >= q.floor).sort((a, b) => b - a), next: Squad = { ...q, round: 2, on: state.date, entries, cut: all[Math.min(province, all.length) - 1] ?? q.floor };
+    for (const id of membersOf(next)) if (gradeOf(mine.get(id) ?? { classId: null }) === 11) young.push({ id, q: next });
+    return next;
+  });
+  const early = new Set(young.map((y) => y.id)), chosen = new Set(squads.filter((q) => q.kind === 'quoc_gia').flatMap(membersOf));
+  let next: SchoolState = { ...teams(state, { squads }), students: early.size === 0 ? state.students : state.students.map((s) => (early.has(s.id) ? { ...noticeTalent(s, T.early), notes: [{ date: state.date, text: 'Lớp 11 thi vượt cấp, vào đội tuyển Quốc gia của tỉnh.', tone: 'tot' as const }, ...s.notes].slice(0, 40) } : s)) };
+  const star = young[0], first = squads.find((q) => q.kind === 'quoc_gia' && membersOf(q).length > 0);
+  if (star) next = postNotice(next, 'dt_vuot_cap', newRng(next, 76), { studentId: star.id }, { mon: getSubject(star.q.subject).name });
+  else if (first) next = postNotice(next, 'dt_chon', newRng(next, 76), { studentId: membersOf(first)[0] as string }, { mon: getSubject(first.subject).name });
+  return { state: next, feed: [{ icon: 'thi', text: chosen.size > 0 ? `Vòng chọn của Sở: ${chosen.size} em vào đội tuyển Quốc gia của tỉnh${early.size > 0 ? `, có ${early.size} em lớp 11` : ''}.` : 'Vòng chọn của Sở: năm nay trường chưa có em nào vào đội tuyển Quốc gia.', tone: chosen.size > 0 ? 'tot' : 'xau' }] };
+}
+
+/** Đầu ngày: tới lịch thì thi chọn. Trường vừa lên cấp hay mở bản lưu giữa mùa thì tổ chức bù ngay. */
+export function teamMorning(state: SchoolState): Out {
+  if (state.students.length === 0 || state.level < TEAM_DEFS.tinh.level) return { state, feed: [] };
+  const year = academicStartYear(state.date), feed: FeedItem[] = [];
+  let next = state;
+  for (const kind of TEAM_KINDS) {
+    if (state.level < TEAM_DEFS[kind].level) continue;
+    const { select, exam, sprint } = seasonOf(state, kind, year);
+    if (state.date >= select && state.date < exam && next.teams.held[kind] !== year) { const out = holdSelection(next, kind); next = out.state; feed.push(...out.feed); }
+    if (kind !== 'quoc_gia' || state.date < `${year}-${PROVINCE_ROUND}` || state.date >= exam) continue;
+    if (next.teams.squads.some((q) => q.kind === kind && q.round === 1 && !q.done)) { const out = provinceRound(next); next = out.state; feed.push(...out.feed); }
+    if (state.date === sprint && next.teams.squads.some((q) => q.kind === kind && membersOf(q).length > 0)) feed.push({ icon: 'thi', text: 'Đội tuyển Quốc gia bước vào nước rút. Chọn mức đặc cách ở Giải HSG & Tủ Cúp.', tone: 'trung_tinh' });
+    // Nghỉ lớp chừng mươi hôm thì cả lớp bắt đầu nhớ.
+    const gone = state.date === addDays(sprint, 10) ? next.teams.squads.find((q) => inSprint(next, q) && q.leave > 1 && membersOf(q).length > 0) : undefined;
+    if (gone) next = postNotice(next, 'dt_dac_cach', newRng(next, 76), { studentId: membersOf(gone)[0] as string });
+  }
+  return { state: next, feed };
+}
+
+// ---------------------------------------------------------------------------
+// Ôn buổi chiều
+// ---------------------------------------------------------------------------
+
+/** Chỗ ôn: Phòng Đội tuyển, mượn phòng chức năng cùng môn, hay lớp trống. */
+export function trainingRoom(state: SchoolState, subject: ScoredSubjectId): { name: string; power: number } {
+  const own = bestRoom(state, 'phong_doi_tuyen'), group = getSubject(subject).group;
+  if (own > 0) return { name: 'Phòng Ôn luyện Đội tuyển', power: (1 + scaled(GAME_CONFIG.roomEffects.coach, own)) * heatShare(state, 'phong_doi_tuyen') };
+  const lab = group === 'tin_cn' ? 'lab_tin' : group === 'khtn' ? 'lab_ly_hoa_sinh' : group === 'ngoai_ngu' ? 'phong_ngoai_ngu' : 'thu_vien';
+  return bestRoom(state, lab) > 0 ? { name: 'Mượn phòng cùng môn', power: 0.9 * heatShare(state, lab) } : { name: 'Mượn lớp trống', power: 0.78 };
+}
+/** Sức dạy của thầy cô bồi dưỡng, khoảng 0,5 tới 1,4. */
+export const coachPower = (t: Teacher | undefined): number => (t && !t.suspended ? (0.42 + t.stats.chuyenMon / 130) * (1 + sumEffect(t.traits, 'contest', (e) => e.value)) * (t.stats.doBen < 25 ? 0.75 : 1) : 0.4);
+
+/** Một chiều ôn của mọi đội có lịch hôm nay. */
+export function trainTeams(state: SchoolState): Out {
+  const day = teamDay(state);
+  if (day.train.size === 0) return { state, feed: [] };
+  const people = new Map(state.students.map((s) => [s.id, s])), staff = new Map(state.teachers.map((t) => [t.id, t])), night = new Set(nightsToday(state).flatMap((n) => n.students.map((s) => s.id)));
+  // Đếm số môn phải ôn trong cùng một chiều: hai đội cùng môn thì chung tiến độ, khác môn thì chia sức.
+  const subjects = new Map<string, Set<string>>();
+  for (const q of day.squads) for (const id of membersOf(q)) subjects.set(id, (subjects.get(id) ?? new Set()).add(q.subject));
+  const gains = new Map<string, Map<number, number>>(), tired = new Map<string, number>(), taught = new Map<string, number>();
+  const squads = state.teams.squads.map((q): Squad => {
+    if (!day.squads.includes(q)) return q;
+    const coach = q.coachId ? staff.get(q.coachId) : undefined, def = TEAM_DEFS[q.kind], sprint = inSprint(state, q), index = scoredIndex(q.subject);
+    const power = coachPower(coach) * trainingRoom(state, q.subject).power * (sprint ? T.leave[q.leave - 1] ?? 1 : 1);
+    if (coach) taught.set(coach.id, (taught.get(coach.id) ?? 0) + 1);
+    const entries = q.entries.map((e): TeamEntry => {
+      const s = people.get(e.id);
+      if (e.status !== 'dau' || !s || isAbsent(state, s)) return e;
+      const many = subjects.get(e.id)?.size ?? 1, load = (many - 1) * 0.8 + (night.has(e.id) ? 0.6 : 0) + (q.perWeek === 5 ? 0.5 : q.perWeek === 4 ? 0.2 : 0) + (sprint && q.leave === 1 ? 0.6 : 0) + (state.happiness < 45 ? 0.4 : 0), focus = 1 / (1 + (many - 1) * 0.7 + (load > 1 ? (load - 1) * 0.3 : 0));
+      tired.set(e.id, Math.max(tired.get(e.id) ?? 0, load));
+      const mine = gains.get(e.id) ?? new Map<number, number>();
+      mine.set(index, Math.max(mine.get(index) ?? 0, T.lift * power * focus));
+      gains.set(e.id, mine);
+      return { ...e, prep: Math.min(1, e.prep + (power * focus) / def.sessions) };
+    });
+    return { ...q, entries, sessions: q.sessions + 1 };
+  });
+  const ill: string[] = [];
+  const students = state.students.map((s): Student => {
+    const mine = gains.get(s.id);
+    if (!mine) return s;
+    let next: Student = { ...s, mastery: s.mastery.map((m, i) => (mine.has(i) ? Math.min(10, m + (mine.get(i) ?? 0) * (m < 9 ? 1 : 0.4)) : m)) };
+    for (const [index, gain] of mine) next = noticeStudy(next, index, T.insight * (gain / T.lift));
+    const load = tired.get(s.id) ?? 0, frail = s.traits.includes('hay_om_vat') ? 3 : 1;
+    if (load >= 1 && hashId(s.id + state.date, 467) < T.ill * load * frail) { ill.push(s.fullName); next = { ...next, restUntil: addDays(state.date, 3), notes: [{ date: state.date, text: 'Ôn đội tuyển quá sức, xin nghỉ hai ngày.', tone: 'xau' as const }, ...next.notes].slice(0, 40) }; }
+    return next;
+  });
+  const strain = [...tired.values()].filter((l) => l >= 1).length;
+  return {
+    state: { ...teams(state, { squads }), students, happiness: clamp(state.happiness - Math.min(T.strainMax, strain * T.strain), 0, 100), teachers: state.teachers.map((t) => (taught.has(t.id) ? { ...t, stats: { ...t.stats, doBen: clamp(t.stats.doBen - T.stamina * (taught.get(t.id) ?? 0), 0, 100) } } : t)) },
+    feed: ill.length > 0 ? [{ icon: 'nguoi', text: `${ill[0]}${ill.length > 1 ? ` và ${ill.length - 1} em` : ''} ôn đội tuyển quá sức, phải nghỉ hai ngày.`, tone: 'xau' }] : [],
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Sau kỳ thi Quốc gia: kiểm tra bù, học bù
+// ---------------------------------------------------------------------------
+
+/** Khép đội tuyển sau ngày thi; em nào nghỉ đặc cách thì ghi vào danh sách kiểm tra bù. */
+export function closeSquads(state: SchoolState, kind: TeamKind): SchoolState {
+  const makeup = { ...state.teams.makeup };
+  const squads = state.teams.squads.map((q): Squad => {
+    if (q.kind !== kind || q.done) return q;
+    if (kind === 'quoc_gia' && q.leave > 1) for (const id of membersOf(q)) makeup[id] = Math.max(makeup[id] ?? 0, T.gap[q.leave - 1] ?? 0);
+    return { ...q, done: true };
+  });
+  return teams(state, { squads, makeup });
+}
+const KINDS: readonly MarkKind[] = ['mieng', 'p15', 'p45', 'cuoi_ky'];
+/** Mỗi ngày học bù một hai bài cho tới khi đủ đầu điểm Học kỳ I; hết tháng 2 thì chốt sổ. */
+export function makeUpDay(state: SchoolState): Out {
+  const owed = Object.entries(state.teams.makeup);
+  if (owed.length === 0) return { state, feed: [] };
+  const rng = newRng(state, 77), left = { ...state.teams.makeup }, late = state.date.slice(5) >= '02-26' && state.date.slice(5) < '09-01', gaps = new Map(owed), tutor = state.teams.tutor, done: string[] = [];
+  const students = state.students.map((s): Student => {
+    const gap = gaps.get(s.id);
+    if (gap === undefined) return s;
+    const ctx = { rng, hot: false, driving: Math.sign(driveDays(s, state.date)), front: false, conflict: false, extra: -gap * (tutor ? 0.3 : 1) };
+    let next = s, sat = 0;
+    if (tutor) { const weak = [...s.mastery.keys()].sort((a, b) => (s.mastery[a] ?? 0) - (s.mastery[b] ?? 0)).slice(0, 4); next = { ...next, mastery: next.mastery.map((m, i) => (weak.includes(i) ? Math.min(10, m + T.catchUp) : m)) }; }
+    for (let i = 0; i < SCORED_SUBJECTS.length && sat < 2; i++) for (const [k, kind] of KINDS.entries()) if (sat < 2 && next.books[0].marks[i]?.[k] === null) { next = recordMark(next, 0, i, kind, rollMark(next, i, kind, ctx)); sat++; }
+    if (sat < 2 || late) { next = completeBook(next, 0, ctx); delete left[s.id]; done.push(s.fullName); }
+    return next;
+  });
+  for (const id of Object.keys(left)) if (!state.students.some((s) => s.id === id)) delete left[id];
+  let next: SchoolState = { ...teams(state, { makeup: left, ...(Object.keys(left).length === 0 ? { tutor: false } : {}) }), students };
+  if (done.length > 0) { const back = state.students.find((s) => s.fullName === done[0] && gaps.has(s.id)); if (back && hashId(state.date, 468) < 0.5) next = postNotice(next, 'dt_bu', newRng(next, 76), { studentId: back.id }); }
+  if (tutor) next = spend(next, 'luong', 'Phụ đạo bù cho đội tuyển Quốc gia', owed.length * T.tutorFee);
+  return { state: next, feed: done.length > 0 ? [{ icon: 'thi', text: `${done.length === 1 ? done[0] : `${done.length} em`} đã kiểm tra bù đủ điểm Học kỳ I.`, tone: 'tot' }] : [] };
+}
+
+// ---------------------------------------------------------------------------
+// Việc của Hiệu trưởng
+// ---------------------------------------------------------------------------
+
+const ok = (state: SchoolState, message: string): ActionResult => ({ state, ok: true, message });
+const no = (state: SchoolState, message: string): ActionResult => ({ state, ok: false, message });
+const patch = (state: SchoolState, id: string, change: Partial<Squad>, message: string): ActionResult => {
+  const squad = state.teams.squads.find((q) => q.id === id);
+  if (!squad || squad.done) return no(state, 'Đội tuyển này đã thi xong.');
+  return ok(teams(state, { squads: state.teams.squads.map((q) => (q.id === id ? { ...q, ...change } : q)) }), message);
+};
+export function setCoach(state: SchoolState, id: string, teacherId: string): ActionResult {
+  const t = state.teachers.find((x) => x.id === teacherId), squad = state.teams.squads.find((q) => q.id === id);
+  if (!t || !squad || !coachesFor(state, squad.subject).includes(t)) return no(state, 'Cần thầy cô cùng tổ bộ môn.');
+  return patch(state, id, { coachId: teacherId }, `${t.fullName} bồi dưỡng đội tuyển ${squadTitle(squad)}.`);
+}
+export const setPerWeek = (state: SchoolState, id: string, perWeek: Squad['perWeek']): ActionResult => patch(state, id, { perWeek }, `Ôn ${perWeek} chiều mỗi tuần.`);
+export function setLeave(state: SchoolState, id: string, leave: LeaveLevel): ActionResult {
+  const squad = state.teams.squads.find((q) => q.id === id);
+  if (!squad || squad.kind !== 'quoc_gia') return no(state, 'Chỉ đội tuyển Quốc gia mới được đặc cách.');
+  if (!isActive(squad)) return no(state, 'Chờ Sở chốt đội tuyển.');
+  // Giữa nước rút mà rút bớt đặc cách thì những bài đã bảo lưu vẫn phải làm bù.
+  const less = inSprint(state, squad) && leave < squad.leave, makeup = { ...state.teams.makeup };
+  if (less) for (const m of membersOf(squad)) makeup[m] = Math.max(makeup[m] ?? 0, T.gap[squad.leave - 1] ?? 0);
+  return patch(teams(state, { makeup }), id, { leave }, ['Không đặc cách.', 'Đặc cách một phần.', 'Đặc cách toàn phần.'][leave - 1] ?? '');
+}
+export const setTutor = (state: SchoolState, tutor: boolean): ActionResult => (tutor && Object.keys(state.teams.makeup).length === 0 ? no(state, 'Không có em nào cần học bù.') : ok(teams(state, { tutor }), tutor ? 'Mở lớp phụ đạo bù.' : 'Dừng phụ đạo bù.'));

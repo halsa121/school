@@ -12,6 +12,8 @@ import { closeAcademicYear, graduateSeniors, startNewYear } from './academicYear
 import { spend } from './actions';
 import { bellsOf, changesSeason } from './bells';
 import { contestToday, runContest } from './contests';
+import { TRAIN_OVER, kindOf, teamDay } from './teamCore';
+import { closeSquads, makeUpDay, teamMorning, trainTeams } from './teams';
 import { finishTrip, pruneTrips, tripToday } from './dayOff';
 import { NIGHT_END, finishNight, hasNight, refreshNight } from './night';
 import { receiveVisit } from './outreach';
@@ -235,7 +237,7 @@ function openDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed:
 
   if (month === '09' && day === '01' && next.counters.academicYearsCompleted > 0) {
     const year = startNewYear(next, rng);
-    next = { ...year.state, campus: { ...year.state.campus, thanks: 0 } };
+    next = { ...year.state, campus: { ...year.state.campus, thanks: 0 }, teams: { ...year.state.teams, squads: [], makeup: {}, tutor: false } };
     feed.push(...year.feed);
   }
   if (next.date.slice(5) === '08-02' && roomNeed(next).missing > 0) {
@@ -253,10 +255,13 @@ function openDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed:
   if (next.date.endsWith('-09-08')) next = refreshNight(next);
   const contestDef = contestToday(next);
   if (contestDef && next.students.length > 0) {
-    const contest = runContest(next, contestDef, newRng(next, 14));
-    next = contest.state;
+    const contest = runContest(next, contestDef, newRng(next, 14)), kindOfTeam = kindOf(contestDef);
+    next = kindOfTeam ? closeSquads(contest.state, kindOfTeam) : contest.state;
     feed.push(...contest.feed);
   }
+  const squads = teamMorning(next);
+  next = squads.state;
+  feed.push(...squads.feed);
   if (mockDue(next)) {
     const mock = runMock(next, newRng(next, 17));
     next = mock.state;
@@ -412,6 +417,7 @@ function daySteps(state: SchoolState, kind: DayKind): Step[] {
     at(bells.review + 11, campusRush);
     if (!papers || papers.length > 1) bell(bells.recess[0], papers ? 'Nghỉ giữa hai môn thi' : 'Ra chơi');
     bell(bells.noon, papers ? 'Thi xong, chiều cả trường nghỉ' : kind === 'half' ? 'Tan học' : 'Nghỉ trưa');
+    if (Object.keys(state.teams.makeup).length > 0 && !papers) at(bells.noon + 8, makeUpDay);
     if (!papers && commonTestToday(state)) at(bells.recess[0], (s) => runCommonTest(s));
     // Chuyện hay xảy ra vào giờ ra chơi, đầu giờ trưa và giữa ca chiều.
     [bells.recess[0] + 8, bells.noon + 10, (bells.afternoon[1]?.[0] ?? bells.noon) + 10].forEach((minute, i) => {
@@ -428,6 +434,7 @@ function daySteps(state: SchoolState, kind: DayKind): Step[] {
     if (plan.cleaning || (state.accreditation.status === 'hen' && state.accreditation.on === addDays(state.date, 1))) at(bells.leave + 15, bigCleaning);
     if (plan.labour) at(kind === 'half' ? bells.noon + 15 : 540, labourDay);
   }
+  if (teamDay(state).train.size > 0) at(kind === 'summer' ? 600 : bells.leave + TRAIN_OVER, trainTeams);
   // Câu lạc bộ họp sau tiết chiều; nhóm Thiên văn chờ tối Thứ 7 mới mở kính.
   if (!papers && meetingToday(state).length > 0 && (kind === 'school' || kind === 'half' || (kind === 'off' && weekdayIndex(state.date) === 5 && !onHoliday(state.date)))) at(weekdayIndex(state.date) === 5 ? STARS : bells.leave + 25, meetSocieties);
   if (lessonDay || kind === 'ceremony') {

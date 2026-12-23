@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { TEAM_DEFS } from '../data/teams';
 import { contestsFor, trophies } from '../engine/contests';
 import { MATCH_NAMES } from '../engine/friendly';
 import { bookVisit, criteria, visitProblem } from '../engine/outreach';
@@ -6,6 +8,7 @@ import { game } from '../state/store';
 import type { SchoolState } from '../types';
 import { formatDate } from '../utils/date';
 import { Icon } from './common';
+import { TeamsPanel } from './TeamsPanel';
 
 const LIMIT = 80;
 
@@ -23,6 +26,15 @@ function Accreditation({ school }: { school: SchoolState }) {
 }
 
 export function TrophyPanel({ school }: { school: SchoolState }) {
+  const [tab, setTab] = useState<'doi' | 'cup'>(school.level >= TEAM_DEFS.tinh.level ? 'doi' : 'cup');
+  return (
+    <>
+      <div className="segmented subtabs" role="tablist" aria-label="Giải HSG và Tủ Cúp">{([['doi', 'Đội tuyển'], ['cup', 'Kỳ thi, tủ cúp']] as const).map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} aria-pressed={tab === id} onClick={() => setTab(id)}>{label}</button>)}</div>
+      {tab === 'doi' ? <TeamsPanel school={school} /> : <Cabinet school={school} />}
+    </>
+  );
+}
+function Cabinet({ school }: { school: SchoolState }) {
   const won = trophies(school), years = [...new Set(won.map((t) => t.year))];
   return (
     <>

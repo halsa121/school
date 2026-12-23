@@ -6,42 +6,44 @@ import { SCORED_SUBJECTS, getSubject } from '../data/subjects';
 import { sumEffect } from '../data/traits';
 import { noticeTalent } from './insight';
 import type { FeedItem, SchoolState, Student } from '../types';
-import { bellZone } from './bells';
 import { driveDays } from './classLife';
 import { contestWord, spreadWord, withReputation } from './fame';
 import { placeInfo } from './place';
 import type { Rng } from './rng';
 import { activeClassIds } from './scheduler';
+import { contestZone, gradeOf, kindOf, membersOf, prizesOf } from './teamCore';
+import { TEAM_DEFS } from '../data/teams';
 
-/** Vùng thi cụm chuyên của trường: miền Nam và miền Trung, trung du miền núi, hay đồng bằng ven biển phía Bắc. */
-export const contestZone = (state: Pick<SchoolState, 'place'>): 'nam' | 'nui' | 'duyen_hai' => (placeInfo(state.place).region !== 'bac' ? 'nam' : bellZone(state.place) === 'nui' ? 'nui' : 'duyen_hai');
+export { contestZone };
+
 /** Những kỳ thi trường này có thể dự, theo thứ tự mở khóa. */
 export const contestsFor = (state: Pick<SchoolState, 'place'>): ContestDef[] => CONTESTS.filter((c) => !c.zone || c.zone === contestZone(state));
 export const contestToday = (state: Pick<SchoolState, 'place' | 'date' | 'level'>): ContestDef | undefined => contestsFor(state).find((c) => c.date === state.date.slice(5) && state.level >= c.level);
-const gradeOf = (classId: string): number => Number(classId.slice(0, 2));
 const placeName = (state: Pick<SchoolState, 'place'>, c: ContestDef): string => (c.id === 'tinh' ? placeInfo(state.place).contest.replace('kỳ thi ', '') : c.name);
 
 /** Em nào được dự: đúng khối, và Olympic Quốc tế chỉ dành cho em có giải Nhất, Nhì Quốc gia năm đó. */
-const eligible = (state: SchoolState, c: ContestDef, s: Student): boolean => s.classId !== null && c.grades.includes(gradeOf(s.classId))
-  && (c.id !== 'olympic' || s.awards.some((a) => academicStartYear(a.date) === academicStartYear(state.date) && /^Giải Nh.*Quốc gia/.test(a.title)));
+const eligible = (state: SchoolState, c: ContestDef, s: Student): boolean => s.classId !== null && c.grades.includes(gradeOf(s))
+  && (c.id !== 'olympic' || prizesOf(s).some((p) => p.contest === 'quoc_gia' && p.place <= 1 && p.year === academicStartYear(state.date)));
 
-/** Mỗi môn chọn một đến ba em giỏi nhất đi thi; giải ghi vào học bạ. Giải càng lớn tiếng vang càng xa. */
+/** Kỳ thi trong trường và dưới cấp Tỉnh thì cử thẳng mỗi môn một đến ba em; ba kỳ thi lớn thì đội tuyển đã qua vòng chọn đi thi. giải ghi vào học bạ. Giải càng lớn tiếng vang càng xa. */
 export function runContest(state: SchoolState, contest: ContestDef, rng: Rng): { state: SchoolState; feed: FeedItem[] } {
   const { minimum, prizes } = GAME_CONFIG.contest, name = placeName(state, contest);
   const team = Math.min(3, 1 + Math.floor(activeClassIds(state).length / 3)), roster = state.students.filter((s) => eligible(state, contest, s));
+  const kind = kindOf(contest), year = academicStartYear(state.date), squads = kind && state.teams.held[kind] === year ? state.teams.squads.filter((q) => q.kind === kind && !q.done) : null;
   const won: { student: Student; title: string; place: number }[] = [];
   const room = scaled(GAME_CONFIG.roomEffects.coach, state.rooms.find((r) => r.type === 'phong_doi_tuyen')?.level ?? 0);
   SCORED_SUBJECTS.forEach((id, index) => {
     const coach = room + Math.min(0.5, state.teachers.reduce((sum, t) => (t.subjectGroup === getSubject(id).group ? sum + sumEffect(t.traits, 'contest', (e) => e.value) : sum), 0));
-    const best = roster.filter((s) => (s.mastery[index] ?? 0) >= minimum + contest.bar).sort((a, b) => (b.mastery[index] ?? 0) - (a.mastery[index] ?? 0)).slice(0, team);
+    const people = squads ? new Map(roster.map((s) => [s.id, s])) : null, prep = new Map(squads?.filter((q) => q.subject === id).flatMap((q) => q.entries.map((e) => [e.id, e.prep] as const)) ?? []);
+    const best = squads && people ? squads.filter((q) => q.subject === id).flatMap(membersOf).flatMap((who) => { const s = people.get(who); return s && !(s.restUntil && s.restUntil > state.date) ? [s] : []; }) : roster.filter((s) => (s.mastery[index] ?? 0) >= minimum + contest.bar).sort((a, b) => (b.mastery[index] ?? 0) - (a.mastery[index] ?? 0)).slice(0, team);
     for (const student of best) {
       const steady = sumEffect(student.traits, 'steady', (e) => e.value), luck = (rng.next() + rng.next() - 1) * 0.9;
-      const score = (student.mastery[index] ?? 0) + (steady > 0 ? Math.max(0, luck) + steady : luck) + Math.sign(driveDays(student, state.date)) * 0.15 + student.potential.tier * 0.05 + coach + (student.insight.stage === 2 && student.best === id ? GAME_CONFIG.insight.coach : 0);
+      const score = (student.mastery[index] ?? 0) + (steady > 0 ? Math.max(0, luck) + steady : luck) + Math.sign(driveDays(student, state.date)) * 0.15 + student.potential.tier * 0.05 + (kind && squads ? (prep.get(student.id) ?? 0) * TEAM_DEFS[kind].lift : coach) + (student.insight.stage === 2 && student.best === id ? GAME_CONFIG.insight.coach : 0);
       const place = prizes.findIndex((from) => score >= from + contest.bar), prize = contest.prizes[place];
       if (prize) won.push({ student, title: `${prize} môn ${getSubject(id).name}, ${name}`, place });
     }
   });
-  if (won.length === 0) return { state, feed: roster.length > 0 && contest.weight > 0 ? [{ icon: 'thi', text: `Kỳ thi ${name}: năm nay chưa có giải.`, tone: 'trung_tinh' }] : [] };
+  if (won.length === 0) return { state, feed: squads && squads.every((q) => membersOf(q).length === 0) ? [{ icon: 'thi', text: `Kỳ thi ${name}: trường không có đội tuyển dự thi.`, tone: 'trung_tinh' }] : roster.length > 0 && contest.weight > 0 ? [{ icon: 'thi', text: `Kỳ thi ${name}: năm nay chưa có giải.`, tone: 'trung_tinh' }] : [] };
   won.sort((a, b) => a.place - b.place);
   const points = { ...state.emulation.points }, share = GAME_CONFIG.reputationShare;
   for (const w of won) if (w.student.classId) points[w.student.classId] = (points[w.student.classId] ?? 0) + (contest.weight > 0 ? 10 : 3);
@@ -53,7 +55,7 @@ export function runContest(state: SchoolState, contest: ContestDef, rng: Rng): {
       emulation: { ...state.emulation, points },
       students: state.students.map((s) => {
         const list = mine.get(s.id);
-        return list ? { ...noticeTalent(s, GAME_CONFIG.insight.prize), awards: [...s.awards, ...list.map((title) => ({ date: state.date, title }))], notes: [{ date: state.date, text: `Đạt ${list.join('; ')}.`, tone: 'tot' as const }, ...s.notes].slice(0, 40) } : s;
+        return list ? { ...noticeTalent(s, GAME_CONFIG.insight.prize * (contest.id === 'quoc_gia' && gradeOf(s) === 11 ? 2 : 1)), awards: [...s.awards, ...list.map((title) => ({ date: state.date, title }))], notes: [{ date: state.date, text: `Đạt ${list.join('; ')}.`, tone: 'tot' as const }, ...s.notes].slice(0, 40) } : s;
       }),
       reputation: withReputation(state, Math.min(share.contestMax * Math.max(1, contest.weight), won.length * share.contestPrize * contest.weight)),
       wordOfMouth: contest.weight > 0 ? spreadWord(state.wordOfMouth, contestWord(won.map((w) => w.title)) * contest.weight) : state.wordOfMouth,

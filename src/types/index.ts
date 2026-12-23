@@ -1022,6 +1022,8 @@ export interface BookLine {
   xl: LessonGrade;
   /** Vắng có phép, vắng không phép. */
   cp: number; kp: number;
+  /** Nghỉ ôn Đội tuyển: số em, và số em trong đó được đặc cách. */
+  dt?: [number, number];
   /** Số thứ tự lời nhận xét. */
   nx: number;
   /** Học sinh bị ghi tên. */
@@ -1079,6 +1081,59 @@ export interface Emulation {
   /** Lớp đang giữ Cờ thi đua. */
   flagClass: ClassId | null;
   lastSummary: { date: ISODate; leader: ClassId | null; praise: string[]; remind: string[]; indoors: boolean; /** Bảng điểm tuần và những lớp đạt Tuần học Tốt. */ table?: { classId: ClassId; book: number; patrol: number; other: number; total: number }[]; clean?: ClassId[] } | null;
+}
+
+// ---------------------------------------------------------------------------
+// Đội tuyển học sinh giỏi ba cấp
+// ---------------------------------------------------------------------------
+
+/** Ba kỳ thi phải lập đội tuyển: cấp Tỉnh, cụm chuyên, Quốc gia. */
+export type TeamKind = 'tinh' | 'cum' | 'quoc_gia';
+/** Đậu chính thức, dự bị, chưa đạt ngưỡng. */
+export type TeamStatus = 'dau' | 'du_bi' | 'truot';
+/** Đặc cách nước rút: 1 không, 2 một phần, 3 toàn phần. */
+export type LeaveLevel = 1 | 2 | 3;
+export interface TeamEntry {
+  id: string;
+  /** Điểm bài thi vòng chọn, thang 20. */
+  score: number;
+  status: TeamStatus;
+  /** Tiến độ ôn luyện 0–1. */
+  prep: number;
+}
+export interface Squad {
+  id: string;
+  kind: TeamKind;
+  /** Cụm chuyên tách riêng khối 10 và khối 11; hai kỳ kia để `null`. */
+  grade: 10 | 11 | null;
+  subject: ScoredSubjectId;
+  /** Năm học của kỳ thi. */
+  year: number;
+  on: ISODate;
+  quota: number;
+  /** Chỉ tiêu cả tỉnh, chỉ có ở đội tuyển Quốc gia. */
+  province?: number;
+  /** Điểm sàn, thang 20. */
+  floor: number;
+  /** Điểm của người cuối cùng lọt vào đội tuyển tỉnh. */
+  cut?: number;
+  /** Quốc gia: 1 = vòng loại trong trường, 2 = vòng chọn của Sở. */
+  round: 1 | 2;
+  entries: TeamEntry[];
+  coachId: string | null;
+  perWeek: 3 | 4 | 5;
+  leave: LeaveLevel;
+  sessions: number;
+  done?: true;
+}
+export interface Teams {
+  squads: Squad[];
+  /** Năm học gần nhất đã tổ chức vòng chọn của từng kỳ. */
+  held: Partial<Record<TeamKind, number>>;
+  /** Các em còn nợ bài kiểm tra vì nghỉ ôn đặc cách; số là phần kiến thức bị hổng. */
+  makeup: Record<string, number>;
+  /** Bật phụ đạo bù cho các em vừa thi Quốc gia về. */
+  tutor: boolean;
 }
 
 export type ContestId = 'truong' | 'quan' | 'tinh' | 'cum_nam' | 'cum_nui' | 'cum_duyen_hai' | 'quoc_gia' | 'olympic';
@@ -1229,6 +1284,7 @@ export interface SchoolState {
   /** Lần gần nhất căn tin bị lập biên bản vệ sinh an toàn thực phẩm. */
   foodFault: ISODate | null;
   campus: Campus;
+  teams: Teams;
   lastReport: DailyReport | null;
   /** Mốc đầu ngày để tính chênh lệch cho báo cáo. */
   dayStart: { happiness: number; knowledge: number; conduct: number; reputation: number; wordOfMouth: number };

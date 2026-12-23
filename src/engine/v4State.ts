@@ -1,11 +1,13 @@
 import { isSociety } from '../data/societies';
 import { isHall, isRank } from '../data/campus';
+import { TEAM_KINDS, TEAM_SUBJECTS } from '../data/teams';
 import { freshCampus } from './campusCore';
-import type { Campus, DeedId, DormRoom, DormSite, Land, SchoolBus, SchoolState, Society, SocietyId } from '../types';
+import { freshTeams } from './teamCore';
+import type { Campus, DeedId, DormRoom, DormSite, Land, SchoolBus, SchoolState, Society, SocietyId, Squad, TeamEntry, TeamKind, Teams } from '../types';
 
 /** Những phần chỉ có từ Bản 4: câu lạc bộ, khu Ký túc xá, đội tuyển, quỹ học bổng. */
-export type V4State = Pick<SchoolState, 'societies' | 'deeds' | 'foodFault' | 'campus'>;
-export const freshV4 = (): V4State => ({ societies: {}, deeds: {}, foodFault: null, campus: freshCampus() });
+export type V4State = Pick<SchoolState, 'societies' | 'deeds' | 'foodFault' | 'campus' | 'teams'>;
+export const freshV4 = (): V4State => ({ societies: {}, deeds: {}, foodFault: null, campus: freshCampus(), teams: freshTeams() });
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const list = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
@@ -14,7 +16,7 @@ const text = (v: unknown): string | null => (typeof v === 'string' && v ? v : nu
 /** Việc đã làm của trường cũ, suy từ nhật ký sự kiện, sổ giao lưu và sổ lao động. */
 const PAST: Readonly<Record<string, DeedId>> = { dien_tap_pccc: 'suc_khoe', kham_suc_khoe: 'suc_khoe', hoi_cho_am_thuc: 'hoi_cho', giao_luu_truc_tuyen: 'truc_tuyen', ung_ho_bao_lu: 'lao_dong' };
 export const deedOfEvent = (eventId: string, choiceId: string): DeedId | null => (choiceId === 'khong' ? null : PAST[eventId] ?? null);
-type OldSchool = Partial<Pick<SchoolState, 'societies' | 'deeds' | 'foodFault' | 'campus' | 'eventLog' | 'matches' | 'labour' | 'emulation' | 'counters'>>;
+type OldSchool = Partial<Pick<SchoolState, 'societies' | 'deeds' | 'foodFault' | 'campus' | 'teams' | 'eventLog' | 'matches' | 'labour' | 'emulation' | 'counters'>>;
 function pastDeeds(school: OldSchool): V4State['deeds'] {
   const out: Partial<Record<DeedId, number>> = {}, add = (id: DeedId, n = 1) => { if (n > 0) out[id] = (out[id] ?? 0) + n; };
   for (const e of Array.isArray(school.eventLog) ? school.eventLog : []) { const id = PAST[e.eventId]; if (id && !/^Hẹn dịp khác/.test(e.choice)) add(id); }
@@ -48,9 +50,23 @@ function cleanCampus(raw: unknown, date: string): Campus {
   const log = rows(raw.log).flatMap((l): Campus['log'] => { const t = text(l.text), on = text(l.date), site = text(l.site); return t && on && site ? [{ date: on, site, text: t, tone: l.tone === 'tot' || l.tone === 'xau' ? l.tone : 'trung_tinh' }] : []; });
   return { lands, buses, aid: raw.aid === 'du' || raw.aid === 'mien' ? raw.aid : 'giam', thanks: typeof raw.thanks === 'number' ? raw.thanks : 0, log };
 }
+const pickOf = <V>(value: unknown, options: readonly V[], fallback: V): V => (options.includes(value as V) ? (value as V) : fallback);
+const num = (v: unknown, fallback = 0): number => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
+function cleanTeams(raw: unknown, date: string): Teams {
+  if (!isObject(raw)) return freshTeams();
+  const squads = rows(raw.squads).flatMap((q): Squad[] => {
+    const id = text(q.id), subject = pickOf(q.subject, TEAM_SUBJECTS, null as never);
+    if (!id || !subject || !(TEAM_KINDS as readonly unknown[]).includes(q.kind)) return [];
+    const entries = rows(q.entries).flatMap((e): TeamEntry[] => { const who = text(e.id); return who ? [{ id: who, score: num(e.score), status: pickOf(e.status, ['dau', 'du_bi', 'truot'] as const, 'truot'), prep: Math.max(0, Math.min(1, num(e.prep))) }] : []; });
+    return [{ id, kind: q.kind as TeamKind, grade: pickOf(q.grade, [10, 11, null] as const, null), subject, year: num(q.year), on: text(q.on) ?? date, quota: count(q.quota, 40), ...(typeof q.province === 'number' ? { province: q.province } : {}), floor: num(q.floor, 15), ...(typeof q.cut === 'number' ? { cut: q.cut } : {}), round: q.round === 2 ? 2 : 1, entries, coachId: text(q.coachId), perWeek: pickOf(q.perWeek, [3, 4, 5] as const, 3), leave: pickOf(q.leave, [1, 2, 3] as const, 1), sessions: num(q.sessions), ...(q.done === true ? { done: true as const } : {}) }];
+  });
+  const held = Object.fromEntries(Object.entries(isObject(raw.held) ? raw.held : {}).filter(([k, v]) => (TEAM_KINDS as readonly string[]).includes(k) && typeof v === 'number')) as Teams['held'];
+  const makeup = Object.fromEntries(Object.entries(isObject(raw.makeup) ? raw.makeup : {}).filter(([, v]) => typeof v === 'number')) as Teams['makeup'];
+  return { squads, held, makeup, tutor: raw.tutor === true };
+}
 /** Bổ sung phần Bản 4 cho bản lưu, bỏ những mục hỏng. */
 export function upgradeV4(school: OldSchool & Pick<SchoolState, 'date'>): V4State {
   const societies: Partial<Record<SocietyId, Society>> = {};
   if (isObject(school.societies)) for (const [id, raw] of Object.entries(school.societies)) { const s = cleanSociety(raw, school.date); if (s && isSociety(id)) societies[id] = s; }
-  return { societies, deeds: isObject(school.deeds) ? school.deeds : pastDeeds(school), foodFault: school.foodFault === undefined ? pastFault(school) : text(school.foodFault), campus: cleanCampus(school.campus, school.date) };
+  return { societies, deeds: isObject(school.deeds) ? school.deeds : pastDeeds(school), foodFault: school.foodFault === undefined ? pastFault(school) : text(school.foodFault), campus: cleanCampus(school.campus, school.date), teams: cleanTeams(school.teams, school.date) };
 }

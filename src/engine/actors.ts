@@ -6,6 +6,7 @@ import type { ClassId, EmoteKind, FaceExpression, Room, SchoolState, Student, Te
 import { DRILL_MAX, dutyPair, gateTeacher, isDrillDay, parentVisit, remindPair, type ParentVisit } from './activities';
 import { meetingToday } from './societies';
 import { advisorOf } from './societyCore';
+import { excused, teamDay } from './teamCore';
 import { clubMembers, clubTime, stayTime, driveDays, groupByClass, inConflict, seatMap, slipOf } from './classLife';
 import { todayKind } from './dayEngine';
 import { castShow, showNow, stageUp, type FestProp } from './festivalScene';
@@ -27,7 +28,7 @@ import { compareClass } from './scheduler';
 import { TalkDirector, type Speech } from './talks';
 import { bellsOf, type Bells } from './bells';
 import { examRooms } from './exams';
-import { isFlagPeriod, lessonsAt, papersOn, periodAt, periodSoon, phaseAt, schoolWeek, type Lesson, type Phase } from './timetable';
+import { isFlagPeriod, lessonsAt, papersOn, periodAt, periodSoon, phaseAt, schoolWeek, type Lesson, type Phase, subjectOfLesson } from './timetable';
 import { gateLoad, gateOpen, gatesOf, lateToday } from './gates';
 import { patrolTeam } from './union';
 import { classLists, lineUp, signBearer } from './lineup';
@@ -396,6 +397,7 @@ export class ActorSystem {
     for (const actor of this.actors) actor.frame = null;
     const sessions = night === 'toi' || night === 'hoc' ? nightsToday(state) : null, crew = trip ? tripCrew(state, trip.trip) : [];
     const plan = sessions ? this.classPlan(sessions, night === 'hoc') : trip ? this.tripPlan(state, trip, crew)  : early ? this.plan(state, next, periodSoon(soon, kind, bells), wet, false) : this.plan(state, phase, period, wet, flag);
+    if (!sessions && !trip && !early && (phase === 'lesson' || phase === 'afternoon')) this.teamPlan(state, plan);
     if ((crowded && phase === 'arrive') || gathering) this.gatherInYard(state, plan);
     if (club) this.clubPlan(state, plan, state.students.filter((s) => { const a = this.byId.get(s.id); return !isAbsent(state, s) && (firstTime || (a !== undefined && a.zone !== 'away' && !a.aboard)); }), wet);
     if (linger) this.afterPlan(state, plan, wet, firstTime);
@@ -1119,6 +1121,23 @@ export class ActorSystem {
   }
 
   /** Văn nghệ tập hát dưới gốc cây, nhóm thể thao ra sân, đôi bạn cùng tiến ngồi lại chỉ bài. */
+  /** Giờ ôn đội tuyển: các em rời lớp sang phòng ôn, thầy cô bồi dưỡng đứng bảng. */
+  private teamPlan(state: SchoolState, plan: Map<string, Placement>): void {
+    const day = teamDay(state), classOf = new Map(state.students.map((s) => [s.id, s.classId])), subjectAt = new Map(this.lessons.map((l) => [l.classId as string, subjectOfLesson(l)?.id]));
+    const kids = this.period >= 5 ? day.train : new Set([...day.full, ...day.part].filter((id) => excused(state, id, this.period, subjectAt.get(classOf.get(id) ?? '') ?? 'toan')));
+    if (kids.size === 0) return;
+    const spots: Placement[] = [], desk: Placement[] = [];
+    for (const type of ['phong_doi_tuyen', 'thu_vien', 'lab_ly_hoa_sinh', 'lab_tin'] as const) {
+      const room = state.rooms.find((r) => r.type === type);
+      if (!room) continue;
+      const rect = roomRect(room);
+      for (const s of ROOM_SPOTS[type]) (s.pose === 'write' ? desk : spots).push({ ...s, x: rect.x + s.x, y: rect.y + s.y, zone: `room:${room.id}` });
+      if (type === 'phong_doi_tuyen') break;
+    }
+    [...kids].filter((id) => plan.has(id)).slice(0, spots.length).forEach((id, i) => plan.set(id, spots[i] as Placement));
+    const busy = new Set(this.lessons.map((l) => l.teacher?.id)), coach = day.squads.map((q) => q.coachId).find((id) => id !== null && !busy.has(id));
+    if (coach && desk[0]) plan.set(coach, desk[0]);
+  }
   private clubPlan(state: SchoolState, plan: Map<string, Placement>, present: readonly Student[], wet: boolean): void {
     const here = new Set(present.map((s) => s.id));
     const free = (s: Student) => here.has(s.id) && !plan.has(s.id) && s.classId !== null;

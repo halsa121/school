@@ -10,6 +10,8 @@ import { postNotice } from './eventsEngine';
 import { standingOf } from './grades';
 import { hashId } from './hash';
 import { rents, strapped } from './lodging';
+import { inSquad, prizesOf } from './teamCore';
+import { academicStartYear } from '../data/calendarVN';
 import { getWard, wardKm, wardsOf } from './place';
 import { newRng } from './rng';
 
@@ -160,8 +162,8 @@ export function sellBus(state: SchoolState, id: string): ActionResult {
 export type Case = 'thu_khoa' | 'xuat_chung' | 'doi_tuyen' | 'kho_khan' | 'khoi_12' | 'xa_nha';
 export const CASE_LABEL: Record<Case, string> = { thu_khoa: 'Thủ khoa đầu vào', xuat_chung: 'Tiềm năng nổi bật', doi_tuyen: 'Đội tuyển', kho_khan: 'Hoàn cảnh khó khăn', khoi_12: 'Khối 12', xa_nha: 'Ở trọ, xa nhà' };
 export interface Applicant { student: Student; cases: Case[]; /** Hạng em đăng ký. */ rank: DormRank; /** Được đề nghị suất miễn phí làm học bổng. */ scholar: boolean; ok: boolean; reason: string | null; score: number }
-/** Em đang có tên trong một đội tuyển; đội tuyển ba cấp gắn danh sách của mình vào đây. */
-export const inTeam = (state: Pick<SchoolState, 'students'>, s: Student): boolean => state.students.length > 0 && s.awards.some((a) => /quốc gia|cấp tỉnh|cấp thành phố|Cụm/i.test(a.title));
+/** Em đang có tên trong một đội tuyển, hoặc vừa có giải từ cấp Tỉnh trở lên. */
+export const inTeam = (state: SchoolState, s: Student): boolean => inSquad(state, s.id) || prizesOf(s).some((p) => p.contest !== 'truong' && p.contest !== 'quan' && p.year >= academicStartYear(state.date) - 1);
 const WANTS: Record<Student['family']['backgroundId'], readonly DormRank[]> = {
   kinh_doanh: ['dac_biet', 'cao_cap', 'tieu_chuan', 'kha'], tri_thuc: ['tieu_chuan', 'kha', 'cao_cap'], binh_di: ['kha', 'pho_thong', 'tieu_chuan'], vuot_kho: ['pho_thong', 'kha'], tu_lap: ['pho_thong', 'kha'],
 };
