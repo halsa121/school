@@ -142,6 +142,8 @@ export const ACTIVITY_NOTES: readonly (readonly [string, string])[] = [
   ['Trước giờ học', 'Hai bạn trực nhật quét lớp, lau bảng, kê bàn. Một thầy cô trực ở cổng. Em nào đi muộn hôm đó sẽ chạy vào sát giờ.'],
   ['Giờ ra chơi', 'Ngoài các trò chơi còn có đọc bảng tin, rửa tay, xếp hàng ở căng tin. Thứ 3 và Thứ 5 tập thể dục giữa giờ nếu trời khô.'],
   ['Trong tiết học', 'Thầy cô trống tiết chấm bài, soạn bài, đi một vòng hành lang hoặc tiếp phụ huynh.'],
-  ['Tiết Thể dục', 'Có buổi khởi động theo thầy cô, có buổi chạy bấm giờ.'],
+  ['Tiết Thể dục', 'Khi thì khởi động theo thầy cô, khi chạy bấm giờ, nhảy xa vào hố cát hoặc ngồi giãn cơ.'],
+  ['Tiết Quốc phòng', 'Có buổi tập đi đều, có buổi tập băng bó.'],
+  ['Tan học', 'Nhiều em nán lại đá bóng, học nhóm, ôn đội tuyển, họp ban cán sự hoặc la cà hàng quán trước cổng.'],
   ['Nói chuyện riêng', 'Chủ nhiệm gặp em vừa đi muộn hoặc ngủ gật ngoài hành lang.'],
 ];

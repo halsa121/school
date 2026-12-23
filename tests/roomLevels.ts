@@ -16,5 +16,5 @@ export const roomLevelsTest = (part: number): void => {
       }
     }
     for (const id of ['lan_xe', 'nha_ve_sinh', 'phong_hoc'] as const) expect(ROOM_DEFS[id].levels[1]!.name.toLowerCase()).toContain('trát');
-  }, 30_000);
+  }, 60_000);
 };

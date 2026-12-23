@@ -88,6 +88,20 @@ Bảy tổ: Toán, Khoa học tự nhiên, Ngữ văn, Khoa học xã hội, Ngo
 
 Xe đạp, xe máy vào nhà gửi xe bằng cửa sau (`SHED_DOOR` ở `src/engine/worldLayout.ts`), tan học ra lại lối đó, không chạy qua sân hay vỉa hè.
 
+## Bản 5
+
+| Phần | Tệp |
+| --- | --- |
+| Mặt bằng mới: Tầng 1 chỉ còn sảnh và hai nhà xe, phòng rộng 256 và 384, chuyển bản lưu cũ | `src/engine/worldLayout.ts`, `src/engine/storage.ts` |
+| Chi tiết trong lớp, ba lô để ở chỗ ngồi | `src/art/classroom.ts`, `src/art/stowed.ts` |
+| 27 món cảnh trí mua cho trường | `src/data/sights.ts`, `src/art/sights.ts` |
+| Đồ và nghề của bảo vệ, căng tin, lao công, y tế | `src/engine/crew.ts`, `src/art/staffGear.ts` |
+| 49 cảnh sinh hoạt của học sinh, khai báo bằng dữ liệu | `src/data/moments.ts`, `src/engine/moments.ts`, `src/art/props.ts` |
+| Bóng lá, bụi nắng, sân ngập soi bóng, nước chảy trên kính, mối cánh | `src/render/airEffects.ts` |
+| Album kỷ yếu, 14 kiểu ảnh lớp | `src/data/yearbook.ts`, `src/engine/yearbook.ts`, `src/art/yearbook.ts` |
+
+Ảnh kỷ yếu không nằm trong bản lưu: kiểu ảnh suy ra từ khóa và tên lớp, người trong ảnh lấy từ Sổ Cựu học sinh, cả tấm được vẽ khi mở album.
+
 ## Bản 4
 
 | Phần | Tệp trong `src/engine` |
@@ -119,7 +133,7 @@ Xe đạp, xe máy vào nhà gửi xe bằng cửa sau (`SHED_DOOR` ở `src/eng
 
 ## Hiện tượng thời tiết
 
-`src/engine/phenomena.ts` suy ra 14 hiện tượng (sương mù, cầu vồng, vũng nước, sấm sét, mưa đá, trời nồm, gió Lào, ráng chiều…) từ thời tiết trong ngày, không lưu vào bản lưu và không cộng trừ chỉ số. Tên, ghi chú và câu buột miệng nằm ở `src/data/phenomena.ts`, phần vẽ ở `src/render/weatherEffects.ts`. Ô vẽ ở `src/art/umbrella.ts`, tách mặt trong và mặt ngoài để đầu người nằm giữa; tư thế cầm ô là `umbrella`, `umbrella_walk`.
+`src/engine/phenomena.ts` suy ra 19 hiện tượng (sương mù, cầu vồng, sân ngập, chuồn chuồn báo mưa, vũng nước, sấm sét, mưa đá, trời nồm, gió Lào, ráng chiều…) từ thời tiết trong ngày, không lưu vào bản lưu và không cộng trừ chỉ số. Tên, ghi chú và câu buột miệng nằm ở `src/data/phenomena.ts`, phần vẽ ở `src/render/weatherEffects.ts` và `src/render/airEffects.ts`. Ô vẽ ở `src/art/umbrella.ts`, tách mặt trong và mặt ngoài để đầu người nằm giữa; tư thế cầm ô là `umbrella`, `umbrella_walk`.
 
 ## Phông chữ
 

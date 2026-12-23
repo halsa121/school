@@ -236,16 +236,16 @@ export const game = {
   },
   openDialogue: (dialogue: DialogueRequest | null) => set({ dialogue }),
   setUniforms: (uniforms: UniformConfig) => set({ uniforms }),
-  goTo: (phase: Phase) => set({ phase, openPersonId: null, openRoomId: null }),
-  openPerson: (openPersonId: string | null) => set({ openPersonId, openRoomId: null, openBookId: null, classBook: null }),
-  openBook: (openBookId: string | null) => set({ openBookId, openPersonId: null, openRoomId: null }),
-  openClassBook: (classId: ClassId) => set({ classBook: { classId, roomId: store.openRoomId }, openRoomId: null, openPersonId: null }),
+  goTo: (phase: Phase) => set({ openSightId: null, phase, openPersonId: null, openRoomId: null }),
+  openPerson: (openPersonId: string | null) => set({ openSightId: null, openPersonId, openRoomId: null, openBookId: null, classBook: null }),
+  openBook: (openBookId: string | null) => set({ openSightId: null, openBookId, openPersonId: null, openRoomId: null }),
+  openClassBook: (classId: ClassId) => set({ openSightId: null, classBook: { classId, roomId: store.openRoomId }, openRoomId: null, openPersonId: null }),
   closeClassBook: () => set({ openRoomId: store.classBook?.roomId ?? null, classBook: null }),
   selectClass: (classId: ClassId) => set({ classId }),
-  openClassTab: (classTab: ClassTab) => set({ classTab, panel: 'lop_hoc', placing: null, buildSlot: null }),
-  openStaffTab: (staffTab: StaffTab) => set({ staffTab, panel: 'nhan_su', placing: null, buildSlot: null }),
-  openRoom: (openRoomId: string | null) => set({ openRoomId, openPersonId: null, openBookId: null, panel: null }),
-  openPanel: (panel: PanelId | null) => set({ panel, placing: null, buildSlot: null, buildTab: 'xay' }),
+  openClassTab: (classTab: ClassTab) => set({ openSightId: null, classTab, panel: 'lop_hoc', placing: null, buildSlot: null }),
+  openStaffTab: (staffTab: StaffTab) => set({ openSightId: null, staffTab, panel: 'nhan_su', placing: null, buildSlot: null }),
+  openRoom: (openRoomId: string | null) => set({ openSightId: null, openRoomId, openPersonId: null, openBookId: null, panel: null }),
+  openPanel: (panel: PanelId | null) => set({ openSightId: null, panel, placing: null, buildSlot: null, buildTab: 'xay' }),
 
   // --- Thời gian ------------------------------------------------------------
   setSpeed(speed: number): void {
@@ -316,12 +316,12 @@ export const game = {
 
   // --- Xây dựng -------------------------------------------------------------
   /** Mở bảng Xây dựng ngay ở phần nâng cấp của phòng này. */
-  openUpgrade: (upgradeRoomId: string) => set({ upgradeRoomId, buildTab: 'nang', panel: 'xay_dung', placing: null, buildSlot: null, openRoomId: null, openPersonId: null }),
+  openUpgrade: (upgradeRoomId: string) => set({ openSightId: null, upgradeRoomId, buildTab: 'nang', panel: 'xay_dung', placing: null, buildSlot: null, openRoomId: null, openPersonId: null }),
   openSight: (openSightId: SightId | null) => set({ openSightId }),
   pickUpgrade: (upgradeRoomId: string) => set({ upgradeRoomId }),
   openBuildTab: (buildTab: BuildTab) => set({ buildTab, buildSlot: null }),
-  selectSlot: (slotId: string) => set({ buildTab: 'xay', panel: 'xay_dung', buildSlot: slotId, placing: null, openRoomId: null, openPersonId: null }),
-  startPlacing: (type: RoomTypeId) => set({ placing: type, panel: null, buildSlot: null }),
+  selectSlot: (slotId: string) => set({ openSightId: null, buildTab: 'xay', panel: 'xay_dung', buildSlot: slotId, placing: null, openRoomId: null, openPersonId: null }),
+  startPlacing: (type: RoomTypeId) => set({ openSightId: null, placing: type, panel: null, buildSlot: null }),
   cancelPlacing: () => set({ placing: null }),
   build(type: RoomTypeId, slotId: string): void {
     const count = store.school?.rooms.length ?? 0;
@@ -351,7 +351,7 @@ export const game = {
     store = { ...initialStore(), toasts: [] };
     listeners.forEach((listener) => listener());
   },
-  toTitle: () => set({ phase: 'title', school: null, panel: null, hasSave: readSave()?.ok ?? false }),
+  toTitle: () => set({ openSightId: null, phase: 'title', school: null, panel: null, hasSave: readSave()?.ok ?? false }),
 
   // --- Tuyển sinh đầu game --------------------------------------------------
   toggleStudent(id: string): void {

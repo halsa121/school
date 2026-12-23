@@ -3,8 +3,9 @@ import { SCHOOL_GROUPS, getMajor, getUniversity, groupName } from '../data/unive
 import { formatMark, mean } from '../engine/grades';
 import { cutoffOf, valedictorian, wishGroup } from '../engine/wishes';
 import { game } from '../state/store';
-import type { Alumni, SchoolState, Yearbook } from '../types';
+import type { Alumni, SchoolState } from '../types';
 import { formatMillions } from '../utils/format';
+import { AlbumPage } from './AlbumPage';
 import { Portrait } from './common';
 
 const LIMIT = 90;
@@ -14,28 +15,8 @@ function YearPicker({ years, value, onChange }: { years: readonly number[]; valu
   return <label className="class-select">Khóa<select value={value} onChange={(e) => onChange(Number(e.target.value))}>{years.map((y) => <option key={y} value={y}>{y - 3}–{y}</option>)}</select></label>;
 }
 
-/** Bìa kỷ yếu của một khóa: từng lớp, chủ nhiệm, ảnh chung. */
-function YearbookPage({ book, people }: { book: Yearbook; people: readonly Alumni[] }) {
-  return (
-    <section className={`yearbook ${book.tier === 2 ? 'is-grand' : ''}`}>
-      <h2>Kỷ yếu khóa {book.year - 3}–{book.year}</h2>
-      <p className="yearbook-line">{book.line}</p>
-      {book.classes.map((c) => {
-        const mates = people.filter((a) => a.records.at(-1)?.classId === c.classId);
-        return (
-          <div key={c.classId}>
-            <h3>Lớp {c.classId}, {c.count} học sinh</h3>
-            {c.homeroom && <p className="muted">Chủ nhiệm {c.homeroom}</p>}
-            <div className="class-photo">{mates.map((a) => <Portrait key={a.studentId} look={a.appearance} scale={1} crop="head" label={a.fullName} />)}</div>
-          </div>
-        );
-      })}
-    </section>
-  );
-}
-
 function Profiles({ school, year, people }: { school: SchoolState; year: number; people: readonly Alumni[] }) {
-  const cohort = school.counters.cohorts.find((c) => c.graduationYear === year), book = school.yearbooks.find((y) => y.year === year);
+  const cohort = school.counters.cohorts.find((c) => c.graduationYear === year);
   return (
     <>
       {cohort && (
@@ -46,7 +27,6 @@ function Profiles({ school, year, people }: { school: SchoolState; year: number;
           <div><dt>Đã ủng hộ quỹ</dt><dd className="num">{formatMillions(people.reduce((sum, a) => sum + a.donatedTotal, 0))}</dd></div>
         </dl>
       )}
-      {book && <YearbookPage book={book} people={people} />}
       <section>
         <h2>Hồ sơ cựu học sinh</h2>
         <div className="applicants">
@@ -108,7 +88,7 @@ function GoldenBoard({ year, people }: { year: number; people: readonly Alumni[]
 
 export function AlumniPanel({ school }: { school: SchoolState }) {
   const years = [...new Set(school.alumni.map((a) => a.graduationYear))].sort((a, b) => b - a);
-  const [view, setView] = useState<'ho_so' | 'bang_vang'>('ho_so'), [chosen, setChosen] = useState<number | null>(null);
+  const [view, setView] = useState<'album' | 'ho_so' | 'bang_vang'>('album'), [chosen, setChosen] = useState<number | null>(null);
   const year = chosen !== null && years.includes(chosen) ? chosen : years[0];
   if (year === undefined) return <p className="panel-intro">Sổ còn trống.</p>;
   const people = school.alumni.filter((a) => a.graduationYear === year);
@@ -116,12 +96,13 @@ export function AlumniPanel({ school }: { school: SchoolState }) {
     <>
       <div className="class-bar">
         <div className="segmented staff-tabs" role="group" aria-label="Sổ Cựu học sinh">
-          <button type="button" aria-pressed={view === 'ho_so'} onClick={() => setView('ho_so')}>Hồ sơ & Kỷ yếu Cựu học sinh</button>
-          <button type="button" aria-pressed={view === 'bang_vang'} onClick={() => setView('bang_vang')}>Bảng Vàng Trúng Tuyển Đại học</button>
+          <button type="button" aria-pressed={view === 'album'} onClick={() => setView('album')}>Album kỷ yếu</button>
+          <button type="button" aria-pressed={view === 'ho_so'} onClick={() => setView('ho_so')}>Hồ sơ</button>
+          <button type="button" aria-pressed={view === 'bang_vang'} onClick={() => setView('bang_vang')}>Bảng Vàng Đại học</button>
         </div>
         <YearPicker years={years} value={year} onChange={setChosen} />
       </div>
-      {view === 'ho_so' ? <Profiles school={school} year={year} people={people} /> : <GoldenBoard year={year} people={people} />}
+      {view === 'album' ? <AlbumPage school={school} year={year} /> : view === 'ho_so' ? <Profiles school={school} year={year} people={people} /> : <GoldenBoard year={year} people={people} />}
     </>
   );
 }

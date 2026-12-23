@@ -32,6 +32,13 @@ export function staffGear(px: Px, gear: readonly StaffGear[], { x, y, hx, neckY,
     px.path([[x - 9, y - 3], [x - 5, y - 6], [x + 3, y - 6], [x + 8, y - 4]], 0xeaf1f5); px.path([[x - 9, y - 2], [x - 5, y - 5], [x + 3, y - 5], [x + 8, y - 3]], 0xb9c8d2);
   }
   if (has('mu_y_ta')) { px.part(0x9fb4c8, (p) => p.poly([[x - 6, y - 8], [x - 5, y - 13], [x + 6, y - 13], [x + 7, y - 8]], 0xfcfdfe)); if (!back) { px.rect(x, y - 12, 1, 4, 0xe0483a); px.rect(x - 1, y - 11, 3, 1, 0xe0483a); } }
+  if (has('kinh_ram') && !back) { px.rect(x - 5, y, 13, 1, 0x241f2a); for (const g of [x - 4, x + 3]) { px.rect(g, y, 4, 3, 0x2a2430); px.dot(g, y + 1, 0x9a8aaa); } }
+  if (has('mu_cu_nhan')) {
+    // Mũ cử nhân: vành ôm đầu, mặt vuông dẹt, tua vàng buông một bên.
+    px.part(navy[0] as Hex, (p) => { p.poly([[x - 9, y - 9], [x + 9, y - 9], [x + 9, y - 4], [x - 9, y - 4]], tone(navy, 2)); p.poly([[x, y - 15], [x + 15, y - 11], [x, y - 7], [x - 15, y - 11]], (i) => tone(navy, i > x ? 4.6 : 3.6)); });
+    px.path([[x, y - 11], [x + 10, y - 9], [x + 10, y - 3]], 0xf2c24a); px.rect(x + 9, y - 3, 3, 3, 0xf6d98a);
+  }
+  if (has('khan_dong')) px.part(navy[0] as Hex, (p) => { for (let i = 0; i < 2; i++) p.path([[x - 8, y - 4 - i * 1.4], [x - 4, y - 7 - i * 1.6], [x + 5, y - 7 - i * 1.6], [x + 9, y - 4 - i * 1.4]], tone(navy, 1.6 + i * 2), 1.4); });
   if (has('non_la')) {
     const tip = y - 17;
     px.part(palm[0] as Hex, (p) => p.poly([[x, tip], [x + 1, tip], [x + 15, y - 4], [x + 9, y - 2], [x - 9, y - 2], [x - 15, y - 4]], (i, j) => tone(palm, 4.8 + (i - x) * 0.05 - ((j - tip) % 3 === 0 ? 1.2 : 0) - (j > y - 4 ? 1.6 : 0))));

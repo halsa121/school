@@ -108,7 +108,7 @@ export interface Appearance {
   /** Mũ nón, thẻ, khẩu trang của nhân viên. Chỉ gắn vào lúc vẽ. */
   gear?: readonly StaffGear[];
 }
-export type StaffGear = 'mu_ke_pi' | 'mu_luoi_trai' | 'luoi_trum_toc' | 'mu_y_ta' | 'non_la' | 'khau_trang' | 'the_ten' | 'gang_vang' | 'gang_trong' | 'ung' | 'kinh_lao' | 'coi';
+export type StaffGear = 'mu_ke_pi' | 'mu_luoi_trai' | 'luoi_trum_toc' | 'mu_y_ta' | 'non_la' | 'khau_trang' | 'the_ten' | 'gang_vang' | 'gang_trong' | 'ung' | 'kinh_lao' | 'coi' | 'mu_cu_nhan' | 'khan_dong' | 'kinh_ram';
 
 export type EmoteKind = 'cham_than' | 'not_nhac' | 'ngu' | 'buc' | 'tim' | 'hoi';
 

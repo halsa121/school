@@ -13,7 +13,7 @@ export function tailoredLook(base: Look, t: Tailored): Look {
   const student = t.group === 'ao_khoac_hoc_sinh', top = dye(t.top);
   return {
     ...base, top, sleeve: t.sleeve === undefined ? top : dye(t.sleeve),
-    ...(student ? {} : { tall: 3, bottom: dye(t.bottom ?? 0x35353b), legs: t.legs ?? 'quan', shoes: t.shoes === 'trang' ? SHOES_WHITE : t.shoes === 'den' ? SHOES_DARK : LEATHER, ...(t.legs === 'vay' ? { tights: cloth(0xd9b59a) } : {}) }),
+    ...(student ? {} : { tall: t.group === 'ky_yeu' ? 0 : 3, bottom: dye(t.bottom ?? 0x35353b), legs: t.legs ?? 'quan', shoes: t.shoes === 'trang' ? SHOES_WHITE : t.shoes === 'den' ? SHOES_DARK : LEATHER, ...(t.legs === 'vay' ? { tights: cloth(0xd9b59a) } : {}) }),
     longSleeve: !t.short, dress: t.dress ?? false, outer: t.outer ?? false, loose: t.loose ?? 0, flare: t.flare ?? (student ? base.flare : 0.7),
     ...(t.hem === undefined ? {} : { hem: t.hem }), ...(t.trims?.includes('soc_tay') ? { stripe: 0xf4f6f8, cuff: 0xf4f6f8 } : {}),
   };

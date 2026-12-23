@@ -45,7 +45,7 @@ export class Stage {
   /** Chân đặt tại (x, y); `flip` là quay mặt sang trái. */
   who(x: number, y: number, who: Appearance, costume: Costume, pose: Pose = 'idle', frame = 0, flip = false, more: { worn?: readonly WornId[]; mood?: FaceExpression; noShadow?: boolean } = {}): this {
     const sprite = person(who, costume, pose, frame, more.worn, more.mood ?? 'vui');
-    if (!more.noShadow) { const p = finePx(this.px.w, this.px.h); for (let i = -11; i <= 11; i++) for (let j = -1; j <= 1; j += 0.5) if ((i / 11) ** 2 + j * j < 1.1) p.veil(x + i, y + j, 0x62464c, 0.24); this.px.overlay(p); }
+    if (!more.noShadow) { const p = finePx(this.px.w, this.px.h); for (let i = -11; i <= 11; i += 0.5) for (let j = -1; j <= 1; j += 0.5) if ((i / 11) ** 2 + j * j < 1.1) p.veil(x + i, y + j, 0x62464c, 0.24); this.px.overlay(p); }
     this.px.blit(sprite, flip ? x - (sprite.w - 1 - MID_X) : x - MID_X, y - FOOT_Y, flip);
     return this;
   }
