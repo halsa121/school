@@ -47,6 +47,15 @@ export const TOOLS: Readonly<Record<ToolId, LibraryItem>> = {
   }, { line: 0 })),
   giao_an: still('giao_an', 'Cặp giáo án', () => object(16, 20, (p) => { p.box(1, 4, 13, 15, 0x3f6fb0, INK); p.rect(4, 7, 7, 4, 0xfdfbf4); p.box(2, 1, 12, 3, 0xe9c46a, INK); }, { line: 0.6 })),
   dong_ho: moving('dong_ho', 'Đồng hồ bấm giờ', 12, 14, 8, 6, (p, f) => { p.rect(5, 0, 2, 2, 0xd9483e); p.ellipse(6, 7.5, 4.6, 4.6, 0xfdfaf0, INK); const a = f * 0.785; p.line(6, 7.5, 6 + Math.cos(a) * 3, 7.5 + Math.sin(a) * 3, 0xd9483e); }),
+  binh_tuoi: moving('binh_tuoi', 'Bình tưới cây', 34, 30, 4, 5, (p, f) => {
+    p.part(INK, (q) => { q.rect(4, 8, 11, 10, down(dyeRamp(0x4fa07a), 8, 10)); q.poly([[15, 14], [24, 8], [25, 10], [15, 17]], 0x3f8a68); q.poly([[23, 6], [27, 9], [25, 12], [22, 9]], 0x63b890); });
+    p.path([[5, 8], [8, 3], [13, 4], [14, 8]], 0x2f6d52, 1.4);
+    for (let i = 0; i < 12; i++) { const t = (i / 12 + f / 4) % 1; p.speck(26 + t * 5 + (i % 3), 11 + t * t * 17, i % 2 ? 0x9fd6ee : 0xe4f6fd); }
+  }),
+  vun_banh: moving('vun_banh', 'Vụn bánh thả cho cá', 20, 40, 4, 4, (p, f) => {
+    p.box(1, 3, 5, 4, 0xe0b070, 0x8a5a2c); for (let i = 0; i < 7; i++) { const t = (i / 7 + f / 4) % 1; p.rect(5 + t * 11, 5 + t * t * 32, 1, 1, i % 2 ? 0xf0cf94 : 0xc98f4a); }
+  }),
+  coc_nuoc: still('coc_nuoc', 'Cốc nước', () => object(9, 11, (p) => { p.poly([[1, 1], [7, 1], [6, 9], [2, 9]], 0xd8f0f8, INK_SOFT); p.rect(2, 4, 4, 4, 0x8fd0ea); p.rect(2.5, 2, 1, 6, 0xffffff); }, { line: 0.6 })),
   ong_nghiem: moving('ong_nghiem', 'Ống nghiệm đổi màu', 12, 22, 4, 3, (p, f) => {
     p.poly([[3, 3], [8, 3], [8, 16], [5.5, 19], [3, 16]], (_, y) => (y < 9 ? 0xeaf6fa : ([0x8fd070, 0x9ad478, 0xa8d880, 0x9ad478][f] ?? 0x8fd070)) as Hex, INK_SOFT);
     for (let i = 0; i < 3; i++) p.speck(4 + i * 1.4, 15 - ((f * 1.6 + i * 2) % 6), 0xffffff);

@@ -416,15 +416,17 @@ export function SchoolScreen({ school }: { school: SchoolState }) {
   const personId = useGame((s) => s.openPersonId);
   const roomId = useGame((s) => s.openRoomId);
   const slotId = useGame((s) => s.buildSlot);
+  const sightId = useGame((s) => s.openSightId);
   const placing = useGame((s) => s.placing);
   const showReport = useGame((s) => s.showReport);
   useShortcuts();
   const blocked = blockReason(school), countdown = deadlineCountdown(school);
   useEffect(() => { if (blocked === 'admission') game.openPanel('tuyen_sinh'); }, [blocked]);
-  const selected: HitTarget | null = personId ? { type: 'person', id: personId } : roomId ? { type: 'room', id: roomId } : slotId ? { type: 'slot', id: slotId } : null;
+  const selected: HitTarget | null = personId ? { type: 'person', id: personId } : roomId ? { type: 'room', id: roomId } : slotId ? { type: 'slot', id: slotId } : sightId ? { type: 'sight', id: sightId } : null;
   const onPick = (target: HitTarget) => {
     if (target.type === 'person') game.openPerson(target.id);
     else if (target.type === 'room') game.openRoom(target.id);
+    else if (target.type === 'sight') game.openSight(target.id);
     else if (target.type === 'stall') game.openDialogue({ kind: 'hang_quan', vendorId: target.id });
     else if (placing) game.build(placing, target.id);
     else game.selectSlot(target.id);

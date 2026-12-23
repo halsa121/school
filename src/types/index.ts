@@ -1,3 +1,4 @@
+import type { SightId } from '../data/sights';
 import type { AdultHairColor } from '../data/looksAdult';
 import type { TripId } from '../data/dayOff';
 import type { LogoId } from '../data/logos';
@@ -1121,6 +1122,8 @@ export interface SchoolState {
   trips: { id: TripId; date: ISODate }[];
   /** Các lớp học thêm buổi tối. */
   nightClasses: NightClass[];
+  /** Cảnh trí đã mua: tượng, hồ cá, bảng vàng, giỏ hoa… */
+  sights: SightId[];
   lastReport: DailyReport | null;
   /** Mốc đầu ngày để tính chênh lệch cho báo cáo. */
   dayStart: { happiness: number; knowledge: number; conduct: number; reputation: number; wordOfMouth: number };

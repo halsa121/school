@@ -1,3 +1,4 @@
+import { SIGHTS } from '../src/data/sights';
 import { describe, expect, it } from 'vitest';
 import { TOOLS } from '../src/art/tools';
 import { PARENT_CHATS, REMIND_CHATS, TASKS, type TaskId } from '../src/data/activities';
@@ -34,7 +35,8 @@ describe('sinh hoạt trong ngày', () => {
   it('qua hai tháng, mọi hoạt động đều có lúc diễn ra', () => {
     const seen = new Set<TaskId>(), games = new Set<string>();
     for (const date of days) {
-      const s = on(date);
+      // Trường mua đủ cảnh trí thì mới có việc cho cá ăn, tưới vườn thuốc.
+      const s = { ...on(date), sights: SIGHTS.map((x) => x.id) };
       for (const minute of [390, 425, 460, 510, 540, 620, 660, 700, 820, 880, 945]) {
         const scene = new ActorSystem();
         scene.sync(s, minute);

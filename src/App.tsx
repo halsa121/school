@@ -7,6 +7,7 @@ import { StallModal } from './ui/StallModal';
 import { ProfileModal } from './ui/ProfileModal';
 import { OpeningScreen } from './ui/OpeningScreen';
 import { ClassBookModal } from './ui/ClassBook';
+import { SightModal } from './ui/Sights';
 import { RoomModal } from './ui/RoomModal';
 import { SchoolScreen } from './ui/SchoolScreen';
 
@@ -36,6 +37,7 @@ export function App() {
       {phase !== 'school' && <OpeningScreen phase={phase} />}
       {phase === 'school' && school && <SchoolScreen school={school} />}
       <RoomModal />
+      <SightModal />
       <ClassBookModal />
       <ProfileModal />
       <BookModal />

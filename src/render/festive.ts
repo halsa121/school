@@ -43,6 +43,9 @@ export const GRIP: Readonly<Record<FestProp | ToolId, { grip: readonly [number, 
   hoi_tra: { grip: [8, 23], hand: [36, -40] },
   giao_an: { grip: [7, 10], hand: [7, -23] },
   dong_ho: { grip: [6, 11], hand: [11, -35] },
+  binh_tuoi: { grip: [8, 6], hand: [8, -26] },
+  vun_banh: { grip: [2, 5], hand: [11, -36] },
+  coc_nuoc: { grip: [4, 6], hand: [9, -27] },
   ong_nghiem: { grip: [5, 14], hand: [11, -36] },
 };
 

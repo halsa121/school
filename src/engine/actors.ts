@@ -7,6 +7,7 @@ import { DRILL_MAX, dutyPair, gateTeacher, isDrillDay, parentVisit, remindPair, 
 import { clubMembers, clubTime, driveDays, groupByClass, inConflict, seatMap, slipOf } from './classLife';
 import { todayKind } from './dayEngine';
 import { castShow, showNow, stageUp, type FestProp } from './festivalScene';
+import { sightsOf } from './sights';
 import { bandOn, festivalOn, speechAt } from './festive';
 import { ceremonyIndoors } from './flagCeremony';
 import { tripCrew, tripNow, type TripStage } from './dayOff';
@@ -32,7 +33,7 @@ import { isHot, isRaining, pouring, weatherToday } from './weather';
 import { lasts, lastingNote } from './lasting';
 import { GAMES, pose as posePlayer, yardGames, type GameKind, type PlayGame } from './play';
 import { charter, curbSpot, dispatch, hashId, ownVehicleOf, stepFleet, transportOf, type OwnVehicle, type Vehicle } from './traffic';
-import { BALCONY_SPOTS, BOARD_READERS, BOARD_SPOTS, CANTEEN_QUEUE, CLASS_SEATS, CORRIDOR_SPOTS, DUTY_SPOTS, SHED_DOOR, LOBBY_SLOT, LOBBY_SPOTS, shedDoorX, moved, GATE_WATCH, REMIND_SPOTS, ROOM_SPOTS, STREET_GATE_X, TEACHING_SPOTS, WASHERS, WORLD, YARD_SPOTS, FLOOR_STRIDE, ROOM_H, classroomSeats, floorBaseline, getSlot, hallLine, hallSpread, parkingSpot, roomRect, STAIR_BAY, stairBays, worldWidth, type Spot } from './worldLayout';
+import { BALCONY_SPOTS, BOARD_READERS, BOARD_SPOTS, CANTEEN_QUEUE, CLASS_SEATS, CORRIDOR_SPOTS, DUTY_SPOTS, SHED_DOOR, LOBBY_SLOT, LOBBY_SEATS, LOBBY_SPOTS, shedDoorX, moved, GATE_WATCH, REMIND_SPOTS, ROOM_SPOTS, STREET_GATE_X, TEACHING_SPOTS, WASHERS, WORLD, YARD_SPOTS, FLOOR_STRIDE, ROOM_H, classroomSeats, floorBaseline, getSlot, hallLine, hallSpread, parkingSpot, roomRect, STAIR_BAY, stairBays, worldWidth, type Spot } from './worldLayout';
 
 /** Vùng vẽ của nhân vật: quyết định lớp trước / sau so với tường nhà. */
 export type Zone = 'yard' | 'walk' | 'roof' | 'away' | `room:${string}` | `hall:${number}` | `stair:${number}`;
@@ -818,10 +819,10 @@ export class ActorSystem {
       staying.forEach((s, i) => { const seat = seatOf(s); if (seat) plan.set(s.id, i % 4 === 3 ? seat : { ...seat, pose: 'sit_chat', facing: i % 2 ? 1 : -1 }); });
     }
     const spots: Placement[] = [
-      ...(wet ? [] : YARD_SPOTS.filter((s) => !this.show && (!drill || s.y < 460) && (!this.stage || s.y > 500 || s.x > 410)).map((s) => ({ ...s, zone: 'yard' as Zone }))),
+      ...(wet ? [] : YARD_SPOTS.filter((s) => !this.show && !(s.x > 740 && s.y > 600 && state.sights.includes('den_quan_nuoc')) && (!drill || s.y < 460) && (!this.stage || s.y > 500 || s.x > 410)).map((s) => ({ ...s, zone: 'yard' as Zone }))),
       ...Array.from({ length: this.floors }, (_, i) => i + 1).flatMap((floor) => this.stairways.flatMap((left) => CORRIDOR_SPOTS.map((s) => ({ ...s, x: s.x + left - WORLD.corridorX, y: s.y - (floor - 1) * FLOOR_STRIDE, zone: `hall:${floor}` as Zone })))),
       ...(wet ? [] : state.rooms.filter((r) => r.classId && getSlot(r.slot).floor > 1).flatMap((r) => { const { floor } = getSlot(r.slot), rect = roomRect(r); return BALCONY_SPOTS.map((s) => ({ ...s, x: rect.x + s.x, y: floorBaseline(floor) + s.y, zone: `hall:${floor}` as Zone })); })),
-      ...LOBBY_SPOTS.map((s) => ({ ...s, x: s.x + getSlot(LOBBY_SLOT).rect.x, y: s.y + getSlot(LOBBY_SLOT).rect.y, zone: 'hall:1' as Zone })),
+      ...[...LOBBY_SPOTS, ...LOBBY_SEATS].map((s) => ({ ...s, x: s.x + getSlot(LOBBY_SLOT).rect.x, y: s.y + getSlot(LOBBY_SLOT).rect.y, zone: 'hall:1' as Zone })),
       ...(wet ? [] : roofSpots(this.roofY).map((s) => ({ ...s, zone: 'roof' as Zone }))),
     ];
     for (const room of state.rooms) if (!['phong_hoc', 'phong_giao_vien', 'phong_hieu_truong', 'san_the_duc', ...(this.games.some((g) => g.id.startsWith('nha_tap')) ? ['nha_the_chat'] : [])].includes(room.type)) spots.push(...ROOM_SPOTS[room.type].map((s) => inRoom(room, s)));
@@ -832,6 +833,12 @@ export class ActorSystem {
     if (!wet && !this.show) {
       group(BOARD_READERS.map((s) => ({ ...s, zone: 'yard' })), 0.8);
       group(WASHERS.map((s) => ({ ...s, zone: 'yard' })), 0.8);
+    }
+    // Món cảnh trí nào có chỗ dùng thì có em tới: cho cá ăn, đọc sách, tưới cây, uống nước.
+    const hall1 = getSlot(LOBBY_SLOT).rect, busy = this.show !== null || this.stage;
+    for (const sight of sightsOf(state)) {
+      if (sight.spots.length === 0 || (sight.at !== 'sanh' && (wet || (sight.folds && (busy || drill))))) continue;
+      group(sight.spots.map((s): Placement => (sight.at === 'sanh' ? { ...s, x: s.x + hall1.x, y: s.y + hall1.y, zone: 'hall:1' } : { ...s, zone: 'yard' })), 0.8);
     }
     // Mưa hay nắng gắt thì sân bóng dời vào Nhà Thể chất.
     if (gym && !this.show && (wet || isHot(weatherToday(state)))) {

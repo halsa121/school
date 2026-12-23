@@ -931,3 +931,10 @@ body:has(.countdown) .toasts { top: 102px; }
   .modal .subtabs { flex-wrap: nowrap; }
   .modal .subtabs button { padding: 2px 8px 4px; font-size: 18px; }
 }
+
+/* --- Cảnh trí --- */
+.sight-picture { width: 132px; height: 92px; justify-self: center; }
+.sight-grid { grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); }
+.sight-modal { width: min(420px, calc(100vw - 20px)); }
+.build-card.is-locked .sight-picture { filter: grayscale(.8) opacity(.65); }
+@media (max-width: 720px) { .sight-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .sight-grid .build-name { flex-wrap: wrap; } }

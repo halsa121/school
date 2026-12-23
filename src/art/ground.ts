@@ -128,6 +128,4 @@ export function paintLobby(w: number): Px {
   for (const x of [26, w - 92]) { px.box(x, FL + 2, 66, 5, R.wood[1], INK); px.box(x + 1, FL - 14, 64, 4, R.wood[1], INK); px.box(x + 1, FL - 7, 64, 4, R.wood[2], INK); for (const d of [4, 58]) px.box(x + d, FL + 7, 4, 9, R.wood[3], INK); }
   return soften(px, { round: false });
 }
-/** Chỗ ngồi chờ trên hai ghế dài ở sảnh, tính từ góc ô. */
-export const LOBBY_BENCHES = { y: FL + 14, xs: [42, 76, 318, 350] } as const;
 export const GROUND = WORLD.groundY;

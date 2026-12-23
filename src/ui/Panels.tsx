@@ -23,6 +23,7 @@ import { saveTextFile } from '../utils/saveFile';
 import { Icon } from './common';
 import { InfoButton } from './Info';
 import { RoomPreview } from './RoomModal';
+import { SightShop } from './Sights';
 import { RoomUpgrades } from './RoomUpgrades';
 
 const Progress = ({ value, max }: { value: number; max: number }) => (
@@ -79,9 +80,9 @@ export function BuildPanel({ school }: { school: SchoolState }) {
   return (
     <>
       <div className="segmented subtabs" role="tablist">
-        {([['xay', 'Xây mới'], ['nang', 'Nâng cấp phòng']] as const).map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} aria-pressed={tab === id} onClick={() => game.openBuildTab(id)}>{label}</button>)}
+        {([['xay', 'Xây mới'], ['nang', 'Nâng cấp phòng'], ['canh', 'Cảnh trí']] as const).map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} aria-pressed={tab === id} onClick={() => game.openBuildTab(id)}>{label}</button>)}
       </div>
-      {tab === 'xay' ? <NewRooms school={school} /> : <RoomUpgrades school={school} />}
+      {tab === 'xay' ? <NewRooms school={school} /> : tab === 'nang' ? <RoomUpgrades school={school} /> : <SightShop school={school} />}
     </>
   );
 }

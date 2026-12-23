@@ -1,3 +1,4 @@
+import type { SightId } from '../data/sights';
 import { autoSpeed } from '../engine/autoSpeed';
 import { useSyncExternalStore } from 'react';
 import { GAME_CONFIG } from '../config/gameConfig';
@@ -23,6 +24,7 @@ export type PanelId =
   | 'lich' | 'goc_tam_su' | 'cuu_hs' | 'tu_cup' | 'ngay_nghi' | 'quan_ly' | 'cai_dat';
 
 export type StaffTab = 'gv' | 'chuc_vu' | 'ho_so' | 'nv';
+export type BuildTab = 'xay' | 'nang' | 'canh';
 export type ClassTab = 'thi_dua' | 'phu_huynh' | 'noi_quy' | 'nhom' | 'doan';
 /** Đoạn hội thoại người chơi muốn nghe. */
 export type DialogueRequest = { kind: 'du_gio'; classId: ClassId } | { kind: 'tro_chuyen'; studentId: string } | { kind: 'nghe_lom'; ids: [string, string]; turn: number } | { kind: 'hang_quan'; vendorId: string };
@@ -68,7 +70,8 @@ export interface GameStore {
   openRoomId: string | null;
   /** Phòng đang chọn trong thẻ Nâng cấp phòng của bảng Xây dựng, và thẻ đang mở. */
   upgradeRoomId: string | null;
-  buildTab: 'xay' | 'nang';
+  buildTab: BuildTab;
+  openSightId: SightId | null;
   /** Sổ đầu bài của lớp nào đang mở, và phòng để quay lại khi gấp sổ. */
   classBook: { classId: ClassId; roomId: string | null } | null;
   dialogue: DialogueRequest | null;
@@ -126,6 +129,7 @@ function initialStore(): GameStore {
     openRoomId: null,
     upgradeRoomId: null,
     buildTab: 'xay',
+    openSightId: null,
     classBook: null,
     dialogue: null,
     principal: 'nam',
@@ -313,8 +317,9 @@ export const game = {
   // --- Xây dựng -------------------------------------------------------------
   /** Mở bảng Xây dựng ngay ở phần nâng cấp của phòng này. */
   openUpgrade: (upgradeRoomId: string) => set({ upgradeRoomId, buildTab: 'nang', panel: 'xay_dung', placing: null, buildSlot: null, openRoomId: null, openPersonId: null }),
+  openSight: (openSightId: SightId | null) => set({ openSightId }),
   pickUpgrade: (upgradeRoomId: string) => set({ upgradeRoomId }),
-  openBuildTab: (buildTab: 'xay' | 'nang') => set({ buildTab, buildSlot: null }),
+  openBuildTab: (buildTab: BuildTab) => set({ buildTab, buildSlot: null }),
   selectSlot: (slotId: string) => set({ buildTab: 'xay', panel: 'xay_dung', buildSlot: slotId, placing: null, openRoomId: null, openPersonId: null }),
   startPlacing: (type: RoomTypeId) => set({ placing: type, panel: null, buildSlot: null }),
   cancelPlacing: () => set({ placing: null }),

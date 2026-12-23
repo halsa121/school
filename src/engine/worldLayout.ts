@@ -107,7 +107,11 @@ export const LOBBY_SPOTS: readonly Spot[] = [
   { x: 132, y: 172, pose: 'talk', facing: 1 }, { x: 158, y: 174, pose: 'talk', facing: -1 }, { x: 192, y: 138, pose: 'read', facing: 1 },
   { x: 238, y: 178, pose: 'wave', facing: 1 }, { x: 266, y: 176, pose: 'talk', facing: -1 }, { x: 320, y: 184, pose: 'idle', facing: -1 },
 ];
+/** Ngồi chờ trên hai ghế dài ở sảnh. */
+export const LOBBY_SEATS: readonly Spot[] = [42, 76, 318, 350].map((x, i) => ({ x, y: 139, pose: 'sit_chat', facing: i % 2 ? -1 : 1 }));
 export const roomRect = (room: Pick<Room, 'slot'>): Rect => getSlot(room.slot).rect;
+/** Mặt mái: chân của những thứ dựng trên mái, sau lưng các em lên sân thượng. */
+export const roofBase = (g: Grounds): number => frameTop(g) - 46;
 /** Dòng chân người đi trên hành lang, và bề rộng mà họ tản ra hai bên dòng ấy. */
 export const hallLine = (floor: number): number => floorBaseline(floor) + (floor > 1 ? 21 : 8);
 export const hallSpread = (floor: number): number => (floor > 1 ? 7 : 3);

@@ -1,9 +1,11 @@
 /** Việc đang làm của học sinh và thầy cô ngoài giờ học. */
 export type TaskId =
   | 'lau_bang' | 'quet_lop' | 'do_rac' | 'ke_ban' | 'bang_tin' | 'rua_tay' | 'xep_hang' | 'ngoi_quan' | 'the_duc_giua_gio' | 'chay_muon'
-  | 'cham_bai' | 'soan_bai' | 'uong_tra' | 'di_kiem_tra' | 'coi_thi' | 'truc_cong' | 'xung_kich' | 'nhac_nho' | 'tiep_phu_huynh' | 'thi_nghiem' | 'khoi_dong' | 'bam_gio';
+  | 'cham_bai' | 'soan_bai' | 'uong_tra' | 'di_kiem_tra' | 'coi_thi' | 'truc_cong' | 'xung_kich' | 'nhac_nho' | 'tiep_phu_huynh' | 'thi_nghiem' | 'khoi_dong' | 'bam_gio'
+  /** Bên các món cảnh trí. */
+  | 'cho_ca' | 'doc_sach' | 'tuoi_cay' | 'uong_nuoc' | 'lat_so' | 'ngam_bang' | 'xem_so_do' | 'gian_hoa' | 'quan_ngoai' | 'xem_tuong';
 /** Đồ dùng cầm tay hoặc đặt cạnh người đang làm việc. */
-export type ToolId = 'choi' | 'sot_rac' | 'gie_lau' | 'nuoc_rua' | 'ghe_nhua' | 'bai_cham' | 'hoi_tra' | 'giao_an' | 'dong_ho' | 'ong_nghiem';
+export type ToolId = 'choi' | 'sot_rac' | 'gie_lau' | 'nuoc_rua' | 'ghe_nhua' | 'bai_cham' | 'hoi_tra' | 'giao_an' | 'dong_ho' | 'ong_nghiem' | 'binh_tuoi' | 'vun_banh' | 'coc_nuoc';
 
 export interface TaskDef {
   tool?: ToolId;
@@ -53,6 +55,23 @@ export const TASKS: Readonly<Record<TaskId, TaskDef>> = {
   chay_muon: { lines: [
     ['Chết rồi, trống sắp điểm!'], ['Bác ơi, đừng đóng cổng vội ạ!'], ['Tại cái đồng hồ báo thức hết pin!'], ['Chờ em với, em tới rồi đây!'],
   ] },
+
+  cho_ca: { tool: 'vun_banh', lines: [
+    ['Con vàng kia béo nhất hồ.', 'Tại cậu toàn ném bánh cho mỗi nó.'], ['Thả ít thôi, bác bảo vệ dặn cá ăn no quá là nổi bụng.'], ['Ơ, nó đớp trúng luôn kìa!'], ['Đặt tên cho con đốm đen đi.', 'Tên là Mực. Nhìn hợp quá còn gì.'],
+  ] },
+  doc_sach: { lines: [
+    ['Cuốn này ai xé mất trang cuối rồi, tức thật.'], ['Cậu đọc tới đoạn nào rồi?', 'Đoạn ông cụ ra biển lần cuối. Đừng kể trước đấy.'], ['Ngồi đây gió mát, đọc vào hơn ở lớp.'], ['Đọc xong nhớ cất về kệ nhé, mai tớ còn đọc tiếp.'],
+  ] },
+  tuoi_cay: { tool: 'binh_tuoi', lines: [
+    ['Tía tô lên xanh tốt ghê.'], ['Tưới gốc thôi, đừng dội lên lá.'], ['Hôm qua cô y tế hái mất nửa luống ngải cứu rồi.'], ['Cây này là gì nhỉ? Biển ghi "xạ can".'],
+  ] },
+  uong_nuoc: { tool: 'coc_nuoc', lines: [['Mát quá! Chạy hai vòng sân khát khô cả cổ.'], ['Khoan, để tớ hứng đầy bình đã.', 'Nhanh lên, đằng sau còn ba người.'], ['Uống từ từ thôi kẻo sặc.']] },
+  lat_so: { lines: [['Bóng đó ngoài vạch, không tính!'], ['Bên kia mười, bên này tám. Ai cãi thì ra đây mà lật.'], ['Tớ lật rồi, đừng có nhìn tớ như thế.']] },
+  ngam_bang: { lines: [['Có tên anh họ tớ trên này này.'], ['Năm sau thể nào cũng phải có tên mình.'], ['Ảnh cũ thế này mà rõ ghê.'], ['Ơ, thầy Sử hồi trẻ nhiều tóc nhỉ!']] },
+  xem_so_do: { lines: [['Phòng Tin ở đâu ấy nhỉ, học gần hai tháng rồi vẫn lạc.'], ['Lớp mình là ô này, đúng chưa?']] },
+  gian_hoa: { lines: [['Ngồi đây trốn nắng là nhất.'], ['Ong kìa, ngồi im đừng đập.'], ['Hoa rụng đầy tóc cậu kìa.', 'Kệ đi, trông cũng xinh mà.']] },
+  quan_ngoai: { lines: [['Cho tớ miếng, một miếng thôi.', 'Miếng của cậu bằng nửa cái bánh.'], ['Hết tiền tiêu vặt rồi, từ mai mang cơm.'], ['Tối đèn lên chỗ này đẹp lắm.']] },
+  xem_tuong: { lines: [['Mai kiểm tra Toán, con xin tám điểm thôi ạ.'], ['Ai lại đặt kẹo mút dưới chân tượng thế này?']] },
 
   cham_bai: { tool: 'bai_cham', lines: [
     ['Bài này làm gọn gàng, cho thêm nửa điểm trình bày.'], ['Chữ thế này thì ai mà đọc được...'], ['Còn mười hai bài nữa. Cố nốt cho xong.'], ['Ơ, hai bài này sai giống hệt nhau nhỉ.'],

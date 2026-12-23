@@ -88,7 +88,7 @@ const pages = {
     ['Tầng 1', 'Chỉ có sảnh chính, hành lang, nhà xe học sinh, nhà xe giáo viên và Cổng phụ. Mọi phòng khác đặt từ Tầng 2 trở lên; Vườn Sinh học chỉ ở tầng cao nhất.'],
     ['Điều hòa', `Phòng trong nhà từ bậc ${C.cooling.from} tự có điều hòa, hết sợ nắng trên 35°C. Đổi lại từ tháng 4 đến tháng 9 trả thêm tiền điện bằng ${C.cooling.share * 100}% tiền bảo trì của các phòng đó.`],
     ['Mở rộng', 'Xây thêm tầng ở trên hoặc thêm ô bên phải. Cứ thêm 5 ô thì phải xây một cầu thang rồi mới mở rộng tiếp.'],
-    ['Nâng cấp phòng', 'Mở thẻ Nâng cấp phòng trong Xây dựng, hoặc bấm vào phòng rồi chọn Nâng cấp. Mỗi phòng có 10 bậc, bậc nào cũng đổi hình.'],
+    ['Nâng cấp phòng', 'Mở thẻ Nâng cấp phòng trong Xây dựng, hoặc bấm vào phòng rồi chọn Nâng cấp. Mỗi phòng có 10 bậc, bậc nào cũng đổi hình.'], ['Cảnh trí', 'Thẻ Cảnh trí bán tượng, hồ cá, bảng vàng, giàn hoa. Mỗi món cộng một ít Hạnh phúc và tốn phí giữ gìn hằng tháng. Bấm vào món đồ trong sân để xem hoặc dỡ đi.'],
     ...ROOM_TYPE_IDS.map((id) => [ROOM_DEFS[id].name, ROOM_DEFS[id].levels[0]?.effect ?? ''] as const)),
   cong_truong: page('Cổng trường',
     ['Dồn ứ', `Cổng chính kịp đón chừng ${C.gates.main} em mỗi sáng. Đông hơn, hoặc trường dài quá ${C.gates.wideFrom} ô ngang mà chỉ có một cổng, thì có em vào trễ oan, Hạnh phúc và Truyền miệng giảm.`],

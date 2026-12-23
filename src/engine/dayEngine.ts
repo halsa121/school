@@ -14,6 +14,7 @@ import { NIGHT_END, finishNight, hasNight, refreshNight } from './night';
 import { receiveVisit } from './outreach';
 import { snackRound } from './snacks';
 import { CONFLICT_AFFINITY, activeSpeech, averageAffinity, classJoy, clubMembers, groupByClass, inConflict, officerPower, ruleTotal, seatMap, slipOf } from './classLife';
+import { sightJoy, sightUpkeep } from './sights';
 import { coolingCost, hardshipAid, monthlyMaintenanceCost, monthlyOperatingCost, monthlyTuitionIncome, teachersPay } from './economy';
 import { enqueueEvent, postConfession, postNotice, rollRandomEvent, toiletShortage, triggerDueEvents } from './eventsEngine';
 import { FESTIVALS, holdFestival } from './festival';
@@ -122,7 +123,7 @@ export function happinessTarget(state: SchoolState): number {
     + mean(state.teachers.map((t) => t.stats.haiLong)) * H.teachers + averageAffinity(state.students) * H.friends
     + (isExamDay(state.date) ? H.exam : 0) + (isHot(weatherToday(state)) ? H.hot * lowRooms : 0)
     + ruleTotal(state, 'happiness') + policyMood(state) + (activeSpeech(state) === 'phong_trao' ? 3 : 0) + (state.clubs.includes('van_nghe') ? 1.5 : 0) + (state.clubs.includes('the_thao') ? 1 : 0)
-    + workersJoy(state) + postsJoy(state);
+    + workersJoy(state) + postsJoy(state) + sightJoy(state);
 }
 
 function settleTeachers(state: SchoolState, kind: DayKind): Teacher[] {
@@ -279,7 +280,7 @@ function openDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed:
     next = refreshWorkerMarket(refreshTeacherMarket({ ...next, workers: seasonWorkers(next.workers) }));
   }
   if (Number(day) === GAME_CONFIG.salaryDay) {
-    const salaries = teachersPay(next, Number(month)), crew = workersPay(next.workers), duty = postsPay(next), upkeep = Math.round(monthlyMaintenanceCost(next.rooms) * (1 - upkeepDiscount(next)) * (1 - labourSaving(next)));
+    const salaries = teachersPay(next, Number(month)), crew = workersPay(next.workers), duty = postsPay(next), upkeep = Math.round((monthlyMaintenanceCost(next.rooms) + sightUpkeep(next)) * (1 - upkeepDiscount(next)) * (1 - labourSaving(next)));
     next = spend(next, 'luong', `Lương tháng ${Number(month)}`, salaries);
     if (crew > 0) next = spend(next, 'luong', `Lương nhân viên tháng ${Number(month)}`, crew);
     if (duty > 0) next = spend(next, 'luong', `Phụ cấp chức vụ tháng ${Number(month)}`, duty);
