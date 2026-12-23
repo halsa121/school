@@ -80,7 +80,7 @@ const shed = (staff: boolean): Painter => (px, w, lv, art, level) => {
   if (level >= 4) for (const x of [near - 16, w - near + 3]) { px.part(INK, (p) => p.slab(x + 1, 87, 11, 16, 3, (_, y) => (y < 88.6 ? 0xf7917f : 0xe2553f), undefined, 1, true)); px.slab(x + 4, 91, 5, 8, 2, 0xfff3e6); }
   if (level >= 5) { px.part(INK, (p) => p.ellipse(w - 44, 34, 7.4, 7.4, 0xf5794f)); px.ellipse(w - 44, 34, 5.6, 5.6, 0xd3eef6); px.line(w - 48, 36, w - 43, 30.5, 0xffffff, 1); }
   if (level >= 6) { px.part(INK_SOFT, (p) => { p.slab(28, 22, 11, 6, 2.6, 0xffffff); p.ellipse(39, 24.5, 2, 2, R.plastic[0]); }); px.slab(38.6, 24, 1, 1, 0.5, 0xee6b5b); }
-  if (level >= 7) for (const x of staff ? (level >= 9 ? [36, 58, w - 50] : [58, w - 50]) : level >= 9 ? [76, 98, w - 50] : [76, w - 50]) { px.part(INK, (p) => { p.slab(x + 1, 86, 12, 38, 4, (i) => (i < x + 3 ? 0xffffff : 0xeef3f3), undefined, 1, true); p.curve([[x + 13, 102], [x + 18, 107], [x + 14, 118]], 0x6fae84, 1); }); px.slab(x + 3, 90, 8, 9, 2.4, 0x7fdc98); px.poly([[x + 8, 91], [x + 4.5, 95], [x + 7, 95], [x + 6, 98], [x + 9.6, 94], [x + 7, 94]], 0xffffff); }
+  if (level >= 7) for (const x of staff ? (level >= 9 ? [28, 43, w - 42] : [42, w - 42]) : level >= 9 ? [76, 98, w - 50] : [76, w - 50]) { px.part(INK, (p) => { p.slab(x + 1, 86, 12, 38, 4, (i) => (i < x + 3 ? 0xffffff : 0xeef3f3), undefined, 1, true); p.curve([[x + 13, 102], [x + 18, 107], [x + 14, 118]], 0x6fae84, 1); }); px.slab(x + 3, 90, 8, 9, 2.4, 0x7fdc98); px.poly([[x + 8, 91], [x + 4.5, 95], [x + 7, 95], [x + 6, 98], [x + 9.6, 94], [x + 7, 94]], 0xffffff); }
   // Nhà xe thầy cô có kệ để mũ bảo hiểm; nhà xe học sinh có bơm tay và bảng ghi chỗ mượn khóa.
   if (staff) {
     px.part(INK, (p) => p.slab(30, 78, near - 48, 3, 1.4, R.wood[1]));
@@ -90,7 +90,7 @@ const shed = (staff: boolean): Painter => (px, w, lv, art, level) => {
     px.part(INK, (p) => { p.curve([[w - 78, 118], [w - 72, 119], [w - 70, 108]], 0x6b5a60, 1.2); p.slab(w - 82, 98, 4.5, 24, 2, 0xee6b5b); p.slab(w - 87, 94, 14.5, 3.5, 1.7, R.wood[1]); p.slab(w - 86, 121, 12.5, 3, 1.4, R.metal[1]); });
   }
   if (level >= 9) F.plant(px, 14, FL + 28, 0.9, R.white, 5);
-  if (level >= 10) { px.slab(F.INSET, 21, w - F.INSET * 2, 2, 1, R.gold[1]); F.plant(px, w - 12, FL + 28, 0.95, R.gold, 8); px.slab(30, 24, w - 60, 1, 0.5, 0xc6effa); }
+  if (level >= 10) { px.slab(F.INSET, 19.5, w - F.INSET * 2, 1.5, 0.7, R.gold[1]); F.plant(px, w - 12, FL + 28, 0.95, R.gold, 8); px.slab(30, 24, w - 60, 1, 0.5, 0xc6effa); }
   if (level === 5 || level === 6) art.fixtures.push({ kind: 'wall_fan', x: 48, y: 34 });
 };
 export const studentShed = shed(false), staffShed = shed(true);
