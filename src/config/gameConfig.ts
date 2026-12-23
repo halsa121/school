@@ -66,13 +66,14 @@ export const GAME_CONFIG = {
   },
 
   // --- Thời gian ---
-  /** Mở cổng 6:15 để kịp thấy học sinh tới trường trước giờ vào lớp 7:00. */
+  /** Mở cổng 6:15 để kịp thấy học sinh tới trường trước giờ truy bài. Giờ từng tiết nằm ở `engine/bells.ts`. */
   /** Hàng rong trước cổng: từ cấp nào có quầy thứ ba, mời một lớp thì bao lâu sau mới mời lại, được thêm bao nhiêu hạnh phúc nếu mời cả trường. */
   vendors: { thirdSpotLevel: 4, treatCooldownDays: 14, treatHappiness: 0.8 },
   /** Chuẩn bị lễ hội theo ba mức: tiền cố định, tiền mỗi học sinh, hạnh phúc và uy tín thêm sau ngày lễ. */
   festival: { base: [0, 2_000_000, 9_000_000], perStudent: [0, 40_000, 130_000], happiness: [0, 0.6, 1.3], reputation: [0, 0, 0.3] },
   dayStartMinute: 6 * 60 + 15,
-  dayEndMinute: 21 * 60,
+  /** Khép ngày 21:30, sau khi lớp học thêm buổi tối tan và hàng quà đêm dọn về. */
+  dayEndMinute: 21 * 60 + 30,
   /** Ở x1, mỗi giây thực trôi đúng một phút trong game; x2, x4, x8, x16 nhân lên theo. */
   minutesPerSecondAtX1: 1,
   speedMultipliers: [0, 1, 2, 4, 8, 16],
@@ -81,21 +82,30 @@ export const GAME_CONFIG = {
   /** Chặn dt để đổi tab trình duyệt không làm nổ số tick. */
   maxFrameDeltaSeconds: 0.1,
 
-  /** Giờ kết thúc 5 tiết sáng và 3 tiết chiều. */
-  morningPeriods: [[420, 465], [470, 515], [520, 570], [600, 645], [645, 690]],
-  afternoonPeriods: [[810, 870], [870, 930], [930, 1005]],
-
   // --- Nhịp sống hằng ngày (chỉ số kéo dần về mức cân bằng) ---
   daily: {
     /** Nhóm chiều cộng vào sức học mỗi ngày. */
     clubLift: 0.005,
-    happiness: { base: 41, homeroomInspire: 0.12, perLevel: 0.12, noToilet: -8, teachers: 0.16, friends: 0.05, drift: 0.045, afternoon: { chinh_khoa: 0, tang_cuong: -6, tu_do: 4 }, exam: -2, hot: -2.5 },
+    happiness: { base: 41, homeroomInspire: 0.12, perLevel: 0.12, noToilet: -8, teachers: 0.16, friends: 0.1, drift: 0.045, afternoon: { chinh_khoa: 0, tang_cuong: -6, tu_do: 4 }, exam: -2, hot: -2.5 },
     /** Uy tín nhích rất chậm về mức xứng đáng: thành tích các kỳ thi, hạnh phúc, truyền miệng. Tụt thì nhanh hơn. */
     reputation: { base: 12, achievement: 0.6, happiness: 0.35, wordOfMouth: 0.25, perLevel: 0.5, competition: -2, max: 130, drift: 0.0004, fall: 0.004 },
   },
   /** Tiết chiều: số tiết và hiệu quả so với tiết sáng. */
   afternoonLessons: { chinh_khoa: { periods: 2, power: 0.7 }, tang_cuong: { periods: 3, power: 0.85 }, tu_do: { periods: 0, power: 0 } },
-  teacher: { staminaPerPeriod: 3, staminaRecover: 5, roomRecover: [8, 12, 16], growthPerDay: 0.012, quitBelow: 25, quitChance: 0.03, severanceMonths: 1 },
+  teacher: { staminaPerPeriod: 3, staminaRecover: 5, roomRecover: [8, 12, 16], growthPerDay: 0.012, quitBelow: 25, severanceMonths: 1 },
+  /** Tuổi nghề, hợp đồng, nghỉ hưu và thôi việc của giáo viên. */
+  career: {
+    youngUntil: 32, seniorFrom: 53, retire: { nu: 60, nam: 62 }, guestUntil: 70,
+    /** Người trẻ học nghề nhanh, người lớn tuổi chậm lại; từ 53 tuổi mỗi năm trần Độ bền hạ chừng này. */
+    growth: { tre: 1.6, chin: 1, lon: 0.5 }, staminaPerYear: 4, youngDiscount: 0.9,
+    seniorFame: 0.6, seniorFameMax: 3,
+    /** Hợp đồng theo gói chỉ trả trong tháng dạy; thỉnh giảng trả theo tiết. */
+    packageShare: 0.92, perPeriod: 1 / 70, guestPeriods: 12, weeksPerMonth: 4, honourYears: 5, guestSkill: 80,
+    /** Bất mãn chừng này ngày thì bắt đầu tính chuyện ra đi, báo trước 7 đến 14 ngày. */
+    unhappyDays: 8, quitChance: 0.12, personalChance: 0.00012, poachChance: 0.0015, notice: [7, 14], suspendDays: 30,
+  },
+  /** Nhân viên trường học: dưới `poor` bị than phiền, từ `good` trở lên được khen. */
+  workers: { poor: 50, good: 75, missingJoy: -3, poorJoy: -1.5, goodJoy: 1.4, goodFame: 1, monthlyGrowth: 0.5 },
   exam: { luck: 0.5, graduatePass: 5, university: 7, topUniversity: 8.5 },
   /** Uy tín cộng, trừ từ sự kiện, họp phụ huynh, lễ hội chỉ tính một phần; lên cấp và khóa tốt nghiệp cộng thẳng. */
   reputationShare: { gain: 0.06, loss: 0.25, levelUp: 0.3, contestPrize: 0.03, contestMax: 0.5 },
@@ -103,14 +113,22 @@ export const GAME_CONFIG = {
   wordOfMouth: { topUniversity: 1, first: 1.5, second: 0.8, maxUniversity: 12, maxContest: 8, yearlyFade: 0.1 },
   /** Kỳ thi Học sinh Giỏi giữa tháng 1: sức học tối thiểu để vào đội tuyển và mốc đạt giải. */
   /** Quan hệ bạn bè, tình cảm học đường và độ quý mến thầy cô. */
-  relations: { friend: 40, close: 62, soulmate: 80, romanceFrom: 62, startChance: 0.02, stepChance: 0.035, classShare: 9, fondnessDrift: 0.03, group: 58 },
+  relations: {
+    friend: 40, close: 70, soulmate: 80, romanceFrom: 80, startChance: 0.02, stepChance: 0.035, classShare: 9, fondnessDrift: 0.03, group: 80,
+    /** Hai em mới gặp: nửa tim tới một tim rưỡi; hiếm lắm mới có cặp học chung cấp hai. */
+    start: { min: 5, max: 18 }, oldFriends: { share: 14, min: 20, max: 25 },
+    /** Thiện cảm lớn thêm mỗi ngày học chung lớp, ngồi cùng bàn, là đôi bạn cùng tiến. */
+    daily: 0.04, desk: 0.1, partner: 0.06,
+    /** Mỗi buổi học thêm tối, mỗi lần cùng lao động hoặc sinh hoạt Đoàn, đi dã ngoại, dự ngày lễ, rủ nhau mua quà. */
+    night: 0.3, labour: 0.8, outing: 2.5, festival: 0.6, snack: 0.12,
+  },
   openDay: { minLevel: 5, scales: { nho: { cost: 5_000_000, count: 0.12, boost: 0.1 }, vua: { cost: 15_000_000, count: 0.3, boost: 0.22 }, lon: { cost: 35_000_000, count: 0.55, boost: 0.38 } } },
   rules: { minLevel: 2, hardshipShare: 0.4, teacherAllowance: 400_000 },
   clubs: { minLevel: 3, max: 2 },
   contest: { date: '01-08', minimum: 7.6, prizes: [{ from: 9.35, name: 'Giải Nhất' }, { from: 8.95, name: 'Giải Nhì' }, { from: 8.6, name: 'Giải Ba' }, { from: 8.25, name: 'Giải Khuyến khích' }] },
   summer: { warnFrom: '06-01', deadline: '08-05', lostReputation: 4, lostWordOfMouth: 10 },
   grounds: { floorCost: 9_000_000, columnCost: 14_000_000, stairsCost: 10_000_000 },
-  events: { dailyChance: 0.26, perWeek: 2, checkMinutes: [585, 700, 900] },
+  events: { dailyChance: 0.26, perWeek: 2, checks: 3 },
   secondConfession: 0.35,
 
   // --- Kinh tế ---

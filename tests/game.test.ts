@@ -11,7 +11,8 @@ import { FixedStepLoop } from '../src/engine/clock';
 import { projectYear } from '../src/engine/economy';
 import { getMaxClassesPerGrade } from '../src/engine/progression';
 import { generateStudentApplicants, generateTeacherCandidates } from '../src/engine/recruitment';
-import { startingRooms, validateNewSchool } from '../src/engine/school';
+import { STAFF_FOLLOW_UPS } from '../src/data/eventsStaff';
+import { validateNewSchool } from '../src/engine/school';
 import { ActorSystem } from '../src/engine/actors';
 import { weeklyPeriods } from '../src/engine/scheduler';
 import { isAbsent } from '../src/engine/learning';
@@ -90,7 +91,7 @@ describe('dữ liệu', () => {
 
   it('có ít nhất 12 sự kiện, delayedEvent luôn trỏ tới sự kiện tồn tại', () => {
     expect(EVENTS.length).toBeGreaterThanOrEqual(12);
-    const all = [...EVENTS, ...FOLLOW_UP_EVENTS];
+    const all = [...EVENTS, ...FOLLOW_UP_EVENTS, ...STAFF_FOLLOW_UPS];
     const ids = new Set(all.map((e) => e.id));
     expect(ids.size).toBe(all.length);
     for (const event of all) {
@@ -192,7 +193,7 @@ describe('tuyển chọn', () => {
     for (const seed of SEEDS) {
       const school = makeSchool(seed);
       expect(school.students).toHaveLength(18);
-      expect(projectYear(school.students, school.teachers, startingRooms()).net).toBeGreaterThan(0);
+      expect(projectYear(school).net).toBeGreaterThan(0);
     }
   });
 
@@ -331,7 +332,7 @@ describe('vòng lặp, NPC, camera, ánh sáng', () => {
   it('giờ ra chơi có trò chơi ngoài sân lẫn trong lớp, chỉ bắt đầu khi đủ người', () => {
     // Thứ 4: Thứ 3 và Thứ 5 cả trường tập thể dục giữa giờ nên không mở trò chơi ngoài sân.
     const school = { ...makeSchool(), date: '2026-09-09' };
-    const system = play(school, 560, 595, (s) => s.games.forEach((g) => { if (g.clock === null) return; g.players.forEach((id) => expect(s.actors.find((a) => a.personId === id)?.zone).toBe(g.zone)); }));
+    const system = play(school, 526, 549, (s) => s.games.forEach((g) => { if (g.clock === null) return; g.players.forEach((id) => expect(s.actors.find((a) => a.personId === id)?.zone).toBe(g.zone)); }));
     expect(system.games.filter((g) => g.zone === 'yard' && g.clock !== null).length).toBeGreaterThan(1);
     expect(system.games.some((g) => g.zone.startsWith('room:') && g.clock !== null)).toBe(true);
     const everyone = system.games.flatMap((g) => g.players);

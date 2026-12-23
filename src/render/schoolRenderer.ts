@@ -23,6 +23,7 @@ import { isRaining, weatherToday } from '../engine/weather';
 import { FLOOR_STRIDE, NOTICE_BOARD, ROOM_H, ROOM_SPOTS, SHED_DOOR, SLOTS, WASH_TROUGH, WORLD, YARD_SLOT, frameRight, frameTop, getSlot, inFrame, roomRect, stairBays, worldWidth, type Rect, type Slot } from '../engine/worldLayout';
 import type { Appearance, Person, Room, RoomLevel, RoomTypeId, SchoolState } from '../types';
 import { todayKind } from '../engine/dayEngine';
+import { bellsOf } from '../engine/bells';
 import { PRINCIPAL_ID, principalAt, principalLook } from '../engine/principal';
 import type { Speech } from '../engine/talks';
 import { CHAR_H, CHAR_W, FOOT_Y, MID_X, asset, assetState, bubbleSprite, characterSprite, readySprite, setCharacterDetail, setPaintBudget, outlineOf, pixelText, heightOf, stamp, widthOf } from './assets';
@@ -560,8 +561,9 @@ export class SchoolRenderer {
 
   /** Lễ chào cờ sáng Thứ 2: cờ hạ sẵn từ trước, kéo dần lên đỉnh trong mười hai phút đầu. */
   private flagDrop(state: SchoolState, minute: number): number {
-    if (!isFlagPeriod(state.date, 0) || minute < 395 || minute >= 436) return 0;
-    return Math.min(1, 1 - (minute - 424) / 12);
+    const first = bellsOf(state).morning[0]?.[0] ?? 0;
+    if (!isFlagPeriod(state.date, 0) || minute < first - 25 || minute >= first + 16) return 0;
+    return Math.min(1, 1 - (minute - first - 4) / 12);
   }
 
   private sprite(ctx: CanvasRenderingContext2D, image: HTMLCanvasElement, x: number, y: number, flip: boolean, pad: number): void {

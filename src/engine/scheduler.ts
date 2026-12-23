@@ -1,9 +1,10 @@
+import { GAME_CONFIG } from '../config/gameConfig';
 import { SUBJECTS, getSubject, isNearGroup, type SubjectDef } from '../data/subjects';
 import type { AfternoonMode, ClassId, SchoolState, SubjectId, Teacher, TimetableCell } from '../types';
 import type { ActionResult } from './actions';
 import { groupByClass } from './classLife';
 import { Rng } from './rng';
-import { FLAG_SLOT, PERIODS_PER_DAY, slotOf } from './timetable';
+import { FLAG_SLOT, PERIODS_PER_DAY, classHourSlot, slotOf } from './timetable';
 
 export const CELLS = 6 * PERIODS_PER_DAY;
 export const WEEKDAY_NAMES = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'] as const;
@@ -23,12 +24,14 @@ const SECTIONS: readonly (readonly number[])[] = [
 ];
 /** Ô có thật sự được dạy với cách tổ chức hiện tại không. */
 export function slotActive(slot: number, mode: AfternoonMode, saturday: boolean): boolean {
-  if (slot === FLAG_SLOT) return false;
+  if (slot === FLAG_SLOT || slot === classHourSlot({ afternoonMode: mode, saturdayMorningClasses: saturday })) return false;
   const weekday = Math.floor(slot / PERIODS_PER_DAY), period = slot % PERIODS_PER_DAY;
   if (weekday === 5) return saturday && period < 5;
   return period < 5 || (mode === 'chinh_khoa' && period < 7) || mode === 'tang_cuong';
 }
 
+/** Thỉnh giảng chỉ dạy ít tiết mỗi tuần. */
+export const periodCap = (t: Pick<Teacher, 'contract'>): number => (t.contract.kind === 'thinh_giang' ? GAME_CONFIG.career.guestPeriods : CELLS);
 interface Lesson { classId: ClassId; subject: SubjectId; teacherId: string | null }
 
 /**
@@ -54,7 +57,7 @@ export function buildTimetables(classes: readonly ClassId[], teachers: readonly 
       const own = staff.filter((t) => t.subjectGroup === subject.group), near = staff.filter((t) => isNearGroup(t.subjectGroup, subject.group));
       let main: Teacher | null = null;
       subject.weekly.forEach((count, section) => {
-        const free = (t: Teacher) => (load.get(t.id)?.[section] ?? 0) < (SECTIONS[section]?.length ?? 0);
+        const free = (t: Teacher) => (load.get(t.id)?.[section] ?? 0) < (SECTIONS[section]?.length ?? 0) && total(t) < periodCap(t);
         for (let k = 0; k < count; k++) {
           const pick = (pool: readonly Teacher[]) => pool.filter(free).sort((a, b) => total(a) - total(b) || b.stats.chuyenMon - a.stats.chuyenMon)[0] ?? null;
           const teacher: Teacher | null = main && free(main) ? main : pick(own) ?? pick(near) ?? pick(staff);
@@ -177,6 +180,7 @@ const teacherName = (state: SchoolState, id: string | null) => state.teachers.fi
 /** Đặt môn và người dạy vào một ô. Trùng giờ thì chặn và nói rõ trùng với lớp nào. */
 export function setCell(state: SchoolState, classId: ClassId, slot: number, cell: TimetableCell): ActionResult {
   if (slot === FLAG_SLOT) return { state, ok: false, message: 'Tiết 1 Thứ 2 dành cho chào cờ, không xếp môn khác được.' };
+  if (slot === classHourSlot(state)) return { state, ok: false, message: 'Tiết cuối tuần dành cho Sinh hoạt lớp với chủ nhiệm.' };
   if (cell.teacherId) {
     const clash = clashAt(state, cell.teacherId, slot, classId);
     if (clash) return { state, ok: false, message: `${teacherName(state, cell.teacherId)} đang dạy lớp ${clash} vào ${slotLabel(slot)}.` };
@@ -186,6 +190,7 @@ export function setCell(state: SchoolState, classId: ClassId, slot: number, cell
 /** Lý do không đổi được hai tiết của một lớp; `null` = đổi được. */
 export function swapProblem(state: SchoolState, classId: ClassId, a: number, b: number): string | null {
   if (a === FLAG_SLOT || b === FLAG_SLOT) return 'Tiết chào cờ không đổi được.';
+  if ([a, b].includes(classHourSlot(state))) return 'Tiết Sinh hoạt lớp không đổi được.';
   const cells = state.timetables[classId];
   for (const [from, to] of [[a, b], [b, a]] as const) {
     const id = cells?.[from]?.teacherId;
@@ -236,7 +241,8 @@ export function repairTimetables(state: SchoolState): SchoolState {
   const busy = new Set<string>();
   const timetables: SchoolState['timetables'] = {};
   let changed = Object.keys(state.timetables).length !== classes.length;
-  for (const c of classes) state.timetables[c]?.forEach((cell, slot) => { if (cell.teacherId) busy.add(`${cell.teacherId}|${slot}`); });
+  const count = new Map<string, number>();
+  for (const c of classes) state.timetables[c]?.forEach((cell, slot) => { if (cell.teacherId) { busy.add(`${cell.teacherId}|${slot}`); count.set(cell.teacherId, (count.get(cell.teacherId) ?? 0) + 1); } });
   for (const classId of classes) {
     const cells = [...(state.timetables[classId] as TimetableCell[])];
     const staff = state.teachers.filter((t) => t.assignedClasses.includes(classId));
@@ -244,12 +250,12 @@ export function repairTimetables(state: SchoolState): SchoolState {
       if (!cell.subject) return;
       const subject = getSubject(cell.subject), current = cell.teacherId ? known.get(cell.teacherId) : undefined;
       if (current && current.subjectGroup === subject.group && current.assignedClasses.includes(classId)) return;
-      const free = staff.filter((t) => !busy.has(`${t.id}|${slot}`));
+      const free = staff.filter((t) => !busy.has(`${t.id}|${slot}`) && (count.get(t.id) ?? 0) < periodCap(t));
       const main = free.find((t) => t.subjectGroup === subject.group && cells.some((o) => o.subject === cell.subject && o.teacherId === t.id));
       const next = main ?? free.find((t) => t.subjectGroup === subject.group) ?? (current && current.assignedClasses.includes(classId) && isNearGroup(current.subjectGroup, subject.group) ? current : free.find((t) => isNearGroup(t.subjectGroup, subject.group))) ?? (current && current.assignedClasses.includes(classId) ? current : free[0]) ?? null;
       if ((next?.id ?? null) === cell.teacherId) return;
       if (cell.teacherId) busy.delete(`${cell.teacherId}|${slot}`);
-      if (next) busy.add(`${next.id}|${slot}`);
+      if (next) { busy.add(`${next.id}|${slot}`); count.set(next.id, (count.get(next.id) ?? 0) + 1); }
       cells[slot] = { subject: cell.subject, teacherId: next?.id ?? null };
       changed = true;
     });
@@ -271,9 +277,11 @@ export function weeklyPeriods(state: Pick<SchoolState, 'timetables' | 'teachers'
 /** Số tiết từng môn của một lớp so với mức chuẩn. */
 export function subjectCounts(state: SchoolState, classId: ClassId): { subject: SubjectDef; count: number; standard: number }[] {
   const active = range(CELLS).filter((s) => slotActive(s, state.afternoonMode, state.saturdayMorningClasses));
+  // Tiết cuối tuần nhường cho Sinh hoạt lớp nên môn nằm ở ô đó bớt một tiết.
+  const given = state.timetables[classId]?.[classHourSlot(state)]?.subject;
   return SUBJECTS.map((subject) => ({
     subject,
     count: active.filter((s) => state.timetables[classId]?.[s]?.subject === subject.id).length,
-    standard: subject.weekly[0] + (state.afternoonMode === 'tu_do' ? 0 : subject.weekly[1]) + (state.afternoonMode === 'tang_cuong' ? subject.weekly[2] : 0) + (state.saturdayMorningClasses ? subject.weekly[3] : 0),
+    standard: subject.weekly[0] + (state.afternoonMode === 'tu_do' ? 0 : subject.weekly[1]) + (state.afternoonMode === 'tang_cuong' ? subject.weekly[2] : 0) + (state.saturdayMorningClasses ? subject.weekly[3] : 0) - (given === subject.id ? 1 : 0),
   }));
 }

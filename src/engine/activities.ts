@@ -23,7 +23,7 @@ export const dutyPair = (state: Today, mates: readonly Student[]): Student[] => 
 export const isDrillDay = (date: string): boolean => weekdayIndex(date) === 1 || weekdayIndex(date) === 3;
 
 /** Thầy cô trực cổng buổi sáng: ưu tiên người trống tiết đầu. */
-export function gateTeacher(state: Pick<SchoolState, 'date' | 'teachers' | 'timetables'>): Teacher | null {
+export function gateTeacher(state: Pick<SchoolState, 'date' | 'teachers' | 'timetables' | 'afternoonMode' | 'saturdayMorningClasses'>): Teacher | null {
   const busy = new Set(lessonsAt(state, state.date, 0).map((l) => l.teacher?.id));
   const free = state.teachers.filter((t) => !busy.has(t.id)), pool = free.length > 0 ? free : state.teachers;
   return pool[Math.floor(hashId(state.date, 102) * pool.length)] ?? null;

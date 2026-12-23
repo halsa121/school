@@ -21,6 +21,7 @@ export type PanelId =
   | 'xay_dung' | 'nhan_su' | 'tuyen_sinh' | 'hoc_ba' | 'lop_hoc' | 'thoi_khoa_bieu' | 'nang_cap' | 'tai_chinh'
   | 'lich' | 'goc_tam_su' | 'cuu_hs' | 'quan_ly' | 'cai_dat';
 
+export type StaffTab = 'gv' | 'nv';
 export type ClassTab = 'cho_ngoi' | 'can_su' | 'quan_he' | 'thi_dua' | 'phu_huynh' | 'noi_quy' | 'nhom';
 /** Đoạn hội thoại người chơi muốn nghe. */
 export type DialogueRequest = { kind: 'du_gio'; classId: ClassId } | { kind: 'tro_chuyen'; studentId: string } | { kind: 'nghe_lom'; ids: [string, string]; turn: number } | { kind: 'hang_quan'; vendorId: string };
@@ -60,6 +61,7 @@ export interface GameStore {
   /** Lớp đang xem, dùng chung cho Học bạ, Lớp học và Thời khóa biểu. */
   classId: ClassId | null;
   classTab: ClassTab;
+  staffTab: StaffTab;
   openRoomId: string | null;
   dialogue: DialogueRequest | null;
   /** Hiệu trưởng là thầy hay cô. */
@@ -68,7 +70,7 @@ export interface GameStore {
   /** Kết quả sự kiện vừa giải quyết, chờ người chơi đọc xong. */
   outcome: { title: string; text: string } | null;
   settings: { pauseOnReport: boolean };
-  /** Báo cáo 21:00 đang mở. */
+  /** Báo cáo cuối ngày đang mở. */
   showReport: boolean;
   hasSave: boolean;
   savedAt: string | null;
@@ -111,6 +113,7 @@ function initialStore(): GameStore {
     openBookId: null,
     classId: null,
     classTab: 'cho_ngoi',
+    staffTab: 'gv',
     openRoomId: null,
     dialogue: null,
     principal: 'nam',
@@ -222,6 +225,7 @@ export const game = {
   openBook: (openBookId: string | null) => set({ openBookId, openPersonId: null, openRoomId: null }),
   selectClass: (classId: ClassId) => set({ classId }),
   openClassTab: (classTab: ClassTab) => set({ classTab, panel: 'lop_hoc', placing: null, buildSlot: null }),
+  openStaffTab: (staffTab: StaffTab) => set({ staffTab, panel: 'nhan_su', placing: null, buildSlot: null }),
   openRoom: (openRoomId: string | null) => set({ openRoomId, openPersonId: null, openBookId: null, panel: null }),
   openPanel: (panel: PanelId | null) => set({ panel, placing: null, buildSlot: null }),
 

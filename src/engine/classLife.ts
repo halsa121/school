@@ -2,6 +2,7 @@ import { GAME_CONFIG } from '../config/gameConfig';
 import { CLUBS, OFFICER_ROLES, RULES, SPEECH_TOPICS, type RuleDef } from '../data/classLife';
 import { academicStartYear } from '../data/calendarVN';
 import { getTrait, sumEffect } from '../data/traits';
+import { bellsOf } from './bells';
 import { dayKindOf } from './timetable';
 import type { ClassId, ClassOfficers, ClubId, ISODate, OfficerRole, RuleId, SchoolState, SpeechTopic, Student } from '../types';
 import { addDays, diffDays } from '../utils/date';
@@ -15,8 +16,8 @@ import { CLASS_SEATS } from './worldLayout';
 /** 12 bàn đôi, ba hàng bốn bàn; hàng đầu là ghế 0–7. */
 export const SEATS_PER_CLASS = CLASS_SEATS;
 export const FRONT_SEATS = 8;
-/** Thiện cảm từ mức này trở xuống là đang xích mích. */
-export const CONFLICT_AFFINITY = 15;
+/** Thiện cảm từ mức này trở xuống là đang xích mích. Bạn mới quen thấp nhất cũng hơn mức này. */
+export const CONFLICT_AFFINITY = 4;
 
 type Roster = Pick<SchoolState, 'students'>;
 export const classmates = (state: Roster, classId: ClassId): Student[] => state.students.filter((s) => s.classId === classId);
@@ -210,8 +211,8 @@ export function toggleClub(state: SchoolState, club: ClubId): ActionResult {
   return { state: { ...state, clubs: [...state.clubs, club] }, ok: true, message: `Nhóm ${name} bắt đầu sinh hoạt từ chiều nay.` };
 }
 /** Các em trong nhóm; nhóm Đôi bạn cùng tiến trả về từng cặp: em khá trước, em yếu sau. */
-/** Giờ sinh hoạt nhóm: 16:45 đến 17:30 những ngày học cả ngày. */
-export const clubTime = (state: Pick<SchoolState, 'date' | 'saturdayMorningClasses' | 'clubs'>, minute: number): boolean => state.clubs.length > 0 && minute >= 1005 && minute < 1050 && dayKindOf(state.date, state.saturdayMorningClasses) === 'school';
+/** Giờ sinh hoạt nhóm: 45 phút sau giờ tan học những ngày học cả ngày. */
+export const clubTime = (state: Pick<SchoolState, 'seed' | 'place' | 'date' | 'saturdayMorningClasses' | 'clubs'>, minute: number): boolean => state.clubs.length > 0 && minute >= bellsOf(state).leave && minute < bellsOf(state).leave + 45 && dayKindOf(state.date, state.saturdayMorningClasses) === 'school';
 export function clubMembers(state: Pick<SchoolState, 'students'>, club: ClubId): Student[] {
   const out: Student[] = [];
   for (const mates of groupByClass(state.students).values()) {

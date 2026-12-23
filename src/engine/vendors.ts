@@ -5,6 +5,7 @@ import { formatVND } from '../utils/format';
 import { diffDays } from '../utils/date';
 import { clamp } from '../utils/format';
 import { cooldownLeft, spend, type ActionResult } from './actions';
+import { bellsOf } from './bells';
 import { todayKind } from './dayEngine';
 import { hashId } from './hash';
 import { isAbsent } from './learning';
@@ -34,11 +35,12 @@ const PUSH_SPEED = 70;
 /** Khách đứng chờ bên phải quầy, tính từ tâm quầy. */
 export const CUSTOMER_SPOTS = [{ dx: 54, dy: 3 }, { dx: 78, dy: 6 }, { dx: 101, dy: 2 }, { dx: 66, dy: 14 }] as const;
 
-const HOURS: Partial<Record<DayKind, Partial<Record<ShiftId, readonly [number, number]>>>> = {
-  school: { sang: [330, 428], trua: [680, 812], chieu: [990, 1088] },
-  half: { sang: [330, 428], trua: [676, 770] },
-  ceremony: { sang: [330, 428], trua: [676, 780] },
-};
+/** Giờ bày hàng bám theo khung giờ của trường: sáng từ 30 phút trước truy bài tới tiết 1, chiều từ 15 phút trước giờ tan và kéo dài một tiếng. */
+function hoursOf(state: SchoolState, kind: DayKind): Partial<Record<ShiftId, readonly [number, number]>> {
+  if (kind === 'off' || kind === 'summer') return {};
+  const { review, morning, noon, afternoon, leave } = bellsOf(state), sang = [review - 30, morning[0]?.[0] ?? review] as const;
+  return kind === 'school' ? { sang, trua: [noon - 10, (afternoon[0]?.[0] ?? noon) + 2], chieu: [leave - 15, leave + 45] } : { sang, trua: [noon - 14, noon + 80] };
+}
 const SHIFTS: readonly ShiftId[] = ['sang', 'trua', 'chieu'];
 
 export const stallCount = (level: number): number => (level >= GAME_CONFIG.vendors.thirdSpotLevel ? 3 : 2);
@@ -58,7 +60,7 @@ function postsOf(state: SchoolState): Post[] {
   const key = `${state.seed}|${state.date}|${placeInfo(state.place).region}|${stallCount(state.level)}|${state.saturdayMorningClasses}`;
   const cached = cache.get(key);
   if (cached) return cached;
-  const kind = todayKind(state), weather = weatherToday(state), hours = HOURS[kind] ?? {}, posts: Post[] = [];
+  const kind = todayKind(state), weather = weatherToday(state), hours = hoursOf(state, kind), posts: Post[] = [];
   if (weather.kind !== 'bao') for (const shift of SHIFTS) {
     const open = hours[shift];
     if (!open) continue;

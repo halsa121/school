@@ -37,8 +37,8 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
     conditions: [
       { metric: 'fund', min: 30 * TR },
       { metric: 'reputation', min: 12 },
+      { metric: 'happiness', min: 55 },
       { metric: 'schoolDays', min: 40 },
-      { metric: 'happiness', min: 58 },
       { metric: 'roomsAtLevel', rooms: ['nha_ve_sinh', 'lan_xe'], level: 2 },
     ],
     upgradeCost: 13 * TR,
@@ -55,6 +55,7 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
     conditions: [
       { metric: 'fund', min: 50 * TR },
       { metric: 'reputation', min: 16 },
+      { metric: 'happiness', min: 57 },
       { metric: 'achievement', min: 6.1 },
       { metric: 'roomBuilt', room: 'can_tin' },
       { metric: 'resolvedEvents', min: 5 },
@@ -75,8 +76,8 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
     conditions: [
       { metric: 'fund', min: 75 * TR },
       { metric: 'reputation', min: 20 },
+      { metric: 'happiness', min: 60 },
       { metric: 'semestersCompleted', min: 1 },
-      { metric: 'happiness', min: 62 },
       { metric: 'achievement', min: 6.3 },
       { metric: 'roomBuilt', room: 'san_the_duc' },
     ],
@@ -96,10 +97,10 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
     conditions: [
       { metric: 'fund', min: 115 * TR },
       { metric: 'reputation', min: 25 },
+      { metric: 'happiness', min: 65 },
       { metric: 'academicYearsCompleted', min: 1 },
       { metric: 'achievement', min: 6.7 },
       { metric: 'promotionRate', min: 90 },
-      { metric: 'happiness', min: 64 },
       { metric: 'noNegativeFundDays', days: 60 },
     ],
     upgradeCost: 50 * TR,
@@ -118,6 +119,7 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
     conditions: [
       { metric: 'fund', min: 210 * TR },
       { metric: 'reputation', min: 30 },
+      { metric: 'happiness', min: 68 },
       { metric: 'activeGrades', min: 2 },
       { metric: 'studentCount', min: 34 },
       { metric: 'teacherCount', min: 6 },
@@ -142,7 +144,7 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
     conditions: [
       { metric: 'fund', min: 370 * TR },
       { metric: 'reputation', min: 36 },
-      { metric: 'happiness', min: 65 },
+      { metric: 'happiness', min: 70 },
       { metric: 'achievement', min: 7.2 },
       { metric: 'resolvedEvents', min: 35 },
       { metric: 'roomBuilt', room: 'phong_y_te' },
@@ -164,6 +166,7 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
     conditions: [
       { metric: 'fund', min: 640 * TR },
       { metric: 'reputation', min: 42 },
+      { metric: 'happiness', min: 71 },
       { metric: 'activeGrades', min: 3 },
       { metric: 'studentCount', min: 52 },
       { metric: 'teacherCount', min: 9 },
@@ -186,9 +189,9 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
     conditions: [
       { metric: 'fund', min: 1_010 * TR },
       { metric: 'reputation', min: 48 },
+      { metric: 'happiness', min: 73 },
       { metric: 'cohortsWithPassRate', min: 1, passRate: 90 },
       { metric: 'achievement', min: 7.8 },
-      { metric: 'happiness', min: 66 },
       { metric: 'roomBuilt', room: 'lab_tin' },
       { metric: 'functionalRoomsAtLevel', min: 2, level: 4 },
     ],
@@ -209,8 +212,8 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
     conditions: [
       { metric: 'fund', min: 4_150 * TR },
       { metric: 'reputation', min: 54 },
+      { metric: 'happiness', min: 75 },
       { metric: 'graduatedCohorts', min: 2 },
-      { metric: 'happiness', min: 68 },
       { metric: 'achievement', min: 8 },
       { metric: 'distinctRoomTypes', min: 10 },
       { metric: 'functionalRoomsAtLevel', min: 3, level: 4 },
@@ -231,6 +234,7 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
     conditions: [
       { metric: 'fund', min: 5_100 * TR },
       { metric: 'reputation', min: 60 },
+      { metric: 'happiness', min: 78 },
       { metric: 'wordOfMouth', min: 20 },
       { metric: 'graduatedCohorts', min: 3 },
       { metric: 'latestGraduationScore', min: 7.8 },
@@ -255,8 +259,8 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
     conditions: [
       { metric: 'fund', min: 7_100 * TR },
       { metric: 'reputation', min: 65 },
+      { metric: 'happiness', min: 79 },
       { metric: 'functionalRoomsAtLevel', min: 5, level: 4 },
-      { metric: 'happiness', min: 71 },
       { metric: 'achievement', min: 8.2 },
       { metric: 'fieldAverage', field: 'sang_tao', min: 7.8 },
       { metric: 'resolvedEvents', min: 110 },
@@ -275,6 +279,7 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
     conditions: [
       { metric: 'fund', min: 8_100 * TR },
       { metric: 'reputation', min: 70 },
+      { metric: 'happiness', min: 80 },
       { metric: 'wordOfMouth', min: 35 },
       { metric: 'achievement', min: 8.4 },
       { metric: 'latestPassRate', min: 100 },
@@ -299,9 +304,9 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
     conditions: [
       { metric: 'fund', min: 9_050 * TR },
       { metric: 'reputation', min: 75 },
+      { metric: 'happiness', min: 81 },
       { metric: 'graduatedCohorts', min: 5 },
       { metric: 'fieldAverage', field: 'ngoai_ngu', min: 8 },
-      { metric: 'happiness', min: 72 },
       { metric: 'studentCount', min: 100 },
       { metric: 'roomsAtLevel', rooms: ['thu_vien', 'lab_tin', 'lab_ly_hoa_sinh'], level: 4 },
     ],
@@ -322,9 +327,9 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
     conditions: [
       { metric: 'fund', min: 10_150 * TR },
       { metric: 'reputation', min: 79 },
+      { metric: 'happiness', min: 83 },
       { metric: 'wordOfMouth', min: 45 },
       { metric: 'achievement', min: 8.5 },
-      { metric: 'happiness', min: 73 },
       { metric: 'goodConduct', min: 78 },
       { metric: 'alumniDonors', min: 5 },
       { metric: 'roomBuilt', room: 'phong_ngoai_ngu' },
@@ -346,6 +351,7 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
     conditions: [
       { metric: 'fund', min: 12_190 * TR },
       { metric: 'reputation', min: 83 },
+      { metric: 'happiness', min: 85 },
       { metric: 'achievement', min: 8.7 },
       { metric: 'graduatedCohorts', min: 6 },
       { metric: 'latestGraduationScore', min: 8.3 },
@@ -366,8 +372,8 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
     conditions: [
       { metric: 'fund', min: 18_500 * TR },
       { metric: 'reputation', min: 87 },
+      { metric: 'happiness', min: 86 },
       { metric: 'wordOfMouth', min: 55 },
-      { metric: 'happiness', min: 75 },
       { metric: 'achievement', min: 8.8 },
       { metric: 'latestUniversityRate', min: 92 },
       { metric: 'teacherCount', min: 18 },
@@ -391,10 +397,10 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
     conditions: [
       { metric: 'fund', min: 30_000 * TR },
       { metric: 'reputation', min: 90 },
+      { metric: 'happiness', min: 87 },
       { metric: 'graduatedCohorts', min: 8 },
       { metric: 'teacherCount', min: 20 },
       { metric: 'expertTeachers', min: 8, expertise: 88 },
-      { metric: 'happiness', min: 76 },
       { metric: 'allFunctionalRoomsBuilt' },
       { metric: 'functionalRoomsAtLevel', min: 5, level: 7 },
     ],
@@ -412,9 +418,9 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
     conditions: [
       { metric: 'fund', min: 48_000 * TR },
       { metric: 'reputation', min: 93 },
+      { metric: 'happiness', min: 88 },
       { metric: 'wordOfMouth', min: 65 },
       { metric: 'achievement', min: 8.9 },
-      { metric: 'happiness', min: 77 },
       { metric: 'goodConduct', min: 85 },
       { metric: 'latestGraduationScore', min: 8.8 },
       { metric: 'successfulAlumni', min: 25 },
@@ -437,8 +443,8 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
     conditions: [
       { metric: 'fund', min: 75_000 * TR },
       { metric: 'reputation', min: 96 },
+      { metric: 'happiness', min: 90 },
       { metric: 'achievement', min: 9 },
-      { metric: 'happiness', min: 78 },
       { metric: 'perfectCohortStreak', min: 8 },
       { metric: 'noNegativeFundDays', days: 1095 },
       { metric: 'excellentStudents', min: 150 },

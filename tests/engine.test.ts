@@ -99,7 +99,7 @@ describe('tiếng trống trường', () => {
       if (step.state === state) break;
       state = step.state;
     }
-    expect(heard).toEqual(['Bắt đầu tiết 1', 'Bắt đầu tiết 2', 'Bắt đầu tiết 3', 'Ra chơi', 'Bắt đầu tiết 4', 'Bắt đầu tiết 5', 'Nghỉ trưa', 'Bắt đầu tiết 1 buổi chiều', 'Bắt đầu tiết 2 buổi chiều', 'Tan học']);
+    expect(heard).toEqual(['Truy bài đầu giờ', 'Bắt đầu tiết 1', 'Bắt đầu tiết 2', 'Ra chơi', 'Bắt đầu tiết 3', 'Bắt đầu tiết 4', 'Bắt đầu tiết 5', 'Nghỉ trưa', 'Bắt đầu tiết 1 buổi chiều', 'Bắt đầu tiết 2 buổi chiều', 'Tan học']);
   });
 });
 

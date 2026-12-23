@@ -6,6 +6,7 @@ import { formatMillions, formatVND } from '../utils/format';
 import { CLUBS, OFFICER_ROLES, OPEN_DAY_SCALES, RULES, SPEECH_TOPICS } from './classLife';
 import { ROOM_DEFS, ROOM_TYPE_IDS } from './rooms';
 import { SUBJECTS, SUBJECT_GROUPS } from './subjects';
+import { WORKER_DEFS } from './workers';
 
 /** Một trang hướng dẫn mở từ nút (i): từng dòng gồm mục và lời giải thích. */
 export interface GuidePage { title: string; rows: readonly (readonly [string, string])[] }
@@ -40,8 +41,18 @@ const pages = {
   nhan_su: page('Nhân sự',
     ...SUBJECT_GROUPS.map((g) => [`Tổ ${g.name}`, `Dạy ${SUBJECTS.filter((s) => s.group === g.id).map((s) => s.name).join(', ')}`] as const),
     ['Dạy kèm, dạy thay', 'Toán và Khoa học tự nhiên, Ngữ văn và Khoa học xã hội dạy kèm được cho nhau, chỉ kém người đúng tổ một chút. Tổ khác dạy thay thì kém hẳn.'],
-    ['Hài lòng', 'Xuống dưới 25 là thầy cô có thể xin nghỉ. Thưởng, tăng lương và bớt tiết sẽ giữ được người.'],
+    ['Cơ hữu', 'Lương cố định mười hai tháng, thưởng Tết. Được làm chủ nhiệm và giữ chức vụ.'],
+    ['Hợp đồng', `Một học kỳ hoặc một năm học, chỉ trả lương tháng dạy. Thỉnh giảng trả theo tiết, tối đa ${C.career.guestPeriods} tiết mỗi tuần. Hết hạn thì chọn gia hạn, chấm dứt hoặc nhận vào cơ hữu.`],
+    ['Tuổi nghề', `Đến ${C.career.youngUntil} tuổi học nghề nhanh, từ ${C.career.seniorFrom} tuổi chuyên môn vững nhưng Độ bền giảm dần. Cô nghỉ hưu năm ${C.career.retire.nu} tuổi, thầy ${C.career.retire.nam} tuổi, vào cuối tháng 5.`],
+    ['Hài lòng', 'Dưới 25 nhiều ngày liền là thầy cô nộp đơn, báo trước một đến hai tuần. Thưởng, tăng lương và bớt tiết sẽ giữ được người.'],
+    ['Vi phạm', 'Lộ đề, thiên vị, xúc phạm học sinh, bỏ tiết. Nhắc nhở kín chuyện nặng thì dễ bị phanh phui về sau. Đình chỉ một tháng thì có người dạy thay.'],
     ['Hồ sơ xin việc', 'Hồ sơ mới về vào ngày 01 hằng tháng. Trường càng lên cấp càng có người giỏi nộp đơn.']),
+  nhan_vien: page('Nhân viên trường học',
+    ...WORKER_DEFS.map((d) => [d.name, `${d.duty}.`] as const),
+    ['Số người', 'Mỗi nhóm việc có mức cần và mức tối đa, tăng theo cấp trường và số phòng.'],
+    ['Tay nghề', `Thiếu người hoặc dưới ${C.workers.poor} thì Hạnh phúc giảm, Góc tâm sự có bài phàn nàn. Đủ người và từ ${C.workers.good} trở lên thì được khen, Uy tín lên nhanh hơn. Làm lâu thì quen việc hơn.`],
+    ['Thái độ', 'Nhiệt tình, tận tụy, cẩn thận thì làm tốt hơn tay nghề ghi trong hồ sơ. Lơ là thì ngược lại.'],
+    ['Hồ sơ', 'Mỗi tháng có ba người nộp đơn cho từng nhóm việc.']),
   tuyen_sinh: page('Tuyển sinh',
     ['01/06', 'Bắt đầu nghỉ hè. Mỗi lớp cũ cần một phòng, thêm ít nhất một phòng cho lớp 10 mới.'],
     ['01/07', 'Đủ phòng là mở đợt tuyển sinh ngay.'],
@@ -95,4 +106,4 @@ const pages = {
 export type GuideId = keyof typeof pages;
 export const GUIDE: Readonly<Record<GuideId, GuidePage>> = pages;
 /** Mục lục trong trang hướng dẫn chung trên màn hình chơi. */
-export const GUIDE_INDEX: readonly GuideId[] = ['xay_dung', 'quan_ly', 'nhan_su', 'tuyen_sinh', 'nang_cap', 'thoi_khoa_bieu', 'hoc_ba', 'tai_chinh', 'lich', 'hien_tuong', 'sinh_hoat', 'lop_cho_ngoi', 'lop_can_su', 'lop_quan_he', 'lop_thi_dua', 'lop_phu_huynh', 'lop_noi_quy', 'lop_nhom'];
+export const GUIDE_INDEX: readonly GuideId[] = ['xay_dung', 'quan_ly', 'nhan_su', 'nhan_vien', 'tuyen_sinh', 'nang_cap', 'thoi_khoa_bieu', 'hoc_ba', 'tai_chinh', 'lich', 'hien_tuong', 'sinh_hoat', 'lop_cho_ngoi', 'lop_can_su', 'lop_quan_he', 'lop_thi_dua', 'lop_phu_huynh', 'lop_noi_quy', 'lop_nhom'];

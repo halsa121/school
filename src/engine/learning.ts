@@ -11,8 +11,9 @@ import { formatMark, round1, schoolTermAverage, strongSubjects } from './grades'
 import { hashId } from './hash';
 import { sweethearts } from './relations';
 import { newRng, type Rng } from './rng';
-import { calendarOf, dayKindOf, lessonsAt, type Lesson } from './timetable';
+import { calendarOf, dayKindOf, lessonsAt, subjectOfLesson, type Lesson } from './timetable';
 import { isCold, isHot, weatherToday } from './weather';
+import { service } from './workers';
 
 const L = GAME_CONFIG.learning;
 const M = GAME_CONFIG.marks;
@@ -32,7 +33,7 @@ export function isAbsent(state: SchoolState, student: Student): boolean {
   const w = weatherToday(state);
   const classroom = state.rooms.find((r) => r.classId !== null && r.classId === student.classId)?.level ?? 1;
   const cupboard = classroom >= 3 ? 0.7 : 1;
-  const care = 1 - Math.max(effectOf(state, 'phong_y_te', E.clinic) / 100, 0);
+  const care = 1 - Math.max(effectOf(state, 'phong_y_te', E.clinic) / 100, 0) * (0.5 + 0.6 * service(state, 'y_te'));
   const season = isCold(w) || w.rain !== null ? GAME_CONFIG.absence.sickSeason : 1;
   const fit = 1 - effectOf(state, 'san_the_duc', E.courtHealth) / 100;
   return roll < GAME_CONFIG.absence.daily * Math.max(0.2, 1 + sumTraitPercent(student.traits, 'absence') / 100) * season * cupboard * care * fit * (state.clubs.includes('the_thao') ? 0.8 : 1);
@@ -75,7 +76,7 @@ function functionRoomPercent(state: SchoolState, subject: SubjectDef, afternoon:
   if (subject.group === 'khtn') percent += effectOf(state, 'lab_ly_hoa_sinh', E.science);
   if (subject.group === 'ngoai_ngu') percent += effectOf(state, 'phong_ngoai_ngu', E.lab);
   if (subject.field === 'sang_tao') percent += effectOf(state, 'phong_nghe_thuat', E.lab);
-  if (afternoon) percent += effectOf(state, 'thu_vien', E.library);
+  if (afternoon) percent += effectOf(state, 'thu_vien', E.library) * (0.6 + 0.5 * service(state, 'thu_thu'));
   return percent;
 }
 
@@ -153,24 +154,26 @@ export function runPeriod(state: SchoolState, period: number, power: number): Pe
   const points: Partial<Record<ClassId, number>> = { ...state.emulation.points };
 
   for (const [classId, lesson] of byClass) {
+    const subject = subjectOfLesson(lesson);
+    if (!subject) continue;
     const list = mates.get(classId) ?? [];
-    const index = scoredIndex(lesson.subject.id);
+    const index = scoredIndex(subject.id);
     if (index < 0) continue;
     const level = rooms.get(classId) ?? 1, hot = heat && level < 5;
     const helpers = list.reduce((sum, s) => sum + sumTraitPercent(s.traits, 'mateLearn'), 0);
-    const extra = schoolwide + functionRoomPercent(state, lesson.subject, afternoon) + Math.min(6, helpers) + officerPower(state, classId, 'lop_pho_hoc_tap', list) * 2;
+    const extra = schoolwide + functionRoomPercent(state, subject, afternoon) + Math.min(6, helpers) + officerPower(state, classId, 'lop_pho_hoc_tap', list) * 2;
     const present = list.filter((s) => !isAbsent(state, s)), strict = lesson.teacher ? sumEffect(lesson.teacher.traits, 'marks', (e) => e.value) : 0;
-    const quiz = quizDue(state, classId, lesson.subject) && !list.some((s) => s.books[semester].marks[index]?.[1] !== null);
+    const quiz = quizDue(state, classId, subject) && !list.some((s) => s.books[semester].marks[index]?.[1] !== null);
     // Mỗi tiết gọi vài em chưa có điểm miệng lên bảng.
-    const weekly = Math.max(1, lesson.subject.weekly[0]);
+    const weekly = Math.max(1, subject.weekly[0]);
     const quota = quiz ? 0 : Math.min(4, Math.max(1, Math.ceil(list.length / (weekly * 11))));
-    const called = new Set(present.filter((s) => s.books[semester].marks[index]?.[0] === null).sort((a, b) => hashId(a.id + lesson.subject.id, 3) - hashId(b.id + lesson.subject.id, 3)).slice(0, quota).map((s) => s.id));
+    const called = new Set(present.filter((s) => s.books[semester].marks[index]?.[0] === null).sort((a, b) => hashId(a.id + subject.id, 3) - hashId(b.id + subject.id, 3)).slice(0, quota).map((s) => s.id));
     for (const s of present) {
       const seat = seats.get(s.id), mate = seat?.mateId ? people.get(seat.mateId) : undefined;
       const driving = Math.sign(driveDays(s, state.date));
       const pair = mate && (mate.mastery[index] ?? 0) - (s.mastery[index] ?? 0) >= 1 ? M.strongPair * 100 : 0;
       const conflict = mate !== undefined && inConflict(s, mate);
-      const gain = lessonGain(s, lesson.subject, lesson.teacher, level, extra + pair + (conflict ? -8 : 0), driving) * power;
+      const gain = lessonGain(s, subject, lesson.teacher, level, extra + pair + (conflict ? -8 : 0), driving) * power;
       let next: Student = { ...s, mastery: s.mastery.map((m, i) => (i === index ? Math.min(10, m + gain) : m)) };
       const kind: MarkKind | null = quiz ? 'p15' : called.has(s.id) ? 'mieng' : null;
       if (kind) {
@@ -178,11 +181,11 @@ export function runPeriod(state: SchoolState, period: number, power: number): Pe
         next = recordMark(next, semester, index, kind, mark);
         if (mark >= 9) points[classId] = (points[classId] ?? 0) + 2;
         else if (mark < 4) points[classId] = (points[classId] ?? 0) - 1;
-        if (kind === 'mieng' && rng.chance(0.3 / lessons.length)) feed.push({ icon: 'thi', text: `${s.fullName.split(' ').slice(-2).join(' ')} (${classId}) lên bảng môn ${lesson.subject.name}: ${formatMark(mark)} điểm`, tone: mark >= 8 ? 'tot' : mark < 5 ? 'xau' : 'trung_tinh' });
+        if (kind === 'mieng' && rng.chance(0.3 / lessons.length)) feed.push({ icon: 'thi', text: `${s.fullName.split(' ').slice(-2).join(' ')} (${classId}) lên bảng môn ${subject.name}: ${formatMark(mark)} điểm`, tone: mark >= 8 ? 'tot' : mark < 5 ? 'xau' : 'trung_tinh' });
       }
       changed.set(s.id, next);
     }
-    if (quiz && (lessons.length < 4 || rng.chance(2 / lessons.length))) feed.push({ icon: 'thi', text: `Lớp ${classId} kiểm tra 15 phút môn ${lesson.subject.name}`, tone: 'trung_tinh' });
+    if (quiz && (lessons.length < 4 || rng.chance(2 / lessons.length))) feed.push({ icon: 'thi', text: `Lớp ${classId} kiểm tra 15 phút môn ${subject.name}`, tone: 'trung_tinh' });
   }
   return {
     feed,

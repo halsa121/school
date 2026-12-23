@@ -21,6 +21,8 @@ export type SubjectGroup = 'toan' | 'khtn' | 'van' | 'khxh' | 'ngoai_ngu' | 'tin
 export type ScoredSubjectId = 'toan' | 'van' | 'anh' | 'ly' | 'hoa' | 'sinh' | 'su' | 'dia' | 'ktpl' | 'tin' | 'cong_nghe';
 /** Môn đánh giá Đạt / Chưa đạt. */
 export type PassSubjectId = 'the_chat' | 'quoc_phong' | 'trai_nghiem';
+/** `sinh_hoat`: tiết Sinh hoạt lớp cuối tuần với chủ nhiệm, không xếp trong thời khóa biểu. */
+export type LessonId = SubjectId | 'sinh_hoat';
 export type SubjectId = ScoredSubjectId | PassSubjectId;
 
 // ---------------------------------------------------------------------------
@@ -267,7 +269,47 @@ export interface Teacher {
   notes: ProfileNote[];
   lastRaiseOn: ISODate | null;
   lastBonusOn: ISODate | null;
+  contract: Contract;
+  /** Ngày về trường. */
+  joinedOn: ISODate;
+  /** Đã báo xin nghỉ: ngày rời trường và lý do. */
+  leaving: { on: ISODate; reason: LeaveReason } | null;
+  /** Số ngày học liền Hài lòng dưới mức chịu đựng. */
+  unhappyDays: number;
+  /** Đang tạm đình chỉ: hết hạn ngày nào, nhận lại những lớp nào. */
+  suspended: { until: ISODate; classes: ClassId[]; homeroom: ClassId | null } | null;
 }
+
+/** Cơ hữu; hợp đồng một học kỳ, một năm học; thỉnh giảng trả theo tiết. */
+export type ContractKind = 'co_huu' | 'hoc_ky' | 'nam_hoc' | 'thinh_giang';
+export interface Contract {
+  kind: ContractKind;
+  /** Ngày hết hạn; cơ hữu thì không có. */
+  until: ISODate | null;
+  /** Dạy thay cho ai; người ấy trở lại thì hợp đồng tự kết thúc. */
+  coverFor?: string;
+}
+export type LeaveReason = 'bat_man' | 'ca_nhan' | 'truong_khac';
+
+export type WorkerRole = 'bao_ve' | 'lao_cong' | 'can_tin' | 'thu_thu' | 'y_te';
+export type WorkerAttitude = 'nhiet_tinh' | 'tan_tuy' | 'can_than' | 'vui_ve' | 'kho_tinh' | 'lo_la';
+/** Nhân viên trường học. */
+export interface Worker {
+  id: string;
+  fullName: string;
+  gender: Gender;
+  birthDate: ISODate;
+  ethnicity: string;
+  hometown: string;
+  role: WorkerRole;
+  /** Tay nghề, 0–100. */
+  skill: number;
+  attitude: WorkerAttitude;
+  monthlySalary: number;
+  joinedOn: ISODate;
+}
+/** Người thầy, người cô đã nghỉ hưu, để trường ghi nhớ. */
+export interface Retiree { teacherId: string; fullName: string; gender: Gender; subjectGroup: SubjectGroup; date: ISODate; years: number }
 
 export type Person = Student | Teacher;
 
@@ -449,7 +491,21 @@ export type EventEffect =
   | { kind: 'romance'; step: 1 | -1 }
   /** Phòng học của lớp liên quan lên thêm một bậc. */
   | { kind: 'classroomUp' }
-  | { kind: 'delayedEvent'; eventId: string; afterDays: number; chance: number };
+  | { kind: 'delayedEvent'; eventId: string; afterDays: number; chance: number }
+  /** Tạm đình chỉ giáo viên liên quan, trường thuê người dạy thay. */
+  | { kind: 'suspendTeacher'; days: number }
+  /** Buộc thôi việc ngay, không trợ cấp. */
+  | { kind: 'fireTeacher' }
+  /** Hết hạn hợp đồng: ký tiếp, chấm dứt hoặc nhận vào cơ hữu. */
+  | { kind: 'contract'; act: 'gia_han' | 'cham_dut' | 'co_huu' }
+  /** Lễ chia tay nghỉ hưu; có thể mời ở lại thỉnh giảng. */
+  | { kind: 'retire'; invite: boolean }
+  /** Thầy cô rút đơn xin nghỉ. */
+  | { kind: 'stay' }
+  /** Truyền miệng khu phố. */
+  | { kind: 'word'; value: number }
+  /** Đăng ngay một bài lên Góc tâm sự. */
+  | { kind: 'post'; template: string };
 
 export interface EventChoice {
   id: string;
@@ -479,6 +535,8 @@ export interface EventTrigger {
   /** Chỉ xảy ra khi có học sinh thỏa điều kiện. */
   requiresStudent?: StudentTest;
   requiresTeacher?: { stat: TeacherStatKey; op: '>=' | '<='; value: number };
+  /** Giáo viên liên quan phải đang dạy lớp học thêm buổi tối. */
+  nightTeacher?: true;
   duringExam?: boolean;
   /** Còn chừng này ngày nữa tới kỳ kiểm tra chung. */
   beforeExamDays?: number;
@@ -543,7 +601,11 @@ export type ConfessionCondition =
   | { kind: 'romance'; stage: number }
   | { kind: 'fondness'; value: number }
   | { kind: 'rule'; rule: RuleId }
-  | { kind: 'club' };
+  | { kind: 'club' }
+  /** Nhân viên của một nhóm việc: thiếu người, làm ẩu, hay làm tốt. */
+  | { kind: 'worker'; role: WorkerRole; mood: 'thieu' | 'kem' | 'tot' }
+  /** Chỉ đăng khi có việc gọi đúng tên, không tự hiện. */
+  | { kind: 'called' };
 
 export interface ConfessionTemplate {
   id: string;
@@ -819,6 +881,9 @@ export interface SchoolState {
   dayOpened: boolean;
   admission: Admission | null;
   teacherMarket: { month: string; candidates: Teacher[] };
+  workers: Worker[];
+  workerMarket: { month: string; candidates: Worker[] };
+  retirees: Retiree[];
   lastReport: DailyReport | null;
   /** Mốc đầu ngày để tính chênh lệch cho báo cáo. */
   dayStart: { happiness: number; knowledge: number; conduct: number; reputation: number; wordOfMouth: number };

@@ -44,12 +44,12 @@ describe('đi lại trong trường', () => {
   it('trường đông: đúng giờ vào tiết 1 và tiết 3 không còn em nào ở ngoài cầu thang, trừ em đi muộn', () => {
     const late = new Set(tall.students.filter((s) => slipOf(tall, s) === 'di_muon').map((s) => s.id));
     const out = (scene: ActorSystem) => scene.actors.filter((a) => a.kind === 'student' && !late.has(a.personId) && a.route.length > 0 && !a.zone.startsWith('room:')).length;
-    const scene = play(tall, 375, 420, () => undefined);
+    const scene = play(tall, 375, 435, () => undefined);
     expect(out(scene)).toBe(0);
-    expect(out(play(tall, 420, 603, () => undefined, scene))).toBeLessThanOrEqual(tall.students.length * 0.05);
+    expect(out(play(tall, 435, 553, () => undefined, scene))).toBeLessThanOrEqual(tall.students.length * 0.05);
   }, 30_000);
   it('hết giờ ra chơi không còn ai kẹt lại ở cầu thang', () => {
-    const scene = play(tall, 560, 625, () => undefined);
+    const scene = play(tall, 526, 580, () => undefined);
     expect(scene.actors.filter((a) => a.route.length > 0).length).toBe(0);
   }, 30_000);
   it('xe vào và ra bằng cửa sau nhà gửi xe, không chạy qua sân hay vỉa hè', () => {

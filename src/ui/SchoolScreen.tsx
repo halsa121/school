@@ -7,6 +7,7 @@ import { ROOM_DEFS, getRoomTitle } from '../data/rooms';
 import { getSchoolLevel } from '../data/schoolLevels';
 import { TIERS } from '../data/festivals';
 import { daysTo, prepCost, prepOpen, prepareFestival } from '../engine/festive';
+import { bellsOf } from '../engine/bells';
 import { chooseSpeech, clubMembers, clubTime, rulesPending, speechPending } from '../engine/classLife';
 import { blockReason, todayKind } from '../engine/dayEngine';
 import { describeEffects, fillEventText, getEvent } from '../engine/eventsEngine';
@@ -18,6 +19,7 @@ import { deadlineCountdown } from '../engine/summer';
 import { isFlagPeriod, lessonsAt, periodAt, phaseAt, phaseLabel, schoolWeek } from '../engine/timetable';
 import { phenomenaAt, skyNow } from '../engine/phenomena';
 import { weatherToday } from '../engine/weather';
+import { allRoles } from '../engine/workers';
 import type { HitTarget } from '../render/schoolRenderer';
 import { actorSystem, game, getStore, toast, useGame, type PanelId } from '../state/store';
 import type { SchoolState } from '../types';
@@ -31,7 +33,8 @@ import { BookPanel } from './HocBa';
 import { Logo } from './LogoPicker';
 import { ManagePanel } from './ManagePanel';
 import { MeetingDialog } from './MeetingDialog';
-import { AlumniPanel, BuildPanel, CalendarPanel, FinancePanel, LevelPanel, Roadmap, SettingsPanel, StaffPanel, WhisperPanel } from './Panels';
+import { AlumniPanel, BuildPanel, CalendarPanel, FinancePanel, LevelPanel, Roadmap, SettingsPanel, WhisperPanel } from './Panels';
+import { StaffPanel } from './StaffPanel';
 import { SceneCanvas } from './SceneCanvas';
 import { TimetablePanel } from './TimetablePanel';
 
@@ -62,7 +65,7 @@ function Clock({ school }: { school: SchoolState }) {
       <Logo id={school.logo} />
       <span>
         <b>{weekdayName(school.date)}, <span className="num">{formatMinute(minute)}</span></b>
-        <span className="hud-sub"><span className="hud-phase">{phaseLabel(minute, kind, school.afternoonMode === 'tu_do', school.date)}</span> | <span className="num">{formatDate(school.date)}</span></span>
+        <span className="hud-sub"><span className="hud-phase">{phaseLabel(minute, kind, school.afternoonMode === 'tu_do', bellsOf(school), school.date)}</span> | <span className="num">{formatDate(school.date)}</span></span>
       </span>
       <span className="hud-weather" title={`${sky.label}, ${weather.temp}°C`}><Icon name={sky.icon} /><b className="num">{weather.temp}°C</b><span className="visually-hidden">{sky.label}</span></span>
     </div>
@@ -165,6 +168,7 @@ function badgesOf(school: SchoolState): ReadonlySet<PanelId> {
   if (levelUpStatus(school).ready) on.add('nang_cap');
   if (school.admission?.status === 'open') on.add('tuyen_sinh');
   if (deadlineCountdown(school)) on.add('xay_dung');
+  if (allRoles(school).some((r) => r.mood === 'thieu')) on.add('nhan_su');
   if (speechPending(school) || rulesPending(school)) on.add('lop_hoc');
   if (school.fund < 0) on.add('tai_chinh');
   return on;
@@ -212,13 +216,13 @@ const PANELS: Record<PanelId, (props: { school: SchoolState }) => ReactNode> = {
 };
 
 function PanelWindow({ school }: { school: SchoolState }) {
-  const panel = useGame((s) => s.panel), classTab = useGame((s) => s.classTab);
+  const panel = useGame((s) => s.panel), classTab = useGame((s) => s.classTab), staffTab = useGame((s) => s.staffTab);
   const ref = useRef<HTMLElement>(null), grouped = inSchool(panel), opened = panel !== null;
   useEffect(() => { if (opened) ref.current?.focus(); }, [opened]);
   if (!panel) return null;
   const title = grouped ? 'Quản lý trường' : LONG_TITLE[panel] ?? [...MAIN, ...MORE].find((i) => i.id === panel)?.label ?? '';
   const Body = PANELS[panel], badges = badgesOf(school);
-  const guide: GuideId = panel === 'lop_hoc' ? `lop_${classTab}` : panel;
+  const guide: GuideId = panel === 'nhan_su' && staffTab === 'nv' ? 'nhan_vien' : panel === 'lop_hoc' ? `lop_${classTab}` : panel;
   return (
     <section ref={ref} className={`window ${grouped ? 'has-tabs' : ''}`} tabIndex={-1} aria-label={title}>
       <header className="window-head"><Icon name={grouped ? 'quan_ly' : panel} /><h2>{title}</h2><InfoButton key={guide} page={guide} className="hud-btn">{panel === 'nang_cap' && <Roadmap school={school} />}</InfoButton><button type="button" className="hud-btn" onClick={() => game.openPanel(null)}>Đóng</button></header>
@@ -245,7 +249,7 @@ function Feed() {
 /** Nút nhỏ góc phải theo giờ trong ngày: dự giờ khi đang có tiết, nghe trò chuyện khi nghỉ. */
 function MomentButton({ school }: { school: SchoolState }) {
   const minute = useGame((s) => Math.floor(s.minute / 5) * 5);
-  const period = periodAt(minute, todayKind(school));
+  const period = periodAt(minute, todayKind(school), bellsOf(school));
   if (period === null) return <ListenButton school={school} minute={minute} />;
   if (isFlagPeriod(school.date, period)) return <button type="button" className="hud-btn moment" onClick={() => game.openClassTab('thi_dua')}>Xem điểm thi đua</button>;
   const lessons = period >= 5 && school.afternoonMode === 'tu_do' ? [] : lessonsAt(school, school.date, period).filter((l) => l.teacher);
@@ -256,7 +260,7 @@ function MomentButton({ school }: { school: SchoolState }) {
 
 /** Giờ nghỉ: ghé tai nghe hai em đang chơi với nhau. */
 function ListenButton({ school, minute }: { school: SchoolState; minute: number }) {
-  const phase = phaseAt(minute, todayKind(school), school.afternoonMode === 'tu_do');
+  const phase = phaseAt(minute, todayKind(school), school.afternoonMode === 'tu_do', bellsOf(school));
   const club = clubTime(school, minute);
   if (!club && !['break', 'lunch', 'free', 'afternoon'].includes(phase)) return null;
   const listen = () => {
@@ -317,7 +321,7 @@ function EventDialog({ school }: { school: SchoolState }) {
   const event = getEvent(active.eventId);
   const people = [...school.students.filter((s) => active.studentIds.includes(s.id)), ...school.teachers.filter((t) => active.teacherIds.includes(t.id))];
   return (
-    <Modal key={active.eventId} label={event.title} className="event-modal">
+    <Modal key={`${active.eventId}${active.teacherIds.join()}${active.studentIds.join()}`} label={event.title} className="event-modal">
       <header className="event-head">
         {people.length > 0 && <div className="event-people">{people.map((p) => <figure key={p.id}><Portrait look={p.appearance} scale={2} anim="idle" expression={p.kind === 'student' ? 'buon' : 'binh_thuong'} /><figcaption>{p.fullName}</figcaption></figure>)}</div>}
         <div><h2>{fillEventText(school, active, event.title)}</h2><p className="event-text">{fillEventText(school, active, event.description)}</p></div>
@@ -345,7 +349,7 @@ function ReportDialog({ school }: { school: SchoolState }) {
   ];
   return (
     <Modal label="Báo cáo cuối ngày" onClose={game.closeReport} className="event-modal">
-      <h2>Báo cáo 21:00, {weekdayName(r.date).toLowerCase()} {formatDate(r.date)}</h2>
+      <h2>Báo cáo cuối ngày, {weekdayName(r.date).toLowerCase()} {formatDate(r.date)}</h2>
       <dl className="ledger">{rows.map(([k, v, good]) => <div key={k} className={good ? 'ok' : 'no'}><dt>{k}</dt><dd className="num">{v}</dd></div>)}</dl>
     </Modal>
   );

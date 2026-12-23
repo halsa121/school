@@ -2,9 +2,10 @@ import { GAME_CONFIG } from '../config/gameConfig';
 import { CONFESSION_TEMPLATES } from '../data/confessions';
 import { EVENTS, FOLLOW_UP_EVENTS, MAIN_EVENTS } from '../data/events';
 import { DEADLINE_EVENTS, TET_BONUS_EVENT } from '../data/eventsSide';
+import { STAFF_FOLLOW_UPS } from '../data/eventsStaff';
 import { MAX_ROOM_LEVEL, ROOM_DEFS } from '../data/rooms';
 import { fillText, politeName } from '../utils/names';
-import type { ActiveEvent, Confession, ConfessionCondition, EventChoice, EventEffect, GameEvent, Room, SchoolState, Student, StudentTest, Teacher, TeacherStatKey } from '../types';
+import type { ActiveEvent, Confession, ConfessionCondition, ConfessionTemplate, EventChoice, EventEffect, GameEvent, Room, SchoolState, Student, StudentTest, Teacher, TeacherStatKey } from '../types';
 import { addDays, diffDays } from '../utils/date';
 import { clamp, formatVND } from '../utils/format';
 import { FIELD_LABEL, fieldIndexes } from '../data/subjects';
@@ -16,11 +17,13 @@ import { placeInfo } from './place';
 import { shiftRomance } from './relations';
 import { isCold, isHot, weatherToday } from './weather';
 import { monthlySalaryCost } from './economy';
-import { removeTeacher } from './staff';
+import { removeTeacher, retireTeacher, settleContract, suspendTeacher } from './staff';
+import { enqueueEvent as pushEvent } from './eventQueue';
 import type { Rng } from './rng';
+import { roleStatus } from './workers';
 import { calendarOf, isExamDay } from './timetable';
 
-const ALL_EVENTS = new Map([...EVENTS, ...FOLLOW_UP_EVENTS, ...DEADLINE_EVENTS, TET_BONUS_EVENT].map((e) => [e.id, e]));
+const ALL_EVENTS = new Map([...EVENTS, ...FOLLOW_UP_EVENTS, ...DEADLINE_EVENTS, ...STAFF_FOLLOW_UPS, TET_BONUS_EVENT].map((e) => [e.id, e]));
 export function getEvent(id: string): GameEvent {
   const event = ALL_EVENTS.get(id);
   if (!event) throw new Error(`Không có sự kiện ${id}`);
@@ -44,7 +47,7 @@ function castEvent(state: SchoolState, event: GameEvent, rng: Rng): ActiveEvent 
   const enrolled = state.students.filter((s) => s.classId !== null), people = new Map(enrolled.map((s) => [s.id, s]));
   const lowRoom = (s: Student) => classroomBelow === undefined || (state.rooms.find((r) => r.classId === s.classId)?.level ?? 99) < classroomBelow;
   const students = enrolled.filter((s) => (!rs || studentMatches(s, rs)) && lowRoom(s));
-  const teachers = rt ? state.teachers.filter((t) => compare(t.stats[rt.stat], rt.op, rt.value)) : state.teachers;
+  const teachers = state.teachers.filter((t) => !t.suspended && !t.contract.coverFor && (!rt || compare(t.stats[rt.stat], rt.op, rt.value)));
   if ((event.involves.students > 0 || rs) && students.length === 0) return null;
   if (teachers.length < event.involves.teachers || (rt && teachers.length === 0)) return null;
   let studentIds: string[] = [];
@@ -97,19 +100,11 @@ function isEligible(state: SchoolState, event: GameEvent): boolean {
     if (left.length === 0 || Math.min(...left) > t.beforeExamDays) return false;
   }
   // Không để trường còn đúng một giáo viên rơi vào tình huống mất người.
-  if (event.choices.some((c) => c.effects.some((e) => e.kind === 'teacherLeaves')) && state.teachers.length <= 2) return false;
+  if (event.choices.some((c) => c.effects.some((e) => e.kind === 'teacherLeaves' || e.kind === 'fireTeacher')) && state.teachers.length <= 2) return false;
   return true;
 }
 
-export function enqueueEvent(state: SchoolState, active: ActiveEvent): SchoolState {
-  if (state.eventQueue.some((q) => q.eventId === active.eventId)) return state;
-  const cooldown = getEvent(active.eventId).trigger.cooldownDays;
-  return {
-    ...state,
-    eventQueue: [...state.eventQueue, active],
-    eventCooldowns: { ...state.eventCooldowns, [active.eventId]: addDays(state.date, cooldown) },
-  };
-}
+export const enqueueEvent = (state: SchoolState, active: ActiveEvent): SchoolState => pushEvent(state, active, getEvent(active.eventId).trigger.cooldownDays);
 
 /** Sự kiện đến hạn từ quyết định trước, sự kiện ngày cố định; luôn chạy dù tua nhanh. */
 export function triggerDueEvents(state: SchoolState, rng: Rng): SchoolState {
@@ -193,7 +188,7 @@ function applyEffect(state: SchoolState, active: ActiveEvent, effect: EventEffec
       const change = (s: Student, other: string | undefined): Student => {
         if (!other) return s;
         const known = s.friends.some((f) => f.studentId === other);
-        return { ...s, friends: known ? s.friends.map((f) => (f.studentId === other ? { ...f, affinity: clamp(f.affinity + effect.value, 0, 100) } : f)) : [...s.friends, { studentId: other, affinity: clamp(30 + effect.value, 0, 100) }] };
+        return { ...s, friends: known ? s.friends.map((f) => (f.studentId === other ? { ...f, affinity: clamp(f.affinity + effect.value, 0, 100) } : f)) : [...s.friends, { studentId: other, affinity: clamp(10 + effect.value, 0, 100) }] };
       };
       return { ...state, students: state.students.map((s) => (s.id === a ? change(s, b) : s.id === b ? change(s, a) : s)) };
     }
@@ -205,6 +200,20 @@ function applyEffect(state: SchoolState, active: ActiveEvent, effect: EventEffec
       return spend(state, 'thuong', 'Thưởng Tết giáo viên', Math.round((monthlySalaryCost(state.teachers) * effect.percent) / 100));
     case 'teacherLeaves':
       return active.teacherIds.reduce((s, id) => removeTeacher(s, id, 'nghi_viec'), state);
+    case 'fireTeacher':
+      return active.teacherIds.reduce((s, id) => removeTeacher(s, id, 'cho_thoi_viec'), state);
+    case 'suspendTeacher':
+      return active.teacherIds.reduce((s, id) => suspendTeacher(s, id, effect.days), state);
+    case 'contract':
+      return active.teacherIds.reduce((s, id) => settleContract(s, id, effect.act), state);
+    case 'retire':
+      return active.teacherIds.reduce((s, id) => retireTeacher(s, id, effect.invite), state);
+    case 'stay':
+      return { ...state, teachers: state.teachers.map((t) => (active.teacherIds.includes(t.id) ? { ...t, leaving: null, unhappyDays: 0 } : t)) };
+    case 'word':
+      return { ...state, wordOfMouth: clamp(state.wordOfMouth + effect.value, 0, 100) };
+    case 'post':
+      return postNotice(state, effect.template, rng, { studentId: active.studentIds[0], teacherId: active.teacherIds[0] });
     case 'romance': {
       const [a, b] = active.studentIds;
       return a && b ? shiftRomance(state, a, b, effect.step) : state;
@@ -258,6 +267,13 @@ export function describeEffects(effects: readonly EventEffect[]): { text: string
       case 'salaryRaise': return { text: `Lương +${e.percent}%`, good: false };
       case 'payrollBonus': return { text: `Chi ${e.percent}% quỹ lương tháng`, good: false };
       case 'teacherLeaves': return { text: 'Giáo viên rời trường', good: false };
+      case 'fireTeacher': return { text: 'Trống tiết, cần tuyển gấp', good: false };
+      case 'suspendTeacher': return { text: `Nghỉ dạy ${e.days} ngày, có người dạy thay`, good: false };
+      case 'contract': return { text: e.act === 'cham_dut' ? 'Giáo viên rời trường' : e.act === 'co_huu' ? 'Vào biên chế cơ hữu' : 'Ký tiếp hợp đồng', good: e.act !== 'cham_dut' };
+      case 'retire': return { text: e.invite ? 'Ở lại dạy vài tiết mỗi tuần' : 'Nghỉ hưu', good: e.invite };
+      case 'stay': return { text: 'Ở lại trường', good: true };
+      case 'word': return { text: `Truyền miệng ${signed(e.value)}`, good: e.value > 0 };
+      case 'post': return { text: 'Có bài trên Góc tâm sự', good: true };
       case 'romance': return { text: e.step > 0 ? 'Hai em thân nhau hơn' : 'Hai em xa nhau hơn', good: e.step > 0 };
       case 'classroomUp': return { text: 'Phòng học của lớp lên một bậc', good: true };
       case 'delayedEvent': return { text: 'Có thể còn hồi sau', good: true };
@@ -290,6 +306,8 @@ function confessionHolds(state: SchoolState, c: ConfessionCondition): boolean {
     case 'fondness': return fondClass(state, c.value) !== null;
     case 'rule': return state.rules.includes(c.rule);
     case 'club': return state.clubs.length > 0;
+    case 'worker': return roleStatus(state, c.role).mood === c.mood;
+    case 'called': return false;
   }
 }
 
@@ -344,14 +362,23 @@ export function postConfession(state: SchoolState, rng: Rng): SchoolState {
   const pool = CONFESSION_TEMPLATES.filter((t) => !recent.includes(t.id) && confessionHolds(state, t.condition))
     .map((template) => ({ template, weight: template.condition.kind === 'always' ? 1 : template.condition.kind === 'weather' || template.condition.kind === 'examNow' ? 5 : 3 }));
   if (pool.length === 0) return state;
-  const { template } = rng.weighted(pool), c = template.condition;
-  const { student, mateId, teacher, link } = leadOf(state, c, rng);
+  const { template } = rng.weighted(pool);
+  return publish(state, template, leadOf(state, template.condition, rng), rng);
+}
+/** Đăng ngay một bài theo việc vừa xảy ra, nhắc đúng người liên quan. */
+export function postNotice(state: SchoolState, templateId: string, rng: Rng, about: { studentId?: string | undefined; teacherId?: string | undefined } = {}, vars: Record<string, string> = {}): SchoolState {
+  const template = CONFESSION_TEMPLATES.find((t) => t.id === templateId);
+  if (!template || state.students.length < 2) return state;
+  return publish(state, template, { student: state.students.find((s) => s.id === about.studentId), teacher: state.teachers.find((t) => t.id === about.teacherId) }, rng, vars);
+}
+function publish(state: SchoolState, template: ConfessionTemplate, { student, mateId, teacher, link }: Lead, rng: Rng, vars: Record<string, string> = {}): SchoolState {
+  const c = template.condition;
   const lead = student ?? rng.pick(state.students);
   const mate = state.students.find((s) => s.id === (mateId ?? lead.friends[0]?.studentId)) ?? rng.pick(state.students);
   const short = (s: Student) => s.fullName.split(' ').slice(-1)[0] ?? 'bạn ấy';
   const values: Record<string, string> = {
     hs1: short(lead), hs2: short(mate), gv: polite(teacher ?? state.teachers[0], 'thầy cô'),
-    lop: lead.classId ?? GAME_CONFIG.firstClassId, truong: state.name, ngay: c.kind === 'daysUntil' ? String(daysUntil(state, c.calendarId)) : '',
+    lop: lead.classId ?? GAME_CONFIG.firstClassId, truong: state.name, ngay: c.kind === 'daysUntil' ? String(daysUntil(state, c.calendarId)) : '', ...vars,
   };
   const number = (state.confessions[0]?.number ?? 0) + 1;
   const text = fillText(rng.pick(template.texts), values);

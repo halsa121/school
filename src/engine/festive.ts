@@ -6,6 +6,7 @@ import { addDays, diffDays } from '../utils/date';
 import { clamp, formatVND } from '../utils/format';
 import { spend, type ActionResult } from './actions';
 import { reputationChange, withReputation } from './fame';
+import { bellsOf } from './bells';
 import { placeInfo } from './place';
 import { dayKindOf } from './timetable';
 
@@ -64,16 +65,16 @@ export function decorOn(state: FestState): { festival: FestivalDate; items: Deco
 }
 
 /** Giờ diễn ra hoạt động: ngày lễ thì sau phần nghi thức, ngày học thì sau giờ tan trường. */
-export function showAt(state: Pick<SchoolState, 'date' | 'saturdayMorningClasses'>, minute: number): { kind: ShowKind; festival: FestivalDate; from: number } | null {
+export function showAt(state: Pick<SchoolState, 'seed' | 'place' | 'date' | 'saturdayMorningClasses'>, minute: number): { kind: ShowKind; festival: FestivalDate; from: number } | null {
   const festival = festivalOn(state.date);
   if (!festival?.def.show || festival.day !== state.date) return null;
-  const kind = dayKindOf(state.date, state.saturdayMorningClasses), [from, to] = kind === 'ceremony' ? [570, 690] : [1005, festival.def.id === 'trung_thu' ? 1140 : 1080];
+  const kind = dayKindOf(state.date, state.saturdayMorningClasses), { recess, noon, leave } = bellsOf(state), [from, to] = kind === 'ceremony' ? [recess[1], noon] : [leave, leave + (festival.def.id === 'trung_thu' ? 135 : 75)];
   return minute >= from && minute < to ? { kind: festival.def.show, festival, from } : null;
 }
 /** Hiệu trưởng đứng dưới cột cờ nói chuyện với cả trường. */
-export function speechAt(state: Pick<SchoolState, 'date'>, minute: number): readonly string[] | null {
-  const f = festivalOn(state.date);
-  return f && f.day === state.date && f.def.speech.length > 0 && minute >= 420 && minute < 510 ? f.def.speech : null;
+export function speechAt(state: Pick<SchoolState, 'seed' | 'place' | 'date'>, minute: number): readonly string[] | null {
+  const f = festivalOn(state.date), first = bellsOf(state).morning[0]?.[0] ?? 0;
+  return f && f.day === state.date && f.def.speech.length > 0 && minute >= first && minute < first + 90 ? f.def.speech : null;
 }
 
 export const prepCost = (state: Pick<SchoolState, 'students'>, tier: Tier): number => { const { base, perStudent } = GAME_CONFIG.festival; return (base[tier] ?? 0) + (perStudent[tier] ?? 0) * state.students.length; };

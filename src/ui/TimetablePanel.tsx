@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { SUBJECTS, getSubject, getSubjectGroup, isNearGroup } from '../data/subjects';
 import { CELLS, WEEKDAY_NAMES, allClashes, arrangeTimetables, clashAt, repairTimetables, setCell, slotActive, slotLabel, subjectCounts, swapCells, swapProblem, swapSuggestions, teacherOptions } from '../engine/scheduler';
-import { FLAG_SLOT, PERIODS_PER_DAY, slotOf, weekdayIndex } from '../engine/timetable';
+import { FLAG_SLOT, PERIODS_PER_DAY, classHourSlot, slotOf, weekdayIndex } from '../engine/timetable';
 import { game } from '../state/store';
 import type { AfternoonMode, ClassId, SchoolState, SubjectId, TimetableCell } from '../types';
 import { ClassPicker, useClass } from './ClassPicker';
@@ -79,9 +79,9 @@ export function TimetablePanel({ school }: { school: SchoolState }) {
   if (!classId) return <p className="panel-intro">Trường chưa có lớp nào đang học nên chưa cần thời khóa biểu.</p>;
   const cells = school.timetables[classId] ?? [];
   const active = Array.from({ length: CELLS }, (_, i) => i).filter((s) => slotActive(s, school.afternoonMode, school.saturdayMorningClasses));
-  const activeSet = new Set(active);
+  const activeSet = new Set(active), classHour = classHourSlot(school);
   const days = school.saturdayMorningClasses ? 6 : 5;
-  const rows = Array.from({ length: PERIODS_PER_DAY }, (_, p) => p).filter((p) => Array.from({ length: days }, (_, d) => slotOf(d, p)).some((s) => activeSet.has(s) || s === FLAG_SLOT));
+  const rows = Array.from({ length: PERIODS_PER_DAY }, (_, p) => p).filter((p) => Array.from({ length: days }, (_, d) => slotOf(d, p)).some((s) => activeSet.has(s) || s === FLAG_SLOT || s === classHour));
   const clashes = allClashes(school), bad = new Set(clashes.filter((c) => c.classes.includes(classId)).map((c) => c.slot));
   const idle = active.filter((s) => cells[s]?.subject && !cells[s]?.teacherId).length;
   const today = weekdayIndex(school.date);
@@ -109,6 +109,7 @@ export function TimetablePanel({ school }: { school: SchoolState }) {
                 {Array.from({ length: days }, (_, d) => {
                   const s = slotOf(d, p), c = cells[s];
                   if (s === FLAG_SLOT) return <td key={d} className="cell-flag"><b>Chào cờ</b></td>;
+                  if (s === classHour) return <td key={d} className="cell-flag"><b>Sinh hoạt lớp</b></td>;
                   if (!activeSet.has(s) || !c) return <td key={d} className="cell-off" aria-label="Nghỉ" />;
                   const teacher = school.teachers.find((t) => t.id === c.teacherId), subject = c.subject && getSubject(c.subject);
                   const problem = swapping && slot !== null && slot !== s ? swapProblem(school, classId, slot, s) : null;

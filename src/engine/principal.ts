@@ -1,5 +1,6 @@
 import type { Appearance, Gender, SchoolState } from '../types';
 import { ceremonyIndoors } from './flagCeremony';
+import { bellsOf } from './bells';
 import { speechAt } from './festive';
 import { isFlagPeriod, type DayKind } from './timetable';
 import { roomRect } from './worldLayout';
@@ -21,8 +22,9 @@ export const principalTitle = (gender: Gender): 'Thầy' | 'Cô' => (gender === 
 
 /** Hiệu trưởng đang ở đâu; `null` khi đã về hoặc trường chưa có phòng Hiệu trưởng. */
 export function principalAt(state: Pick<SchoolState, 'rooms' | 'date' | 'seed' | 'place'>, minute: number, kind: DayKind): { place: 'phong' | 'san'; x: number; y: number; roomId: string | null } | null {
-  if (kind === 'off' || kind === 'summer' ? minute < 480 || minute >= 660 : minute < 395 || minute >= 1065) return null;
-  if (kind === 'school' && isFlagPeriod(state.date, 0) && minute >= 410 && minute < 465) return { place: 'san', ...PODIUM, roomId: null };
+  const { review, morning, leave } = bellsOf(state), [first, second] = morning[0] ?? [review, review];
+  if (kind === 'off' || kind === 'summer' ? minute < 480 || minute >= 660 : minute < review - 25 || minute >= leave + 60) return null;
+  if (kind === 'school' && isFlagPeriod(state.date, 0) && minute >= first - 10 && minute < second) return { place: 'san', ...PODIUM, roomId: null };
   if (kind === 'ceremony' && speechAt(state, minute) && !ceremonyIndoors(state)) return { place: 'san', ...PODIUM, roomId: null };
   const office = state.rooms.find((r) => r.type === 'phong_hieu_truong');
   if (!office) return null;

@@ -1,6 +1,7 @@
 import type { Costume } from '../art/outfits';
 import { WINTER_OUTFITS, type Accessory, type WinterOutfit } from '../data/looks';
 import type { Appearance, ClassId, Person, SchoolState, Student, UniformConfig } from '../types';
+import { bellsOf } from './bells';
 import { isFormalDay } from './festive';
 import { hashId } from './hash';
 import { dayKindOf, hasSportOn } from './timetable';
@@ -102,7 +103,7 @@ export function wardrobeOf(state: WearState): Wardrobe {
       if (person.kind === 'teacher') return formal ? formalOutfitOf(person) : cold && person.appearance.outfit === 'gv_so_mi' ? 'gv_vest' : person.appearance.outfit;
       if (resting) return cold ? winterOutfitOf(person) : person.appearance.outfit;
       if (cold) return sporty(person) ? 'dp_the_duc_dong' : 'dp_mua_dong';
-      if (code === 'chao_co' && uniforms.main.aoDaiMonday && person.gender === 'nu' && minute < 690) return 'ao_dai_trang';
+      if (code === 'chao_co' && uniforms.main.aoDaiMonday && person.gender === 'nu' && minute < bellsOf(state).noon) return 'ao_dai_trang';
       if (sporty(person)) return 'dp_the_duc';
       return code === 'ao_doan' ? 'ao_doan' : code === 'ao_lop' ? 'ao_lop' : 'dp_chinh_khoa';
     },

@@ -35,7 +35,7 @@ describe('sinh hoạt trong ngày', () => {
     const seen = new Set<TaskId>(), games = new Set<string>();
     for (const date of days) {
       const s = on(date);
-      for (const minute of [390, 430, 480, 540, 575, 610, 660, 700, 820, 880, 940]) {
+      for (const minute of [390, 425, 460, 510, 540, 620, 660, 700, 820, 880, 945]) {
         const scene = new ActorSystem();
         scene.sync(s, minute);
         for (const a of scene.actors) if (a.task) seen.add(a.task);
@@ -67,29 +67,29 @@ describe('sinh hoạt trong ngày', () => {
   });
   it('Thứ 3, Thứ 5 tập thể dục theo cùng một nhịp; mưa hoặc ngày khác thì không', () => {
     expect(['2026-10-05', '2026-10-06', '2026-10-07', '2026-10-08'].map(isDrillDay)).toEqual([false, true, false, true]);
-    const scene = play(on('2026-10-06'), 575, 25), team = doing(scene, 'the_duc_giua_gio');
+    const scene = play(on('2026-10-06'), 540, 25), team = doing(scene, 'the_duc_giua_gio');
     expect(team.length).toBeGreaterThan(10);
     expect(new Set(team.filter((a) => a.route.length === 0).map((a) => a.frame)).size).toBe(1);
     expect(scene.games.some((g) => g.zone === 'yard')).toBe(false);
-    expect(doing(play(on('2026-10-07'), 575, 1), 'the_duc_giua_gio')).toHaveLength(0);
+    expect(doing(play(on('2026-10-07'), 540, 1), 'the_duc_giua_gio')).toHaveLength(0);
     const hue = { provinceId: '46', ward: 0 };
     for (let i = 0; i < 400; i++) {
       const wet = { ...on('2026-10-06'), place: hue, date: i % 2 ? '2026-11-10' : '2026-10-20', seed: i };
-      if (!isRaining(weatherToday(wet), 575)) continue;
-      const rainy = play(wet, 575, 1);
+      if (!isRaining(weatherToday(wet), 540)) continue;
+      const rainy = play(wet, 540, 1);
       for (const task of ['the_duc_giua_gio', 'bang_tin', 'rua_tay'] as const) expect(doing(rainy, task)).toHaveLength(0);
       return;
     }
     throw new Error('không tìm được ngày mưa');
   });
   it('thầy cô đi hành lang luôn ở trong khoảng của mình và có quay đầu', () => {
-    const date = days.find((d) => doing(play(on(d), 480, 0.1), 'di_kiem_tra').length > 0)!, scene = play(on(date), 480, 20), walker = doing(scene, 'di_kiem_tra')[0]!;
+    const date = days.find((d) => doing(play(on(d), 460, 0.1), 'di_kiem_tra').length > 0)!, scene = play(on(date), 460, 20), walker = doing(scene, 'di_kiem_tra')[0]!;
     const [from, to] = walker.destination!.patrol!, turned = new Set<number>();
-    play(on(date), 480, 60, scene, () => { turned.add(walker.facing); if (walker.route.length === 0) { expect(walker.x).toBeGreaterThanOrEqual(from); expect(walker.x).toBeLessThanOrEqual(to); } });
+    play(on(date), 460, 60, scene, () => { turned.add(walker.facing); if (walker.route.length === 0) { expect(walker.x).toBeGreaterThanOrEqual(from); expect(walker.x).toBeLessThanOrEqual(to); } });
     expect(turned.size).toBe(2);
   });
   it('mỗi người chỉ ở một chỗ, không ai đứng trùng khít lên nhau', () => {
-    for (const date of days.slice(0, 6)) for (const minute of [390, 480, 575, 700]) {
+    for (const date of days.slice(0, 6)) for (const minute of [390, 460, 540, 700]) {
       const scene = new ActorSystem(); scene.sync(on(date), minute);
       const spots = scene.actors.filter((a) => a.destination && a.destination.zone !== 'away').map((a) => `${a.destination!.zone}|${a.destination!.x}|${a.destination!.y}`);
       expect(new Set(spots).size, `${date} ${minute}`).toBe(spots.length);
@@ -116,7 +116,7 @@ describe('lời thoại khi sinh hoạt', () => {
   });
   it('trực nhật và thầy cô chấm bài có buột miệng nói', () => {
     const heard = new Set<TaskId>(), note = (x: ActorSystem) => { for (const a of x.actors) if (a.task && x.talks.speeches.has(a.personId)) heard.add(a.task); };
-    for (const date of days.slice(0, 5)) { play(on(date), 700, 25, new ActorSystem(), note); play(on(date), 480, 25, new ActorSystem(), note); }
+    for (const date of days.slice(0, 5)) { play(on(date), 700, 25, new ActorSystem(), note); play(on(date), 460, 25, new ActorSystem(), note); }
     expect(heard.size).toBeGreaterThan(4);
   });
 });

@@ -1,4 +1,4 @@
-import type { Appearance, Student, Teacher } from '../types';
+import type { Appearance, Gender, Student, Teacher } from '../types';
 import { hashId } from './hash';
 
 /** Cách tới trường. Không đổi suốt thời gian học, suy ra từ mã học sinh và hoàn cảnh gia đình. */
@@ -60,8 +60,8 @@ const MAX_BUSES = 5, MAX_SCOOTERS = 34;
 const HAIR: readonly Appearance['hairColor'][] = ['den', 'nau_dam', 'nau_sang'];
 const SHIRTS: readonly Appearance['outfitColor'][] = ['teal', 'red', 'purple', 'blue'];
 /** Diện mạo người lớn đi đường (bố mẹ, tài xế, khách qua lại), cố định theo mã. */
-export function adultLook(id: string): Appearance {
-  const dad = hashId(id, 3) < 0.5;
+export function adultLook(id: string, gender?: Gender): Appearance {
+  const dad = gender ? gender === 'nam' : hashId(id, 3) < 0.5;
   return {
     gender: dad ? 'nam' : 'nu', hairStyle: dad ? 'nam_re_gon' : 'nu_ngang_vai_thang', fringe: dad ? 'mai_nam_cheo' : 'ngoi_lech',
     hairColor: HAIR[Math.floor(hashId(id, 4) * HAIR.length)] ?? 'den', skin: hashId(id, 5) < 0.5 ? 'vang' : 'ngam',

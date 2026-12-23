@@ -14,7 +14,8 @@ import { affinityBetween, romanceOf } from './relations';
 import { Rng } from './rng';
 import { compareClass } from './scheduler';
 import { TalkDirector, type Speech } from './talks';
-import { isFlagPeriod, lessonsAt, periodAt, phaseAt, schoolWeek, type Lesson, type Phase } from './timetable';
+import { bellsOf, type Bells } from './bells';
+import { isFlagPeriod, lessonsAt, periodAt, periodSoon, phaseAt, schoolWeek, type Lesson, type Phase } from './timetable';
 import { CUSTOMER_SPOTS, accent, speaksNorth, stallsAt, type Stall } from './vendors';
 import { leading, phenomenaAt } from './phenomena';
 import { PHENOMENA, type PhenomenonId } from '../data/phenomena';
@@ -95,8 +96,10 @@ const WALK_SPEED = 85;
 const RIDE_SPEED = { xe_dap: 150, xe_dien: 170, xe_may: 190 } as const;
 /** Bước đi dạo dọc hành lang, và chạy khi trễ giờ so với đi thường. */
 const STROLL_SPEED = 24, RUSH = 1.75;
-/** Em đi muộn tới cổng vào khoảng phút này, sát trống vào học. */
-const LATE_AT = 417;
+/** Em đi muộn tới cổng chừng này phút trước giờ truy bài, sát lúc Đội Xung kích chốt sổ. */
+const LATE_BEFORE = 3;
+/** Cổng bắt đầu đông trước giờ truy bài chừng này phút. */
+const RUSH_HOUR = 45;
 /** Chân cầu thang tính từ mép trái gian cầu thang. */
 const STAIR_FOOT = 84;
 /** Cầu thang rộng hai làn, khớp với bậc vẽ trong hình: chân thang, đầu thang tính từ mép trái và mặt sàn. Cùng một làn, người sau bước lên sau người trước `gap` giây. */
@@ -155,6 +158,11 @@ type Placement = Waypoint & {
  * NPC của trường: mỗi người có thật trong danh sách học sinh / giáo viên,
  * di chuyển theo thời khóa biểu, qua cầu thang, hành lang, sân và cổng.
  */
+/** Thầy cô đang bị đình chỉ thì không có mặt ở trường. */
+function onDuty(state: SchoolState): SchoolState {
+  return state.teachers.some((t) => t.suspended) ? { ...state, teachers: state.teachers.filter((t) => !t.suspended) } : state;
+}
+
 export class ActorSystem {
   actors: Actor[] = [];
   /** Xe buýt và xe máy của bố mẹ đang có mặt trên đường. */
@@ -188,6 +196,10 @@ export class ActorSystem {
   /** Trường càng đông trên mỗi cầu thang, mọi người càng rảo bước. */
   private brisk = 1;
   private clock = 0;
+  /** Khung giờ hôm nay, và số phút còn lại trước khi học sinh đầu tiên ra khỏi nhà. */
+  private bells: Bells = bellsOf({ seed: 0, place: { provinceId: '01', ward: 0 }, date: '2026-09-01' });
+  private opening = 0;
+  private taught = '';
   private stage = false;
   private cast: string[] = [];
   private shouts: readonly string[] = [];
@@ -239,14 +251,17 @@ export class ActorSystem {
   }
 
   /** Gọi mỗi khung hình; chỉ tính lại đích đến khi đổi tiết, đổi người hoặc đổi phòng. */
-  sync(state: SchoolState, minute: number): void {
+  sync(school: SchoolState, minute: number): void {
+    const state = onDuty(school);
     this.stalls = stallsAt(state, minute);
     this.minute = minute;
     this.marvel = leading(phenomenaAt(state, minute));
     this.north = speaksNorth(state);
     const kind = todayKind(state);
-    const phase = phaseAt(minute, kind, state.afternoonMode === 'tu_do');
-    const period = periodAt(minute, kind);
+    const bells = (this.bells = bellsOf(state)), free = state.afternoonMode === 'tu_do', first = bells.morning[0]?.[0] ?? bells.review;
+    const phase = phaseAt(minute, kind, free, bells), exact = periodAt(minute, kind, bells);
+    // Trong 5 phút chuyển tiết, thầy cô và lớp học ngoài sân đã đi tới chỗ của tiết sau.
+    const period = phase === 'lesson' || phase === 'afternoon' ? periodSoon(minute, kind, bells) : null;
     const visiting = phase === 'closed' && kind !== 'school' && minute >= 450 && minute < 1050;
     const weather = weatherToday(state), wet = isRaining(weather, minute);
     // Tan học rồi, các nhóm tự phát còn ở lại sinh hoạt tới 17:30.
@@ -258,15 +273,20 @@ export class ActorSystem {
     const speech = kind === 'ceremony' && !ceremonyIndoors(state) ? speechAt(state, minute) : null;
     if (speech !== this.speech) { this.speech = speech; this.talkClock = 0; }
     this.shouts = holiday?.def.shouts ?? [];
-    const flag = kind === 'school' && period === 0 && isFlagPeriod(state.date, 0);
+    const flag = kind === 'school' && exact === 0 && isFlagPeriod(state.date, 0);
+    // Bài giảng chỉ bắt đầu khi trống vào tiết đã điểm.
+    const taught = `${state.date}|${exact}`;
+    if (taught !== this.taught) { this.taught = taught; this.lessons = exact !== null && !flag && phase !== 'free' ? lessonsAt(state, state.date, exact) : []; this.period = exact ?? 0; }
     this.floors = state.grounds.floors;
     this.stairways = [WORLD.corridorX, ...stairBays(state.grounds)];
     // Trường đông: gần hết giờ nghỉ thì cả trường bắt đầu lên lớp, vào tiết là ngồi đủ.
     const load = state.students.length / this.stairways.length, crowded = load > CROWD && (kind === 'school' || kind === 'half');
     this.brisk = crowded ? Math.min(1.5, 1.1 + (load - CROWD) / 700) : 1;
-    const soon = minute + Math.min(18, 6 + load / 32), next = phaseAt(soon, kind, state.afternoonMode === 'tu_do');
+    const soon = minute + (phase === 'break' ? Math.min(10, 4 + load / 40) : Math.min(18, 6 + load / 32)), next = phaseAt(soon, kind, free, bells);
     const early = crowded && (phase === 'break' || phase === 'lunch') && (next === 'lesson' || next === 'afternoon');
-    const key = [early, state.date, wet, flag, club ? state.clubs.join() : '', this.show ? this.show.kind + this.show.turn : '', this.stage, state.grounds.floors, this.stairways.length, seatMapKey(state), phase, visiting, phase === 'lesson' || phase === 'afternoon' ? period : '', state.rooms.map((r) => r.id + r.level + r.classId).join(), state.students.length, state.students[0]?.classId, state.teachers.map((t) => t.id + t.homeroomClass).join()].join('|');
+    // Tiết 1 ở ngoài sân thì cuối giờ truy bài cả lớp xuống sân xếp hàng.
+    const gathering = phase === 'review' && minute >= first - (crowded ? 12 : 6);
+    const key = [early, gathering, state.date, wet, flag, club ? state.clubs.join() : '', this.show ? this.show.kind + this.show.turn : '', this.stage, state.grounds.floors, this.stairways.length, seatMapKey(state), phase, visiting, phase === 'lesson' || phase === 'afternoon' ? period : '', state.rooms.map((r) => r.id + r.level + r.classId).join(), state.students.length, state.students[0]?.classId, state.teachers.map((t) => t.id + t.homeroomClass).join()].join('|');
     if (key === this.key) return;
     this.schoolDay = kind === 'school' || kind === 'half';
     this.visit = this.remind = null;
@@ -275,12 +295,11 @@ export class ActorSystem {
     this.gates.clear();
     this.booked.clear();
     this.talks.clear();
-    this.lessons = (phase === 'lesson' || phase === 'afternoon') && period !== null && !flag ? lessonsAt(state, state.date, period) : [];
-    this.period = period ?? 0;
-    this.resting = visiting || club || staying || (!early && (phase === 'break' || phase === 'lunch')) || phase === 'free' || (phase === 'afternoon' && this.lessons.length === 0);
+    this.resting = visiting || club || staying || (!early && (phase === 'break' || phase === 'lunch')) || phase === 'free' || (phase === 'afternoon' && (period === null || lessonsAt(state, state.date, period).length === 0));
 
     this.floorOfRoom = new Map(state.rooms.map((r) => [r.id, getSlot(r.slot).floor]));
-    this.spread = Math.max(6, Math.min(12 + state.students.length / 20, phase === 'arrive' ? LATE_AT - (crowded ? 24 : 9) - minute : 26));
+    this.opening = phase === 'arrive' ? Math.max(0, bells.review - RUSH_HOUR - minute) : 0;
+    this.spread = Math.max(6, Math.min(12 + state.students.length / 20, phase === 'arrive' ? bells.review - LATE_BEFORE - (crowded ? 24 : 9) - minute - this.opening : 26));
     const known = new Map(this.actors.map((a) => [a.personId, a]));
     const people: (Student | Teacher)[] = [...state.students, ...state.teachers];
     this.actors = people.map((p) => known.get(p.id) ?? {
@@ -291,8 +310,8 @@ export class ActorSystem {
     this.games = [];
     this.served.clear();
     for (const actor of this.actors) actor.frame = null;
-    const plan = visiting ? this.visitPlan(state, kind === 'summer' ? 0.25 : 0.6) : early ? this.plan(state, next, periodAt(soon, kind), wet, false) : this.plan(state, phase, period, wet, flag);
-    if (crowded && phase === 'arrive') this.gatherInYard(state, plan);
+    const plan = visiting ? this.visitPlan(state, kind === 'summer' ? 0.25 : 0.6) : early ? this.plan(state, next, periodSoon(soon, kind, bells), wet, false) : this.plan(state, phase, period, wet, flag);
+    if ((crowded && phase === 'arrive') || gathering) this.gatherInYard(state, plan);
     if (club) this.clubPlan(state, plan, state.students.filter((s) => !isAbsent(state, s)), wet);
     if (staying) this.showPlan(state, plan, state.students.filter((s) => !isAbsent(state, s)));
     const keep = club || staying, late = this.staying && phase === 'dismiss';
@@ -301,8 +320,8 @@ export class ActorSystem {
     // Em đi muộn lỡ chuyến xe, phải tự chạy bộ tới trường.
     const tardy = new Set(phase === 'arrive' && this.schoolDay ? state.students.filter((s) => slipOf(state, s) === 'di_muon').map((s) => s.id) : []);
     // Mở bản lưu giữa giờ đến trường thì ai đáng lẽ tới rồi đã ngồi sẵn trong lớp.
-    const came = (id: string): boolean => firstTime && phase === 'arrive' && !tardy.has(id) && hashId(id, 133) < (minute - 377) / 25;
-    if ((phase === 'arrive' || phase === 'dismiss') && !late) this.fleet = firstTime && phase === 'dismiss' ? [] : dispatch(state.students.filter((s) => !isAbsent(state, s) && !tardy.has(s.id) && !came(s.id) && !(keep && plan.has(s.id))), phase === 'arrive' ? 'tha' : 'don', worldWidth(state.grounds));
+    const came = (id: string): boolean => firstTime && phase === 'arrive' && !tardy.has(id) && hashId(id, 133) < (minute - bells.review + 43) / 25;
+    if ((phase === 'arrive' || phase === 'dismiss') && !late) this.fleet = firstTime && phase === 'dismiss' ? [] : dispatch(state.students.filter((s) => !isAbsent(state, s) && !tardy.has(s.id) && !came(s.id) && !(keep && plan.has(s.id))), phase === 'arrive' ? 'tha' : 'don', worldWidth(state.grounds)).map((v) => ({ ...v, delay: v.delay + this.opening }));
     const shed = state.rooms.find((r) => r.type === 'lan_xe') ?? null;
     const byId = new Map(people.map((p) => [p.id, p]));
     const aboard = new Map(this.fleet.flatMap((v) => v.passengers.map((id) => [id, v] as const)));
@@ -329,7 +348,7 @@ export class ActorSystem {
       if (actor.aboard || !person) continue;
       actor.costume = place.costume ?? null;
       const outside = actor.zone === 'away' && actor.route.length === 0;
-      if (phase === 'arrive' && outside) { this.comeToSchool(actor, person, place, shed, wheels, aboard.get(actor.personId), tardy.has(actor.personId)); if (place.task && place.task !== 'chay_muon') actor.delay *= place.task === 'truc_cong' ? 0 : 0.2; }
+      if (phase === 'arrive' && outside) { this.comeToSchool(actor, person, place, shed, wheels, aboard.get(actor.personId), tardy.has(actor.personId)); if (place.task && place.task !== 'chay_muon') actor.delay *= place.task === 'truc_cong' ? 0 : 0.2; actor.delay += tardy.has(actor.personId) ? 0 : this.opening; }
       else if (place.zone === 'away') { if (!outside) this.goHome(actor, person, shed, wheels, phase === 'dismiss' ? aboard.get(actor.personId) : undefined); }
       else {
         const onTheWay = actor.route.filter((w) => w.transit);
@@ -347,9 +366,9 @@ export class ActorSystem {
     actor.prop = place.prop ?? (place.task && TASKS[place.task].tool) ?? null;
   }
 
-  /** Trường đông: tiết đầu ở ngoài sân (chào cờ, Thể dục) thì các em đứng đợi luôn dưới sân, khỏi lên lớp rồi lại xuống. */
+  /** Tiết đầu ở ngoài sân (chào cờ, Thể dục): các em xuống sân đợi trước trống. Trường đông thì đứng đợi luôn từ lúc tới, khỏi lên lớp rồi lại xuống. */
   private gatherInYard(state: SchoolState, plan: Map<string, Placement>): void {
-    if (isRaining(weatherToday(state), 420)) return;
+    if (isRaining(weatherToday(state), this.bells.morning[0]?.[0] ?? 0)) return;
     const games = [...this.games], { visit } = this;
     for (const [id, spot] of this.plan(state, 'lesson', 0, false, isFlagPeriod(state.date, 0))) {
       const now = plan.get(id);
@@ -400,13 +419,13 @@ export class ActorSystem {
         { ...leg(slot.x, slot.y - rect.y, 62), act: 'park' },
         ...this.route({ ...slot, zone }, place),
       ];
-      actor.delay = tardy ? Math.max(0, LATE_AT - 3 - this.minute + this.rng.range(0, 6)) : this.rng.range(0, 5 + this.spread);
+      actor.delay = tardy ? Math.max(0, this.bells.review - LATE_BEFORE - 3 - this.minute + this.rng.range(0, 6)) : this.rng.range(0, 5 + this.spread);
       return;
     }
     if (tardy) {
       actor.rush = true;
       actor.route = [...THROUGH_GATE, ...this.route(GATE[1] as Waypoint, place)];
-      actor.delay = Math.max(0, LATE_AT - this.minute + this.rng.range(0, 6));
+      actor.delay = Math.max(0, this.bells.review - LATE_BEFORE - this.minute + this.rng.range(0, 6));
       return;
     }
     const stop = person.kind === 'student' ? this.stopAt(person.id, 0.6) : null;
@@ -616,6 +635,17 @@ export class ActorSystem {
         plan.set(walker.id, { x: WORLD.corridorX + 60, y: floorBaseline(floor) - 3, zone: `hall:${floor}`, pose: 'hands_back', facing: 1, task: 'di_kiem_tra', patrol: [WORLD.corridorX + 60, end - 30] });
       }
       placeStaff(free);
+      return plan;
+    }
+
+    if (phase === 'review') {
+      // Truy bài: cả lớp đã cất cặp ngồi ôn, lớp phó học tập đứng trước bảng kiểm tra bài cũ.
+      for (const s of present) { const seat = seatOf(s); if (seat) plan.set(s.id, slipOf(state, s) === 'di_muon' ? { ...seat, task: 'chay_muon' } : seat); }
+      for (const [classId] of classes) {
+        const room = roomOf.get(classId), id = state.officers[classId]?.lop_pho_hoc_tap, board = BOARD_SPOTS[0];
+        if (room && board && id && plan.get(id) && plan.get(id)?.task !== 'chay_muon') plan.set(id, { ...inRoom(room, board), pose: 'talk' });
+      }
+      placeStaff(state.teachers);
       return plan;
     }
 
@@ -841,7 +871,8 @@ export class ActorSystem {
     return this.minds.map;
   }
 
-  step(dt: number, state: SchoolState): void {
+  step(dt: number, school: SchoolState): void {
+    const state = onDuty(school);
     const minds = this.mindsOf(state);
     this.clock += dt * this.animRate;
     this.now += dt;
@@ -877,7 +908,7 @@ export class ActorSystem {
       if (!actor?.destination) return;
       Object.assign(actor, { ...curbSpot(v, index), zone: 'walk', aboard: null, delay: 0.25, pose: 'idle' });
       // Bố mẹ thả sớm thì ghé mua đồ ăn sáng, sát giờ thì vào lớp luôn.
-      const stop = this.minute < 402 ? this.stopAt(id, 0.4) : null;
+      const stop = this.minute < this.bells.review - 18 ? this.stopAt(id, 0.4) : null;
       actor.route = [...(stop ? [stop] : []), ...THROUGH_GATE, ...this.route(GATE[1] as Waypoint, actor.destination)];
       this.hurry(actor);
     }, (id) => {

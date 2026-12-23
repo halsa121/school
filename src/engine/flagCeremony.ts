@@ -1,13 +1,14 @@
 import type { ClassId, FeedItem, SchoolState, Student } from '../types';
 import { addDays } from '../utils/date';
 import { clamp } from '../utils/format';
+import { bellsOf } from './bells';
 import { officerPower, groupByClass, speechPending } from './classLife';
 import { formatMark, standingOf } from './grades';
 import { compareClass } from './scheduler';
 import { pouring, weatherToday } from './weather';
 
 /** Mưa to đúng giờ chào cờ thì cả trường làm lễ trong lớp học. */
-export const ceremonyIndoors = (state: Pick<SchoolState, 'seed' | 'place' | 'date'>): boolean => pouring(weatherToday(state), 415, 465);
+export const ceremonyIndoors = (state: Pick<SchoolState, 'seed' | 'place' | 'date'>): boolean => { const [from, to] = bellsOf(state).morning[0] ?? [0, 0]; return pouring(weatherToday(state), from - 5, to); };
 
 const best = (students: readonly Student[]): Student | undefined => students.reduce<Student | undefined>((top, s) => (!top || standingOf(s).average > standingOf(top).average ? s : top), undefined);
 

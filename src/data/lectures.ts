@@ -1,4 +1,4 @@
-import type { SubjectId } from '../types';
+import type { LessonId } from '../types';
 
 /**
  * Một đoạn giảng bài ngắn: thầy cô giảng, đặt câu hỏi, rồi chốt lại. Viết theo lời nói trên lớp, không viết như sách.
@@ -15,7 +15,12 @@ export interface Lecture {
   close: string;
 }
 
-export const LECTURES: Record<SubjectId, readonly Lecture[]> = {
+export const LECTURES: Record<LessonId, readonly Lecture[]> = {
+  sinh_hoat: [
+    { title: 'Tổng kết tuần', grade: 10, explain: ['Hết tuần rồi, lớp trưởng đọc {thay} nghe Sổ đầu bài tuần này nào.', 'Tổ nào còn thiếu trực nhật thì tuần sau làm bù, khỏi cãi nhau nhé.', 'Còn chuyện đi muộn, {thay} chỉ nhắc một câu thôi: ngủ sớm lên các em ơi.'], ask: 'Tuần sau lớp mình đặt mục tiêu gì, {em}?', right: 'Dạ, cả tuần không ai bị ghi tên ạ.', wrong: 'Dạ... được về sớm ạ.', close: 'Ghi lên góc bảng đi, tuần sau giở ra đối chiếu.' },
+    { title: 'Bàn việc của lớp', grade: 11, explain: ['Hôm nay {thay} không mắng ai cả, mình ngồi bàn việc lớp thôi.', 'Quỹ lớp còn bao nhiêu, bạn nào khó khăn thì cả lớp cùng tính.', 'Ai có gì ấm ức thì nói luôn ở đây, ra khỏi cửa là hết giận.'], ask: '{em} thấy lớp mình cần sửa điều gì nhất?', right: 'Dạ, tụi em nên bớt nói chuyện trong giờ tự học ạ.', wrong: 'Dạ, em thấy lớp mình hoàn hảo rồi ạ.', close: 'Nghe chưa, nói ra được là sửa được.' },
+    { title: 'Chuyện nghề, chuyện trường', grade: 12, explain: ['Còn mấy tháng nữa là các em xa nhau rồi, nên tiết này quý lắm.', 'Chọn trường thì nhìn vào sức mình trước, rồi mới nhìn điểm chuẩn.', 'Ba nguyện vọng thì phải có một cái chắc chân, nhớ chưa?'], ask: '{em} đã nói chuyện với bố mẹ về nguyện vọng chưa?', right: 'Dạ rồi ạ, nhà em ủng hộ em chọn ngành em thích.', wrong: 'Dạ chưa, em định để sát ngày rồi nói ạ.', close: 'Về nhà nói sớm nhé, cần thì {thay} nói chuyện cùng.' },
+  ],
   toan: [
     { title: 'Hàm số bậc hai', grade: 10, explain: ['Các em nhìn lên bảng nhé, đồ thị của y = ax² + bx + c nó cong cong thế này, gọi là parabol.', 'Nếu a dương thì nó ngửa lên như cái bát, còn a âm thì úp xuống.', 'Muốn tìm đỉnh thì lấy x = −b/2a. Nhớ dấu trừ giúp {thay}, năm nào cũng có bạn quên.'], ask: 'Thế với y = x² − 4x + 3 thì hoành độ đỉnh là mấy?', right: 'Dạ bằng 2 ạ. Vì b là âm 4, nên trừ của âm 4 chia 2 là ra 2.', wrong: 'Dạ... âm 2 ạ?', close: 'Rồi, giờ thay x = 2 vào thì ra y = −1. Vậy đỉnh là điểm (2; −1), các em ghi vào nhé.' },
     { title: 'Định lý côsin', grade: 10, explain: ['Tam giác vuông thì mình có Pythagoras rồi. Thế tam giác thường thì tính kiểu gì?', 'Mình dùng công thức này: a² = b² + c² − 2bc.cos A.', 'Tức là chỉ cần biết hai cạnh với góc ở giữa là tính được cạnh còn lại.'], ask: 'Bây giờ cho góc A bằng 90 độ, công thức này thành cái gì?', right: 'Dạ thành Pythagoras ạ, vì cos 90 độ bằng 0 nên mất luôn phần đằng sau.', wrong: 'Dạ thành... tam giác vuông ạ?', close: 'Thế nên Pythagoras chỉ là một trường hợp riêng của bài hôm nay thôi, các em thấy chưa.' },
