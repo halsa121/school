@@ -1,15 +1,16 @@
 import type { Costume, Pose } from '../art/character';
 import { STAGE_SORT, type ShowKind } from '../data/festivals';
-import type { SchoolState, Student, Teacher } from '../types';
+import type { ClassId, SchoolState, Student, Teacher } from '../types';
 import { groupByClass } from './classLife';
 import { decorOn, showAt } from './festive';
 import { hashId } from './hash';
+import { lineUp, pickEven, signBearer, type LineArea } from './lineup';
 import { compareClass } from './scheduler';
 import { isRaining, weatherToday } from './weather';
 
 /** Món cầm trên tay trong ngày hội. */
 export type FestProp = 'den_cam_tay' | 'bang_dap_an' | 'bo_hoa' | 'may_anh';
-export interface ShowSpot { id: string; x: number; y: number; pose: Pose; facing: 1 | -1; prop?: FestProp; costume?: Costume }
+export interface ShowSpot { id: string; x: number; y: number; pose: Pose; facing: 1 | -1; prop?: FestProp; costume?: Costume; /** Ngồi ghế nhựa; cầm biển lớp nào. */ stool?: true; sign?: ClassId }
 export interface ShowCast {
   spots: ShowSpot[];
   /** Tám em kéo co, bốn em mỗi bên. */
@@ -30,12 +31,10 @@ export function showNow(state: ShowState, minute: number): { kind: ShowKind; tur
 export const stageUp = (state: Parameters<typeof decorOn>[0]): boolean => decorOn(state)?.items.some((d) => d.at === 'san' && d.sort === STAGE_SORT) ?? false;
 
 const ARTISTS = ['da_tai_nghe_thuat', 'dau_tau_phong_trao', 'hoa_dong'];
-/** Khoảng sân đứng xem: mỗi hàng `wide` người cách nhau 20, hàng sau so le. */
-const rows = (left: number, y: number, wide: number, gap = 13) => (i: number) => ({ x: left + (i % wide) * 20 + (Math.floor(i / wide) % 2) * 9, y: y + Math.floor(i / wide) * gap });
 const WATCH: readonly Pose[] = ['cheer', 'idle', 'wave', 'idle', 'talk', 'cheer'];
 
 /** Chia vai cho một hoạt động. Cùng một ngày, cùng một lượt thì luôn ra cùng kết quả. */
-export function castShow(state: Pick<SchoolState, 'date'>, show: { kind: ShowKind; turn: number }, present: readonly Student[], teachers: readonly Teacher[]): ShowCast {
+export function castShow(state: Pick<SchoolState, 'date' | 'officers'>, show: { kind: ShowKind; turn: number }, present: readonly Student[], teachers: readonly Teacher[]): ShowCast {
   const { kind, turn } = show, spots: ShowSpot[] = [];
   const classes = [...groupByClass(present)].sort((a, b) => compareClass(a[0], b[0])), turnClass = classes[turn % Math.max(1, classes.length)]?.[1] ?? [];
   const queue = [...present].sort((a, b) => hashId(a.id + state.date, 61) - hashId(b.id + state.date, 61));
@@ -44,10 +43,15 @@ export function castShow(state: Pick<SchoolState, 'date'>, show: { kind: ShowKin
     for (const s of out) queue.splice(queue.indexOf(s), 1);
     return out;
   };
-  const crowd = (n: number, at: (i: number) => { x: number; y: number }, look: number, prop?: FestProp, poses: readonly Pose[] = WATCH) => take(n).forEach((s, i) => {
-    const held = prop && i % 2 === 0, { x, y } = at(i);
-    spots.push({ id: s.id, x, y, pose: held ? 'hold_up' : poses[i % poses.length] as Pose, facing: x < look ? 1 : -1, ...(held ? { prop } : {}) });
-  });
+  /** Người xem đứng hoặc ngồi theo lớp, lớp trưởng đứng đầu cầm biển. */
+  const crowd = (n: number, area: LineArea, look: number, { prop, poses = WATCH, seat }: { prop?: FestProp; poses?: readonly Pose[]; seat?: Pose } = {}) => {
+    const teams = pickEven(state, queue, n), chosen = new Set(teams.flatMap(([, mates]) => mates.map((s) => s.id)));
+    for (let i = queue.length - 1; i >= 0; i--) if (chosen.has(queue[i]?.id ?? '')) queue.splice(i, 1);
+    lineUp(state, teams, area).forEach(({ sign, ...at }, i) => {
+      const held = prop && !sign && i % 2 === 0;
+      spots.push({ ...at, pose: seat ?? (sign ? 'idle' : held ? 'hold_up' : poses[i % poses.length] as Pose), facing: at.x < look ? 1 : -1, ...(held ? { prop } : {}), ...(sign ? { sign } : {}), ...(seat ? { stool: true as const } : {}) });
+    });
+  };
   const staff = (n: number, x: number, y: number, prop?: FestProp) => teachers.slice(0, n).forEach((t, i) => spots.push({ id: t.id, x: x + i * 19, y: y + (i % 2) * 5, pose: i % 3 === 1 ? 'talk' : 'idle', facing: 1, ...(prop ? { prop } : {}) }));
   let tug: ShowCast['tug'] = null;
 
@@ -58,15 +62,15 @@ export function castShow(state: Pick<SchoolState, 'date'>, show: { kind: ShowKin
       const order = [2, 3, 1, 4, 0, 5];
       team.forEach((s, i) => { const slot = order[i] ?? i; spots.push({ id: s.id, x: 148 + slot * 19, y: 465 + (slot % 2) * 3, pose: i === 0 ? 'talk' : i % 2 ? 'cheer' : 'wave', facing: slot < 3 ? 1 : -1 }); });
       staff(5, 14, 506, 'bo_hoa');
-      // Khán giả đứng kín sân, quay lưng nhìn lên sân khấu; trường nhỏ thì tụm lại phía trước.
-      const fans = Math.min(120, Math.ceil(queue.length * 0.7)), wide = fans > 40 ? 24 : 13;
-      crowd(fans, rows(wide === 24 ? 42 : 130, 534, wide, 14), 196, undefined, ['back', 'back', 'cheer', 'back', 'back', 'back', 'wave']);
+      // Khán giả ngồi ghế nhựa theo lớp, nhìn lên sân khấu; trường nhỏ thì tụm lại phía trước.
+      const fans = Math.min(120, Math.ceil(queue.length * 0.7)), wide = fans > 40;
+      crowd(fans, { x: wide ? 34 : 110, y: 528, w: wide ? 500 : 260, gapX: 19, gapY: 15, depth: wide ? 8 : 5 }, 196, { seat: 'sit_back' });
       break;
     }
     case 'keo_co': {
       const players = take(8);
       if (players.length === 8) tug = { ...TUG, players: players.map((s) => s.id) };
-      crowd(Math.min(56, Math.ceil(queue.length * 0.5)), rows(284, 503, 14, 12), TUG.x);
+      crowd(Math.min(56, Math.ceil(queue.length * 0.5)), { x: 276, y: 498, w: 290, gapX: 20, gapY: 12, depth: 4, front: 'duoi' }, TUG.x);
       take(4).forEach((s, i) => spots.push({ id: s.id, x: 92 + i * 27, y: 520 + (i % 2) * 3, pose: i < 2 ? 'sit_floor' : 'talk', facing: i % 2 ? -1 : 1 }));
       break;
     }
@@ -75,27 +79,25 @@ export function castShow(state: Pick<SchoolState, 'date'>, show: { kind: ShowKin
       if (drummer) spots.push({ id: drummer.id, x: 222, y: 568, pose: 'racket', facing: 1 });
       take(1).forEach((s) => spots.push({ id: s.id, x: 194, y: 574, pose: 'cheer', facing: 1 }));
       staff(3, 40, 512);
-      crowd(Math.min(75, Math.ceil(queue.length * 0.7)), rows(290, 482, 13, 11), LION.x, lantern ? 'den_cam_tay' : undefined);
+      crowd(Math.min(75, Math.ceil(queue.length * 0.7)), { x: 282, y: 478, w: 280, gapX: 20, gapY: 11, depth: 6, front: 'duoi' }, LION.x, lantern ? { prop: 'den_cam_tay' } : {});
       break;
     }
     case 'chuong_vang': {
-      // Mỗi lớp góp đều người thi, ngồi thành hàng giữa sân.
-      for (let i = 0; i < 28; i++) {
-        const mates = classes[i % Math.max(1, classes.length)]?.[1] ?? [], s = take(1, mates)[0] ?? take(1)[0];
-        if (s) spots.push({ id: s.id, x: 326 + (i % 7) * 33, y: 506 + Math.floor(i / 7) * 24, pose: 'sit_floor', facing: -1, prop: 'bang_dap_an' });
-      }
+      // Mỗi lớp góp đều người thi, ngồi ghế nhựa thành hàng dọc giữa sân; các lớp còn lại ngồi cổ vũ.
+      const players = Array.from({ length: 28 }, (_, i) => take(1, classes[i % Math.max(1, classes.length)]?.[1] ?? [])[0] ?? take(1)[0]).filter((s) => s !== undefined).sort((a, b) => compareClass(a.classId ?? '10A1', b.classId ?? '10A1'));
+      players.forEach((s, i) => spots.push({ id: s.id, x: 330 + Math.floor(i / 4) * 33, y: 508 + (i % 4) * 24, pose: 'sit_side', facing: -1, prop: 'bang_dap_an', stool: true }));
       teachers.slice(0, 1).forEach((t) => spots.push({ id: t.id, x: 288, y: 500, pose: 'teach', facing: 1 }));
-      crowd(Math.min(48, queue.length), rows(30, 534, 12), 400);
+      crowd(Math.min(60, queue.length), { x: 22, y: 530, w: 262, gapX: 20, gapY: 14, depth: 6 }, 400, { seat: 'sit_side' });
       break;
     }
     case 'chup_anh': {
       // Lần lượt từng lớp đứng dưới cổng hoa, hàng trước ngồi, hàng sau đứng.
-      const group = take(12, turnClass), back = group.slice(0, 7), lead = teachers.find((t) => t.homeroomClass === turnClass[0]?.classId);
-      back.forEach((s, i) => spots.push({ id: s.id, x: 142 + i * 18, y: 492, pose: i % 3 === 0 ? 'cheer' : i % 3 === 1 ? 'wave' : 'hold_up', facing: i < 4 ? 1 : -1 }));
+      const head = turnClass[0]?.classId ? signBearer(state, turnClass[0].classId, turnClass) : undefined, group = take(12, head ? [head, ...turnClass.filter((s) => s !== head)] : turnClass), back = group.slice(0, 7), lead = teachers.find((t) => t.homeroomClass === turnClass[0]?.classId);
+      back.forEach((s, i) => spots.push({ id: s.id, x: 142 + i * 18, y: 492, pose: i % 3 === 0 ? 'cheer' : i % 3 === 1 ? 'wave' : 'hold_up', facing: i < 4 ? 1 : -1, ...(s === head && s.classId ? { sign: s.classId, pose: 'idle' as const } : {}) }));
       group.slice(7).forEach((s, i) => spots.push({ id: s.id, x: 156 + i * 21, y: 506, pose: 'sit_floor', facing: i < 3 ? 1 : -1 }));
       if (lead) spots.push({ id: lead.id, x: 120, y: 496, pose: 'idle', facing: 1 });
       take(1).forEach((s) => spots.push({ id: s.id, x: 290, y: 528, pose: 'hold_up', facing: -1, prop: 'may_anh' }));
-      crowd(Math.min(50, Math.ceil(queue.length * 0.5)), rows(334, 512, 10, 16), 440);
+      crowd(Math.min(50, Math.ceil(queue.length * 0.5)), { x: 326, y: 506, w: 230, gapX: 20, gapY: 15, depth: 4 }, 440);
       break;
     }
   }

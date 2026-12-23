@@ -7,7 +7,10 @@ import type { Room, RoomTypeId, SlotSize } from '../types';
  * Mặt đất cố định ở `groundY`, xây cao thì thế giới mở lên phía số âm, xây dài thì mở sang phải.
  */
 export const ROOM_H = 160;
-export const SLAB = 10;
+/** Hành lang chạy dọc trước các phòng: mặt sàn sâu bao nhiêu và gờ sàn dày bao nhiêu. */
+export const WALKWAY = 38;
+export const EDGE = 11;
+export const SLAB = WALKWAY + EDGE;
 export const FLOOR_STRIDE = ROOM_H + SLAB;
 /** Đường chân tường sau và độ thụt của hai tường bên trong phòng phối cảnh. */
 export const FLOOR_LINE = 104;
@@ -97,6 +100,9 @@ export function getSlot(id: string): Slot {
 }
 
 export const roomRect = (room: Pick<Room, 'slot'>): Rect => getSlot(room.slot).rect;
+/** Dòng chân người đi trên hành lang, và bề rộng mà họ tản ra hai bên dòng ấy. */
+export const hallLine = (floor: number): number => floorBaseline(floor) + (floor > 1 ? 21 : 8);
+export const hallSpread = (floor: number): number => (floor > 1 ? 7 : 3);
 export const floorBaseline = (floor: number): number => WORLD.groundY - (floor - 1) * FLOOR_STRIDE;
 
 export type SpotPose = 'sit_back' | 'sit_side' | 'read' | 'idle' | 'racket' | 'run' | 'talk' | 'wave' | 'write' | 'sit_chat' | 'back' | 'sweep' | 'push';
@@ -222,6 +228,10 @@ export const YARD_SPOTS: readonly Spot[] = [
 ];
 export const CORRIDOR_SPOTS: readonly Spot[] = [
   { x: 648, y: 684, pose: 'read', facing: 1 }, { x: 690, y: 690, pose: 'talk', facing: 1 }, { x: 716, y: 688, pose: 'talk', facing: -1 },
+];
+/** Đứng chơi bên lan can trước lớp học, tính từ mép trái của phòng và mép hành lang. */
+export const BALCONY_SPOTS: readonly Spot[] = [
+  { x: 62, y: 30, pose: 'talk', facing: 1 }, { x: 86, y: 31, pose: 'idle', facing: -1 }, { x: 214, y: 29, pose: 'wave', facing: 1 }, { x: 240, y: 31, pose: 'talk', facing: -1 },
 ];
 /** Bảng tin và bồn rửa tay dựng sát hàng cây, chừa trọn khoảng sân. */
 export const NOTICE_BOARD = { x: 380, base: 450 } as const;

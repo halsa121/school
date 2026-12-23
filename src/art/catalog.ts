@@ -41,7 +41,7 @@ function scenerySprites(): NamedSprite[] {
     { name: 'canh/bon_hoa', px: Art.paintPlantBox() },
     { name: 'canh/cot_co', px: Art.paintFlagPole() },
     ...Array.from({ length: 8 }, (_, i) => ({ name: `canh/co_${i}`, px: Art.paintFlag(i) })),
-    { name: 'canh/hanh_lang_2', px: Art.paintCorridor(false, 2) },
+    { name: 'canh/hanh_lang_2', px: Art.paintCorridor(2) },
     { name: 'canh/mai_dau', px: Art.paintRoofHead() },
     { name: 'canh/mai_doan_0', px: Art.paintRoofTile(false) },
     { name: 'canh/mai_doan_1', px: Art.paintRoofTile(true) },

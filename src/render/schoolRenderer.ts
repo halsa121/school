@@ -21,15 +21,15 @@ import { wardrobeOf, type Wardrobe, withBag } from '../engine/wardrobe';
 import { LION } from '../engine/festivalScene';
 import type { Stall } from '../engine/vendors';
 import { isRaining, weatherToday } from '../engine/weather';
-import { FLOOR_STRIDE, NOTICE_BOARD, ROOM_H, ROOM_SPOTS, SHED_DOOR, SLOTS, WASH_TROUGH, WORLD, YARD_SLOT, frameRight, frameTop, getSlot, inFrame, roomRect, stairBays, worldWidth, type Rect, type Slot } from '../engine/worldLayout';
-import type { Appearance, Person, Room, RoomLevel, RoomTypeId, SchoolState } from '../types';
+import { EDGE, FLOOR_STRIDE, NOTICE_BOARD, ROOM_H, ROOM_SPOTS, SHED_DOOR, SLAB, SLOTS, WALKWAY, WASH_TROUGH, WORLD, YARD_SLOT, frameRight, frameTop, getSlot, inFrame, roomRect, stairBays, worldWidth, type Rect, type Slot } from '../engine/worldLayout';
+import type { ClassId, Appearance, Person, Room, RoomLevel, RoomTypeId, SchoolState } from '../types';
 import { todayKind } from '../engine/dayEngine';
 import { bellsOf } from '../engine/bells';
 import { PRINCIPAL_ID, principalAt, principalLook } from '../engine/principal';
 import type { Speech } from '../engine/talks';
 import { CHAR_H, CHAR_W, FOOT_Y, MID_X, asset, assetState, bubbleSprite, characterSprite, readySprite, setCharacterDetail, setPaintBudget, outlineOf, pixelText, heightOf, stamp, widthOf } from './assets';
 import { GRIP, bannerSprite, chalkSprite, decorBox, decorToday, festSprite, isTool, toolSprite } from './festive';
-import { UNDER, paintBasketball, paintHandSign, paintHoop, paintNoticeBoard, paintWashTrough } from '../art/tools';
+import { CLASS_SIGN, STACK_MAX, STOOL, STOOL_COLORS, UNDER, paintClassSign, paintStool, paintStoolStack, paintBasketball, paintHandSign, paintHoop, paintNoticeBoard, paintWashTrough } from '../art/tools';
 import type { ToolId } from '../data/activities';
 import { GUEST_ID } from '../engine/activities';
 import { banner, baselineIn, drawSignTexts, fitText, plate, sizeIn, type SignText } from './signs';
@@ -75,6 +75,8 @@ const extra = (gender: 'nam' | 'nu', hairStyle: Appearance['hairStyle'], skin: A
 const outside = (a: Actor): boolean => (a.zone === 'walk' && a.task !== 'truc_cong' && a.task !== 'xung_kich') || a.vehicle !== null || (a.zone === 'yard' && a.route.length > 0 && a.costume === null);
 /** Tư thế có thể chuyển sang cầm ô. */
 const UPRIGHT: ReadonlySet<Pose> = new Set<Pose>(['idle', 'talk', 'wave', 'walk', 'walk_back', 'run', 'back', 'hands_back', 'hold_up', 'read', 'snack', 'eat']), STEPPING: ReadonlySet<Pose> = new Set<Pose>(['walk', 'walk_back', 'run', 'hands_back']);
+const classOf = (person: Person | undefined): ClassId | null => (person?.kind === 'student' ? person.classId : null);
+const stoolHue = (classId: ClassId | null): number => (classId ? Math.floor(hashId(classId, 147) * STOOL_COLORS.length) : 0);
 const parkedKind = (person: Person | undefined): OwnVehicle => (person && ownVehicleOf(person)) ?? 'xe_dap';
 const GUARD: Extra = { look: extra('nam', 'nam_crew', 'ngam'), costume: 'bao_ve', pose: 'idle', x: 326, y: 717, flip: true };
 const GUARD_WET: Extra = { ...GUARD, costume: 'bh_ao_mua' };
@@ -253,15 +255,15 @@ export class SchoolRenderer {
     const g = state.grounds, top = frameTop(g), right = frameRight(g), left = WORLD.roomsX - 9, wall = WORLD.corridorX - 16;
     ctx.fillStyle = '#5a767c';
     ctx.fillRect(left, top - 4, right - left + 8, WORLD.groundY - top + 8);
-    ctx.fillStyle = '#7b969a';
-    for (let f = 1; f <= g.floors; f++) ctx.fillRect(left, WORLD.groundY - (f - 1) * FLOOR_STRIDE - ROOM_H - 9, right - left + 6, 2);
     ctx.fillStyle = '#3f545b';
     ctx.fillRect(right + 5, top - 4, 3, WORLD.groundY - top + 8);
     ctx.fillRect(left, WORLD.groundY + 2, right - left + 8, 2);
     for (let f = 1; f <= g.floors; f++) {
       const y = WORLD.groundY - (f - 1) * FLOOR_STRIDE - ROOM_H;
-      if (seen({ x: wall, y, w: 180, h: 190 })) stamp(ctx, asset(f === 1 ? 'canh/hanh_lang_tret' : `canh/hanh_lang_${f % 3}`, () => Art.paintCorridor(f === 1, f % 3)), wall, y);
-      for (const bay of stairBays(g)) if (seen({ x: bay - 16, y, w: 180, h: 190 })) stamp(ctx, asset(`canh/cau_thang_${f % 3}`, () => Art.paintCorridor(false, f % 3, true)), bay - 16, y);
+      if (seen({ x: wall, y, w: 180, h: 190 })) stamp(ctx, asset(`canh/hanh_lang_${f % 3}`, () => Art.paintCorridor(f % 3)), wall, y);
+      for (const bay of stairBays(g)) if (seen({ x: bay - 16, y, w: 180, h: 190 })) stamp(ctx, asset(`canh/cau_thang_${f % 3}`, () => Art.paintCorridor(f % 3, true)), bay - 16, y);
+      this.tiled(seen, wall - 4, right + 14, y + ROOM_H, SLAB, (w, x) => stampPart(ctx, asset(f === 1 ? 'canh/them_nha' : 'canh/loi_di', () => Art.paintWalkway(f === 1)), 0, w, x, y + ROOM_H));
+      ctx.fillStyle = '#35453b'; for (const x of [wall - 5, right + 14]) ctx.fillRect(x, y + ROOM_H + (f === 1 ? 0 : WALKWAY), 1, f === 1 ? 18 : EDGE);
     }
     // Mái: đầu mái có tum cầu thang, phần còn lại ghép từ các đoạn giống nhau.
     const roof = top - Art.PARAPET - Art.ROOF_BASE, solar = state.level >= 8 ? 1 : 0, tile = Art.ROOF_TILE;
@@ -280,6 +282,10 @@ export class SchoolRenderer {
       this.signs.push({ text: 'ĐẤT TRỐNG', cx: lot.x + 100, base: lot.y + 34, size: 18, color: '#bb342d' });
     }
   }
+  /** Ghép một dải dài từ các đoạn hành lang giống nhau, chỉ vẽ đoạn đang nhìn thấy. */
+  private tiled(seen: (r: Rect) => boolean, from: number, to: number, y: number, h: number, draw: (w: number, x: number) => void): void {
+    for (let x = from; x < to; x += Art.WALK_TILE) { const w = Math.min(Art.WALK_TILE, to - x); if (seen({ x, y, w, h })) draw(w, x); }
+  }
   private drawFrontRails(ctx: CanvasRenderingContext2D, state: SchoolState, seen: (r: Rect) => boolean): void {
     const g = state.grounds, y = frameTop(g) - Art.PARAPET - 21, end = frameRight(g) + 11, tile = Art.ROOF_TILE;
     for (let x = WORLD.corridorX - 15; x < end; x += tile) {
@@ -287,10 +293,8 @@ export class SchoolRenderer {
       if (seen({ x, y, w, h: 24 })) stampPart(ctx, asset('canh/lan_can_mai', Art.paintRoofRail), 0, w, x, y);
     }
     for (let f = 2; f <= g.floors; f++) {
-      for (const left of [WORLD.corridorX, ...stairBays(g)]) {
-        const at = { x: left - 6, y: WORLD.groundY - (f - 1) * FLOOR_STRIDE - 29, w: 170, h: 26 };
-        if (seen(at)) stamp(ctx, asset('canh/lan_can', Art.paintHallRail), at.x, at.y);
-      }
+      const y = WORLD.groundY - (f - 1) * FLOOR_STRIDE + WALKWAY - Art.RAIL_H + 2;
+      this.tiled(seen, WORLD.corridorX - 20, end + 3, y, Art.RAIL_H, (w, x) => stampPart(ctx, asset('canh/lan_can', Art.paintHallRail), 0, w, x, y));
     }
   }
 
@@ -383,6 +387,8 @@ export class SchoolRenderer {
       if (a.vehicle && !leading) this.mount(pen, a.personId, a.vehicle, x, ground, a.facing < 0, Math.floor(a.animTime * fps));
       const under = a.prop && isTool(a.prop) && UNDER.has(a.prop) && (a.dining || a.route.length === 0);
       if (under) this.heldProp(pen, a, a.prop as ToolId, x, y, time);
+      const there = a.route.length === 0, sitting = a.pose.startsWith('sit') || a.pose.startsWith('sleep'), hue = a.stool ? stoolHue(classOf(person)) : 0;
+      if (a.stool && there && (sitting || a.pose !== 'back')) this.stool(pen, hue, x - (sitting ? (a.pose === 'sit_side' ? 3 * a.facing : 0) : 0), y + (sitting ? 1 : -3));
       pen.fillStyle = 'rgba(98,70,76,.26)';
       if (!a.vehicle && (a.pose === 'sit_floor' || (!a.pose.includes('sit') && !a.pose.includes('sleep')))) { pen.fillRect(x - 11, y - 1, 23, 1); pen.fillRect(x - 13, y, 27, 1); pen.fillRect(x - 8, y + 1, 17, 1); }
       if (focus(this.hovered) || focus(this.selected)) this.sprite(pen, outlineOf(sprite), x, y, a.facing < 0, 2);
@@ -393,6 +399,10 @@ export class SchoolRenderer {
       const outdoors = a.zone === 'yard' || a.zone === 'walk';
       if (outdoors && a.route.length > 0 && !a.vehicle) drawSplash(pen, now.get('vung_nuoc') ?? 0, x, y, a.animTime);
       if (outdoors && now.has('ret_buot')) drawBreath(pen, x, y - (person.kind === 'teacher' ? 3 : 0), a.facing, a.animTime + hashId(a.personId, 64) * 5);
+      // Đứng quay lưng thì ghế ở phía sau, gần người xem hơn; đi đường thì xách ghế bên hông.
+      if (a.stool && there && !sitting && a.pose === 'back') this.stool(pen, hue, x, y + 5);
+      else if (a.stool && !there) this.stool(pen, hue, x + 11 * a.facing, y - 11 - (Math.floor(a.animTime * fps) % 4 > 1 ? 1 : 0));
+      if (a.sign) this.classSign(pen, a.sign, x + (there && a.pose === 'back' ? 0 : 11 * a.facing), y - (there ? 0 : 6) + (there && a.pose === 'back' ? -4 : 0), !whole, there && a.pose === 'back');
       if (a.snack && !a.vehicle) this.snack(pen, a, a.snack, x, y);
       if (leading && a.vehicle) this.mount(pen, a.personId, a.vehicle, x + 17 * a.facing, ground + 1, a.facing < 0, Math.floor(a.animTime * 4));
       if (a.prop && !under && a.route.length === 0) this.heldProp(pen, a, a.prop, x, y, time);
@@ -493,11 +503,15 @@ export class SchoolRenderer {
       ctx.drawImage(pane.canvas, rect.x, rect.y, rect.w, rect.h);
       this.drawn.push(...pane.drawn);
     });
+    // Bao nhiêu ghế, và biển của lớp nào, đang ở ngoài lớp.
+    const corner = new Map<ClassId, { out: number; sign: boolean }>();
+    for (const a of actors) { const id = a.stool || a.sign ? a.sign ?? classOf(people.get(a.personId)) : null; if (!id) continue; const now = corner.get(id) ?? { out: 0, sign: false }; if (a.stool) now.out++; if (a.sign) now.sign = true; corner.set(id, now); }
     for (const room of shown) {
       const rect = roomRect(room), slot = getSlot(room.slot);
       const line = banner(ctx, room.type, room.level, slot.floor, slot.column, rect.x, rect.y);
       if (line) this.signs.push(line);
       this.plate(ctx, getRoomSign(room), rect.x + rect.w / 2, rect.y + (room.type === 'phong_hoc' ? 1 : 6));
+      if (room.classId && getSlot(room.slot).id !== 'san') this.classCorner(ctx, room.classId, rect, corner.get(room.classId));
       if (room.classId && state.emulation.flagClass === room.classId) stamp(ctx, asset('do_vat/co_thi_dua', paintPennant), rect.x + 70, rect.y + 2);
     }
     for (let floor = 1; floor <= state.grounds.floors; floor++) {
@@ -665,6 +679,21 @@ export class SchoolRenderer {
   }
 
   /** Vẽ hình với điểm neo (ax, ay) đặt tại (x, y), lật ngang nếu cần. */
+  private stool(ctx: CanvasRenderingContext2D, hue: number, x: number, y: number): void {
+    stamp(ctx, asset(`do_vat/ghe_nhua_${hue}`, () => paintStool(hue)), Math.round(x - STOOL.w / 2), Math.round(y - STOOL.h + 2));
+  }
+  /** Biển lớp; `raised`: giơ cao quá đầu người đứng trước. Chữ viết sau cùng cho nét. */
+  private classSign(ctx: CanvasRenderingContext2D, classId: ClassId, x: number, y: number, written: boolean, raised = false): void {
+    const left = Math.round(x - CLASS_SIGN.w / 2), top = Math.round(y - CLASS_SIGN.h - (raised ? 12 : 8));
+    stamp(ctx, asset('do_vat/bien_lop', paintClassSign), left, top);
+    if (written) this.signs.push({ text: classId, cx: left + 15.5, base: top + 15, size: fitText(classId, 23, 15), color: '#b3261f', night: '#6d0a12' });
+  }
+  /** Cuối lớp: ghế nhựa xếp chồng và biển lớp dựng góc phòng, vắng đi khi các em mang xuống sân. */
+  private classCorner(ctx: CanvasRenderingContext2D, classId: ClassId, rect: Rect, out: { out: number; sign: boolean } | undefined): void {
+    const left = Math.max(0, 2 * STACK_MAX - (out?.out ?? 0)), hue = stoolHue(classId);
+    for (const [n, dx, dy] of [[Math.max(0, left - STACK_MAX), 283, 150], [Math.min(STACK_MAX, left), 290, 160]] as const) if (n > 0) { const image = asset(`do_vat/chong_ghe_${hue}_${n}`, () => paintStoolStack(hue, n)); stamp(ctx, image, rect.x + dx - 10, rect.y + dy - heightOf(image)); }
+    if (!out?.sign) this.classSign(ctx, classId, rect.x + 14, rect.y + 168, true);
+  }
   private flipped(ctx: CanvasRenderingContext2D, image: HTMLCanvasElement, x: number, y: number, ax: number, ay: number, flip: boolean): void {
     ctx.save();
     ctx.translate(Math.round(x), Math.round(y - ay));

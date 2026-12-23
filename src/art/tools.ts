@@ -95,3 +95,27 @@ export const paintHandSign = (kind: number): Px => object(20, 20, (p) => {
   else if (kind === 1) { p.box(6, 7, 8, 7, skin, line); for (let i = 0; i < 4; i++) p.box(6 + i * 2.1, 3, 1.6, 5, skin, line); }
   else { p.line(9, 9, 6, 3, line, 3); p.line(11, 9, 14, 3, line, 3); p.line(9, 9, 6, 3, skin, 1.6); p.line(11, 9, 14, 3, skin, 1.6); p.ellipse(10, 11, 4, 3, skin, line); }
 }, { line: 0.6 });
+
+/** Ghế nhựa của trường: mỗi lớp một màu cho khỏi lẫn. */
+export const STOOL_COLORS: readonly Hex[] = [0x4a8fd6, 0xe0594a, 0x46a874, 0xe9a93c];
+export const STOOL = { w: 20, h: 18, seat: 13 } as const;
+function stoolAt(p: Px, cx: number, base: number, color: Hex): void {
+  const ramp = dyeRamp(color), top = base - STOOL.seat;
+  // Bốn chân choãi, ở giữa khoét rỗng; mặt ghế bo tròn có lỗ thoát nước.
+  p.part(INK, (q) => { q.poly([[cx - 6, top + 2], [cx + 6, top + 2], [cx + 8, base], [cx + 4, base], [cx + 3, top + 7], [cx - 3, top + 7], [cx - 4, base], [cx - 8, base]], (x) => (x < cx - 3 ? ramp[1] : x > cx + 3 ? ramp[3] : ramp[2]) as Hex); });
+  p.part(INK, (q) => q.poly([[cx - 7, top], [cx - 5, top - 2], [cx + 5, top - 2], [cx + 7, top], [cx + 7, top + 2], [cx - 7, top + 2]], (_, y) => (y < top + 0.6 ? ramp[0] : ramp[1]) as Hex));
+  p.rect(cx - 2, top - 1, 4, 1, ramp[2] as Hex); p.rect(cx - 6, top + 1.5, 12, 0.5, ramp[3] as Hex);
+}
+export const paintStool = (color: number): Px => object(STOOL.w, STOOL.h, (p) => { shadow(p, 10, 16, 9, 1.5); stoolAt(p, 10, 16, STOOL_COLORS[color] ?? 0x4a8fd6); }, { line: 0.6 });
+/** Chồng ghế úp vào nhau ở cuối lớp. */
+export const STACK_MAX = 12;
+export const paintStoolStack = (color: number, count: number): Px => object(STOOL.w, STOOL.h + STACK_MAX * 3, (p) => {
+  const base = STOOL.h + STACK_MAX * 3 - 2; shadow(p, 10, base, 9, 1.5);
+  for (let i = 0; i < count; i++) stoolAt(p, 10, base - i * 3, STOOL_COLORS[color] ?? 0x4a8fd6);
+}, { line: 0.6 });
+/** Biển lớp: tấm gỗ viền đỏ gắn trên cán tre, chữ viết sau bằng phông VT323. */
+export const CLASS_SIGN = { w: 32, h: 66, board: 17 } as const;
+export const paintClassSign = (): Px => object(CLASS_SIGN.w, CLASS_SIGN.h, (p) => {
+  p.box(15, 16, 2, 49, 0xc69a5c, INK_SOFT); for (const y of [28, 40, 52]) p.rect(15, y, 2, 1, 0x9a7340);
+  p.box(1, 1, 29, CLASS_SIGN.board, (_, y) => (y < 3 ? 0xe2574a : 0xc8402f) as Hex, INK); p.rect(3, 3, 25, CLASS_SIGN.board - 4, (x, y) => (x + y > 38 ? 0xfaf0d6 : 0xfffaea) as Hex);
+}, { line: 0.6 });

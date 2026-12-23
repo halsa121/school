@@ -1,4 +1,4 @@
-import { ROOM_H, SLAB, WORLD } from '../engine/worldLayout';
+import { EDGE, ROOM_H, SLAB, WALKWAY, WORLD } from '../engine/worldLayout';
 import { block, bush, plant, shadow } from './furniture';
 import { INK, INK_SOFT, R } from './ramps';
 import { soften } from './soften';
@@ -383,21 +383,38 @@ function corridor(px: Px, seed: number): void {
 }
 
 /** Một tầng hành lang cùng cầu thang; tầng trên có dầm xanh đỡ sàn, gian giữa nhà không có bậc thềm và gờ thò ra sân. Gốc hình lệch (16, 0) so với mép trái phòng hành lang. */
-export function paintCorridor(ground: boolean, seed: number, middle = false): Px {
-  const w = WORLD.roomsX - CX - 9, px = finePx(w + 16, ROOM_H + 28);
+export function paintCorridor(seed: number, middle = false): Px {
+  const w = WORLD.roomsX - CX - 9, px = finePx(w + 16, ROOM_H + 2);
   px.ox = 16;
   corridor(px, seed);
-  if (middle) { px.box(-1, ROOM_H, w + 1, SLAB, (_, y) => (y < ROOM_H + 3 ? R.stone[1] : R.stone[2]) as Hex, INK); px.box(-9, -SLAB, 9, ROOM_H + SLAB * 2, (x) => (x < -6 ? R.green[0] : x > -3 ? R.green[3] : R.green[1]) as Hex, INK); return soften(px, { round: false }); }
-  if (ground) for (let i = 0; i < 3; i++) px.box(-14 - i * 3, ROOM_H + i * 5 - 1, WORLD.corridorW + 18 + i * 5, 6, R.stone[1 + i] as Hex, INK);
-  else px.box(-16, ROOM_H - 6, WORLD.corridorW + 16, 22, (x, y) => ditherRamp([R.green[0], R.green[1], R.green[2]], (y - ROOM_H + 6) / 24 + (smoothNoise(x / 12, y / 5, 3) > 0.68 ? 0.4 : 0), x, y), INK);
-  px.box(-8, -SLAB, 15, ROOM_H + SLAB + (ground ? 0 : 10), (x) => (x < -3 ? R.green[0] : x > 2 ? R.green[3] : R.green[1]) as Hex, INK);
+  if (middle) { px.box(-9, -1, 9, ROOM_H + 1, (x) => (x < -6 ? R.green[0] : x > -3 ? R.green[3] : R.green[1]) as Hex, INK); return soften(px, { round: false }); }
+  px.box(-8, -1, 15, ROOM_H + 2, (x) => (x < -3 ? R.green[0] : x > 2 ? R.green[3] : R.green[1]) as Hex, INK);
   return soften(px, { round: false });
 }
-/** Lan can hành lang các tầng trên, vẽ đè lên người đứng phía sau. */
+/** Bề ngang mỗi đoạn hành lang lặp lại. */
+export const WALK_TILE = 240;
+/** Mặt hành lang chạy dọc trước các phòng, nối liền các cầu thang; tầng trệt là thềm nhà hai bậc. */
+export function paintWalkway(ground: boolean): Px {
+  const px = finePx(WALK_TILE, SLAB), deep = ground ? 13 : WALKWAY, W = WALK_TILE;
+  // Mặt sàn gạch: sát phòng khuất sáng, càng ra ngoài càng sáng.
+  px.rect(0, 0, W, deep, (x, y) => ditherRamp([R.floorGrey[0], R.floorGrey[1], R.floorGrey[2], R.floorGrey[3]], Math.max(0, 0.62 - (y / deep) * 0.6) + smoothNoise((x % W) / 24, y / 9, 11) * 0.12, x, y));
+  px.rect(0, 0, W, 1, INK_SOFT); for (let x = 0; x < W; x++) { px.tint(x, 1, 0x4a4456, 0.4); px.tint(x, 2, 0x4a4456, 0.25); px.tint(x, 3, 0x4a4456, 0.12); }
+  for (const d of ground ? [6] : [10, 23]) for (let x = 0; x < W; x++) px.tint(x, d, R.floorGrey[4], 0.45);
+  for (let i = 0; i * 24 < W; i++) for (let y = 3; y < deep; y++) px.tint(i * 24 + Math.round((y / deep) * 4), y, R.floorGrey[4], 0.35);
+  if (ground) { px.rect(0, deep, W, 4, R.stone[0]); px.rect(0, deep + 1, W, 4, R.stone[2]); px.rect(0, deep, W, 1, R.stone[0]); px.rect(0, deep + 5, W, 1, INK); return soften(px, { round: false }); }
+  // Gờ sàn sơn xanh cùng màu gờ mái.
+  px.rect(0, deep, W, 1, INK); px.rect(0, deep + 1, W, EDGE - 2, (x, y) => (y < deep + 3 ? R.green[0] : ditherRamp([R.green[1], R.green[2], R.green[3]], (y - deep) / 14 + (smoothNoise((x % W) / 15, y / 4, 3) > 0.7 ? 0.25 : 0), x, y))); px.rect(0, SLAB - 1, W, 1, INK);
+  return soften(px, { round: false });
+}
+/** Lan can hành lang: trụ vuông cách đều, tay vịn dày, vẽ đè lên người đi phía sau. */
+export const RAIL_H = 24;
 export function paintHallRail(): Px {
-  const px = finePx(WORLD.corridorW + 8, 26);
-  railing(px, 0, 3, WORLD.corridorW + 6, 22, 9);
-  return soften(px);
+  const px = finePx(WALK_TILE, RAIL_H), W = WALK_TILE;
+  for (let x = 6; x < W; x += 10) if (x % 60 > 5) { px.rect(x, 4, 2, RAIL_H - 5, R.steelBlue[1]); px.rect(x + 2, 4, 1, RAIL_H - 5, INK_SOFT); }
+  px.rect(0, RAIL_H - 4, W, 2, R.steelBlue[2]); px.rect(0, RAIL_H - 2, W, 1, INK_SOFT);
+  for (let x = 0; x < W; x += 60) px.box(x, 1, 6, RAIL_H - 1, (i) => (i - x < 2 ? R.wallCream[0] : i - x < 4 ? R.wallCream[1] : R.wallCream[3]) as Hex, INK);
+  px.rect(0, 0, W, 1, INK); px.rect(0, 1, W, 1, R.steelBlue[0]); px.rect(0, 2, W, 2, R.steelBlue[1]); px.rect(0, 4, W, 1, INK);
+  return soften(px, { round: false });
 }
 
 /** Bề ngang mỗi đoạn mái lặp lại. */

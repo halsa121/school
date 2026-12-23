@@ -1,6 +1,6 @@
 import { LA_XOAY } from '../art/library/weather';
 import { finePx, hash2, mixHex, smoothNoise, type Hex } from '../art/px';
-import { WORLD } from '../engine/worldLayout';
+import { FLOOR_STRIDE, WORLD } from '../engine/worldLayout';
 import type { Phenomena } from '../engine/phenomena';
 import { isRaining, type Weather } from '../engine/weather';
 import { asset, stamp, widthOf } from './assets';
@@ -209,7 +209,7 @@ export function drawWeather(ctx: CanvasRenderingContext2D, weather: Weather, now
   if (on('nom_am') > 0) {
     ctx.fillStyle = 'rgba(224,236,230,.13)'; ctx.fillRect(x, y, w, h);
     // Sàn các tầng loáng nước, tường đọng giọt chảy xuống.
-    for (let floor = WORLD.groundY; floor > b.y; floor -= 170) for (let i = Math.floor(Math.max(x, b.x) / 26); i * 26 < Math.min(x + w, b.x + b.w); i++) {
+    for (let floor = WORLD.groundY; floor > b.y; floor -= FLOOR_STRIDE) for (let i = Math.floor(Math.max(x, b.x) / 26); i * 26 < Math.min(x + w, b.x + b.w); i++) {
       const u = i * 26 + hash2(i, floor) * 18;
       ctx.fillStyle = `rgba(255,255,255,${0.4 + 0.35 * Math.sin(time * 1.4 + i)})`; ctx.fillRect(Math.round(u), floor - 4 - Math.round(hash2(i, 3) * 26), 5 + (i % 4) * 3, 0.75);
       const drip = frac(time * 0.07 + hash2(i, floor + 1)); if (i % 2) { ctx.fillStyle = 'rgba(244,251,255,.75)'; const v = floor - 146 + drip * 70; ctx.fillRect(Math.round(u * 2) / 2, v, 1, 2); ctx.fillStyle = 'rgba(244,251,255,.3)'; ctx.fillRect(Math.round(u * 2) / 2 + 0.25, v - 12 * drip, 0.5, 12 * drip); }
