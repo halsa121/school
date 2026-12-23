@@ -30,6 +30,14 @@ describe('sinh hoạt dưới sân theo lớp', () => {
     run(scene, s, 482, 2); expect(pupils().filter((a) => a.stool && a.route.length > 0).length).toBeGreaterThan(5);
     run(scene, s, 486, 45); expect(pupils().every((a) => a.route.length === 0 && !a.stool && a.sign === null)).toBe(true);
   });
+  it('ra sân học thể dục, quốc phòng thì để biển lại cửa lớp', () => {
+    let outside = 0;
+    for (const date of ['2026-10-06', '2026-10-07', '2026-10-08', '2026-10-09']) for (let minute = 425; minute < 1000; minute += 45) {
+      const scene = new ActorSystem(); scene.sync({ ...base, date }, minute);
+      const yard = scene.actors.filter((a) => a.costume === 'the_duc' || a.costume === 'quoc_phong'); outside += yard.length; expect(scene.actors.some((a) => a.sign)).toBe(false);
+    }
+    expect(outside).toBeGreaterThan(0);
+  });
   it('hành lang rộng: người đi trước phòng, tản ra nhiều lối, không dẫm lên cảnh phòng', () => {
     expect(FLOOR_STRIDE).toBeGreaterThan(200); for (const f of [2, 3, 9]) { expect(hallLine(f)).toBeGreaterThan(floorBaseline(f) + 10); expect(hallLine(f)).toBeLessThan(floorBaseline(f) + WALKWAY); }
     const s = { ...base, date: monday }, scene = new ActorSystem(), lanes = new Set<number>();

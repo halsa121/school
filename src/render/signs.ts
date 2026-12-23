@@ -1,6 +1,6 @@
 import { PARKING_NOTE, proverbAt } from '../data/proverbs';
 import { SLOT_WIDTH } from '../engine/worldLayout';
-import type { RoomLevel, RoomTypeId } from '../types';
+import type { RoomTypeId } from '../types';
 
 /**
  * Biển và băng chữ trong cảnh. Tấm biển vẽ cùng cảnh nên tối theo đêm; chữ VT323 vẽ sau cùng, đúng độ nét của màn hình,
@@ -33,16 +33,17 @@ export function plate(ctx: CanvasRenderingContext2D, text: string, cx: number, y
 
 /** Bề cao băng chữ, kể cả viền. */
 export const BAND = 16;
-/** Băng chữ đỏ: tục ngữ trên bảng lớp học, lời nhắc ở nhà gửi xe. `x`, `y` là góc trên trái của phòng. */
-export function banner(ctx: CanvasRenderingContext2D, type: RoomTypeId, level: RoomLevel, floor: number, column: number, x: number, y: number): SignText | null {
+/** Băng chữ: tục ngữ màu đỏ trên bảng lớp học, lời nhắc ở nhà gửi xe. `x`, `y` là góc trên trái của phòng. */
+export function banner(ctx: CanvasRenderingContext2D, type: RoomTypeId, floor: number, column: number, x: number, y: number): SignText | null {
   if (type !== 'phong_hoc' && !type.startsWith('lan_xe')) return null;
   const school = type === 'phong_hoc', text = school ? proverbAt(floor, column) : PARKING_NOTE;
   const size = fitText(text, school ? 176 : 138, sizeIn(BAND - 2)), w = Math.ceil(textWidth(text, size)) + 10;
-  const left = Math.round(x + (school ? 188 : SLOT_WIDTH[type === 'lan_xe' ? 'L' : 'S'] / 2) - w / 2), top = y + (school ? 27 : 22), led = !school && level >= 8;
+  // Lời nhắc ở nhà xe nằm hẳn dưới biển tên, cùng màu với biển.
+  const left = Math.round(x + (school ? 188 : SLOT_WIDTH[type === 'lan_xe' ? 'L' : 'S'] / 2) - w / 2), top = y + (school ? 27 : 31);
   ctx.fillStyle = 'rgba(70,45,55,.25)'; ctx.fillRect(left + 1, top + BAND, w, 1);
-  ctx.fillStyle = led ? '#2b2f3a' : !school && level === 1 ? '#7d4a2a' : '#bb342d'; ctx.fillRect(left, top, w, BAND);
-  ctx.fillStyle = led ? '#3b4252' : '#fff6e0'; ctx.fillRect(left + 1, top + 1, w - 2, BAND - 2);
-  return { text, cx: left + w / 2, base: baselineIn(top + 1, BAND - 2, size), size, ...(led ? { color: '#7fe08a' } : { color: '#b3261f', night: '#6d0a12' }) };
+  ctx.fillStyle = school ? '#bb342d' : '#80604f'; ctx.fillRect(left, top, w, BAND);
+  ctx.fillStyle = school ? '#fff6e0' : '#fdf4df'; ctx.fillRect(left + 1, top + 1, w - 2, BAND - 2);
+  return { text, cx: left + w / 2, base: baselineIn(top + 1, BAND - 2, size), size, ...(school ? { color: '#b3261f', night: '#6d0a12' } : { color: '#4a3230', night: '#1d1220' }) };
 }
 
 /** `scale`: số điểm ảnh của `ctx` cho một đơn vị cảnh; `x`, `y`: vị trí cảnh nằm ở góc trên trái. */

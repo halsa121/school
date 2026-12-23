@@ -1,5 +1,5 @@
 import { staffGear } from './staffGear';
-import { TOTE_MARKS, bagColorOf, bagKindOf, isBackpack, type BagKind } from './bagColors';
+import { BAG_SPECS, bagOf, wornBag, type BagId } from './bags';
 import { OUTDOOR_ACCESSORIES, TIED_HAIR } from '../data/looks';
 import type { Appearance, FaceExpression } from '../types';
 import { accent, bow, hairBack, hairBehind, hairFront } from './hair';
@@ -135,29 +135,13 @@ function face(px: Px, skin: Skin, cx: number, cy: number, ex: FaceExpression, bl
 }
 
 const HELMETS: readonly Hex[] = [0xe08a7a, 0x7fa8cc, 0xf0c56a, 0x8dbf9a, 0xd9a5b8];
-function backpack(px: Px, x: number, y: number, w: number, seed: number, kind: BagKind): void {
-  const ramp = cloth(bagColorOf(seed, kind));
-  px.part(ramp[0] as Hex, (p) => {
-    const fill = weave(ramp, x, y, seed, (u, v) => 3.6 + (v < y + 3 ? 1 : 0) - (u > x + w - 3 ? 1 : 0));
-    // Ba lô hộp thì vuông góc, ba lô vòm và ba lô nắp gập thì bo vai.
-    p.rect(kind === 'ba_lo_hop' ? x : x + 1, y, kind === 'ba_lo_hop' ? w : w - 2, 1, fill);
-    p.rect(x, y + 1, w, 11, fill);
-    if (kind === 'ba_lo_nap') p.rect(x, y + 1, w, 5, mixHex(bagColorOf(seed, kind), 0xf4e2bc, 0.55));
-    p.rect(x + 1, y + 12, w - 2, 1, fill);
-    p.rect(x + 1, y + 7, w - 2, 1, ramp[1] as Hex);
-    p.dot(x + (w >> 1), y + 8, 0xf2d58a);
-  });
-}
-
-/** Cặp quai ngang, cặp da, túi chéo: quai vắt từ vai xuống hông, túi nằm bên hông. */
-function satchel(px: Px, shoulder: Pt, x: number, y: number, seed: number, kind: BagKind): void {
-  const color = bagColorOf(seed, kind), ramp = cloth(color), [w, h] = kind === 'tui_cheo' ? [8, 7] : [11, 8];
-  px.line(shoulder[0], shoulder[1], x + (w >> 1), y, mixHex(color, 0x3b2331, 0.45));
-  px.part(ramp[0] as Hex, (p) => {
-    p.rect(x, y, w, h, weave(ramp, x, y, seed, (_, v) => (v < y + 3 ? 4.6 : 3.4)));
-    p.rect(x, y + 3, w, 1, ramp[1] as Hex);
-    if (kind === 'cap_da') { p.dot(x + 2, y + 4, 0xf2d58a); p.dot(x + w - 3, y + 4, 0xf2d58a); } else p.dot(x + (w >> 1), y + 4, 0xf2d58a);
-  });
+/** Cặp, túi có quai: quai vắt từ vai xuống miệng túi, túi nằm bên hông; túi xách tay thì chỉ có thân túi. */
+function sideBag(px: Px, shoulder: Pt, x: number, y: number, id: BagId): void {
+  const { wear, strap } = BAG_SPECS[id], wide = wear === 'cheo' ? 12 : 10, tall = wear === 'tay' ? 8 : wear === 'vai' ? 10 : 9;
+  if (wear === 'cheo') px.line(shoulder[0], shoulder[1], x + (wide >> 1), y, strap);
+  if (wear === 'vai') { px.path([[shoulder[0], shoulder[1]], [x + 2, y]], strap); px.path([[shoulder[0], shoulder[1]], [x + wide - 3, y]], strap); }
+  if (wear === 'tay') px.path([[x + 3, y], [x + 3, y - 2], [x + 6, y - 2], [x + 6, y]], strap);
+  wornBag(px, id, x, y, wide, tall);
 }
 
 export const CHARACTER_LAYERS = ['toc_sau', 'chan', 'tay', 'than', 'cap', 'mat', 'toc', 'tay_truoc', 'phu_kien'] as const;
@@ -350,14 +334,7 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpressi
   /** Giờ thể dục, quốc phòng, đá bóng thì để cặp lại lớp. */
   const daily = costume !== 'the_duc' && costume !== 'the_duc_dong' && costume !== 'dp_the_duc' && costume !== 'dp_the_duc_dong' && costume !== 'quoc_phong' && costume !== 'ao_clb' && costume !== 'vo_phuc' && pose !== 'lie';
   const carried = a.bag ? a.bag.worn : daily, room = !sitting || riding;
-  const tote = has('tui_vai') && !has('cap_sach') && room && carried;
-  const bag = (has('cap_sach') || a.bag !== undefined) && !tote && room && carried, bagSeed = a.bag?.code ?? seed, bagKind = a.bag ? bagKindOf(a.bag.code, a.accessories) : 'ba_lo_vom', pack = bag && isBackpack(bagKind), hip = bag && !pack;
-  const drawTote = (x: number) => {
-    const canvas = cloth(0xecdcb8);
-    px.path([[x + 1, neckY + 1], [x, hipY - 2]], tone(canvas, 2)); px.path([[x + 4, neckY + 1], [x + 5, hipY - 2]], tone(canvas, 3));
-    px.part(canvas[0] as Hex, (p) => p.rect(x - 2, hipY - 2, 9, 9, weave(canvas, x, hipY, seed, () => 4.4)));
-    if (a.bag) { const mark = TOTE_MARKS[a.bag.code % TOTE_MARKS.length] as Hex; px.rect(x + 1, hipY + 2, 3, 1, mark); px.dot(x + 2, hipY + 1, mark); px.dot(x + 2, hipY + 3, mark); } else bow(px, x + 2, hipY + 2, accent(seed + 1));
-  };
+  const bagId = carried && room && (a.bag !== undefined || has('cap_sach') || has('tui_vai')) ? bagOf(a.bag?.code ?? seed, a.accessories) : null, wear = bagId && BAG_SPECS[bagId].wear, pack = wear === 'lung';
   const iris = mixHex(look.hair[2] as Hex, 0x2a1c18, 0.35);
 
   if (back) {
@@ -365,9 +342,9 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpressi
     farArm();
     nearArm(); layer('tay');
     drawTorso(); layer('than');
-    if (pack) backpack(px, hx - 5, neckY + 1, 12, bagSeed, bagKind);
-    if (hip) satchel(px, [hx - 4, neckY], hx + 1, hipY - 4, bagSeed, bagKind);
-    if (tote) drawTote(hx + 3);
+    if (bagId && pack) wornBag(px, bagId, hx - 5, neckY + 1, 12, 13);
+    if (bagId && wear === 'cheo') sideBag(px, [hx - 4, neckY], hx + 1, hipY - 4, bagId);
+    if (bagId && (wear === 'vai' || wear === 'tay')) sideBag(px, [hx + 5, neckY + 1], hx + 2, wear === 'vai' ? hipY - 3 : hipY + 1, bagId);
     layer('cap');
     px.part(look.skin.line, (p) => p.rect(headX - 2, headY + 5, 5, 4, look.skin.shade));
     if (a.gender === 'nam') px.part(look.skin.line, (p) => { p.ellipse(headX, headY + 1, 7.4, 5.4, look.skin.shade); p.rect(headX - 9, headY, 2, 3, look.skin.base); p.rect(headX + 8, headY, 2, 3, look.skin.base); });
@@ -375,20 +352,20 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpressi
     hairBack(px, a, look.hair, look.skin, headX, headY, sway, seed); layer('toc');
   } else {
     hairBehind(px, a, look.hair, headX, headY, sway, seed); layer('toc_sau');
-    if (pack) backpack(px, hx - 9, neckY + 1, 7, bagSeed, bagKind);
+    if (bagId && pack) wornBag(px, bagId, hx - 10, neckY + 1, 8, 13);
     layer('cap');
     farArm(); layer('tay');
     drawLegs(); layer('chan');
     neck();
     drawTorso();
-    if (pack) px.path([[hx - 3, neckY], [hx - 4, neckY + 7]], 0x4a4450);
-    if (hip) satchel(px, [hx + 3, neckY], hx - 11, hipY - 4, bagSeed, bagKind);
+    if (bagId && pack) px.path([[hx - 3, neckY], [hx - 4, neckY + 7]], BAG_SPECS[bagId].strap);
+    if (bagId && wear === 'cheo') sideBag(px, [hx + 3, neckY], hx - 12, hipY - 4, bagId);
     layer('than');
     face(px, look.skin, headX, headY, ex, pose === 'idle' && frame === 3 && seed % 2 === 0, iris); layer('mat');
     hairFront(px, a, look.hair, look.skin, headX, headY, sway, seed);
     if (costume === 'bh_ao_mua' && !has('non_la')) px.part(look.top[0] as Hex, (p) => p.poly([[headX - 7, headY + 8], [headX - 10, headY + 3], [headX - 10, headY - 6], [headX - 6, headY - 12], [headX + 2, headY - 13], [headX + 8, headY - 9], [headX + 9, headY - 2], [headX + 8, headY - 2], [headX + 6, headY - 6], [headX + 1, headY - 8], [headX - 4, headY - 6], [headX - 6, headY - 1], [headX - 5, headY + 5], [headX - 2, headY + 8]], (x, y) => tone(look.top, 4.4 - (x < headX - 7 ? 1 : 0) + (y < headY - 9 ? 0.7 : 0))));
     layer('toc');
-    if (tote) drawTote(hx - 9);
+    if (bagId && (wear === 'vai' || wear === 'tay')) sideBag(px, [hx - 4, neckY + 1], hx - 11, wear === 'vai' ? hipY - 3 : hipY + 1, bagId);
     nearArm(); layer('tay_truoc');
   }
 

@@ -93,7 +93,7 @@ Xe đạp, xe máy vào nhà gửi xe bằng cửa sau (`SHED_DOOR` ở `src/eng
 | Phần | Tệp |
 | --- | --- |
 | Mặt bằng mới: Tầng 1 chỉ còn sảnh và hai nhà xe, phòng rộng 256 và 384, chuyển bản lưu cũ | `src/engine/worldLayout.ts`, `src/engine/storage.ts` |
-| Chi tiết trong lớp; ba lô, cặp, túi treo nghiêng ở hông bàn (bảy loại, độ nghiêng ở `BAG_TILT`) | `src/art/classroom.ts`, `src/art/stowed.ts`, `src/art/bagColors.ts` |
+| Chi tiết trong lớp; ba lô, cặp, túi treo nghiêng ở hông bàn (24 món trong kho, cách đeo và độ nghiêng ở `BAG_SPECS`) | `src/art/classroom.ts`, `src/art/stowed.ts`, `src/art/bags.ts`, `src/art/library/bags.ts` |
 | 27 món cảnh trí mua cho trường | `src/data/sights.ts`, `src/art/sights.ts` |
 | Đồ và nghề của bảo vệ, căng tin, lao công, y tế | `src/engine/crew.ts`, `src/art/staffGear.ts` |
 | 49 cảnh sinh hoạt của học sinh, khai báo bằng dữ liệu | `src/data/moments.ts`, `src/engine/moments.ts`, `src/art/props.ts` |
@@ -137,7 +137,7 @@ Xe đạp, xe máy vào nhà gửi xe bằng cửa sau (`SHED_DOOR` ở `src/eng
 
 ## Phông chữ
 
-Tiêu đề, nút và con số dùng VT323; chữ thường dùng Geologica ExtraLight 200, chỗ nhấn dùng nét 400. Khai báo ở đầu `src/styles.css` và `src/main.tsx`.
+Tiêu đề, nút và con số dùng VT323; chữ thường dùng Space Mono, chỗ nhấn dùng nét đậm 700. Khai báo ở đầu `src/styles.css`.
 
 Biển phòng, biển tầng, tên trường ở cổng và băng chữ đỏ vẽ bằng VT323 theo độ nét của màn hình (`src/render/signs.ts`). Mỗi phòng học treo một câu tục ngữ, nhà gửi xe treo lời nhắc; sửa câu chữ ở `src/data/proverbs.ts`.
 

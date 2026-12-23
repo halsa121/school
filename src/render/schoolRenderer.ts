@@ -23,7 +23,7 @@ import { sightsOf } from '../engine/sights';
 import type { SightAt, SightDef, SightId } from '../data/sights';
 import { paintSight, sightArt, whitewash } from '../art/sights';
 import { seatMap } from '../engine/classLife';
-import { BAG_COLORS, bagKindOf, type BagKind } from '../art/bagColors';
+import { bagOf, type BagId } from '../art/bags';
 import { STOWED, paintStowedBag } from '../art/stowed';
 import { LION } from '../engine/festivalScene';
 import type { Stall } from '../engine/vendors';
@@ -306,6 +306,9 @@ export class SchoolRenderer {
     for (let f = 2; f <= g.floors; f++) {
       const y = WORLD.groundY - (f - 1) * FLOOR_STRIDE + WALKWAY - Art.RAIL_H + 2;
       this.tiled(seen, WORLD.corridorX - 20, end + 3, y, Art.RAIL_H, (w, x) => stampPart(ctx, asset('canh/lan_can', Art.paintHallRail), 0, w, x, y));
+      const { w, h } = Art.RAIL_END, side = y - WALKWAY + 2;
+      if (seen({ x: end + 3 - w, y: side, w, h })) stamp(ctx, asset('canh/lan_can_hoi', Art.paintRailEnd), end + 3 - w, side);
+      if (seen({ x: WORLD.corridorX - 20, y: side, w, h })) this.flipped(ctx, asset('canh/lan_can_hoi', Art.paintRailEnd), WORLD.corridorX - 20, side, w, 0, true);
     }
   }
 
@@ -491,12 +494,12 @@ export class SchoolRenderer {
     }
 
     // Ba lô đã cất của từng lớp: em nào vào trường rồi, không còn đeo cặp thì cặp nằm ở bàn mình.
-    const bags = new Map<string, { id: string; seat: number; kind: BagKind }[]>(), seating = seatMap(state.seating);
+    const bags = new Map<string, { seat: number; bag: BagId }[]>(), seating = seatMap(state.seating);
     for (const a of actors) {
       if (a.kind !== 'student' || a.bag || a.zone === 'away' || !scene.schoolDay) continue;
       const owner = people.get(a.personId), id = classOf(owner), seat = seating.get(a.personId)?.seat;
       if (!owner || !id || seat === undefined) continue;
-      const item = { id: a.personId, seat, kind: bagKindOf(bagCode(a.personId), owner.appearance.accessories) }, list = bags.get(id);
+      const item = { seat, bag: bagOf(bagCode(a.personId), owner.appearance.accessories) }, list = bags.get(id);
       if (list) list.push(item); else bags.set(id, [item]);
     }
     const isShed = (type: RoomTypeId) => type === 'lan_xe' || type === 'lan_xe_gv', twoSheds = state.rooms.some((r) => r.type === 'lan_xe') && state.rooms.some((r) => r.type === 'lan_xe_gv');
@@ -558,7 +561,7 @@ export class SchoolRenderer {
     for (const a of actors) { const id = a.stool || a.sign ? a.sign ?? classOf(people.get(a.personId)) : null; if (!id) continue; const now = corner.get(id) ?? { out: 0, sign: false }; if (a.stool) now.out++; if (a.sign) now.sign = true; corner.set(id, now); }
     for (const room of shown) {
       const rect = roomRect(room), slot = getSlot(room.slot);
-      const line = banner(ctx, room.type, room.level, slot.floor, slot.column, rect.x, rect.y);
+      const line = banner(ctx, room.type, slot.floor, slot.column, rect.x, rect.y);
       if (line) this.signs.push(line);
       this.plate(ctx, getRoomSign(room), rect.x + rect.w / 2, rect.y + (room.type === 'phong_hoc' ? 1 : 6));
       if (room.classId && getSlot(room.slot).id !== 'san') this.classCorner(ctx, room.classId, rect, corner.get(room.classId));
@@ -612,7 +615,7 @@ export class SchoolRenderer {
     ctx.textBaseline = 'alphabetic';
     // Người ở giữa màn hình được ưu tiên; bong bóng nào đè lên cái đã có thì bỏ qua.
     for (const { speech, at } of spots.map((s) => ({ speech: s.speech, at: this.camera.worldToScreen(s.x, s.y) })).filter((s) => s.at.x > -20 && s.at.x < view.w + 20 && s.at.y > 40 && s.at.y < view.h).sort((a, b) => middle(a.at) - middle(b.at))) {
-      ctx.font = `${speech.whisper ? 'italic ' : ''}200 ${size}px Geologica, 'Segoe UI', sans-serif`;
+      ctx.font = `${speech.whisper ? 'italic ' : ''}400 ${size}px 'Space Mono', monospace`;
       const lines = wrapText(ctx, speech.text, view.w < 600 ? 164 : 210);
       const w = Math.ceil(Math.max(...lines.map((l) => ctx.measureText(l).width))) + 18, h = lines.length * line + 11;
       const x = Math.round(Math.min(view.w - w - 8, Math.max(6, at.x - w / 2))), y = Math.round(Math.max(46, at.y - h - 9));
@@ -690,12 +693,12 @@ export class SchoolRenderer {
     }
   }
 
-  /** Ba lô, cặp, túi treo nghiêng bên hông bàn của chủ nó, đúng loại và đúng màu em ấy đeo tới trường. */
-  private stowedBag(ctx: CanvasRenderingContext2D, { id, seat, kind }: { id: string; seat: number; kind: BagKind }, rect: Rect): Layered | null {
+  /** Ba lô, cặp, túi treo nghiêng bên hông bàn của chủ nó, đúng món em ấy đeo tới trường. */
+  private stowedBag(ctx: CanvasRenderingContext2D, { seat, bag }: { seat: number; bag: BagId }, rect: Rect): Layered | null {
     const spot = bagSpot(seat);
     if (!spot) return null;
-    const color = bagCode(id) % BAG_COLORS.length, side = seat % 2 ? 1 : -1;
-    return { baseline: rect.y + spot.baseline, draw: () => stamp(ctx, asset(`ba_lo/${color}_${kind}_${side}`, () => paintStowedBag(color, kind, side)), Math.round(rect.x + spot.x - STOWED.w / 2), Math.round(rect.y + spot.y - STOWED.h)) };
+    const side = seat % 2 ? 1 : -1;
+    return { baseline: rect.y + spot.baseline, draw: () => stamp(ctx, asset(`ba_lo/${bag}_${side}`, () => paintStowedBag(bag, side)), Math.round(rect.x + spot.x - STOWED.w / 2), Math.round(rect.y + spot.y - STOWED.h)) };
   }
 
   /** Món quà cầm phía trước mặt; đang ăn thì đưa lên gần miệng. */
@@ -1203,7 +1206,7 @@ export function drawRoomPreview(canvas: HTMLCanvasElement, type: RoomTypeId, lev
   const art = paintRoomOnce({ type, level });
   stamp(ctx, asset(`phong/${type}/${level}`, () => art.base), 0, 0);
   art.props.forEach((p, i) => stamp(ctx, asset(`phong/${type}/${level}/do_dac_${i}`, () => p.sprite), p.x, p.y));
-  const line = banner(ctx, type, level, at.floor, at.column, 0, 0);
+  const line = banner(ctx, type, at.floor, at.column, 0, 0);
   if (line) drawSignTexts(ctx, [line], PREVIEW_SCALE, 0, 0);
 }
 export { CHAR_H, CHAR_W };

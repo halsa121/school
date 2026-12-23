@@ -1,8 +1,11 @@
+import { shadow } from '../furniture';
 import { hash2, mixHex, type Hex, type Px, type Pt } from '../px';
-import { INK, INK_SOFT, down, dyeRamp, object, shadow, still, type LibraryItem } from './kit';
+import { INK, INK_SOFT, down, dyeRamp, object, still, type LibraryItem } from './brush';
 
 const W = 40, H = 46, C = 20, B = 41;
-const bag = (id: string, label: string, draw: (p: Px) => void): LibraryItem => still(id, label, () => object(W, H, (p) => { shadow(p, C, B, 14, 3, 0.2); draw(p); }));
+/** Nét vẽ của từng món, để lấy riêng hình không kèm bóng đổ. */
+const DRAWN = new Map<string, (p: Px) => void>();
+const bag = <T extends string>(id: T, label: string, draw: (p: Px) => void): LibraryItem & { id: T } => { DRAWN.set(id, draw); return { ...still(id, label, () => object(W, H, (p) => { shadow(p, C, B, 14, 3, 0.2); draw(p); })), id }; };
 /** Hai quai sau lưng ló ra hai bên. */
 const straps = (p: Px, c: Hex, top = 12) => { for (const s of [-1, 1]) p.path([[C + s * 9, top + 4], [C + s * 14, top + 12], [C + s * 13, B - 7], [C + s * 10, B - 4]], mixHex(c, 0x3b2331, 0.3), 2); p.path([[C - 3, top], [C - 3, top - 4], [C + 3, top - 4], [C + 3, top]], mixHex(c, 0x3b2331, 0.35), 2); };
 /** Thân ba lô vai tròn: nửa trên vòm, đáy bo nhẹ. */
@@ -15,7 +18,7 @@ const tote = (p: Px, c: Hex, fill?: (x: number, y: number) => Hex) => { const r 
 /** Túi đeo chéo: quai vòng lên cao. */
 const sling = (p: Px, c: Hex, wide = 12) => p.path([[C - wide, 24], [C - wide + 3, 10], [C, 3], [C + wide - 3, 10], [C + wide, 24]], mixHex(c, 0x3b2331, 0.3), 2);
 
-export const BAGS: readonly LibraryItem[] = [
+export const BAGS = [
   bag('vom_tron', 'Ba lô vòm trơn', (p) => { straps(p, 0x3f5f92); body(p, 0x4f76a6); zipArc(p, 0x4f76a6, 20, 9); pocket(p, 0x4f76a6, C - 9, 26, 18, 12); }),
   bag('nhieu_ngan', 'Ba lô nhiều ngăn', (p) => { straps(p, 0x4a4a58); body(p, 0x5a5a6a, 25); zipArc(p, 0x5a5a6a, 17, 10); pocket(p, 0x6a6a7c, C - 9, 18, 18, 9); pocket(p, 0x6a6a7c, C - 10, 28, 9, 11); pocket(p, 0x6a6a7c, C + 1, 28, 9, 11); p.rect(C - 2, 21, 5, 2, 0xf4f1ea); }),
   bag('vuong', 'Ba lô hộp vuông', (p) => { straps(p, 0x2f3a3f, 10); p.part(INK, (q) => q.rect(C - 12, 8, 24, B - 8, down(dyeRamp(0x55707a), 8, B - 8))); p.rect(C - 10, 11, 20, 1, 0x2f3f46); pocket(p, 0x55707a, C - 9, 24, 18, 13); p.box(C - 4, 15, 8, 4, 0x8fa8b0, 0x2f3f46); }),
@@ -41,6 +44,9 @@ export const BAGS: readonly LibraryItem[] = [
   bag('ba_kieu', 'Cặp đeo ba kiểu', (p) => { sling(p, 0x3a4a52, 13); straps(p, 0x3a4a52, 16); p.part(INK, (q) => q.rect(C - 13, 16, 26, 24, down(dyeRamp(0x6a8690), 16, 24))); pocket(p, 0x7896a0, C - 11, 26, 22, 12); p.box(C - 5, 18, 10, 4, 0x3a4a52, INK_SOFT); }),
   bag('tui_di_hoc_them', 'Túi xách mỏng đi học thêm', (p) => { p.path([[C - 5, 20], [C - 5, 15], [C + 5, 15], [C + 5, 20]], 0x35608f, 2); p.part(INK, (q) => q.rect(C - 15, 20, 30, 20, down(dyeRamp(0x9cc6d5), 20, 20))); p.rect(C - 14, 23, 28, 1, 0x35608f); p.rect(C + 9, 23, 1, 4, 0xe0594a); p.box(C - 10, 27, 14, 9, 0xf4f8fa, 0x7aa4b8); p.rect(C - 8, 29, 9, 1, 0x8fa3b0); p.rect(C - 8, 32, 7, 1, 0x8fa3b0); }),
 ];
+export type BagId = (typeof BAGS)[number]['id'];
+/** Hình một món không kèm bóng, dùng cho lúc treo ở bàn và lúc đeo trên người. */
+export const paintBag = (id: BagId): Px => object(W, H, (p) => DRAWN.get(id)?.(p));
 
 const trinket = (id: string, label: string, draw: (p: Px) => void) => still(id, label, () => object(28, 32, draw));
 const ring = (p: Px, x = 13) => { p.ellipse(x, 5, 3.4, 3.4, (i, j) => ((i - x) ** 2 + (j - 5) ** 2 < 5 ? null : 0xc3cad4), 0x87979f); p.rect(x, 8, 1, 4, 0x9aa7b0); };

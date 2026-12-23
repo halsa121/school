@@ -419,6 +419,20 @@ export function paintHallRail(): Px {
   px.rect(0, 0, W, 1, INK); px.rect(0, 1, W, 1, R.steelBlue[0]); px.rect(0, 2, W, 2, R.steelBlue[1]); px.rect(0, 4, W, 1, INK);
   return soften(px, { round: false });
 }
+/** Lan can hai đầu hồi hành lang: chạy dọc mép sàn từ chân tường ra trụ góc. Nhìn dọc theo tay vịn nên song sắt chỉ lộ một dải ở mặt trong. Hình vẽ cho đầu bên phải. */
+export const RAIL_END = { w: 10, h: WALKWAY + RAIL_H - 2 } as const;
+export function paintRailEnd(): Px {
+  const { w, h } = RAIL_END, px = finePx(w, h), tall = RAIL_H - 1, deep = h - tall, l = w - 6;
+  // Mặt trong: thanh chân song và các song sắt lần lượt lùi vào sát tường.
+  px.rect(l - 3, 4, 3, h - 5, R.floorGrey[1]); px.rect(l - 3.5, 4, 1, h - 5, R.steelBlue[2]); px.rect(l - 4, 4, 0.5, h - 5, INK_SOFT);
+  for (let y = 6; y < h - 4; y += 5) { px.rect(l - 2.5, y, 2.5, 1.5, R.steelBlue[1]); px.rect(l - 2.5, y + 1.5, 2.5, 0.5, INK_SOFT); }
+  // Mặt trên của tay vịn.
+  px.rect(l, 0, 6, deep + 2, INK); px.rect(l + 1, 1, 1.5, deep + 1, R.steelBlue[0]); px.rect(l + 2.5, 1, 2.5, deep + 1, R.steelBlue[1]);
+  // Đầu trụ giữa quãng và trụ góc.
+  px.box(l, Math.round(deep / 2) - 3, 6, 5, (x) => (x - l < 3 ? R.wallCream[0] : R.wallCream[1]) as Hex, INK);
+  px.box(l, deep, 6, tall, (x) => (x - l < 2 ? R.wallCream[0] : x - l < 4 ? R.wallCream[1] : R.wallCream[3]) as Hex, INK);
+  return soften(px, { round: false });
+}
 
 /** Bề ngang mỗi đoạn mái lặp lại. */
 export const ROOF_TILE = 320;

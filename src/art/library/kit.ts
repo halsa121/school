@@ -3,16 +3,13 @@ import type { Appearance, FaceExpression } from '../../types';
 import { FOOT_Y, MID_X, paintCharacter, type Costume, type Pose } from '../character';
 import { shadow } from '../furniture';
 import { INK, INK_SOFT, R } from '../ramps';
-import { Px, ditherRamp, finePx, mixHex, smoothDouble, type Hex, type Pt, type Ramp } from '../px';
+import { Px, finePx, mixHex, smoothDouble, type Hex, type Pt } from '../px';
 import { soften, type SoftenOptions } from '../soften';
 import { caption } from './glyphs';
 import { wear, type WornId } from './worn';
 
-/** Một món trong kho đồ họa: gọi `paint(khung)` là có hình, dùng được ngay với `asset()` của game. */
-export interface LibraryItem { id: string; label: string; frames: number; fps: number; paint: (frame: number) => Px }
-export interface LibrarySection { id: string; label: string; items: readonly LibraryItem[] }
-export const still = (id: string, label: string, paint: () => Px): LibraryItem => ({ id, label, frames: 1, fps: 1, paint });
-export const clip = (id: string, label: string, frames: number, fps: number, paint: (frame: number) => Px): LibraryItem => ({ id, label, frames, fps, paint });
+export { clip, down, dyeRamp, object, still, type LibraryItem, type LibrarySection, type Paint } from './brush';
+
 
 const base: Appearance = { gender: 'nam', hairStyle: 'nam_hoc_sinh', fringe: 'mai_nam_tia', hairColor: 'den', skin: 'vang', outfit: 'so_mi_quan_tay', outfitColor: 'blue', accessories: [] };
 export const look = (gender: 'nam' | 'nu', hairStyle: AnyHair, fringe: Fringe, more: Partial<Appearance> = {}): Appearance => ({ ...base, gender, hairStyle, fringe, ...more });
@@ -50,12 +47,7 @@ export class Stage {
     return this;
   }
 }
-export const object = (w: number, h: number, draw: (p: Px) => void, options?: SoftenOptions): Px => { const px = finePx(w, h); draw(px); return soften(px, options); };
 
-/** Tô chuyển sắc dọc theo dải màu. */
-export type Paint = (x: number, y: number) => Hex | null;
-export const down = (ramp: Ramp, y0: number, h: number, bias = 0): Paint => (x, y) => ditherRamp([ramp[0] as Hex, ramp[1] as Hex, ramp[2] as Hex, ramp[3] ?? (ramp[2] as Hex)], bias + (y - y0) / h, x, y);
-export const dyeRamp = (c: Hex): Ramp => [mixHex(c, 0xffffff, 0.42), mixHex(c, 0xffffff, 0.16), c, mixHex(c, 0x4a2f40, 0.24), mixHex(c, 0x3b2331, 0.46)];
 export const COLORS: readonly Hex[] = [0xe0594a, 0xf2b63c, 0x5f9ed0, 0x6fb36a, 0xe58fb0, 0x9a80c4, 0xf08a4b, 0x58b0a8];
 
 export function wheel(px: Px, x: number, base: number, r: number, spokes = true): void {

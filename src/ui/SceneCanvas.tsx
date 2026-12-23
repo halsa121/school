@@ -52,7 +52,7 @@ export function SceneCanvas({ actors, read, speed, onTick, interactive = false, 
     renderer.camera.x = renderer.camera.viewWidth >= 1150 ? 0 : interactive ? WORLD.corridorX : 90;
     renderer.camera.clampToWorld();
     // Khung vẽ không tự gọi phông chữ như trang web nên phải tải trước rồi vẽ lại các biển tên.
-    void Promise.all(['400 16px VT323', '200 14px Geologica', '400 14px Geologica'].map((font) => document.fonts.load(font, 'Trường học ế 1'))).catch(() => []).then(() => { clearTextCache(); renderer.fontsReady = true; });
+    void Promise.all(['400 16px VT323', '400 14px "Space Mono"'].map((font) => document.fonts.load(font, 'Trường học ế 1'))).catch(() => []).then(() => { clearTextCache(); renderer.fontsReady = true; });
 
     let pending = 0;
     /** Máy vẽ không kịp thì giãn nhịp vẽ, mô phỏng vẫn chạy đủ. */
