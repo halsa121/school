@@ -1,4 +1,4 @@
-/** Việc đang làm của học sinh và thầy cô ngoài giờ học. Tên viết để đọc sau tên người: "Lan, đang quét lớp". */
+/** Việc đang làm của học sinh và thầy cô ngoài giờ học. */
 export type TaskId =
   | 'lau_bang' | 'quet_lop' | 'do_rac' | 'ke_ban' | 'bang_tin' | 'rua_tay' | 'xep_hang' | 'ngoi_quan' | 'the_duc_giua_gio' | 'chay_muon'
   | 'cham_bai' | 'soan_bai' | 'uong_tra' | 'di_kiem_tra' | 'truc_cong' | 'nhac_nho' | 'tiep_phu_huynh' | 'thi_nghiem' | 'khoi_dong' | 'bam_gio';
@@ -6,70 +6,69 @@ export type TaskId =
 export type ToolId = 'choi' | 'sot_rac' | 'gie_lau' | 'nuoc_rua' | 'ghe_nhua' | 'bai_cham' | 'hoi_tra' | 'giao_an' | 'dong_ho' | 'ong_nghiem';
 
 export interface TaskDef {
-  name: string;
   tool?: ToolId;
   /** Mỗi đoạn là lời hai người thay nhau nói; đoạn một câu thì nói một mình. {a} là tên người mở lời, {b} là người kia. */
   lines: readonly (readonly string[])[];
 }
 
 export const TASKS: Readonly<Record<TaskId, TaskDef>> = {
-  lau_bang: { name: 'lau bảng', tool: 'gie_lau', lines: [
+  lau_bang: { tool: 'gie_lau', lines: [
     ['Ai viết sát mép bảng thế này, với mãi không tới.'], ['Giẻ khô quá, lau xong còn trắng hơn.'], ['Bụi phấn bay hết vào tóc rồi.'], ['Khoan, bạn nào chưa chép xong thì chép nhanh đi nhé!'],
   ] },
-  quet_lop: { name: 'quét lớp', tool: 'choi', lines: [
+  quet_lop: { tool: 'choi', lines: [
     ['Ai lại nhét vỏ kẹo vào ngăn bàn thế này?'], ['Nhấc chân lên cho tớ quét cái nào.'], ['Quét từ nãy tới giờ mà vẫn thấy vụn tẩy.'], ['Hôm nay tổ mình trực, làm nhanh rồi còn đi chơi.'],
     ['Cậu hốt rác giúp tớ nhé?', 'Ừ, để đấy tớ. Mai tới lượt cậu đổ sọt đấy.'],
   ] },
-  do_rac: { name: 'đi đổ rác', tool: 'sot_rac', lines: [
+  do_rac: { tool: 'sot_rac', lines: [
     ['Nhẹ hều, toàn giấy nháp môn Toán.'], ['Tránh đường cho tớ đi đổ rác nào!'], ['Vỏ sữa thì bóp dẹp lại chứ, đầy cả sọt rồi.'],
   ] },
-  ke_ban: { name: 'kê lại bàn ghế', lines: [
+  ke_ban: { lines: [
     ['Dãy này lệch cả gang tay rồi.'], ['Cậu nhấc đầu kia hộ tớ với.'], ['Một, hai, ba, đẩy! Thẳng chưa?'], ['Kê cho thẳng không lát nữa lại bị trừ điểm thi đua.'],
   ] },
-  bang_tin: { name: 'đọc bảng tin', lines: [
+  bang_tin: { lines: [
     ['Có lịch trực tuần này rồi kìa.', 'Tuần này lớp nào trực?', 'Lớp mình chứ lớp nào.'],
     ['Cậu cao, đọc hộ tớ dòng trên cùng với.', 'Ghi là thứ Sáu nộp báo tường.', 'Thứ Sáu này á? Chết rồi!'],
     ['Ảnh hội thao dán lên rồi này!', 'Đâu? Trời ơi, sao chọn đúng tấm tớ nhắm mắt.'],
     ['Câu lạc bộ đọc sách đang tuyển người kìa.', 'Cậu vào đi, tớ vào cùng cho vui.'],
     ['Ai làm rơi thẻ học sinh, người ta ghim lên đây này.', 'Ơ, hình như của bạn tổ mình đấy.'],
   ] },
-  rua_tay: { name: 'rửa tay', tool: 'nuoc_rua', lines: [
+  rua_tay: { tool: 'nuoc_rua', lines: [
     ['Ê, đừng có té nước, ướt hết áo tớ rồi!', 'Tớ có té đâu, tại vòi nó phun đấy chứ.'],
     ['Mát quá! Rửa luôn cái mặt cho tỉnh.'], ['Mực dính tay rửa mãi không ra.', 'Lấy xà phòng ấy, chà hai lần là hết.'],
     ['Khóa vòi lại đi cậu, phí nước.', 'Ừ nhỉ, tớ quên mất.'],
   ] },
-  xep_hang: { name: 'xếp hàng mua đồ', lines: [
+  xep_hang: { lines: [
     ['Còn bánh mì trứng không cô ơi?'], ['Bạn ơi, xếp hàng đi chứ, tớ đứng đây từ nãy.', 'À ừ, xin lỗi, tớ tưởng cậu đợi bạn.'],
     ['Cậu mua hộ tớ hộp sữa luôn nhé.', 'Đưa tiền đây, lần trước còn chưa trả tớ đâu.'], ['Hàng dài thế này thì trống vào mất.', 'Yên tâm, cô bán nhanh lắm.'],
   ] },
-  ngoi_quan: { name: 'ngồi ăn trước cổng', tool: 'ghe_nhua', lines: [['Ngồi đây có gió, mát hơn căng tin.'], ['Trà đá ngọt thế này mới đúng vị.'], ['Ăn từ từ thôi, còn lâu mới vào học mà.']] },
-  the_duc_giua_gio: { name: 'tập thể dục giữa giờ', lines: [
+  ngoi_quan: { tool: 'ghe_nhua', lines: [['Ngồi đây có gió, mát hơn căng tin.'], ['Trà đá ngọt thế này mới đúng vị.'], ['Ăn từ từ thôi, còn lâu mới vào học mà.']] },
+  the_duc_giua_gio: { lines: [
     ['Hai, ba, bốn... ơ, tay phải trước chứ!', 'Tớ tập theo cậu mà, cậu sai trước đấy.'], ['Ngồi hai tiết mỏi cả lưng, vươn cái đỡ hẳn.'], ['Đứng giãn ra tí, tay cậu đập vào tớ rồi.', 'Xin lỗi, xin lỗi. Tớ lùi một bước.'],
   ] },
-  chay_muon: { name: 'chạy cho kịp giờ', lines: [
+  chay_muon: { lines: [
     ['Chết rồi, trống sắp điểm!'], ['Bác ơi, đừng đóng cổng vội ạ!'], ['Tại cái đồng hồ báo thức hết pin!'], ['Chờ em với, em tới rồi đây!'],
   ] },
 
-  cham_bai: { name: 'chấm bài', tool: 'bai_cham', lines: [
+  cham_bai: { tool: 'bai_cham', lines: [
     ['Bài này làm gọn gàng, cho thêm nửa điểm trình bày.'], ['Chữ thế này thì ai mà đọc được...'], ['Còn mười hai bài nữa. Cố nốt cho xong.'], ['Ơ, hai bài này sai giống hệt nhau nhỉ.'],
     ['Lớp chị câu cuối có em nào làm được không?', 'Được ba em. Cả ba đều giải kiểu khác tôi dạy.'],
   ] },
-  soan_bai: { name: 'soạn bài', lines: [['Bài này thêm cái hình cho các em dễ hiểu.'], ['Lưu chưa nhỉ? Thôi cứ lưu lại lần nữa cho chắc.'], ['Tiết sau cho các em làm nhóm vậy.'], ['Máy lại đòi cập nhật, đúng lúc ghê.']] },
-  uong_tra: { name: 'uống trà', tool: 'hoi_tra', lines: [
+  soan_bai: { lines: [['Bài này thêm cái hình cho các em dễ hiểu.'], ['Lưu chưa nhỉ? Thôi cứ lưu lại lần nữa cho chắc.'], ['Tiết sau cho các em làm nhóm vậy.'], ['Máy lại đòi cập nhật, đúng lúc ghê.']] },
+  uong_tra: { tool: 'hoi_tra', lines: [
     ['Trà mới đấy, uống cho nóng.', 'Thơm thế! Ở đâu ra đấy?', 'Quà quê của bố một em lớp tôi.'],
     ['Nói hai tiết liền khản cả cổ.', 'Uống ngụm nước đã. Tiết sau có cần tôi trông lớp giúp không?', 'Thôi, vẫn nói được. Cảm ơn nhé.'],
     ['Hôm nay lớp nào cũng ngoan lạ.', 'Đừng nói thế, nói xong là có chuyện ngay đấy.'],
     ['Uống nốt chén này rồi lên lớp.', 'Lần nào cũng nốt chén này.'],
   ] },
-  di_kiem_tra: { name: 'đi một vòng hành lang', lines: [['Lớp này hôm nay trật tự ghê.'], ['Bạn cuối lớp, quay lên đi em.'], ['Đèn hành lang chưa ai tắt nhỉ.'], ['Nghe giảng đi, đừng nhìn tôi.']] },
-  truc_cong: { name: 'trực cổng', lines: [
+  di_kiem_tra: { lines: [['Lớp này hôm nay trật tự ghê.'], ['Bạn cuối lớp, quay lên đi em.'], ['Đèn hành lang chưa ai tắt nhỉ.'], ['Nghe giảng đi, đừng nhìn tôi.']] },
+  truc_cong: { lines: [
     ['Áo sơ vin vào nào em. Rồi, vào lớp đi.'], ['Chào em. Ăn sáng chưa đấy?'], ['Phù hiệu, thẻ học sinh có đủ chưa em?'], ['Đi nhanh lên các em, sắp trống rồi.'], ['Em kia, dắt xe qua cổng chứ, đừng phóng.'], ['Giày hôm nay buộc dây vào, ngã bây giờ.'],
   ] },
-  nhac_nho: { name: 'nói chuyện riêng', lines: [] },
-  tiep_phu_huynh: { name: 'nói chuyện với phụ huynh', tool: 'hoi_tra', lines: [] },
-  thi_nghiem: { name: 'chuẩn bị thí nghiệm', tool: 'ong_nghiem', lines: [['Màu lên đẹp rồi. Chiều cho các em làm thử.'], ['Nhỏ thêm một giọt nữa thôi...'], ['Thử trước cho chắc, hôm nọ trào cả ra bàn.'], ['Đếm lại ống nghiệm cái đã, thiếu mất một.']] },
-  khoi_dong: { name: 'khởi động', lines: [] },
-  bam_gio: { name: 'bấm giờ chạy', tool: 'dong_ho', lines: [] },
+  nhac_nho: { lines: [] },
+  tiep_phu_huynh: { tool: 'hoi_tra', lines: [] },
+  thi_nghiem: { tool: 'ong_nghiem', lines: [['Màu lên đẹp rồi. Chiều cho các em làm thử.'], ['Nhỏ thêm một giọt nữa thôi...'], ['Thử trước cho chắc, hôm nọ trào cả ra bàn.'], ['Đếm lại ống nghiệm cái đã, thiếu mất một.']] },
+  khoi_dong: { lines: [] },
+  bam_gio: { tool: 'dong_ho', lines: [] },
 };
 
 /** Thầy cô chủ nhiệm nói riêng với em vừa đi muộn hoặc ngủ gật; câu lẻ của thầy cô. {thay} là thầy hoặc cô. */
