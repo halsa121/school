@@ -6,6 +6,7 @@ import { ActorSystem } from '../src/engine/actors';
 import { happinessTarget } from '../src/engine/dayEngine';
 import { buySight, removeSight, sightJoy, sightProblem, sightUpkeep } from '../src/engine/sights';
 import { parseSave, serialize } from '../src/engine/storage';
+import { BAG_TILT, type BagKind } from '../src/art/bagColors';
 import { paintStowedBag } from '../src/art/stowed';
 import { CLASS_SEATS, DESK_W, bagSpot, classroomDesks } from '../src/engine/worldLayout';
 import { makeSchool } from './helpers';
@@ -43,8 +44,14 @@ describe('Bản 5, đợt 3', () => {
     expect(new Set(spots.map((p) => `${p?.x},${p?.y}`)).size).toBe(CLASS_SEATS);
     spots.forEach((p, i) => { const d = desks[i >> 1]; if (!p || !d) throw new Error('thiếu chỗ'); expect(p.x).toBeGreaterThan(d.x - 9); expect(p.x).toBeLessThan(d.x + DESK_W + 13); });
     // Treo lên hẳn: dưới đáy ba lô còn một khoảng trống rồi mới tới bóng đổ trên sàn.
-    const bag = paintStowedBag(1, 0, 0), solid = (y: number) => Array.from({ length: bag.pw }, (_, x) => (bag.data[y * bag.pw + x] ?? 0) >>> 24).filter((a) => a > 200).length;
+    for (const kind of Object.keys(BAG_TILT) as BagKind[]) for (const side of [-1, 1] as const) {
+    const bag = paintStowedBag(1, kind, side), solid = (y: number) => Array.from({ length: bag.pw }, (_, x) => (bag.data[y * bag.pw + x] ?? 0) >>> 24).filter((a) => a > 200).length;
     const rows = Array.from({ length: bag.ph }, (_, y) => y).filter((y) => solid(y) > 0);
-    expect((rows.at(-1) ?? 0) / bag.ph).toBeLessThan(0.85);
+    expect((rows.at(-1) ?? 0) / bag.ph, kind).toBeLessThan(0.87);
+    // Đáy lệch ra phía ngoài bàn: nửa dưới của món nặng về phía `side`.
+    let sum = 0, n = 0; for (let y = Math.round(bag.ph * 0.5); y < bag.ph; y++) for (let x = 0; x < bag.pw; x++) if ((bag.data[y * bag.pw + x] ?? 0) >>> 24 > 200) { sum += x; n++; }
+    expect((sum / n - bag.pw / 2) * side, kind).toBeGreaterThan(1);
+    }
+    expect(new Set(Object.values(BAG_TILT)).size).toBe(Object.keys(BAG_TILT).length);
   });
 });

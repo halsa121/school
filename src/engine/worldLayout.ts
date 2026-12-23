@@ -187,7 +187,7 @@ export function classroomSeats(capacity: number): Spot[] {
 /** Chỗ cất ba lô của từng ghế: treo ở móc bên hông bàn, đáy cách sàn một đoạn. Tọa độ là tâm ba lô và chỗ bóng đổ trên sàn. */
 export function bagSpot(seat: number): { x: number; y: number; baseline: number } | null {
   const desk = CLASS_DESKS[seat >> 1];
-  return desk ? { x: desk.x + (seat % 2 ? DESK_W : 0), y: desk.y - 2, baseline: desk.y - (seat % 2 ? 5 : 4) } : null;
+  return desk ? { x: desk.x + (seat % 2 ? DESK_W : 0), y: desk.y - 1, baseline: desk.y - (seat % 2 ? 5 : 4) } : null;
 }
 const CLASS_DESKS = classroomDesks(CLASS_SEATS);
 

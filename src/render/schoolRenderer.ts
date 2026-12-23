@@ -23,7 +23,7 @@ import { sightsOf } from '../engine/sights';
 import type { SightAt, SightDef, SightId } from '../data/sights';
 import { paintSight, sightArt, whitewash } from '../art/sights';
 import { seatMap } from '../engine/classLife';
-import { BAG_COLORS } from '../art/bagColors';
+import { BAG_COLORS, bagKindOf, type BagKind } from '../art/bagColors';
 import { STOWED, paintStowedBag } from '../art/stowed';
 import { LION } from '../engine/festivalScene';
 import type { Stall } from '../engine/vendors';
@@ -491,12 +491,13 @@ export class SchoolRenderer {
     }
 
     // Ba lô đã cất của từng lớp: em nào vào trường rồi, không còn đeo cặp thì cặp nằm ở bàn mình.
-    const bags = new Map<string, { id: string; seat: number }[]>(), seating = seatMap(state.seating);
+    const bags = new Map<string, { id: string; seat: number; kind: BagKind }[]>(), seating = seatMap(state.seating);
     for (const a of actors) {
       if (a.kind !== 'student' || a.bag || a.zone === 'away' || !scene.schoolDay) continue;
-      const id = classOf(people.get(a.personId)), seat = seating.get(a.personId)?.seat;
-      if (!id || seat === undefined) continue;
-      const list = bags.get(id); if (list) list.push({ id: a.personId, seat }); else bags.set(id, [{ id: a.personId, seat }]);
+      const owner = people.get(a.personId), id = classOf(owner), seat = seating.get(a.personId)?.seat;
+      if (!owner || !id || seat === undefined) continue;
+      const item = { id: a.personId, seat, kind: bagKindOf(bagCode(a.personId), owner.appearance.accessories) }, list = bags.get(id);
+      if (list) list.push(item); else bags.set(id, [item]);
     }
     const isShed = (type: RoomTypeId) => type === 'lan_xe' || type === 'lan_xe_gv', twoSheds = state.rooms.some((r) => r.type === 'lan_xe') && state.rooms.some((r) => r.type === 'lan_xe_gv');
     const drawRoom = (room: Room, rect: Rect) => {
@@ -526,7 +527,7 @@ export class SchoolRenderer {
         layered([], lane);
         pen.restore();
       }
-      const stowed = room.type === 'phong_hoc' ? (bags.get(room.classId ?? '') ?? []).map(({ id, seat }) => this.stowedBag(pen, id, seat, rect)).filter((b) => b !== null) : [];
+      const stowed = room.type === 'phong_hoc' ? (bags.get(room.classId ?? '') ?? []).map((bag) => this.stowedBag(pen, bag, rect)).filter((b) => b !== null) : [];
       if (!empty) layered(this.roomProps.get(room.id) ?? [], lane.length > 0 ? inside.filter((a) => !lane.includes(a)) : inside, [...visitor, ...(boss?.roomId === room.id ? bossLayer(() => pen) : []), ...parked, ...stowed, ...games.map((g) => this.toy(pen, g))]);
       drawRoomAir(pen, air, room, rect, inside.length);
       pen.restore();
@@ -689,12 +690,12 @@ export class SchoolRenderer {
     }
   }
 
-  /** Ba lô treo bên hông bàn của chủ nó, đúng màu cặp em ấy đeo tới trường. */
-  private stowedBag(ctx: CanvasRenderingContext2D, id: string, seat: number, rect: Rect): Layered | null {
+  /** Ba lô, cặp, túi treo nghiêng bên hông bàn của chủ nó, đúng loại và đúng màu em ấy đeo tới trường. */
+  private stowedBag(ctx: CanvasRenderingContext2D, { id, seat, kind }: { id: string; seat: number; kind: BagKind }, rect: Rect): Layered | null {
     const spot = bagSpot(seat);
     if (!spot) return null;
-    const code = bagCode(id), color = code % BAG_COLORS.length, kind = Math.floor(hashId(id, 151) * STOWED.kinds), swing = hashId(id, 152) < 0.5 ? 0 : 1;
-    return { baseline: rect.y + spot.baseline, draw: () => stamp(ctx, asset(`ba_lo/${color}_${kind}_${swing}`, () => paintStowedBag(color, kind, swing)), Math.round(rect.x + spot.x - STOWED.w / 2), Math.round(rect.y + spot.y - STOWED.h)) };
+    const color = bagCode(id) % BAG_COLORS.length, side = seat % 2 ? 1 : -1;
+    return { baseline: rect.y + spot.baseline, draw: () => stamp(ctx, asset(`ba_lo/${color}_${kind}_${side}`, () => paintStowedBag(color, kind, side)), Math.round(rect.x + spot.x - STOWED.w / 2), Math.round(rect.y + spot.y - STOWED.h)) };
   }
 
   /** Món quà cầm phía trước mặt; đang ăn thì đưa lên gần miệng. */

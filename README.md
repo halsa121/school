@@ -93,7 +93,7 @@ Xe đạp, xe máy vào nhà gửi xe bằng cửa sau (`SHED_DOOR` ở `src/eng
 | Phần | Tệp |
 | --- | --- |
 | Mặt bằng mới: Tầng 1 chỉ còn sảnh và hai nhà xe, phòng rộng 256 và 384, chuyển bản lưu cũ | `src/engine/worldLayout.ts`, `src/engine/storage.ts` |
-| Chi tiết trong lớp, ba lô treo hông bàn | `src/art/classroom.ts`, `src/art/stowed.ts` |
+| Chi tiết trong lớp; ba lô, cặp, túi treo nghiêng ở hông bàn (bảy loại, độ nghiêng ở `BAG_TILT`) | `src/art/classroom.ts`, `src/art/stowed.ts`, `src/art/bagColors.ts` |
 | 27 món cảnh trí mua cho trường | `src/data/sights.ts`, `src/art/sights.ts` |
 | Đồ và nghề của bảo vệ, căng tin, lao công, y tế | `src/engine/crew.ts`, `src/art/staffGear.ts` |
 | 49 cảnh sinh hoạt của học sinh, khai báo bằng dữ liệu | `src/data/moments.ts`, `src/engine/moments.ts`, `src/art/props.ts` |
