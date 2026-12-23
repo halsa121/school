@@ -25,7 +25,7 @@ import type { Appearance, Person, Room, RoomLevel, RoomTypeId, SchoolState } fro
 import { todayKind } from '../engine/dayEngine';
 import { PRINCIPAL_ID, principalAt, principalLook } from '../engine/principal';
 import type { Speech } from '../engine/talks';
-import { CHAR_H, CHAR_W, FOOT_Y, MID_X, asset, assetState, bubbleSprite, characterSprite, readySprite, setCharacterDetail, setPaintBudget, outlineOf, pixelText } from './assets';
+import { CHAR_H, CHAR_W, FOOT_Y, MID_X, asset, assetState, bubbleSprite, characterSprite, readySprite, setCharacterDetail, setPaintBudget, outlineOf, pixelText, heightOf, stamp, widthOf } from './assets';
 import { GRIP, bannerSprite, chalkSprite, decorBox, decorToday, festSprite, isTool, toolSprite } from './festive';
 import { UNDER, paintBasketball, paintHandSign, paintHoop, paintNoticeBoard, paintWashTrough } from '../art/tools';
 import type { ToolId } from '../data/activities';
@@ -33,7 +33,9 @@ import { GUEST_ID } from '../engine/activities';
 import { banner, baselineIn, drawSignTexts, fitText, plate, sizeIn, type SignText } from './signs';
 import { Camera } from './camera';
 import { celestialAt, css, mix, skyAt, type RGB } from './skyLighting';
-import { drawWeather, umbrella } from './weatherEffects';
+import { drawBreath, drawPuddles, drawSkyPhenomena, drawSplash, drawWeather } from './weatherEffects';
+import { UMBRELLAS, UMBRELLA_GRIP, UMBRELLA_HAND, paintUmbrellaBack, paintUmbrellaFist, paintUmbrellaFront, type UmbrellaState } from '../art/umbrella';
+import { phenomenaAt, type Phenomena } from '../engine/phenomena';
 
 export type HitTarget = { type: 'person'; id: string } | { type: 'room'; id: string } | { type: 'slot'; id: string } | { type: 'stall'; id: string };
 
@@ -42,6 +44,8 @@ interface Sprite {
   x: number;
   y: number;
   baseline: number;
+  /** Cây cối ngả theo gió. */
+  sways?: boolean;
 }
 /** Một thứ cần vẽ theo thứ tự xa gần. */
 interface Layered {
@@ -67,8 +71,11 @@ interface Extra {
 const extra = (gender: 'nam' | 'nu', hairStyle: Appearance['hairStyle'], skin: Appearance['skin']): Appearance => ({ gender, hairStyle, fringe: gender === 'nam' ? 'mai_nam_bang' : 'ngoi_lech', hairColor: 'den', skin, outfit: 'gv_so_mi', outfitColor: 'blue', accessories: [] });
 /** Nón lá, áo chống nắng chỉ mặc trên đường tới trường và khi ra về. */
 const outside = (a: Actor): boolean => (a.zone === 'walk' && a.task !== 'truc_cong') || a.vehicle !== null || (a.zone === 'yard' && a.route.length > 0 && a.costume === null);
+/** Tư thế có thể chuyển sang cầm ô. */
+const UPRIGHT: ReadonlySet<Pose> = new Set<Pose>(['idle', 'talk', 'wave', 'walk', 'walk_back', 'run', 'back', 'hands_back', 'hold_up', 'read', 'snack', 'eat']), STEPPING: ReadonlySet<Pose> = new Set<Pose>(['walk', 'walk_back', 'run', 'hands_back']);
 const parkedKind = (person: Person | undefined): OwnVehicle => (person && ownVehicleOf(person)) ?? 'xe_dap';
 const GUARD: Extra = { look: extra('nam', 'nam_crew', 'ngam'), costume: 'bao_ve', pose: 'idle', x: 326, y: 717, flip: true };
+const GUARD_WET: Extra = { ...GUARD, costume: 'bh_ao_mua' };
 const GUARD_WINTER: Extra = { ...GUARD, look: { ...GUARD.look, accessories: ['khan_len', 'gang_tay'] } };
 // --- Hàng rong trước cổng ---
 const STREET_ART: Readonly<Record<VendorDef['art'][0], readonly LibraryItem[]>> = { xe_day: CARTS, hang_rong: ROVERS, quay_via_he: BOOTHS };
@@ -113,10 +120,7 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, max: number): str
 }
 
 /** Kích thước của hình tính theo đơn vị cảnh. */
-const widthOf = (image: HTMLCanvasElement): number => image.width / densityOf(image);
-const heightOf = (image: HTMLCanvasElement): number => image.height / densityOf(image);
 /** Dán hình vào cảnh theo đơn vị cảnh, dù hình được vẽ ở mật độ nào. */
-const stamp = (ctx: CanvasRenderingContext2D, image: HTMLCanvasElement, x: number, y: number): void => ctx.drawImage(image, x, y, widthOf(image), heightOf(image));
 /** Chỉ dán phần bên trái rộng `w`, lấy từ cột `from` của hình. */
 const stampPart = (ctx: CanvasRenderingContext2D, image: HTMLCanvasElement, from: number, w: number, x: number, y: number): void => {
   const k = densityOf(image);
@@ -153,6 +157,7 @@ const FLAG_TOP = 172;
 export class SchoolRenderer {
   /** Mây che bao nhiêu phần: 0 trời quang, 0,8 đang mưa. */
   private grey = 0;
+  private now: Phenomena = new Map();
   /** Số điểm ảnh trên mỗi đơn vị cảnh ở mức phóng đang xem. */
   private detail = 1;
   /** Phông VT323 đã tải xong; trước đó để biển trống còn hơn hiện sai chữ. */
@@ -219,10 +224,10 @@ export class SchoolRenderer {
     this.yard = [
       put(`san_${court}`, () => Art.paintCourt(court), 14, 506, 0),
       put(`bon_vuong_${bloom === 1 ? 'hoa' : 'la'}`, () => Art.paintPlanter('square', bloom === 1), 40, BACK_ROW - 13, BACK_ROW - 4),
-      put(`phuong_${bloom === 1 ? 'hoa' : 'la'}`, () => Art.paintPhuong(bloom), -16, BACK_ROW - 251, BACK_ROW - 3),
+      { ...put(`phuong_${bloom === 1 ? 'hoa' : 'la'}`, () => Art.paintPhuong(bloom), -16, BACK_ROW - 251, BACK_ROW - 3), sways: true },
       put('cot_co', Art.paintFlagPole, 250, FLAG_TOP - 6, 446),
       put('bon_tron', () => Art.paintPlanter('round'), 414, BACK_ROW - 22, BACK_ROW - 26),
-      put('cay_da', Art.paintBanyan, 375, BACK_ROW - 260, BACK_ROW - 27),
+      { ...put('cay_da', Art.paintBanyan, 375, BACK_ROW - 260, BACK_ROW - 27), sways: true },
       put('bang_tin', paintNoticeBoard, NOTICE_BOARD.x - 38, NOTICE_BOARD.base - 88, NOTICE_BOARD.base),
       put('bon_rua', paintWashTrough, WASH_TROUGH.x - 37, WASH_TROUGH.base - 31, WASH_TROUGH.base),
       ...(court > 0 ? [put(`luoi_${court}`, () => Art.paintNet(court), 108, 502, 590)] : []),
@@ -230,7 +235,7 @@ export class SchoolRenderer {
     this.street = [
       put(golden ? 'cong_vang' : 'cong', () => Art.paintGate(golden), Art.GATE_ORIGIN.x, Art.GATE_ORIGIN.y, 697),
       put('tram_xe_buyt', Ride.paintBusStop, 432, 654, 714),
-      put('cay_via_he', () => Art.paintStreetTree(3), -14, 548, 712),
+      { ...put('cay_via_he', () => Art.paintStreetTree(3), -14, 548, 712), sways: true },
       put('bon_hoa', Art.paintPlantBox, 92, 664, 709),
     ];
   }
@@ -337,14 +342,22 @@ export class SchoolRenderer {
     ctx.imageSmoothingEnabled = true;
     ctx.clearRect(0, 0, w * k, h * k);
     ctx.setTransform(k, 0, 0, k, -camX * k, -camY * k);
-    const sky = skyAt(minute);
+    const sky = skyAt(minute), now = phenomenaAt(state, minute);
+    this.now = now;
+    // Gió càng mạnh cây càng ngả, kèm từng đợt giật.
+    const wind = (now.get('gio_bao') ?? 0) * 0.075 + (now.has('gio_mua') || now.has('gio_lao') ? 0.02 : 0) + (now.has('sam_set') ? 0.03 : 0) + 0.004;
 
     const people = new Map<string, Person>([...state.students, ...state.teachers].map((p) => [p.id, p]));
     this.drawn = [];
     this.signs = [];
     const visible = (x: number, width: number) => x + width > camX && x < camX + w;
     const seen = (r: Rect) => r.x + r.w > camX && r.x < camX + w && r.y + r.h > camY && r.y < camY + h;
-    const image = (s: Sprite) => { if (whole || visible(s.x, widthOf(s.image))) stamp(pen, s.image, Math.round(s.x), Math.round(s.y)); };
+    const image = (s: Sprite) => {
+      if (!whole && !visible(s.x - 20, widthOf(s.image) + 40)) return;
+      if (!s.sways) { stamp(pen, s.image, Math.round(s.x), Math.round(s.y)); return; }
+      const lean = wind * (0.55 + 0.45 * Math.sin(time * (1.1 + wind * 26) + s.x)), foot = Math.round(s.y) + s.image.height / densityOf(s.image);
+      pen.save(); pen.transform(1, 0, -lean, 1, lean * foot, 0); stamp(pen, s.image, Math.round(s.x), Math.round(s.y)); pen.restore();
+    };
     setPaintBudget(PAINT_BUDGET);
     // Cảnh rộng nhiều phòng: mỗi phòng giữ một tấm hình sẵn, luân phiên vẽ lại một phần ba số phòng mỗi khung.
     let pen = ctx, whole = false;
@@ -353,8 +366,11 @@ export class SchoolRenderer {
       const person = people.get(a.personId);
       if (!person || (!whole && !seen({ x: a.x - 30, y: a.y - 90, w: 60, h: 100 }))) return;
       const look = this.wardrobe.look(person);
-      const { count, fps } = POSE_FRAMES[a.pose];
-      const sprite = readySprite(outside(a) || (a.zone === 'yard' && cold) ? look : indoors(look), a.costume ? this.wardrobe.activity(a.costume) : this.wardrobe.outfit(person, minute), a.expression, a.pose, (a.pose === 'sit_floor' ? (a.prop === 'bang_dap_an' && boardsUp(time) ? 2 : 0) + (Math.floor(a.animTime * fps) % 2) : a.frame ?? Math.floor(a.animTime * fps)) % count) ?? this.lastSprite.get(a.personId);
+      const open = raining && !a.vehicle && (a.zone === 'yard' || a.zone === 'walk' || a.zone === 'roof'), coat = open && person.kind === 'student' && hashId(a.personId, 63) < 0.2;
+      // Ngoài mưa thì cầm ô hoặc khoác áo mưa; ngồi, chơi thì giữ nguyên tư thế.
+      const covered = open && !coat && UPRIGHT.has(a.pose), pose: Pose = covered ? (STEPPING.has(a.pose) ? 'umbrella_walk' : 'umbrella') : a.pose;
+      const { count, fps } = POSE_FRAMES[pose];
+      const sprite = readySprite(outside(a) || (a.zone === 'yard' && cold) ? look : indoors(look), coat ? 'bh_ao_mua' : a.costume ? this.wardrobe.activity(a.costume) : this.wardrobe.outfit(person, minute), a.expression, pose, (a.pose === 'sit_floor' ? (a.prop === 'bang_dap_an' && boardsUp(time) ? 2 : 0) + (Math.floor(a.animTime * fps) % 2) : a.frame ?? Math.floor(a.animTime * fps)) % count) ?? this.lastSprite.get(a.personId);
       if (!sprite) return;
       this.lastSprite.set(a.personId, sprite);
       const x = Math.round(a.x), ground = Math.round(a.y);
@@ -368,8 +384,13 @@ export class SchoolRenderer {
       pen.fillStyle = 'rgba(98,70,76,.26)';
       if (!a.vehicle && (a.pose === 'sit_floor' || (!a.pose.includes('sit') && !a.pose.includes('sleep')))) { pen.fillRect(x - 11, y - 1, 23, 1); pen.fillRect(x - 13, y, 27, 1); pen.fillRect(x - 8, y + 1, 17, 1); }
       if (focus(this.hovered) || focus(this.selected)) this.sprite(pen, outlineOf(sprite), x, y, a.facing < 0, 2);
+      const hold = covered ? this.umbrella(pen, a, person, x, y, pose === 'umbrella_walk' ? Math.floor(a.animTime * fps) % count : -1, now, time) : null;
+      hold?.back();
       this.sprite(pen, sprite, x, y, a.facing < 0, 0);
-      if (raining && !a.vehicle && (a.zone === 'yard' || a.zone === 'walk' || a.zone === 'roof')) stamp(pen, umbrella(a.personId), x - 17, y - (a.pose.includes('sit') || a.pose === 'squat' ? 66 : 74));
+      hold?.front();
+      const outdoors = a.zone === 'yard' || a.zone === 'walk';
+      if (outdoors && a.route.length > 0 && !a.vehicle) drawSplash(pen, now.get('vung_nuoc') ?? 0, x, y, a.animTime);
+      if (outdoors && now.has('ret_buot')) drawBreath(pen, x, y - (person.kind === 'teacher' ? 3 : 0), a.facing, a.animTime + hashId(a.personId, 64) * 5);
       if (a.snack && !a.vehicle) this.snack(pen, a, a.snack, x, y);
       if (leading && a.vehicle) this.mount(pen, a.personId, a.vehicle, x + 17 * a.facing, ground + 1, a.facing < 0, Math.floor(a.animTime * 4));
       if (a.prop && !under && a.route.length === 0) this.heldProp(pen, a, a.prop, x, y, time);
@@ -395,12 +416,14 @@ export class SchoolRenderer {
       const sheet = strip(k), pad = (widthOf(sheet) - chunk) / 2;
       stampPart(ctx, sheet, pad, chunk, k * chunk, 0);
     }
+    drawPuddles(ctx, now.get('vung_nuoc') ?? 0, raining, time, { x: camX, y: camY, w, h });
     for (const g of scene.games) if (g.kind === 'o_an_quan' && g.zone === 'yard') stamp(ctx, asset('do_choi/o_an_quan', Ride.paintSquares), Math.round(g.x - 23), Math.round(g.y - 12));
     const boss = principalAt(state, minute, todayKind(state));
     const bossLayer = (to: () => CanvasRenderingContext2D): Layered[] => (boss ? [{ baseline: boss.y, draw: () => this.drawExtra(to(), { look: principalLook(state.principal), costume: 'gv_vest', pose: boss.place === 'san' ? 'idle' : 'sit_side', x: boss.x, y: boss.y }, time) }] : []);
     layered(this.yard, inZone((z) => z === 'yard'), [...(boss?.place === 'san' ? bossLayer(() => ctx) : []), ...scene.games.filter((g) => g.zone === 'yard').map((g) => this.toy(ctx, g)), ...dress('san'), ...(scene.show?.kind === 'mua_lan' ? [this.lion(ctx, time)] : [])]);
     if (scene.show?.kind === 'chup_anh') for (const [x, y, lag] of [[380, 420, 0], [130, 400, 0.5]] as const) stamp(ctx, festSprite('may_bay_giay', time + lag), x, y);
-    stamp(ctx, asset(`canh/co_${Math.floor(time * 8) % 8}`, () => Art.paintFlag(Math.floor(time * 8) % 8)), 306, Math.round(FLAG_TOP + 2 + this.flagDrop(state, minute) * 150));
+    const flap = now.has('gio_bao') ? 17 : now.has('gio_mua') ? 11 : 8;
+    stamp(ctx, asset(`canh/co_${Math.floor(time * flap) % 8}`, () => Art.paintFlag(Math.floor(time * flap) % 8)), 306, Math.round(FLAG_TOP + 2 + this.flagDrop(state, minute) * 150));
     this.petals(ctx, time, Number(state.date.slice(5, 7)));
     this.drawBuilding(ctx, state, seen);
     for (const d of fest?.items ?? []) if (d.at === 'cua_so') for (let f = 0; f < state.grounds.floors; f++) for (const left of [WORLD.corridorX, ...stairBays(state.grounds)]) {
@@ -485,13 +508,14 @@ export class SchoolRenderer {
     // Biển cổng, bảo vệ, xe cộ và người đi trên vỉa hè.
     this.drawStreet(ctx, state, inZone((z) => z === 'walk'), scene.fleet, people, layered, time, scene.stalls.map((s): Layered => ({ baseline: s.y, draw: () => this.drawStall(ctx, s, scene, sky.night, raining, time) })), [...dress('cong'), ...(fest?.festival.def.banner ? [this.gateBanner(ctx, fest.festival.def.banner, time)] : [])]);
     this.stalls = scene.stalls;
-    drawWeather(ctx, weather, minute, time, Number(state.date.slice(5, 7)), { x: camX, y: camY, w, h });
+    drawWeather(ctx, weather, now, minute, time, Number(state.date.slice(5, 7)), { x: camX, y: camY, w, h, building: { x: WORLD.corridorX - 16, y: frameTop(state.grounds) - 6, w: frameRight(state.grounds) - WORLD.corridorX + 24, h: WORLD.groundY + 4 - frameTop(state.grounds) + 6 } });
     this.lighting(ctx, state, actors, minute, sky.night, camX, camY, w, h);
     this.highlights(ctx, state);
     for (const { actor, x, y } of this.drawn) if (actor.bubble && !scene.talks.speeches.has(actor.personId) && !scene.street.has(actor.personId)) stamp(ctx, bubbleSprite(actor.bubble.kind), x - 6, y - (actor.pose.startsWith('sit') || actor.pose === 'squat' ? 74 : 82) + Math.round(Math.sin(time * 4 + x) * 1));
 
-    this.grey = raining ? 0.8 : weather.kind === 'nhieu_may' || weather.rain ? 0.45 : 0;
-    this.compose(this.grey > 0 ? overcast(sky, this.grey) : sky, minute, time, camX, camY, w, h);
+    this.grey = now.has('cau_vong') || now.has('mua_bong_may') ? 0.1 : raining ? 0.8 : weather.kind === 'nhieu_may' || weather.rain ? 0.45 : (now.get('suong_mu') ?? 0) * 0.7;
+    const glow = afterglow(sky, now.get('rang_chieu') ?? 0);
+    this.compose(this.grey > 0 ? overcast(glow, now.has('rang_chieu') ? this.grey * 0.3 : this.grey) : glow, minute, time, camX, camY, w, h);
     if (this.fontsReady) drawSignTexts(this.ctx, this.signs, cam.scale, cam.x, cam.y, sky.night > 0.4);
     this.speechBubbles(scene.street.size > 0 ? new Map([...scene.talks.speeches, ...scene.street]) : scene.talks.speeches, boss);
   }
@@ -556,6 +580,18 @@ export class SchoolRenderer {
     stamp(ctx, asset(`mon_qua/${snack}/${hue}`, () => paintSnack(snack, hue)), x + 10 * a.facing - gx, y - (a.pose !== 'snack' ? 19 : bite ? 28 : 23) - gy);
   }
 
+  /** Ô: mặt trong tán nằm sau đầu, cán và mặt ngoài nằm trước, mấy ngón tay ôm lấy cán. */
+  private umbrella(ctx: CanvasRenderingContext2D, a: Actor, person: Person, x: number, y: number, step: number, now: Phenomena, time: number): { back: () => void; front: () => void } {
+    const kind = Math.floor(hashId(a.personId, 61) * UMBRELLAS.length), storm = now.has('gio_bao'), { skin } = this.wardrobe.look(person);
+    // Bão thì cứ tám người lại có một người bị lật ô, chốc chốc mới bẻ lại được.
+    const state: UmbrellaState = storm && hashId(a.personId, 62) < 0.14 && Math.sin(time * 0.7 + x * 0.01) > -0.2 ? 'lat' : storm || now.has('sam_set') ? 'nghieng' : 'thang';
+    const bob = step >= 0 && Math.abs(Math.cos((step / 8) * Math.PI * 2)) < 0.5 ? 1 : 0, hx = x + UMBRELLA_HAND.x * a.facing, hy = y + UMBRELLA_HAND.y - (person.kind === 'teacher' ? 3 : 0) - bob;
+    const place = (image: HTMLCanvasElement, gx: number, gy: number) => this.flipped(ctx, image, hx, hy, gx, gy, a.facing < 0);
+    return {
+      back: () => { if (state !== 'lat') place(asset(`o/${kind}/${state}/sau`, () => paintUmbrellaBack(kind, state)), UMBRELLA_GRIP.x, UMBRELLA_GRIP.y); },
+      front: () => { place(asset(`o/${kind}/${state}/truoc`, () => paintUmbrellaFront(kind, state)), UMBRELLA_GRIP.x, UMBRELLA_GRIP.y); place(asset(`o/tay_${skin}`, () => paintUmbrellaFist(skin)), 3.5, 3.5); },
+    };
+  }
   private heldProp(ctx: CanvasRenderingContext2D, a: Actor, prop: NonNullable<Actor['prop']>, x: number, y: number, time: number): void {
     const { grip, hand } = GRIP[prop];
     const [hx, hy] = prop === 'bang_dap_an' && boardsUp(time) ? [12, -28] : hand, sway = prop === 'den_cam_tay' ? Math.sin(time * 2 + x) : 0;
@@ -742,7 +778,7 @@ export class SchoolRenderer {
       } };
     });
     layered(this.street.filter((s) => s.baseline >= 705), walkers.filter((a) => a.y >= 704), [
-      { baseline: GUARD.y, draw: () => this.drawExtra(ctx, this.wardrobe.cold ? GUARD_WINTER : GUARD, time) },
+      { baseline: GUARD.y, draw: () => this.drawExtra(ctx, isRaining(weatherToday(state), this.minute) ? GUARD_WET : this.wardrobe.cold ? GUARD_WINTER : GUARD, time) },
       ...fleet.filter((v) => v.delay <= 0).map((v): Layered => ({ baseline: v.y, draw: () => this.drawVehicle(ctx, v, people) })),
       ...passers,
       ...stalls,
@@ -859,6 +895,7 @@ export class SchoolRenderer {
       stamp(ctx, cloud(i + 41, cw), Math.round(((time * speed + i * 420) % span) - 220), Math.round(cy - camY * 0.25 + Math.max(0, -camY) * 0.4));
     }
     ctx.globalAlpha = 1;
+    drawSkyPhenomena(ctx, this.now, time, w, 470 - camY);
     ctx.drawImage(this.world[0], 0, 0, w, h);
     // Nắng loang nhẹ từ phía mặt trời, tắt dần khi về đêm. Phủ ở nơi ít điểm ảnh hơn cho nhẹ máy.
     const glow = (to: CanvasRenderingContext2D, k: number) => {
@@ -966,6 +1003,12 @@ export function paintRoomOnce(room: Pick<Room, 'type' | 'level'>): ReturnType<ty
 }
 
 /** Trời nhiều mây hoặc đang mưa: bầu trời ngả xám. */
+/** Ráng chiều: trên tím, giữa hồng cam, chân trời vàng rực. */
+function afterglow(sky: ReturnType<typeof skyAt>, amount: number): ReturnType<typeof skyAt> {
+  if (amount <= 0) return sky;
+  const t = amount * 0.6 * (1 - sky.night * 0.5);
+  return { ...sky, top: mix(sky.top, [104, 92, 168], t), middle: mix(sky.middle, [244, 112, 96], t), bottom: mix(sky.bottom, [255, 190, 92], t) };
+}
 function overcast(sky: ReturnType<typeof skyAt>, amount: number): ReturnType<typeof skyAt> {
   const grey = (c: RGB, target: RGB): RGB => mix(c, target, amount * (1 - sky.night * 0.7));
   return { ...sky, top: grey(sky.top, [138, 152, 168]), middle: grey(sky.middle, [172, 184, 194]), bottom: grey(sky.bottom, [204, 210, 212]) };

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ActorSystem, type Actor } from '../src/engine/actors';
+import { slipOf } from '../src/engine/classLife';
 import { isAbsent } from '../src/engine/learning';
 import { ownVehicleOf } from '../src/engine/traffic';
 import { SHED_DOOR, roomRect, parkingSpot } from '../src/engine/worldLayout';
@@ -39,6 +40,13 @@ describe('đi lại trong trường', () => {
     expect(most).toBeLessThanOrEqual(8);
     const here = tall.students.filter((s) => !isAbsent(tall, s)).length;
     expect(scene.actors.filter((a) => a.kind === 'student' && a.zone.startsWith('room:') && a.route.length === 0).length).toBe(here);
+  }, 30_000);
+  it('trường đông: đúng giờ vào tiết 1 và tiết 3 không còn em nào ở ngoài cầu thang, trừ em đi muộn', () => {
+    const late = new Set(tall.students.filter((s) => slipOf(tall, s) === 'di_muon').map((s) => s.id));
+    const out = (scene: ActorSystem) => scene.actors.filter((a) => a.kind === 'student' && !late.has(a.personId) && a.route.length > 0 && !a.zone.startsWith('room:')).length;
+    const scene = play(tall, 375, 420, () => undefined);
+    expect(out(scene)).toBe(0);
+    expect(out(play(tall, 420, 603, () => undefined, scene))).toBeLessThanOrEqual(tall.students.length * 0.05);
   }, 30_000);
   it('hết giờ ra chơi không còn ai kẹt lại ở cầu thang', () => {
     const scene = play(tall, 560, 625, () => undefined);

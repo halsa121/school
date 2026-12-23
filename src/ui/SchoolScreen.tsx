@@ -16,7 +16,8 @@ import { isAbsent } from '../engine/learning';
 import { levelUpStatus } from '../engine/progression';
 import { deadlineCountdown } from '../engine/summer';
 import { isFlagPeriod, lessonsAt, periodAt, phaseAt, phaseLabel, schoolWeek } from '../engine/timetable';
-import { weatherNow, weatherToday } from '../engine/weather';
+import { phenomenaAt, skyNow } from '../engine/phenomena';
+import { weatherToday } from '../engine/weather';
 import type { HitTarget } from '../render/schoolRenderer';
 import { actorSystem, game, getStore, toast, useGame, type PanelId } from '../state/store';
 import type { SchoolState } from '../types';
@@ -55,7 +56,7 @@ function useMenu() {
 
 function Clock({ school }: { school: SchoolState }) {
   const minute = useGame((s) => Math.floor(s.minute));
-  const kind = todayKind(school), weather = weatherToday(school), sky = weatherNow(weather, minute);
+  const kind = todayKind(school), weather = weatherToday(school), sky = skyNow(weather, phenomenaAt(school, minute), minute);
   return (
     <div className="hud-box hud-clock" title={`${school.name}, ${kind === 'summer' ? 'nghỉ hè' : `tuần ${schoolWeek(school.date)}`}`}>
       <Logo id={school.logo} />

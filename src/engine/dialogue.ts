@@ -13,6 +13,7 @@ import { extremes } from './meeting';
 import { PRINCIPAL_ID, principalTitle } from './principal';
 import { affinityBetween, romanceOf } from './relations';
 import { calendarOf, isExamDay, type Lesson } from './timetable';
+import { phenomenaAt } from './phenomena';
 import { isCold, isHot, weatherToday } from './weather';
 
 /** Một câu trong đoạn thoại; `whisper` là lời nói thầm, chỉ bạn cùng bàn nghe. */
@@ -77,6 +78,7 @@ function chatContexts(state: SchoolState, a: Student, b: Student): { list: ChatW
   if (isHot(weather)) list.push('nong');
   if (isCold(weather)) list.push('ret');
   if (weather.heavy) list.push('mua');
+  list.push(...phenomenaAt(state, state.minuteOfDay).keys());
   list.push(state.rooms.some((r) => r.type === 'can_tin') ? 'co_can_tin' : 'thieu_can_tin');
   const { average, fromMarks } = standingOf(a);
   if (fromMarks && average >= 8) list.push('diem_cao');

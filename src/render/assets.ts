@@ -191,3 +191,8 @@ export function bubbleSprite(kind: Bubble['kind']): HTMLCanvasElement {
     return soften(px, { warmth: 0.02 });
   });
 }
+
+/** Bề ngang, bề cao của hình tính theo đơn vị cảnh, bất kể mật độ điểm ảnh. */
+export const widthOf = (image: HTMLCanvasElement): number => image.width / densityOf(image);
+export const heightOf = (image: HTMLCanvasElement): number => image.height / densityOf(image);
+export const stamp = (ctx: CanvasRenderingContext2D, image: HTMLCanvasElement, x: number, y: number): void => ctx.drawImage(image, x, y, widthOf(image), heightOf(image));
