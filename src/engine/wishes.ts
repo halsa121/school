@@ -12,7 +12,7 @@ import { placeInfo } from './place';
 import type { Rng } from './rng';
 
 const W = GAME_CONFIG.wishes;
-const BLOCKS: Record<LearnField, readonly ScoredSubjectId[]> = { tu_nhien: ['toan', 'ly', 'hoa'], xa_hoi: ['van', 'su', 'dia'], sang_tao: ['toan', 'anh', 'tin'], toan_dien: ['toan', 'van', 'anh'], the_chat: ['toan', 'van', 'anh'] };
+export const BLOCKS: Record<LearnField, readonly ScoredSubjectId[]> = { tu_nhien: ['toan', 'ly', 'hoa'], xa_hoi: ['van', 'su', 'dia'], sang_tao: ['toan', 'anh', 'tin'], toan_dien: ['toan', 'van', 'anh'], the_chat: ['toan', 'van', 'anh'] };
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const isSenior = (s: Pick<Student, 'classId'>): boolean => s.classId?.startsWith('12') ?? false;
 export const seniorsOf = (state: Pick<SchoolState, 'students'>): Student[] => state.students.filter(isSenior);

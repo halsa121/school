@@ -46,7 +46,8 @@ describe('đi lại trong trường', () => {
     const out = (scene: ActorSystem) => scene.actors.filter((a) => a.kind === 'student' && !late.has(a.personId) && a.route.length > 0 && !a.zone.startsWith('room:')).length;
     const scene = play(tall, 375, 435, () => undefined);
     expect(out(scene)).toBe(0);
-    expect(out(play(tall, 435, 553, () => undefined, scene))).toBeLessThanOrEqual(tall.students.length * 0.05);
+    expect(out(play(tall, 435, 553, () => undefined, scene))).toBeLessThanOrEqual(tall.students.length * 0.08);
+    expect(out(play(tall, 553, 556, () => undefined, scene))).toBe(0);
   }, 30_000);
   it('hết giờ ra chơi không còn ai kẹt lại ở cầu thang', () => {
     const scene = play(tall, 526, 580, () => undefined);

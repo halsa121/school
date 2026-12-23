@@ -27,11 +27,11 @@ const play = (s: SchoolState, minute: number, seconds: number, scene = new Actor
   return scene;
 };
 const doing = (scene: ActorSystem, task: TaskId): Actor[] => scene.actors.filter((a) => a.task === task);
-/** Các ngày học từ Thứ 3 tới Thứ 6 của tháng 10. */
-const days = Array.from({ length: 28 }, (_, i) => addDays('2026-10-01', i)).filter((d) => { const w = new Date(d).getUTCDay(); return w >= 2 && w <= 5; });
+/** Các ngày học từ Thứ 3 tới Thứ 6 của tháng 10 và 11. */
+const days = Array.from({ length: 56 }, (_, i) => addDays('2026-10-01', i)).filter((d) => { const w = new Date(d).getUTCDay(); return w >= 2 && w <= 5; });
 
 describe('sinh hoạt trong ngày', () => {
-  it('qua một tháng, mọi hoạt động đều có lúc diễn ra', () => {
+  it('qua hai tháng, mọi hoạt động đều có lúc diễn ra', () => {
     const seen = new Set<TaskId>(), games = new Set<string>();
     for (const date of days) {
       const s = on(date);

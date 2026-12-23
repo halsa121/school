@@ -35,6 +35,9 @@ import { Logo } from './LogoPicker';
 import { ManagePanel } from './ManagePanel';
 import { MeetingDialog } from './MeetingDialog';
 import { BuildPanel, CalendarPanel, FinancePanel, LevelPanel, Roadmap, SettingsPanel, WhisperPanel } from './Panels';
+import { DayOffPanel } from './DayOffPanel';
+import { autoSpeed } from '../engine/autoSpeed';
+import { tripNow } from '../engine/dayOff';
 import { StaffPanel } from './StaffPanel';
 import { TrophyPanel } from './TrophyPanel';
 import { AlumniPanel } from './AlumniPanel';
@@ -62,13 +65,15 @@ function useMenu() {
 
 function Clock({ school }: { school: SchoolState }) {
   const minute = useGame((s) => Math.floor(s.minute));
+  const own = useGame((s) => s.ownPace), auto = autoSpeed(school, minute), trip = tripNow(school, minute);
+  const doing = auto && (auto.speed === 1 || auto.key !== own) ? auto.label : trip ? trip.trip.name : null;
   const kind = todayKind(school), weather = weatherToday(school), sky = skyNow(weather, phenomenaAt(school, minute), minute);
   return (
     <div className="hud-box hud-clock" title={`${school.name}, ${kind === 'summer' ? 'nghỉ hè' : `tuần ${schoolWeek(school.date)}`}`}>
       <Logo id={school.logo} />
       <span>
         <b>{weekdayName(school.date)}, <span className="num">{formatMinute(minute)}</span></b>
-        <span className="hud-sub"><span className="hud-phase">{phaseLabel(minute, kind, school.afternoonMode === 'tu_do', bellsOf(school), school.date)}</span> | <span className="num">{formatDate(school.date)}</span></span>
+        <span className="hud-sub"><span className="hud-phase">{doing ?? phaseLabel(minute, kind, school.afternoonMode === 'tu_do', bellsOf(school), school.date)}</span><span className={doing ? 'hud-date' : undefined}> | <span className="num">{formatDate(school.date)}</span></span></span>
       </span>
       <span className="hud-weather" title={`${sky.label}, ${weather.temp}°C`}><Icon name={sky.icon} /><b className="num">{weather.temp}°C</b><span className="visually-hidden">{sky.label}</span></span>
     </div>
@@ -95,12 +100,12 @@ function Stats({ items }: { items: readonly StatItem[] }) {
 }
 
 function SpeedButtons() {
-  const speed = useGame((s) => s.speed);
+  const pace = useGame(() => game.pace());
   return (
     <div className="speeds" role="group" aria-label="Tốc độ thời gian">
-      <button type="button" className="hud-btn" aria-label={speed === 0 ? 'Chạy tiếp' : 'Tạm dừng'} aria-pressed={speed === 0} onClick={game.togglePause}>{speed === 0 ? '▶' : 'II'}</button>
+      <button type="button" className="hud-btn" aria-label={pace === 0 ? 'Chạy tiếp' : 'Tạm dừng'} aria-pressed={pace === 0} onClick={game.togglePause}>{pace === 0 ? '▶' : 'II'}</button>
       {GAME_CONFIG.speedMultipliers.slice(1).map((m, i) => (
-        <button key={m} type="button" className="hud-btn num" aria-label={`Tốc độ ${m} lần`} title={`Tốc độ ${m} lần (phím ${i + 1})`} aria-pressed={speed === i + 1} onClick={() => game.setSpeed(i + 1)}>{m}x</button>
+        <button key={m} type="button" className="hud-btn num" aria-label={`Tốc độ ${m} lần`} title={`Tốc độ ${m} lần (phím ${i + 1})`} aria-pressed={pace === m} onClick={() => game.setSpeed(i + 1)}>{m}x</button>
       ))}
     </div>
   );
@@ -159,6 +164,7 @@ const MAIN: readonly { id: PanelId; label: string }[] = [
 const MORE: readonly { id: PanelId; label: string }[] = [
   { id: 'tai_chinh', label: 'Tài chính' },
   { id: 'lich', label: 'Lịch và thời tiết' },
+  { id: 'ngay_nghi', label: 'Ngày nghỉ & Học thêm tối' },
   { id: 'goc_tam_su', label: 'Góc tâm sự học đường' },
   { id: 'tu_cup', label: 'Giải HSG & Tủ Cúp' },
   { id: 'cuu_hs', label: 'Sổ Cựu học sinh' },
@@ -216,7 +222,7 @@ function Toolbar({ school }: { school: SchoolState }) {
 
 const PANELS: Record<PanelId, (props: { school: SchoolState }) => ReactNode> = {
   xay_dung: BuildPanel, nhan_su: StaffPanel, tuyen_sinh: AdmissionPanel, hoc_ba: BookPanel, lop_hoc: ClassPanel, thoi_khoa_bieu: TimetablePanel, nang_cap: LevelPanel, tai_chinh: FinancePanel,
-  lich: CalendarPanel, goc_tam_su: WhisperPanel, cuu_hs: AlumniPanel, tu_cup: TrophyPanel, quan_ly: ManagePanel, cai_dat: SettingsPanel,
+  lich: CalendarPanel, goc_tam_su: WhisperPanel, cuu_hs: AlumniPanel, tu_cup: TrophyPanel, ngay_nghi: DayOffPanel, quan_ly: ManagePanel, cai_dat: SettingsPanel,
 };
 
 function PanelWindow({ school }: { school: SchoolState }) {
@@ -402,7 +408,7 @@ const readLive = () => {
   const { school, minute } = getStore();
   return school ? { state: school, minute } : null;
 };
-const liveSpeed = () => (game.isHeld() ? 0 : GAME_CONFIG.speedMultipliers[getStore().speed] ?? 0);
+const liveSpeed = () => (game.isHeld() ? 0 : game.pace());
 
 export function SchoolScreen({ school }: { school: SchoolState }) {
   const personId = useGame((s) => s.openPersonId);

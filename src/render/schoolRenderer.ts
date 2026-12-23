@@ -16,7 +16,7 @@ import { placementProblem } from '../engine/building';
 import { GAMES, HOOP, PASS, handsOf, passOf, tugOf, type PlayGame } from '../engine/play';
 import { adultLook, hashId, ownVehicleOf, type OwnVehicle, type Vehicle } from '../engine/traffic';
 import { isFlagPeriod } from '../engine/timetable';
-import { wardrobeOf, type Wardrobe } from '../engine/wardrobe';
+import { wardrobeOf, type Wardrobe, withBag } from '../engine/wardrobe';
 import { LION } from '../engine/festivalScene';
 import type { Stall } from '../engine/vendors';
 import { isRaining, weatherToday } from '../engine/weather';
@@ -366,7 +366,7 @@ export class SchoolRenderer {
       if (a.shown === 0 || a.zone.startsWith('stair:')) return;
       const person = people.get(a.personId);
       if (!person || (!whole && !seen({ x: a.x - 30, y: a.y - 90, w: 60, h: 100 }))) return;
-      const look = this.wardrobe.look(person);
+      const worn = this.wardrobe.look(person), look = person.kind === 'student' ? withBag(worn, person.id, a.bag) : worn;
       const open = raining && !a.vehicle && (a.zone === 'yard' || a.zone === 'walk' || a.zone === 'roof'), coat = open && person.kind === 'student' && hashId(a.personId, 63) < 0.2;
       // Ngoài mưa thì cầm ô hoặc khoác áo mưa; ngồi, chơi thì giữ nguyên tư thế.
       const covered = open && !coat && UPRIGHT.has(a.pose), pose: Pose = covered ? (STEPPING.has(a.pose) ? 'umbrella_walk' : 'umbrella') : a.pose;
@@ -380,7 +380,7 @@ export class SchoolRenderer {
       // Vào tới lán thì xuống xe, dắt bộ vào chỗ dựng.
       const leading = a.vehicle === 'xe_dap' && a.pose === 'push';
       if (a.vehicle && !leading) this.mount(pen, a.personId, a.vehicle, x, ground, a.facing < 0, Math.floor(a.animTime * fps));
-      const under = a.prop && isTool(a.prop) && UNDER.has(a.prop) && a.route.length === 0;
+      const under = a.prop && isTool(a.prop) && UNDER.has(a.prop) && (a.dining || a.route.length === 0);
       if (under) this.heldProp(pen, a, a.prop as ToolId, x, y, time);
       pen.fillStyle = 'rgba(98,70,76,.26)';
       if (!a.vehicle && (a.pose === 'sit_floor' || (!a.pose.includes('sit') && !a.pose.includes('sleep')))) { pen.fillRect(x - 11, y - 1, 23, 1); pen.fillRect(x - 13, y, 27, 1); pen.fillRect(x - 8, y + 1, 17, 1); }
@@ -739,7 +739,7 @@ export class SchoolRenderer {
     if (v.kind === 'bo_me') {
       this.mount(ctx, v.id, 'xe_may', x, v.y, true, rolling);
       const child = people.get(v.aboard[0] ?? '');
-      if (child) this.sprite(ctx, characterSprite(this.wardrobe.look(child), this.wardrobe.outfit(child, this.minute), 'vui', 'ride', 0), x + 12, v.y - 11, true, 0);
+      if (child) this.sprite(ctx, characterSprite(withBag(this.wardrobe.look(child), child.id, true), this.wardrobe.outfit(child, this.minute), 'vui', 'ride', 0), x + 12, v.y - 11, true, 0);
       // Thả con xong, bố mẹ vẫy tay rồi mới đi.
       const waving = v.phase === 'dung' && v.job === 'tha' && v.aboard.length === 0;
       this.sprite(ctx, characterSprite(v.driver, 'gv_so_mi', 'vui', 'ride', waving ? Math.floor(v.timer * 5) % 2 : 0), x, v.y - 11, true, 0);

@@ -82,6 +82,11 @@ export function dispatch(students: readonly Student[], job: Vehicle['job'], edge
   return fleet;
 }
 
+/** Thuê xe buýt chở cả đoàn đi xa; hết chỗ thì các em còn lại đi bộ ra bến. */
+export function charter(ids: readonly string[], edge: number): Vehicle[] {
+  return Array.from({ length: Math.min(MAX_BUSES, Math.ceil(ids.length / BUS_SEATS)) }, (_, i): Vehicle => ({ id: `doan-${i}`, kind: 'xe_buyt', job: 'don', x: edge + 90, y: BUS_LANE_Y, stopX: 500 + i * 172, phase: 'toi', delay: i * 1.2, timer: 0, passengers: ids.slice(i * BUS_SEATS, (i + 1) * BUS_SEATS), aboard: [], driver: adultLook(`doan-${i}`), haste: Math.max(1, edge / 1400) }));
+}
+
 /** Nơi đứng chờ hoặc bước xuống của người thứ `index` trên xe. */
 export const curbSpot = (v: Vehicle, index: number): { x: number; y: number } => ({ x: v.stopX - (v.kind === 'xe_buyt' ? 62 - (index % 5) * 15 : 12), y: CURB_Y - (index % 3) * 3 });
 

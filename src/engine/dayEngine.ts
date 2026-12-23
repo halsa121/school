@@ -9,7 +9,10 @@ import { closeAcademicYear, graduateSeniors, startNewYear } from './academicYear
 import { spend } from './actions';
 import { bellsOf, changesSeason } from './bells';
 import { contestToday, runContest } from './contests';
+import { finishTrip, pruneTrips, tripToday } from './dayOff';
+import { NIGHT_END, finishNight, hasNight, refreshNight } from './night';
 import { receiveVisit } from './outreach';
+import { snackRound } from './snacks';
 import { CONFLICT_AFFINITY, activeSpeech, averageAffinity, classJoy, clubMembers, groupByClass, inConflict, officerPower, ruleTotal, seatMap, slipOf } from './classLife';
 import { hardshipAid, monthlyMaintenanceCost, monthlyOperatingCost, monthlyTuitionIncome, teachersPay } from './economy';
 import { enqueueEvent, postConfession, postNotice, rollRandomEvent, toiletShortage, triggerDueEvents } from './eventsEngine';
@@ -216,6 +219,8 @@ function openDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed:
     next = deadline.state;
     feed.push(...deadline.feed);
   }
+  if (next.date.endsWith('-01')) next = pruneTrips(refreshNight(next));
+  if (next.date.endsWith('-09-08')) next = refreshNight(next);
   const contestDef = contestToday(next);
   if (contestDef && next.students.length > 0) {
     const contest = runContest(next, contestDef, newRng(next, 14));
@@ -395,6 +400,17 @@ function daySteps(state: SchoolState, kind: DayKind): Step[] {
     if (entry.id === 'be_giang') at(1015, (s) => { const closed = closeAcademicYear(s, newRng(s, 12)); return { ...closed, state: openMeeting(closed.state, 2, newRng(s, 15)) }; });
     if (entry.id === 'tot_nghiep') at(1015, (s) => graduateSeniors(s, newRng(s, 13)));
   }
+  if (lessonDay) {
+    at(bells.morning[0]?.[0] ?? bells.review, (s) => ({ state: snackRound(s, 's') }));
+    at((kind === 'half' ? bells.noon : bells.leave) + 45, (s) => ({ state: snackRound(s, 'c') }));
+  }
+  if (state.nightClasses.length > 0) {
+    if (hasNight(state)) at(bells.night, (s) => ({ state: s, feed: [{ icon: 'lop', text: 'Vào học thêm buổi tối', tone: 'trung_tinh' }] }));
+    at(NIGHT_END, finishNight);
+    at(NIGHT_END + 20, (s) => ({ state: snackRound(s, 't') }));
+  }
+  const trip = tripToday(state);
+  if (trip) at(trip.to, finishTrip);
   at(END, (s) => closeDay(s, kind));
   return steps.sort((a, b) => a.minute - b.minute);
 }

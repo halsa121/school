@@ -68,7 +68,9 @@ export const GAME_CONFIG = {
   // --- Thời gian ---
   /** Mở cổng 6:15 để kịp thấy học sinh tới trường trước giờ truy bài. Giờ từng tiết nằm ở `engine/bells.ts`. */
   /** Hàng rong trước cổng: từ cấp nào có quầy thứ ba, mời một lớp thì bao lâu sau mới mời lại, được thêm bao nhiêu hạnh phúc nếu mời cả trường. */
-  vendors: { thirdSpotLevel: 4, treatCooldownDays: 14, treatHappiness: 0.8 },
+  vendors: { thirdSpotLevel: 4, treatCooldownDays: 14, treatHappiness: 0.8, snackJoy: 0.25 },
+  /** Lớp tối: ít nhất mấy em thì mở, học phí mỗi em mỗi buổi, thù lao mỗi buổi, một buổi bằng mấy tiết. */
+  night: { minStudents: 5, fee: 35_000, pay: 320_000, power: 1.9, stamina: 5 },
   /** Chuẩn bị lễ hội theo ba mức: tiền cố định, tiền mỗi học sinh, hạnh phúc và uy tín thêm sau ngày lễ. */
   festival: { base: [0, 2_000_000, 9_000_000], perStudent: [0, 40_000, 130_000], happiness: [0, 0.6, 1.3], reputation: [0, 0, 0.3] },
   dayStartMinute: 6 * 60 + 15,
@@ -133,7 +135,7 @@ export const GAME_CONFIG = {
   },
   openDay: { minLevel: 5, scales: { nho: { cost: 5_000_000, count: 0.12, boost: 0.1 }, vua: { cost: 15_000_000, count: 0.3, boost: 0.22 }, lon: { cost: 35_000_000, count: 0.55, boost: 0.38 } } },
   /** Nội quy: chờ bao nhiêu ngày mới đổi lại, dưới bao nhiêu độ thì rét đậm. */
-  policies: { waitDays: 14, coatBelow: 15, coldJoy: -5, coldAbsence: 1.7, hotJoy: -2.5, stuckJoy: -5 },
+  policies: { waitDays: 14, coatBelow: 15, coatFrail: 17, coatSporty: 12, coldJoy: -5, coldAbsence: 1.7, hotJoy: -2.5, stuckJoy: -5 },
   /** Sổ đầu bài: giữ mấy tuần, xác suất phạm lỗi mỗi tiết, bao nhiêu lần ghi tên trong tháng thì trừ Hạnh kiểm. */
   classBook: { weeks: 5, offence: 0.0022, lateAfternoon: 0.006, strikes: 3, strikeConduct: 4, strikeWait: 21, cleanMin: 12, signConduct: 0.35, cleanJoy: 0.4, cleanBond: 0.5 },
   /** Đoàn và lao động. */

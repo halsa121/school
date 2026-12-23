@@ -855,3 +855,17 @@ body:has(.countdown) .toasts { top: 102px; }
 .criteria li.is-done { color: var(--green); }
 .certificate { display: flex; align-items: center; gap: 18px; padding: 16px; border: 4px double #b58a3c; }
 @media (max-width: 720px) { .criteria li { grid-template-columns: minmax(0, 1fr); } }
+
+/* Ngày nghỉ và lớp tối */
+.stack { display: grid; gap: 12px; }
+.stack > * { margin: 0; }
+.trips { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; margin-top: 12px; }
+.trip { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; align-items: center; gap: 6px 12px; padding: 14px; border: 2px solid #c79a7b; background: #fffdf6; font-size: 14px; }
+.trip h4 { margin: 0; }
+.trip p, .trip .btn { grid-column: 1 / -1; }
+.trip .btn { justify-self: start; }
+.trip.is-booked { margin-top: 12px; border-color: var(--green); }
+.night-form { display: grid; gap: 10px; }
+.comments { text-align: left; }
+.comments .link { display: inline; }
+@media (max-width: 720px) { .trips { grid-template-columns: minmax(0, 1fr); } .hud-date { display: none; } }

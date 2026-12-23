@@ -1,3 +1,4 @@
+import { GAME_CONFIG } from '../config/gameConfig';
 import type { Costume } from '../art/outfits';
 import { WINTER_OUTFITS, type Accessory, type WinterOutfit } from '../data/looks';
 import type { Appearance, ClassId, Person, SchoolState, Student, UniformConfig } from '../types';
@@ -18,7 +19,7 @@ export function isUnionDay(date: string): boolean {
 
 export type DressCode = 'chao_co' | 'ao_doan' | 'ao_lop' | 'chinh_khoa';
 export const DRESS_RULE = 'Ngày thường mặc đồng phục chính khóa, ngày có tiết Thể dục mặc đồ thể dục, Thứ 6 áo lớp, Thứ 6 đầu tháng và tuần 26/3 áo xanh thanh niên.';
-export const WINTER_RULE = 'Hôm nào dưới 20°C cả trường tự chuyển sang đồng phục mùa đông.';
+export const WINTER_RULE = 'Dưới 20°C cả trường tự chuyển sang đồng phục mùa đông, dưới 15°C khoác thêm áo ngoài nếu nội quy cho phép.';
 export function dressCode(date: string): DressCode {
   const day = weekday(date);
   if (day === 1 || date.endsWith('-09-05')) return 'chao_co';
@@ -26,7 +27,7 @@ export function dressCode(date: string): DressCode {
   return day === 5 || day === 6 ? 'ao_lop' : 'chinh_khoa';
 }
 
-type WearState = Pick<SchoolState, 'seed' | 'place' | 'date' | 'uniforms' | 'timetables' | 'saturdayMorningClasses'>;
+type WearState = Pick<SchoolState, 'seed' | 'place' | 'date' | 'uniforms' | 'timetables' | 'saturdayMorningClasses' | 'policies'>;
 /** Câu mô tả hôm nay cả trường mặc gì. */
 export function dressLabel(state: WearState): string {
   if (isCold(weatherToday(state))) return 'đồng phục mùa đông vì trời dưới 20°C';
@@ -77,6 +78,20 @@ function warmly(person: Person): Appearance {
 const FORMAL: Record<Person['gender'], readonly Costume[]> = { nu: ['co_dai_lua', 'co_dai_hoa', 'co_dai_sen', 'co_dai_nhung', 'co_dai_gam', 'co_dai_von', 'co_dai_cach_tan'], nam: ['th_vest_den', 'th_vest_than', 'th_vest_xam', 'th_vest_than', 'th_dai_gam'] };
 export const formalOutfitOf = (person: Pick<Person, 'id' | 'gender'>): Costume => { const list = FORMAL[person.gender]; return list[Math.floor(hashId(person.id, 17) * list.length)] as Costume; };
 
+/** Từ mức nào em này khoác thêm áo ngoài: em hay ốm mặc sớm, em mê thể thao mặc muộn. */
+export const coatBelow = (person: Pick<Student, 'traits'>): number => { const P = GAME_CONFIG.policies; return person.traits.includes('hay_om_vat') ? P.coatFrail + 1 : person.traits.includes('the_thao') ? P.coatSporty + 1 : P.coatBelow; };
+export const wearsCoat = (state: Pick<SchoolState, 'policies'>, person: Pick<Student, 'traits'>, temp: number): boolean => state.policies.ao_khoac === 'cho_phep' && temp < coatBelow(person);
+
+/** Mỗi em một chiếc cặp dùng suốt ba năm. */
+export const bagCode = (id: string): number => Math.floor(hashId(id, 141) * 997);
+const packed = new WeakMap<Appearance, [Appearance | null, Appearance | null]>();
+/** Đeo cặp lên vai hoặc cất cặp vào bàn; cùng đầu vào luôn trả về cùng một đối tượng. */
+export function withBag(look: Appearance, id: string, worn: boolean): Appearance {
+  let pair = packed.get(look);
+  if (!pair) packed.set(look, (pair = [null, null]));
+  return (pair[worn ? 1 : 0] ??= { ...look, bag: { code: bagCode(id), worn } });
+}
+
 export interface Wardrobe {
   cold: boolean;
   look: (person: Person) => Appearance;
@@ -90,9 +105,9 @@ let last: { state: WearState; wardrobe: Wardrobe } | null = null;
 /** Tủ đồ của cả trường trong ngày. */
 export function wardrobeOf(state: WearState): Wardrobe {
   const p = last?.state;
-  if (last && p && p.date === state.date && p.uniforms === state.uniforms && p.timetables === state.timetables && p.place === state.place && p.seed === state.seed) return last.wardrobe;
+  if (last && p && p.date === state.date && p.uniforms === state.uniforms && p.timetables === state.timetables && p.place === state.place && p.policies === state.policies && p.seed === state.seed) return last.wardrobe;
   const { date, uniforms } = state;
-  const cold = isCold(weatherToday(state)), code = dressCode(date), kind = dayKindOf(date, state.saturdayMorningClasses);
+  const { temp } = weatherToday(state), cold = isCold(weatherToday(state)), code = dressCode(date), kind = dayKindOf(date, state.saturdayMorningClasses);
   const resting = kind === 'off' || kind === 'summer', formal = !resting && isFormalDay(date);
   const sports = new Map<ClassId | null, boolean>();
   const sporty = (s: Student) => { let on = sports.get(s.classId); if (on === undefined) sports.set(s.classId, (on = hasSportOn(state, s.classId, date))); return on; };
@@ -102,6 +117,7 @@ export function wardrobeOf(state: WearState): Wardrobe {
     outfit: (person, minute) => {
       if (person.kind === 'teacher') return formal ? formalOutfitOf(person) : cold && person.appearance.outfit === 'gv_so_mi' ? 'gv_vest' : person.appearance.outfit;
       if (resting) return cold ? winterOutfitOf(person) : person.appearance.outfit;
+      if (cold && wearsCoat(state, person, temp)) return hashId(person.id, 142) < 0.6 ? 'dong_phao' : 'dong_gio';
       if (cold) return sporty(person) ? 'dp_the_duc_dong' : 'dp_mua_dong';
       if (code === 'chao_co' && uniforms.main.aoDaiMonday && person.gender === 'nu' && minute < bellsOf(state).noon) return 'ao_dai_trang';
       if (sporty(person)) return 'dp_the_duc';

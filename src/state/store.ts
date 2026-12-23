@@ -1,3 +1,4 @@
+import { autoSpeed } from '../engine/autoSpeed';
 import { useSyncExternalStore } from 'react';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { DEFAULT_LOGO, type LogoId } from '../data/logos';
@@ -19,7 +20,7 @@ import type { ClassId, FeedItem, Gender, Place, RoomTypeId, SchoolState, Student
 export type Phase = 'title' | 'name' | 'place' | 'uniform' | 'uniform_sport' | 'uniform_winter' | 'students' | 'teachers' | 'review' | 'school';
 export type PanelId =
   | 'xay_dung' | 'nhan_su' | 'tuyen_sinh' | 'hoc_ba' | 'lop_hoc' | 'thoi_khoa_bieu' | 'nang_cap' | 'tai_chinh'
-  | 'lich' | 'goc_tam_su' | 'cuu_hs' | 'tu_cup' | 'quan_ly' | 'cai_dat';
+  | 'lich' | 'goc_tam_su' | 'cuu_hs' | 'tu_cup' | 'ngay_nghi' | 'quan_ly' | 'cai_dat';
 
 export type StaffTab = 'gv' | 'chuc_vu' | 'ho_so' | 'nv';
 export type ClassTab = 'cho_ngoi' | 'can_su' | 'quan_he' | 'thi_dua' | 'phu_huynh' | 'noi_quy' | 'nhom' | 'so_dau_bai' | 'doan';
@@ -51,6 +52,8 @@ export interface GameStore {
   minute: number;
   /** Chỉ số trong GAME_CONFIG.speedMultipliers; 0 = tạm dừng. */
   speed: number;
+  /** Quãng tự đổi tốc độ mà người chơi đã tự chỉnh lại, xem `autoSpeed`. */
+  ownPace: string | null;
   panel: PanelId | null;
   /** Ô đang chọn khi mở bảng Xây dựng từ một ô trống. */
   buildSlot: string | null;
@@ -106,6 +109,7 @@ function initialStore(): GameStore {
     school: null,
     minute: GAME_CONFIG.dayStartMinute,
     speed: 1,
+    ownPace: null,
     panel: null,
     buildSlot: null,
     placing: null,
@@ -231,10 +235,17 @@ export const game = {
 
   // --- Thời gian ------------------------------------------------------------
   setSpeed(speed: number): void {
-    if (speed > 0) resumeSpeed = speed;
-    set({ speed });
+    // Đang ở quãng tự chạy mà bấm chọn tốc độ thì theo ý người chơi tới hết quãng đó.
+    if (speed > 0) { resumeSpeed = speed; set({ speed, ownPace: store.school ? autoSpeed(store.school, store.minute)?.key ?? null : null }); }
+    else set({ speed });
   },
-  togglePause: () => game.setSpeed(store.speed === 0 ? resumeSpeed : 0),
+  togglePause: () => set({ speed: store.speed === 0 ? resumeSpeed : 0 }),
+  /** Tốc độ đang chạy thật: quãng trống thì x16, tối có lớp thì x1, còn lại theo nút người chơi chọn. */
+  pace(): number {
+    if (!store.school || store.speed === 0) return 0;
+    const auto = autoSpeed(store.school, store.minute);
+    return auto && auto.key !== store.ownPace ? auto.speed : GAME_CONFIG.speedMultipliers[store.speed] ?? 1;
+  },
   /** Có việc cần người chơi đọc hoặc quyết định thì đồng hồ đứng yên. */
   isHeld: (): boolean => !store.school || store.outcome !== null || store.showReport || store.dialogue !== null || blockReason(store.school) !== null,
   tick(seconds: number): void {

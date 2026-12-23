@@ -4,7 +4,7 @@ import type { AnyHair, Fringe } from './looks';
 import type { Gender } from '../types';
 
 /** Buổi bán: trước giờ vào học, nghỉ trưa, và lúc tan trường. */
-export type ShiftId = 'sang' | 'trua' | 'chieu';
+export type ShiftId = 'sang' | 'trua' | 'chieu' | 'toi';
 /** Món cầm trên tay sau khi mua. */
 export type SnackId = 'banh_mi' | 'xien' | 'ly' | 'goi' | 'banh' | 'kem' | 'keo_bong' | 'bong_bay' | 'trai_cay' | 'ngo' | 'bim_bim' | 'tui' | 'ca_vang';
 export const FOOD: ReadonlySet<SnackId> = new Set(['banh_mi', 'xien', 'ly', 'goi', 'banh', 'kem', 'keo_bong', 'trai_cay', 'ngo', 'bim_bim']);
@@ -44,7 +44,7 @@ const banBong = { gender: 'nam', hair: 'gvm_vien_gon', fringe: 'mai_nam_khong', 
 const chiGai = { gender: 'nu', hair: 'gvn_duoi_vua', fringe: 'mai_bay', costume: 'bh_polo_tap_de', worn: [], skin: 'sang' } as const;
 
 export const VENDORS: readonly VendorDef[] = [
-  { id: 'banh_mi', name: 'Bánh mì cô Lụa', seller: 'Cô Lụa', art: ['xe_day', 'banh_mi'], look: nonLa, stand: BESIDE, shifts: ['sang', 'trua'], mood: { wet: 1 }, group: 'com_sang', snack: 'banh_mi',
+  { id: 'banh_mi', name: 'Bánh mì cô Lụa', seller: 'Cô Lụa', art: ['xe_day', 'banh_mi'], look: nonLa, stand: BESIDE, shifts: ['toi', 'sang', 'trua'], mood: { wet: 1 }, group: 'com_sang', snack: 'banh_mi',
     menu: [['Bánh mì trứng', 15], ['Bánh mì chả lụa', 18], ['Bánh mì đủ thứ', 25]],
     cries: ['Bánh mì nóng giòn đây các con ơi!', 'Ổ nào cũng mới ra lò nha!', 'Ăn sáng đi rồi hãy vào học con ơi!'],
     orders: ['Cô ơi, cho con một ổ trứng, không hành nha cô!', 'Con lấy ổ chả lụa, nhiều dưa leo cô nhé!', 'Cô cho con ổ như mọi hôm ạ!'],
@@ -54,27 +54,27 @@ export const VENDORS: readonly VendorDef[] = [
     cries: ['Xôi gấc, xôi đậu, xôi mặn còn nóng đây!', 'Ai ăn xôi không, chị gói lá chuối nè!', 'Ăn xôi chắc bụng, học tới trưa luôn!'],
     orders: ['Chị cho em gói xôi gấc, thêm muối vừng với ạ!', 'Em lấy xôi mặn, nhiều hành phi nha chị!', 'Hôm nay kiểm tra, chị cho em xôi đậu lấy hên!'],
     chats: ['Hôm nào thi là xôi đậu hết trước tiên, tụi nó bảo ăn cho đậu.', 'Bán tới bảy giờ là tôi về, còn chở con đi học nữa.', 'Xôi của tôi nấu nếp mới, để tới trưa vẫn dẻo.'] },
-  { id: 'banh_bao', name: 'Bánh bao chú Phát', seller: 'Chú Phát', art: ['xe_day', 'banh_bao'], look: poloNam, stand: BESIDE, shifts: ['sang', 'chieu'], mood: { cold: 2.2, wet: 2 }, group: 'com_sang', snack: 'banh',
+  { id: 'banh_bao', name: 'Bánh bao chú Phát', seller: 'Chú Phát', art: ['xe_day', 'banh_bao'], look: poloNam, stand: BESIDE, shifts: ['toi', 'sang', 'chieu'], mood: { cold: 2.2, wet: 2 }, group: 'com_sang', snack: 'banh',
     menu: [['Bánh bao chay', 8], ['Bánh bao trứng muối', 18], ['Xôi trắng ruốc', 15]],
     cries: ['Bánh bao nóng hổi vừa thổi vừa ăn!', 'Bao chay, bao thịt, bao trứng muối đây!', 'Mở nắp ra là khói nghi ngút nè!'],
     orders: ['Chú ơi, con lấy bánh bao có trứng muối!', 'Cho con hai cái, một cái con mang cho bạn ạ.', 'Chú lấy giúp con cái nóng nhất nha!'],
     chats: ['Trời càng lạnh hàng tôi càng đắt, tụi nó mua cầm cho ấm tay.', 'Trường mình đông lên thấy rõ, tôi hấp thêm được hai xửng.', 'Có em tháng nào cũng dành tiền mua cho bác bảo vệ một cái.'] },
-  { id: 'tau_hu', name: 'Tàu hũ bà Sáu', seller: 'Bà Sáu', art: ['hang_rong', 'ganh_tau_hu'], look: { ...daoBo, worn: ['non_la'] }, stand: BEHIND(0), shifts: ['sang', 'chieu'], mood: { cold: 1.8 }, group: 'nuoc_ngot', snack: 'ly',
+  { id: 'tau_hu', name: 'Tàu hũ bà Sáu', seller: 'Bà Sáu', art: ['hang_rong', 'ganh_tau_hu'], look: { ...daoBo, worn: ['non_la'] }, stand: BEHIND(0), shifts: ['toi', 'sang', 'chieu'], mood: { cold: 1.8 }, group: 'nuoc_ngot', snack: 'ly',
     menu: [['Tàu hũ nước đường gừng', 10], ['Tàu hũ nước cốt dừa', 12]],
     cries: ['Tàu hũ nóng hông con?', 'Tàu hũ nước đường gừng đây!', 'Bà múc cho chén đầy nè!'],
     orders: ['Bà ơi, cho con một chén nhiều gừng ạ!', 'Con lấy nước cốt dừa nha bà!', 'Bà ngồi nghỉ đi, con tự lấy muỗng được rồi.'],
     chats: ['Tôi gánh từ hồi cổng này còn là bãi đất trống lận.', 'Mấy đứa cao nghều vậy chứ vẫn gọi tôi bằng bà ngọt xớt.', 'Có thằng bé ngày nào cũng xách phụ tôi cái thúng qua đường.'] },
-  { id: 'nuoc_mia', name: 'Nước mía anh Tí', seller: 'Anh Tí', art: ['xe_day', 'nuoc_mia'], look: tapDeNam, stand: BEHIND(4), shifts: ['trua', 'chieu'], mood: { hot: 2.4, cold: 0.1 }, group: 'nuoc_ngot', snack: 'ly',
+  { id: 'nuoc_mia', name: 'Nước mía anh Tí', seller: 'Anh Tí', art: ['xe_day', 'nuoc_mia'], look: tapDeNam, stand: BEHIND(4), shifts: ['toi', 'trua', 'chieu'], mood: { hot: 2.4, cold: 0.1 }, group: 'nuoc_ngot', snack: 'ly',
     menu: [['Nước mía tắc', 10], ['Nước mía sầu riêng', 15]],
     cries: ['Nước mía mát lạnh đây!', 'Mía ép tại chỗ, thơm mùi tắc nè!', 'Nắng vầy làm ly nước mía là hết xảy!'],
     orders: ['Anh ơi, một ly ít đá nha!', 'Cho em hai ly, em bao bạn em!', 'Anh ép thêm trái tắc giùm em với!'],
     chats: ['Bữa nào nắng gắt là em ép không kịp thở luôn.', 'Ly xài rồi em gom hết, không để bay vô sân trường đâu ạ.', 'Hồi trước em cũng học trường này, ngồi bàn cuối ấy.'] },
-  { id: 'tra_sua', name: 'Trà sữa chị Ngân', seller: 'Chị Ngân', art: ['xe_day', 'tra_sua'], look: chiGai, stand: BEHIND(14), shifts: ['chieu'], mood: { hot: 1.5, cold: 0.5 }, group: 'nuoc_ngot', snack: 'ly',
+  { id: 'tra_sua', name: 'Trà sữa chị Ngân', seller: 'Chị Ngân', art: ['xe_day', 'tra_sua'], look: chiGai, stand: BEHIND(14), shifts: ['toi', 'chieu'], mood: { hot: 1.5, cold: 0.5 }, group: 'nuoc_ngot', snack: 'ly',
     menu: [['Trà tắc', 10], ['Trà sữa trân châu', 20], ['Trà đào', 20]],
     cries: ['Trà sữa trân châu mới nấu nè!', 'Trà tắc khổng lồ mười ngàn thôi!', 'Hôm nay có trà đào nha mấy đứa!'],
     orders: ['Chị cho em ly ít đường, nhiều trân châu!', 'Trà tắc nha chị, đừng bỏ ống hút, em có rồi!', 'Hai trà đào, một ly để dành cho nhỏ bạn em.'],
     chats: ['Em nấu trân châu mỗi ngày, bán không hết là đổ.', 'Mấy bé tan học ra ríu rít, nghe vui lắm ạ.', 'Có bé hỏi em ít đường được không, chắc nghe thầy cô dặn.'] },
-  { id: 'che', name: 'Chè đá bào cô Út', seller: 'Cô Út', art: ['xe_day', 'che_da_bao'], look: { ...nonLa, costume: 'bh_polo_tap_de' }, stand: BESIDE, shifts: ['trua', 'chieu'], mood: { hot: 2.2, cold: 0.1 }, group: 'nuoc_ngot', snack: 'ly',
+  { id: 'che', name: 'Chè đá bào cô Út', seller: 'Cô Út', art: ['xe_day', 'che_da_bao'], look: { ...nonLa, costume: 'bh_polo_tap_de' }, stand: BESIDE, shifts: ['toi', 'trua', 'chieu'], mood: { hot: 2.2, cold: 0.1 }, group: 'nuoc_ngot', snack: 'ly',
     menu: [['Chè ba màu', 12], ['Đá bào xi rô', 8], ['Chè khúc bạch', 20]],
     cries: ['Chè ba màu, đá bào xi rô đây!', 'Ăn chè cho mát rồi vô học con!', 'Đá bào mịn như tuyết nè!'],
     orders: ['Cô ơi, một chè ba màu nhiều đậu đỏ ạ!', 'Con lấy đá bào vị dâu nha cô!', 'Cô cho con thêm nước cốt dừa với!'],
@@ -99,7 +99,7 @@ export const VENDORS: readonly VendorDef[] = [
     cries: ['Bánh rán, chuối chiên giòn rụm đây!', 'Năm ngàn một cái, nóng hổi luôn!', 'Mẻ mới vớt ra nè mấy đứa!'],
     orders: ['Bác ơi, cho con hai cái bánh rán đường!', 'Con lấy chuối chiên, miếng nào giòn nhất ạ!', 'Mười ngàn được mấy cái vậy bác?'],
     chats: ['Tôi bán năm ngàn từ mấy năm nay, học trò thì lấy lời nhiều làm gì.', 'Tụi nó đi ngang là khoanh tay chào, trường dạy khéo thiệt.', 'Con gái tôi hồi đó đi học cũng nhờ chảo bánh này.'] },
-  { id: 'ngo_xao', name: 'Ngô xào bơ anh Khoa', seller: 'Anh Khoa', art: ['xe_day', 'ngo_xao'], look: { ...tapDeNam, worn: [], skin: 'sang' }, stand: BEHIND(-2), shifts: ['chieu'], mood: { cold: 1.6 }, group: 'chien_nuong', snack: 'ngo',
+  { id: 'ngo_xao', name: 'Ngô xào bơ anh Khoa', seller: 'Anh Khoa', art: ['xe_day', 'ngo_xao'], look: { ...tapDeNam, worn: [], skin: 'sang' }, stand: BEHIND(-2), shifts: ['toi', 'chieu'], mood: { cold: 1.6 }, group: 'chien_nuong', snack: 'ngo',
     menu: [['Ngô xào bơ tép', 15], ['Trứng cút chiên', 15]],
     cries: ['Ngô xào bơ thơm lừng đây!', 'Trứng cút chiên trứng cút nướng nè!', 'Hành lá, tép khô, bơ đầy chảo luôn!'],
     orders: ['Anh ơi, một ly ngô nhiều tép nha!', 'Em lấy trứng cút, cho em thêm sốt me!', 'Thơm quá, cho em một phần mang về với!'],
@@ -134,7 +134,7 @@ export const VENDORS: readonly VendorDef[] = [
     cries: ['Bánh cam, bánh tiêu, đậu phộng luộc đây!', 'Năm ngàn một cái thôi con ơi!', 'Mua mở hàng cho cô đi con!'],
     orders: ['Cô ơi, con lấy hai bánh cam!', 'Cho con bịch đậu phộng ngồi ăn với bạn ạ.', 'Con mở hàng cho cô nha!'],
     chats: ['Cái gánh này nuôi hai đứa con tôi ăn học đó.', 'Bảo vệ trường mình hiền, còn kéo ghế cho tôi ngồi.', 'Đứa nào mở hàng mát tay là hôm đó hết sớm.'] },
-  { id: 'khoai_nuong', name: 'Khoai nướng bà Tám', seller: 'Bà Tám', art: ['quay_via_he', 'khoai_nuong'], look: { ...daoBo, costume: 'bh_ao_chong_nang', worn: ['non_la'] }, stand: BEHIND(4), shifts: ['chieu', 'sang'], mood: { hot: 0.02, cold: 4 }, group: 'chien_nuong', snack: 'ngo',
+  { id: 'khoai_nuong', name: 'Khoai nướng bà Tám', seller: 'Bà Tám', art: ['quay_via_he', 'khoai_nuong'], look: { ...daoBo, costume: 'bh_ao_chong_nang', worn: ['non_la'] }, stand: BEHIND(4), shifts: ['toi', 'chieu', 'sang'], mood: { hot: 0.02, cold: 4 }, group: 'chien_nuong', snack: 'ngo',
     menu: [['Khoai lang nướng', 10], ['Ngô nướng mỡ hành', 15]],
     cries: ['Khoai nướng, ngô nướng nóng đây!', 'Lại đây hơ tay cho ấm nè con!', 'Khoai mật dẻo quẹo luôn!'],
     orders: ['Bà ơi, cho con củ khoai to nhất ạ!', 'Con lấy trái ngô nhiều mỡ hành!', 'Lạnh quá, bà cho con đứng ké bếp than xíu nha!'],

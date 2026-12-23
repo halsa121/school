@@ -1,4 +1,5 @@
 import type { AdultHairColor } from '../data/looksAdult';
+import type { TripId } from '../data/dayOff';
 import type { LogoId } from '../data/logos';
 import type { PaletteName } from '../config/gameConfig';
 
@@ -101,6 +102,8 @@ export interface Appearance {
   accessories: Accessory[];
   /** Bộ đồng phục trường đang khoác lên người. Chỉ gắn vào lúc vẽ, không nằm trong bản lưu. */
   uniform?: UniformConfig;
+  /** Cặp sách cố định của em học sinh và đang đeo hay đã cất. Chỉ gắn vào lúc vẽ. */
+  bag?: { code: number; worn: boolean };
 }
 
 export type EmoteKind = 'cham_than' | 'not_nhac' | 'ngu' | 'buc' | 'tim' | 'hoi';
@@ -910,6 +913,16 @@ export type ContestId = 'truong' | 'quan' | 'tinh' | 'cum_nam' | 'cum_nui' | 'cu
 export type MatchKind = 'bong_ro' | 'van_nghe' | 'chuong_vang';
 export interface Match { date: ISODate; kind: MatchKind; rival: string; won: boolean }
 
+/** Các buổi tối trong tuần của một lớp học thêm. */
+export type NightDays = 't246' | 't35' | 't7';
+export interface NightClass {
+  id: string; subject: ScoredSubjectId; grade: Grade; days: NightDays;
+  /** Có thu học phí từng buổi hay dạy miễn phí. */
+  paid: boolean;
+  teacherId: string; roomId: string;
+  students: string[]; sessions: number;
+}
+
 export type Region = 'bac' | 'trung' | 'nam';
 /** Địa bàn của trường. */
 export interface Place {
@@ -1021,6 +1034,10 @@ export interface SchoolState {
   matches: Match[];
   /** Đoàn Thẩm định: chưa mời, đã hẹn ngày, đạt chuẩn hoặc chưa đạt. */
   accreditation: { status: 'chua' | 'hen' | 'dat' | 'truot'; on: ISODate | null };
+  /** Hoạt động ngày nghỉ đã xếp hoặc đã qua. */
+  trips: { id: TripId; date: ISODate }[];
+  /** Các lớp học thêm buổi tối. */
+  nightClasses: NightClass[];
   lastReport: DailyReport | null;
   /** Mốc đầu ngày để tính chênh lệch cho báo cáo. */
   dayStart: { happiness: number; knowledge: number; conduct: number; reputation: number; wordOfMouth: number };

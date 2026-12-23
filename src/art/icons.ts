@@ -10,10 +10,10 @@ const GIRL: Appearance = { gender: 'nu', hairStyle: 'nu_dai_thang', fringe: 'mai
 const BOY: Appearance = { gender: 'nam', hairStyle: 'nam_ngoi_7_3', fringe: 'mai_nam_cheo', hairColor: 'den', skin: 'vang', outfit: 'so_mi_quan_tay', outfitColor: 'blue', accessories: [] };
 
 export type IconName =
-  | 'tu_cup' | 'xay_dung' | 'nhan_su' | 'hoc_sinh' | 'tuyen_sinh' | 'hoc_ba' | 'lop_hoc' | 'thoi_khoa_bieu' | 'nang_cap' | 'tai_chinh' | 'goc_tam_su' | 'lich' | 'cuu_hs' | 'quan_ly' | 'cai_dat'
+  | 'tu_cup' | 'ngay_nghi' | 'xay_dung' | 'nhan_su' | 'hoc_sinh' | 'tuyen_sinh' | 'hoc_ba' | 'lop_hoc' | 'thoi_khoa_bieu' | 'nang_cap' | 'tai_chinh' | 'goc_tam_su' | 'lich' | 'cuu_hs' | 'quan_ly' | 'cai_dat'
   | 'sao' | 'tien' | 'lop' | 'thi' | 'tin' | 'le' | 'gv' | 'vui' | 'truyen_mieng' | 'nang' | 'may' | 'mua' | 'giong' | 'lanh' | 'suong' | 'cau_vong';
 export const ICON_NAMES: readonly IconName[] = [
-  'tu_cup', 'xay_dung', 'nhan_su', 'hoc_sinh', 'tuyen_sinh', 'hoc_ba', 'lop_hoc', 'thoi_khoa_bieu', 'nang_cap', 'tai_chinh', 'goc_tam_su', 'lich', 'cuu_hs', 'quan_ly', 'cai_dat',
+  'tu_cup', 'ngay_nghi', 'xay_dung', 'nhan_su', 'hoc_sinh', 'tuyen_sinh', 'hoc_ba', 'lop_hoc', 'thoi_khoa_bieu', 'nang_cap', 'tai_chinh', 'goc_tam_su', 'lich', 'cuu_hs', 'quan_ly', 'cai_dat',
   'sao', 'tien', 'lop', 'thi', 'tin', 'le', 'gv', 'vui', 'truyen_mieng', 'nang', 'may', 'mua', 'giong', 'lanh', 'suong', 'cau_vong',
 ];
 
@@ -90,6 +90,7 @@ export function paintIcon(name: IconName): Px {
       px.part(INK, (p) => { p.rect(3, 4, 25, 16, 0xffffff); p.poly([[8, 19], [16, 19], [8, 26]], 0xffffff); }); px.part(INK, (p) => p.rect(15, 13, 18, 12, R.pinkCloth[0]));
       for (const x of [8, 14, 20]) px.rect(x, 9, 3, 3, R.blue[2]); px.rect(20, 17, 3, 3, 0xe63946); px.rect(25, 17, 3, 3, 0xe63946); px.rect(21, 19, 6, 3, 0xe63946);
       break;
+    case 'ngay_nghi':
     case 'lich':
       px.box(5, 5, 26, 24, 0xfbfaf4, INK); px.rect(6, 6, 24, 7, R.red[1]); for (const x of [11, 24]) px.box(x, 2, 3, 6, R.metal[1], INK);
       for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) px.rect(8 + i * 4, 16 + j * 4, 2, 2, i === 2 && j === 1 ? 0xdc4a3a : 0x7a8794);

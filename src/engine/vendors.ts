@@ -9,6 +9,7 @@ import { bellsOf } from './bells';
 import { todayKind } from './dayEngine';
 import { hashId } from './hash';
 import { isAbsent } from './learning';
+import { hasNight } from './night';
 import { placeInfo } from './place';
 import type { DayKind } from './timetable';
 import { isRaining, weatherToday, type Weather } from './weather';
@@ -35,21 +36,22 @@ const PUSH_SPEED = 70;
 /** Khách đứng chờ bên phải quầy, tính từ tâm quầy. */
 export const CUSTOMER_SPOTS = [{ dx: 54, dy: 3 }, { dx: 78, dy: 6 }, { dx: 101, dy: 2 }, { dx: 66, dy: 14 }] as const;
 
-/** Giờ bày hàng bám theo khung giờ của trường: sáng từ 30 phút trước truy bài tới tiết 1, chiều từ 15 phút trước giờ tan và kéo dài một tiếng. */
+/** Giờ bày hàng bám theo khung giờ của trường: sáng từ 30 phút trước truy bài tới tiết 1, tan học từ 15 phút trước giờ tan và kéo dài một tiếng, tối có lớp học thêm thì từ 20:45 tới 21:30. */
 function hoursOf(state: SchoolState, kind: DayKind): Partial<Record<ShiftId, readonly [number, number]>> {
   if (kind === 'off' || kind === 'summer') return {};
-  const { review, morning, noon, afternoon, leave } = bellsOf(state), sang = [review - 30, morning[0]?.[0] ?? review] as const;
-  return kind === 'school' ? { sang, trua: [noon - 10, (afternoon[0]?.[0] ?? noon) + 2], chieu: [leave - 15, leave + 45] } : { sang, trua: [noon - 14, noon + 80] };
+  const { review, morning, noon, leave } = bellsOf(state), sang = [review - 30, morning[0]?.[0] ?? review] as const, toi = hasNight(state) ? { toi: [1245, 1290] as const } : {};
+  return kind === 'school' ? { sang, chieu: [leave - 15, leave + 45], ...toi } : { sang, trua: [noon - 15, noon + 45], ...toi };
 }
-const SHIFTS: readonly ShiftId[] = ['sang', 'trua', 'chieu'];
+const SHIFTS: readonly ShiftId[] = ['sang', 'trua', 'chieu', 'toi'];
 
 export const stallCount = (level: number): number => (level >= GAME_CONFIG.vendors.thirdSpotLevel ? 3 : 2);
 
 function chance(v: VendorDef, shift: ShiftId, weather: Weather, wet: boolean, kind: DayKind): number {
   if (!v.shifts.includes(shift)) return 0;
   const mood = v.mood ?? {};
-  // Áo mưa chỉ bày khi có mưa, vì trời nóng hay lạnh đều nhân với 0.
-  const air = weather.temp >= 32 ? mood.hot ?? 1 : weather.temp < 21 ? mood.cold ?? 1 : v.id === 'ao_mua' ? 0 : v.id === 'khoai_nuong' ? 0.15 : 1;
+  // Trên 25°C bày đồ mát, dưới 18°C bày đồ nóng, ở giữa thì món nào cũng có. Áo mưa chỉ bày khi có mưa.
+  const cool = (mood.hot ?? 1) > 1, warm = (mood.cold ?? 1) > 1;
+  const air = v.id === 'ao_mua' ? 0 : weather.temp > 25 ? (warm ? (shift === 'sang' ? 0.35 : 0) : (mood.hot ?? 1) * (cool ? 2 : 0.7)) : weather.temp < 18 ? (cool ? 0 : (mood.cold ?? 1) * (warm ? 2 : 0.6)) : 1;
   if (wet) return mood.wet ?? 0;
   return air * (kind === 'ceremony' ? v.festive ?? 1 : v.festive ? 0.5 : 1);
 }
@@ -57,7 +59,7 @@ function chance(v: VendorDef, shift: ShiftId, weather: Weather, wet: boolean, ki
 const cache = new Map<string, Post[]>();
 /** Ai bán ở đâu trong ngày, suy ra từ ngày và thời tiết nên không phải lưu. */
 function postsOf(state: SchoolState): Post[] {
-  const key = `${state.seed}|${state.date}|${placeInfo(state.place).region}|${stallCount(state.level)}|${state.saturdayMorningClasses}`;
+  const key = `${state.seed}|${state.date}|${placeInfo(state.place).region}|${stallCount(state.level)}|${state.saturdayMorningClasses}|${hasNight(state)}`;
   const cached = cache.get(key);
   if (cached) return cached;
   const kind = todayKind(state), weather = weatherToday(state), hours = hoursOf(state, kind), posts: Post[] = [];
@@ -72,7 +74,7 @@ function postsOf(state: SchoolState): Post[] {
     const groups = new Set<string>();
     for (const { vendor } of ranked) {
       const turn = groups.size, x = STALL_SPOTS[turn];
-      if (x === undefined || turn >= stallCount(state.level)) break;
+      if (x === undefined || turn >= (shift === 'toi' ? 1 : stallCount(state.level))) break;
       if (groups.has(vendor.group)) continue;
       groups.add(vendor.group);
       posts.push({ vendor, x, from: open[0] + turn * 3, until: open[1] + turn * 2 });
