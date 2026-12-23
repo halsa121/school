@@ -8,6 +8,8 @@ import { clubMembers, clubTime, driveDays, groupByClass, inConflict, seatMap, sl
 import { todayKind } from './dayEngine';
 import { castShow, showNow, stageUp, type FestProp } from './festivalScene';
 import { sightsOf } from './sights';
+import { crewAt, type CrewPost } from './crew';
+import { CREW_JOBS } from '../data/crewLines';
 import { bandOn, festivalOn, speechAt } from './festive';
 import { ceremonyIndoors } from './flagCeremony';
 import { tripCrew, tripNow, type TripStage } from './dayOff';
@@ -62,7 +64,7 @@ interface Waypoint {
 
 export interface Actor {
   personId: string;
-  kind: 'student' | 'teacher';
+  kind: 'student' | 'teacher' | 'nhan_vien';
   x: number;
   y: number;
   zone: Zone;
@@ -188,6 +190,10 @@ function onDuty(state: SchoolState): SchoolState {
 
 export class ActorSystem {
   actors: Actor[] = [];
+  /** Nhân viên trường đang có mặt, và việc của từng người. */
+  crew: Actor[] = [];
+  readonly crewPosts = new Map<string, CrewPost>();
+  private crewSeen: { school: SchoolState | null; minute: number; date: string } = { school: null, minute: -1, date: '' };
   /** Xe buýt và xe máy của bố mẹ đang có mặt trên đường. */
   fleet: Vehicle[] = [];
   games: PlayGame[] = [];
@@ -284,6 +290,9 @@ export class ActorSystem {
 
   reset(): void {
     this.actors = [];
+    this.crew = [];
+    this.crewPosts.clear();
+    this.crewSeen = { school: null, minute: -1, date: '' };
     this.fleet = [];
     this.games = [];
     this.parked.clear();
@@ -340,7 +349,7 @@ export class ActorSystem {
     this.seated = (phase === 'ceremony' || flag) && minute >= first + 17;
     const gathering = !night && phase === 'review' && minute >= first - (crowded ? 12 : 6);
     const key = [night ?? '', trip ? trip.trip.id + trip.stage : '', night ? state.nightClasses.map((n) => n.id + n.students.length).join() : '', early, gathering, this.seated, state.date, wet, flag, club ? state.clubs.join() : '', this.show ? this.show.kind + this.show.turn : '', this.stage, state.grounds.floors, this.stairways.length, seatMapKey(state), examStamp(state), JSON.stringify(state.lasting), JSON.stringify(state.duty), phase, phase === 'lesson' || phase === 'afternoon' ? period : '', state.rooms.map((r) => r.id + r.level + r.classId).join(), state.students.length, state.students[0]?.classId, state.teachers.map((t) => t.id + t.homeroomClass).join()].join('|');
-    if (key === this.key) return;
+    if (key === this.key) { this.crewTurn(school, minute); return; }
     this.schoolDay = !night && !trip && (kind === 'school' || kind === 'half');
     this.visit = this.remind = null;
     const firstTime = this.actors.length === 0;
@@ -423,6 +432,50 @@ export class ActorSystem {
         if (onTheWay.length === 0) actor.delay = this.rng.range(0, 1.4);
       }
       this.hurry(actor);
+    }
+    this.crewTurn(school, minute);
+  }
+
+  /** Nhân viên đổi việc: đi bộ sang chỗ mới; hết giờ thì ra về. Mở game giữa chừng thì đứng sẵn ở chỗ làm. */
+  private crewTurn(school: SchoolState, minute: number): void {
+    const at = Math.floor(minute), seen = this.crewSeen;
+    if (seen.school === school && seen.minute === at) { for (const a of this.crew) this.byId.set(a.personId, a); return; }
+    const settled = seen.date !== school.date || Math.abs(at - seen.minute) > 30, rng = this.rng;
+    this.crewSeen = { school, minute: at, date: school.date };
+    this.rng = new Rng(77 + at);
+    const posts = crewAt(school, at), known = new Map(this.crew.map((a) => [a.personId, a]));
+    this.crewPosts.clear();
+    for (const post of posts) {
+      this.crewPosts.set(post.id, post);
+      let actor = known.get(post.id);
+      const { id, job: _job, gear: _gear, cut: _cut, ...rest } = post, place: Placement = rest, fresh = !actor;
+      if (!actor) { actor = { ...AWAY, personId: id, kind: 'nhan_vien', facing: 1, pose: 'idle', costume: null, animTime: hashId(id, 159) * 5, expression: 'binh_thuong', bubble: null, route: [], destination: null, delay: 0, pace: 1, timer: 0, frame: null, vehicle: null, aboard: null, waitFor: null, buying: null, snack: null, dining: false, prop: null, stool: false, sign: null, task: null, bag: false, rush: false, shown: 1, order: null }; this.crew.push(actor); }
+      const same = actor.destination !== null && actor.destination.x === place.x && actor.destination.y === place.y && actor.destination.zone === place.zone;
+      actor.destination = place;
+      actor.costume = place.costume ?? null;
+      actor.prop = place.prop ?? null;
+      if (settled || (fresh && this.crew.length === posts.length && seen.minute < 0)) Object.assign(actor, { x: place.x, y: place.y, zone: place.zone, pose: place.pose, facing: place.facing, route: [], shown: 1 });
+      else if (same) { if (actor.route.length === 0) { actor.pose = place.pose; if (!place.patrol) actor.facing = place.facing; } }
+      else { actor.route = this.route(actor, place); this.hurry(actor); }
+      this.byId.set(id, actor);
+    }
+    for (const actor of this.crew) if (!this.crewPosts.has(actor.personId) && actor.destination?.zone !== 'away') {
+      actor.destination = { ...AWAY, pose: 'idle', facing: -1 };
+      actor.prop = null;
+      actor.route = this.route(actor, AWAY);
+      this.hurry(actor);
+    }
+    this.crew = this.crew.filter((a) => this.crewPosts.has(a.personId) || !(settled || (a.zone === 'away' && a.route.length === 0)));
+    this.rng = rng;
+  }
+  private crewStep(dt: number): void {
+    for (const a of this.crew) {
+      a.animTime += dt * this.animRate;
+      if (a.shown < 1) a.shown = Math.min(1, a.shown + dt * 5);
+      if (a.bubble && (a.bubble.timeLeft -= dt) <= 0) a.bubble = null;
+      if (a.route.length > 0) this.walk(a, dt);
+      else if (a.destination?.patrol) this.stroll(a, a.destination.patrol, dt * this.animRate * (a.pose === 'sweep' ? 0.3 : 1));
+      a.frame = a.route.length === 0 ? a.destination?.still ?? null : null;
     }
   }
 
@@ -607,6 +660,10 @@ export class ActorSystem {
       this.street.set(a.personId, { text: a.order.text, whisper: false });
       if ((a.order.left -= dt) <= 0) a.order = null;
     }
+    // Lâu lâu một người đang làm việc buông một câu.
+    const every = 14, spoken = Math.floor(this.talkClock / every), hands = this.talkClock % every < 3.6 && this.street.size === 0 ? this.crew.filter((a) => a.route.length === 0 && a.zone !== 'away') : [];
+    const worker = hands[Math.floor(hashId(`${this.date}${spoken}`, 160) * hands.length)], post = worker && this.crewPosts.get(worker.personId), said2 = post && CREW_JOBS[post.job].lines[spoken % CREW_JOBS[post.job].lines.length];
+    if (worker && said2) this.street.set(worker.personId, { text: accent(said2, this.north), whisper: false });
     const stands = this.stalls.filter((s) => s.moving === 0);
     this.cry += dt;
     const turn = Math.floor(this.cry / CRY.every), stall = stands[turn % Math.max(1, stands.length)];
@@ -1068,6 +1125,7 @@ export class ActorSystem {
       }
       this.applyLook(actor, mind);
     }
+    this.crewStep(dt);
     this.play(dt);
     this.hawk(dt * this.talkRate);
     this.talks.step(dt * this.talkRate, state, this.actors, this.lessons, this.period, this.resting, state.rooms.find((r) => r.type === 'phong_hieu_truong')?.id ?? null, this.rng, { visit: this.visit, remind: this.remind });

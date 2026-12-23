@@ -14,7 +14,7 @@ import { ROOM_DEFS, countsAs, getRoomSign } from '../data/rooms';
 import type { SnackId, VendorDef } from '../data/vendors';
 import type { Actor, ActorSystem } from '../engine/actors';
 import { placementProblem } from '../engine/building';
-import { gatesOf } from '../engine/gates';
+
 import { GAMES, HOOP, PASS, handsOf, passOf, tugOf, type PlayGame } from '../engine/play';
 import { adultLook, hashId, ownVehicleOf, type OwnVehicle, type Vehicle } from '../engine/traffic';
 import { isFlagPeriod } from '../engine/timetable';
@@ -37,7 +37,8 @@ import type { Speech } from '../engine/talks';
 import { CHAR_H, CHAR_W, FOOT_Y, MID_X, asset, assetState, bubbleSprite, characterSprite, readySprite, setCharacterDetail, setPaintBudget, outlineOf, pixelText, heightOf, stamp, widthOf } from './assets';
 import { GRIP, bannerSprite, chalkSprite, decorBox, decorToday, festSprite, isTool, toolSprite } from './festive';
 import { DRUM } from '../engine/festive';
-import { CLASS_SIGN, STACK_MAX, STOOL, STOOL_COLORS, UNDER, paintClassSign, paintStool, paintStoolStack, paintBasketball, paintHandSign, paintHoop, paintNoticeBoard, paintWashTrough } from '../art/tools';
+import { BELL_DRUM, crewLook, crewOf } from '../engine/crew';
+import { CLASS_SIGN, STACK_MAX, STOOL, STOOL_COLORS, UNDER, paintClassSign, paintStool, paintStoolStack, paintBasketball, paintHandSign, paintHoop, paintNoticeBoard, paintSchoolDrum, paintWashTrough } from '../art/tools';
 import type { ToolId } from '../data/activities';
 import { GUEST_ID } from '../engine/activities';
 import { banner, baselineIn, drawSignTexts, fitText, plate, sizeIn, type SignText } from './signs';
@@ -78,7 +79,6 @@ interface Extra {
   cutBelow?: number;
 }
 
-const extra = (gender: 'nam' | 'nu', hairStyle: Appearance['hairStyle'], skin: Appearance['skin']): Appearance => ({ gender, hairStyle, fringe: gender === 'nam' ? 'mai_nam_bang' : 'ngoi_lech', hairColor: 'den', skin, outfit: 'gv_so_mi', outfitColor: 'blue', accessories: [] });
 /** Nón lá, áo chống nắng chỉ mặc trên đường tới trường và khi ra về. */
 const outside = (a: Actor): boolean => (a.zone === 'walk' && a.task !== 'truc_cong' && a.task !== 'xung_kich') || a.vehicle !== null || (a.zone === 'yard' && a.route.length > 0 && a.costume === null);
 /** Tư thế có thể chuyển sang cầm ô. */
@@ -88,9 +88,6 @@ const UPRIGHT: ReadonlySet<Pose> = new Set<Pose>(['idle', 'talk', 'wave', 'walk'
 const classOf = (person: Person | undefined): ClassId | null => (person?.kind === 'student' ? person.classId : null);
 const stoolHue = (classId: ClassId | null): number => (classId ? Math.floor(hashId(classId, 147) * STOOL_COLORS.length) : 0);
 const parkedKind = (person: Person | undefined): OwnVehicle => (person && ownVehicleOf(person)) ?? 'xe_dap';
-const GUARD: Extra = { look: extra('nam', 'nam_crew', 'ngam'), costume: 'bao_ve', pose: 'idle', x: 326, y: 717, flip: true };
-const GUARD_WET: Extra = { ...GUARD, costume: 'bh_ao_mua' };
-const GUARD_WINTER: Extra = { ...GUARD, look: { ...GUARD.look, accessories: ['khan_len', 'gang_tay'] } };
 // --- Hàng rong trước cổng ---
 const STREET_ART: Readonly<Record<VendorDef['art'][0], readonly LibraryItem[]>> = { xe_day: CARTS, hang_rong: ROVERS, quay_via_he: BOOTHS };
 /** Khung hình của quầy; gánh thì có thêm dáng đặt xuống vỉa hè. */
@@ -108,11 +105,6 @@ export function sellerSprite(vendor: VendorDef, pose: Pose, time: number, rainin
 }
 /** Từ mép trên hình quầy tới mặt đất. */
 const STALL_FOOT = 91;
-const CANTEEN: Extra[] = [
-  { look: extra('nu', 'nu_bui_thap', 'vang'), costume: 'co_can_tin', pose: 'idle', x: 189, y: 154, cutBelow: 103 },
-  { look: extra('nu', 'nu_bob_dai', 'sang'), costume: 'co_can_tin', pose: 'idle', x: 134, y: 145 },
-];
-
 const MOTO_RAMPS = [R.red, R.blue, R.leafCool, R.steelBlue] as const;
 const pickBy = <T,>(list: readonly T[], id: string, salt: number): T => list[Math.floor(hashId(id, salt) * list.length)] as T;
 
@@ -338,7 +330,7 @@ export class SchoolRenderer {
   // --- Mỗi khung hình -------------------------------------------------------
 
   render(state: SchoolState, scene: ActorSystem, minute: number, time: number): void {
-    const { actors } = scene;
+    const actors = [...scene.actors, ...scene.crew];
     this.rebuild(state);
     this.minute = minute;
     this.wardrobe = wardrobeOf(state);
@@ -365,6 +357,7 @@ export class SchoolRenderer {
     const wind = (now.get('gio_bao') ?? 0) * 0.075 + (now.has('gio_mua') || now.has('gio_lao') ? 0.02 : 0) + (now.has('sam_set') ? 0.03 : 0) + 0.004;
 
     const people = new Map<string, Person>([...state.students, ...state.teachers].map((p) => [p.id, p]));
+    const staff = new Map(crewOf(state).map((w) => [w.id, w]));
     this.drawn = [];
     this.signs = [];
     const visible = (x: number, width: number) => x + width > camX && x < camX + w;
@@ -380,14 +373,16 @@ export class SchoolRenderer {
     let pen = ctx, whole = false;
     const drawActor = (a: Actor) => {
       if (a.shown === 0 || a.zone.startsWith('stair:')) return;
-      const person = people.get(a.personId);
-      if (!person || (!whole && !seen({ x: a.x - 30, y: a.y - 90, w: 60, h: 100 }))) return;
-      const worn = this.wardrobe.look(person), look = person.kind === 'student' ? withBag(worn, person.id, a.bag) : worn;
-      const open = raining && !a.vehicle && (a.zone === 'yard' || a.zone === 'walk' || a.zone === 'roof'), coat = open && person.kind === 'student' && hashId(a.personId, 63) < 0.2;
+      const person = people.get(a.personId), helper = a.kind === 'nhan_vien' ? staff.get(a.personId) : undefined;
+      if ((!person && !helper) || (!whole && !seen({ x: a.x - 30, y: a.y - 90, w: 60, h: 100 }))) return;
+      const worn = helper ? crewLook(helper, scene.crewPosts.get(a.personId)?.gear ?? []) : person ? this.wardrobe.look(person) : null;
+      if (!worn) return;
+      const look = person?.kind === 'student' ? withBag(worn, person.id, a.bag) : worn;
+      const open = raining && !a.vehicle && (a.zone === 'yard' || a.zone === 'walk' || a.zone === 'roof'), coat = open && ((helper && a.costume !== 'bv_ao_mua') || (person?.kind === 'student' && hashId(a.personId, 63) < 0.2));
       // Ngoài mưa thì cầm ô hoặc khoác áo mưa; ngồi, chơi thì giữ nguyên tư thế.
-      const covered = open && !coat && UPRIGHT.has(a.pose), pose: Pose = covered ? (STEPPING.has(a.pose) ? 'umbrella_walk' : 'umbrella') : a.pose;
+      const covered = open && !coat && person && UPRIGHT.has(a.pose), pose: Pose = covered ? (STEPPING.has(a.pose) ? 'umbrella_walk' : 'umbrella') : a.pose;
       const { count, fps } = POSE_FRAMES[pose];
-      const sprite = readySprite(outside(a) || (a.zone === 'yard' && cold) ? look : indoors(look), coat ? 'bh_ao_mua' : a.costume ? this.wardrobe.activity(a.costume) : this.wardrobe.outfit(person, minute), a.expression, pose, (a.pose === 'sit_floor' ? (a.prop === 'bang_dap_an' && boardsUp(time) ? 2 : 0) + (Math.floor(a.animTime * fps) % 2) : a.frame ?? Math.floor(a.animTime * fps)) % count) ?? this.lastSprite.get(a.personId);
+      const sprite = readySprite(outside(a) || (a.zone === 'yard' && cold) ? look : indoors(look), coat ? 'bh_ao_mua' : a.costume ? this.wardrobe.activity(a.costume) : person ? this.wardrobe.outfit(person, minute) : 'gv_so_mi', a.expression, pose, (a.pose === 'sit_floor' ? (a.prop === 'bang_dap_an' && boardsUp(time) ? 2 : 0) + (Math.floor(a.animTime * fps) % 2) : a.frame ?? Math.floor(a.animTime * fps)) % count) ?? this.lastSprite.get(a.personId);
       if (!sprite) return;
       this.lastSprite.set(a.personId, sprite);
       const x = Math.round(a.x), ground = Math.round(a.y);
@@ -403,13 +398,17 @@ export class SchoolRenderer {
       pen.fillStyle = 'rgba(98,70,76,.26)';
       if (!a.vehicle && (a.pose === 'sit_floor' || (!a.pose.includes('sit') && !a.pose.includes('sleep')))) { pen.fillRect(x - 11, y - 1, 23, 1); pen.fillRect(x - 13, y, 27, 1); pen.fillRect(x - 8, y + 1, 17, 1); }
       if (focus(this.hovered) || focus(this.selected)) this.sprite(pen, outlineOf(sprite), x, y, a.facing < 0, 2);
-      const hold = covered ? this.umbrella(pen, a, person, x, y, pose === 'umbrella_walk' ? Math.floor(a.animTime * fps) % count : -1, now, time) : null;
+      const hold = covered && person ? this.umbrella(pen, a, person, x, y, pose === 'umbrella_walk' ? Math.floor(a.animTime * fps) % count : -1, now, time) : null;
       hold?.back();
+      // Đứng sau quầy thì chỉ thấy nửa người trên.
+      const cut = helper && a.route.length === 0 ? scene.crewPosts.get(a.personId)?.cut : undefined;
+      if (cut !== undefined) { pen.save(); pen.beginPath(); pen.rect(x - 40, y - 100, 80, cut - y + 100); pen.clip(); }
       this.sprite(pen, sprite, x, y, a.facing < 0, 0);
+      if (cut !== undefined) pen.restore();
       hold?.front();
       const outdoors = a.zone === 'yard' || a.zone === 'walk';
       if (outdoors && a.route.length > 0 && !a.vehicle) drawSplash(pen, now.get('vung_nuoc') ?? 0, x, y, a.animTime);
-      if (outdoors && now.has('ret_buot')) drawBreath(pen, x, y - (person.kind === 'teacher' ? 3 : 0), a.facing, a.animTime + hashId(a.personId, 64) * 5);
+      if (outdoors && now.has('ret_buot')) drawBreath(pen, x, y - (person?.kind !== 'student' ? 3 : 0), a.facing, a.animTime + hashId(a.personId, 64) * 5);
       // Đứng quay lưng thì ghế ở phía sau, gần người xem hơn; đi đường thì xách ghế bên hông.
       if (a.stool && there && fromBehind) this.stool(pen, hue, x, y + 1);
       else if (a.stool && there && !sitting && a.pose === 'back') this.stool(pen, hue, x, y + 5);
@@ -428,7 +427,7 @@ export class SchoolRenderer {
     };
     // Đồ trang trí của dịp lễ, xếp chung lớp với người và cây cối.
     const fest = decorToday(state);
-    const drummed = actors.some((a) => (a.destination?.pose ?? a.pose) === 'drum');
+    const drummed = scene.actors.some((a) => (a.destination?.pose ?? a.pose) === 'drum');
     const dress = (at: 'san' | 'cong' | 'sanh'): Layered[] => (fest?.items ?? []).filter((d) => d.at === at && !(d.idle && scene.show) && (d.art !== DRUM || drummed)).map((d) => ({ baseline: d.sort ?? (at === 'cong' ? 698 : d.base), draw: () => { const picture = festSprite(d.art, time), box = decorBox(picture, d); if (visible(box.x, widthOf(picture))) stamp(ctx, picture, box.x, box.y); } }));
     // Đồ kê tạm thì cất đi khi cả trường xếp hàng hoặc sân đang có hội.
     const folded = scene.show !== null || actors.some((a) => a.zone === 'yard' && (a.stool || a.sign));
@@ -449,7 +448,7 @@ export class SchoolRenderer {
     for (const g of scene.games) if (g.kind === 'o_an_quan' && g.zone === 'yard') stamp(ctx, asset('do_choi/o_an_quan', Ride.paintSquares), Math.round(g.x - 23), Math.round(g.y - 12));
     const boss = principalAt(state, minute, todayKind(state));
     const bossLayer = (to: () => CanvasRenderingContext2D): Layered[] => (boss ? [{ baseline: boss.y, draw: () => this.drawExtra(to(), { look: principalLook(state.principal), costume: 'gv_vest', pose: boss.place === 'san' ? 'idle' : 'sit_side', x: boss.x, y: boss.y }, time) }] : []);
-    layered(this.yard, inZone((z) => z === 'yard'), [...(boss?.place === 'san' ? bossLayer(() => ctx) : []), ...scene.games.filter((g) => g.zone === 'yard').map((g) => this.toy(ctx, g)), ...dress('san'), ...sights('san'), ...leafWhirl(ctx, now.get('loc_la') ?? 0, time), ...(scene.show?.kind === 'mua_lan' ? [this.lion(ctx, time)] : [])]);
+    layered(this.yard, inZone((z) => z === 'yard'), [...(boss?.place === 'san' ? bossLayer(() => ctx) : []), ...scene.games.filter((g) => g.zone === 'yard').map((g) => this.toy(ctx, g)), ...dress('san'), ...sights('san'), ...this.bellDrum(ctx, scene), ...leafWhirl(ctx, now.get('loc_la') ?? 0, time), ...(scene.show?.kind === 'mua_lan' ? [this.lion(ctx, time)] : [])]);
     if (scene.show?.kind === 'chup_anh') for (const [x, y, lag] of [[380, 420, 0], [130, 400, 0.5]] as const) stamp(ctx, festSprite('may_bay_giay', time + lag), x, y);
     const flap = now.has('gio_bao') ? 17 : now.has('gio_mua') ? 11 : 8;
     stamp(ctx, asset(`canh/co_${Math.floor(time * flap) % 8}`, () => Art.paintFlag(Math.floor(time * flap) % 8)), 306, Math.round(FLAG_TOP + 2 + this.flagDrop(state, minute) * 150));
@@ -495,7 +494,6 @@ export class SchoolRenderer {
       const words = room.type === 'phong_hoc' && room.classId && fest ? chalkSprite(fest.festival.def, room.level >= 9) : null;
       if (words) stamp(pen, words, rect.x + BOARD.x + 14, rect.y + BOARD.y + 3);
       this.fixtures(pen, room, rect, time);
-      if (room.type === 'can_tin') CANTEEN.forEach((e) => this.drawExtra(pen, { ...e, x: rect.x + e.x, y: rect.y + e.y, ...(e.cutBelow ? { cutBelow: rect.y + e.cutBelow } : {}) }, time));
       const parked = !isShed(room.type) ? [] : [...scene.parked].filter((id) => people.get(id)?.kind === (room.type === 'lan_xe_gv' ? 'teacher' : 'student') || !twoSheds).map((id): Layered => {
         const spot = scene.parkingOf(id, room);
         return { baseline: spot.y - 1, draw: () => this.mount(pen, id, parkedKind(people.get(id)), spot.x, spot.y, false, 1) };
@@ -644,6 +642,13 @@ export class SchoolRenderer {
       if (def.id === 'bang_led') this.ledText(state, x + 4, y + 6, 68, time);
       if (def.id === 'trong_dong' && time % 6 < 0.6) { ctx.fillStyle = 'rgba(255,244,200,.35)'; ctx.fillRect(x + 10 + (time % 6) * 50, y + 8, 3, 36); }
     } };
+  }
+  /** Trống báo giờ chỉ hiện ra khi bác bảo vệ tới đánh. */
+  private bellDrum(ctx: CanvasRenderingContext2D, scene: ActorSystem): Layered[] {
+    const drummer = scene.crew.find((a) => scene.crewPosts.get(a.personId)?.job === 'danh_trong');
+    const near = drummer ? 1 - Math.max(0, Math.hypot(drummer.x - BELL_DRUM.x + 41, drummer.y - BELL_DRUM.base) - 30) / 60 : 0;
+    if (near <= 0) return [];
+    return [{ baseline: BELL_DRUM.base, draw: () => { const picture = asset('do_vat/trong_truong', paintSchoolDrum), box = decorBox(picture, BELL_DRUM); ctx.save(); ctx.globalAlpha = Math.min(1, near); stamp(ctx, picture, box.x, box.y); ctx.restore(); } }];
   }
   /** Chữ đỏ chạy từ phải sang trái; hết câu này tới câu khác. */
   private ledText(state: SchoolState, x: number, y: number, width: number, time: number): void {
@@ -888,8 +893,6 @@ export class SchoolRenderer {
       } };
     });
     layered(this.street.filter((s) => s.baseline >= 705), walkers.filter((a) => a.y >= 704), [
-      // Mỗi cổng phụ có người trực thì thêm một bác bảo vệ.
-      ...[GUARD.x, ...gatesOf(state).filter((g) => g.id !== 'chinh' && g.guarded).map((g) => g.x + 58)].map((x): Layered => ({ baseline: GUARD.y, draw: () => this.drawExtra(ctx, { ...(isRaining(weatherToday(state), this.minute) ? GUARD_WET : this.wardrobe.cold ? GUARD_WINTER : GUARD), x }, time) })),
       ...fleet.filter((v) => v.delay <= 0).map((v): Layered => ({ baseline: v.y, draw: () => this.drawVehicle(ctx, v, people) })),
       ...passers,
       ...stalls,

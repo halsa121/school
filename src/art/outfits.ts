@@ -3,6 +3,7 @@ import type { ActivityOutfit, DailyOutfit, SchoolOutfit, WinterOutfit } from '..
 import { tailoredOf, type TailoredId } from '../data/tailored';
 import { DEFAULT_UNIFORMS, uniformHex } from '../data/uniforms';
 import { bow } from './hair';
+import { gloveOf } from './staffGear';
 import { tailoredDetails, tailoredLook } from './tailoredArt';
 import { CHARCOAL, DENIM, HAIR, LEATHER, SCHOOL, SHOES_DARK, SHOES_WHITE, SKIN, WHITE, cloth, flat, paletteHex, tone, tube, weave, type Skin } from './materials';
 import { mixHex, type Fill, type Hex, type Px, type Ramp } from './px';
@@ -34,6 +35,8 @@ export interface Look {
   knit?: true;
   /** Áo bỏ trong quần, có thắt lưng. */
   belt?: true;
+  /** Đi ủng cao su. */
+  boots?: true;
 }
 
 const KNITTED: ReadonlySet<Costume> = new Set<Costume>(['gile_len', 'cardigan', 'dong_len', 'dong_gile', 'dong_phao', 'dong_gio']);
@@ -43,7 +46,7 @@ const TUCKED: ReadonlySet<Costume> = new Set<Costume>(['so_mi_quan_tay', 'so_mi_
 export function lookOf(a: Appearance, costume: Costume, seed: number): Look {
   const look = dress(a, costume, seed), wear = a.uniform ?? DEFAULT_UNIFORMS, winter = costume === 'dp_mua_dong' ? wear.winter.top : null;
   const shirt = costume === 'dp_chinh_khoa' && (wear.main.top === 'so_mi' || wear.main.top === 'vien_co');
-  return { ...look, ...(KNITTED.has(costume) || winter === 'gile_len' || winter === 'ao_len' || winter === 'ao_phao' ? { knit: true as const } : {}), ...(look.legs !== 'vay' && (shirt || TUCKED.has(costume)) ? { belt: true as const } : {}) };
+  return { ...look, ...(a.gear?.includes('ung') ? { boots: true as const, shoes: BOOT } : {}), ...(KNITTED.has(costume) || winter === 'gile_len' || winter === 'ao_len' || winter === 'ao_phao' ? { knit: true as const } : {}), ...(look.legs !== 'vay' && (shirt || TUCKED.has(costume)) ? { belt: true as const } : {}) };
 }
 
 const NAVY_KNIT = cloth(0x3f5688), BEIGE_KNIT = cloth(0xd8b88e), NAVY_WOOL = cloth(0x33466f), WINE = cloth(0x8f3445), GREY_WOOL = cloth(0x8d93a3);
@@ -54,6 +57,7 @@ const PUFFERS: readonly Ramp[] = [PUFFER, PUFFER_RED, PUFFER_MINT, PUFFER_CAMEL]
 const WOOLS: readonly Ramp[] = [0xc8463f, 0x3f6fb0, 0xe3b04b, 0x4f8f74, 0xe9e2d2, 0x8a5f9c].map(cloth);
 /** Màu len của khăn, mũ, găng: một người dùng cả bộ cùng màu. */
 export const woolOf = (seed: number): Ramp => WOOLS[seed % WOOLS.length] as Ramp;
+const BOOT = cloth(0x2f7454);
 const SOCKS_NAVY = cloth(0x3a4a70);
 const HOODIES: readonly Ramp[] = [0xc9b3e0, 0xf0b9c2, 0xa9cfd8, 0xd9d4c8, 0x9fb4d6].map(cloth);
 export const hoodieOf = (seed: number): Ramp => HOODIES[seed % HOODIES.length] as Ramp;
@@ -77,11 +81,11 @@ function bottomLook(kind: BoyBottom | GirlBottom | SportBottom, hex: Hex): Parti
 }
 
 function dress(a: Appearance, costume: Costume, seed: number): Look {
-  const girl = a.gender === 'nu';
+  const girl = a.gender === 'nu', rubber = gloveOf(a.gear);
   const base: Look = {
     skin: SKIN[a.skin], hair: HAIR[a.hairColor], top: WHITE, sleeve: WHITE, bottom: SCHOOL,
     shoes: a.accessories.includes('giay_trang') ? SHOES_WHITE : SHOES_DARK, dress: false, tall: 0, longSleeve: false, flare: 0.3,
-    legs: 'quan', outer: false, loose: 0, socks: WHITE, ...(a.accessories.includes('gang_tay') ? { gloves: woolOf(seed) } : {}),
+    legs: 'quan', outer: false, loose: 0, socks: WHITE, ...(rubber ? { gloves: cloth(rubber) } : a.accessories.includes('gang_tay') ? { gloves: woolOf(seed) } : {}),
   };
   const color = cloth(paletteHex(a.outfitColor));
   const skirt = (ramp: Ramp, plaid?: readonly [Hex, Hex]): Partial<Look> => (girl ? { legs: 'vay', bottom: ramp, ...(plaid ? { plaid } : {}) } : {});
@@ -169,6 +173,7 @@ export function arm(px: Px, look: Look, sx: number, sy: number, hx: number, hy: 
 
 export function shoe(px: Px, look: Look, x: number, y: number, w: number): void {
   const { shoes } = look;
+  if (look.boots) px.part(0x1f4a3a, (p) => p.rect(x, y - 9, w - 1, 8, (u) => (u < x + 1 ? 0x3f8f68 : 0x2f7454)));
   px.part(shoes[0] as Hex, (p) => {
     p.rect(x, y - 2, w, 2, (u, v) => tone(shoes, (v < y - 1 ? 3.4 : 2.4) + (u > x + 2 && u < x + w - 1 ? 1.6 : 0)));
     p.rect(x, y, w, 1, tone(shoes, shoes === SHOES_WHITE ? 3 : 1));

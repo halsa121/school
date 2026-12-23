@@ -5,7 +5,8 @@ export type TaskId =
   /** Bên các món cảnh trí. */
   | 'cho_ca' | 'doc_sach' | 'tuoi_cay' | 'uong_nuoc' | 'lat_so' | 'ngam_bang' | 'xem_so_do' | 'gian_hoa' | 'quan_ngoai' | 'xem_tuong';
 /** Đồ dùng cầm tay hoặc đặt cạnh người đang làm việc. */
-export type ToolId = 'choi' | 'sot_rac' | 'gie_lau' | 'nuoc_rua' | 'ghe_nhua' | 'bai_cham' | 'hoi_tra' | 'giao_an' | 'dong_ho' | 'ong_nghiem' | 'binh_tuoi' | 'vun_banh' | 'coc_nuoc';
+export type ToolId = 'choi' | 'sot_rac' | 'gie_lau' | 'nuoc_rua' | 'ghe_nhua' | 'bai_cham' | 'hoi_tra' | 'giao_an' | 'dong_ho' | 'ong_nghiem' | 'binh_tuoi' | 'vun_banh' | 'coc_nuoc'
+  | 'choi_tre' | 'cay_lau' | 'chum_chia_khoa' | 'gay_chi_duong' | 'khay_com' | 'hop_cuu_thuong' | 'con_dau' | 'hop_do_nghe';
 
 export interface TaskDef {
   tool?: ToolId;

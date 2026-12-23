@@ -105,7 +105,10 @@ export interface Appearance {
   uniform?: UniformConfig;
   /** Cặp sách cố định của em học sinh và đang đeo hay đã cất. Chỉ gắn vào lúc vẽ. */
   bag?: { code: number; worn: boolean };
+  /** Mũ nón, thẻ, khẩu trang của nhân viên. Chỉ gắn vào lúc vẽ. */
+  gear?: readonly StaffGear[];
 }
+export type StaffGear = 'mu_ke_pi' | 'mu_luoi_trai' | 'luoi_trum_toc' | 'mu_y_ta' | 'non_la' | 'khau_trang' | 'the_ten' | 'gang_vang' | 'gang_trong' | 'ung' | 'kinh_lao' | 'coi';
 
 export type EmoteKind = 'cham_than' | 'not_nhac' | 'ngu' | 'buc' | 'tim' | 'hoi';
 

@@ -938,3 +938,6 @@ body:has(.countdown) .toasts { top: 102px; }
 .sight-modal { width: min(420px, calc(100vw - 20px)); }
 .build-card.is-locked .sight-picture { filter: grayscale(.8) opacity(.65); }
 @media (max-width: 720px) { .sight-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .sight-grid .build-name { flex-wrap: wrap; } }
+.worker-modal { max-width: 420px; }
+.worker-card { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; }
+.worker-line { margin: 10px 0 0; padding: 8px 12px; background: var(--paper-2, #fff6dc); border-left: 4px solid #e0a93c; }

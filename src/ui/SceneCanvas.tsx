@@ -7,6 +7,7 @@ import { visitStall } from '../engine/vendors';
 import { WORLD } from '../engine/worldLayout';
 import { clearTextCache } from '../render/assets';
 import { ZOOM_STEPS } from '../render/camera';
+import { crewName } from '../engine/crew';
 import { SchoolRenderer, type HitTarget } from '../render/schoolRenderer';
 import type { RoomTypeId, SchoolState } from '../types';
 
@@ -122,7 +123,7 @@ export function SceneCanvas({ actors, read, speed, onTick, interactive = false, 
   };
 
   const describe = (target: HitTarget, state: SchoolState): string => {
-    if (target.type === 'person') return [...state.students, ...state.teachers].find((p) => p.id === target.id)?.fullName ?? '';
+    if (target.type === 'person') return [...state.students, ...state.teachers].find((p) => p.id === target.id)?.fullName ?? crewName(state, target.id);
     if (target.type === 'stall') return visitStall(state, target.id).name;
     if (target.type === 'sight') return getSight(target.id).name;
     if (target.type === 'slot') return placing ? 'Xây ở đây' : 'Ô trống, bấm để xây';

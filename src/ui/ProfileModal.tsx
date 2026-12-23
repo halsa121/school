@@ -32,6 +32,8 @@ import { game, useGame } from '../state/store';
 import { winterLabel } from '../engine/wardrobe';
 import { TRANSPORT_LABEL, transportOf } from '../engine/traffic';
 import { OFFICER_ROLES } from '../data/classLife';
+import { crewName } from '../engine/crew';
+import { WorkerModal } from './WorkerModal';
 import type { ClassId, Person, ProfileNote, SchoolState, Student, Teacher, TeacherStatKey } from '../types';
 import { formatDate } from '../utils/date';
 import { formatVND } from '../utils/format';
@@ -353,6 +355,7 @@ export function ProfileModal() {
   if (school && student) return <Modal label={`Hồ sơ ${student.fullName}`} onClose={close}><StudentProfile key={id} student={student} school={school} /></Modal>;
   const teacher = (school ? school.teachers : candidates).find((t) => t.id === id);
   if (teacher) return <Modal label={`Hồ sơ ${teacher.fullName}`} onClose={close}><TeacherProfile key={id} teacher={teacher} school={school} /></Modal>;
+  if (school && crewName(school, id)) return <WorkerModal key={id} id={id} school={school} onClose={close} />;
   const candidate = school?.teacherMarket.candidates.find((t) => t.id === id);
   return candidate ? <Modal label={`Hồ sơ ${candidate.fullName}`} onClose={close}><CandidateProfile key={id} teacher={candidate} /></Modal> : null;
 }

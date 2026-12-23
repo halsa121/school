@@ -1,3 +1,4 @@
+import { staffGear } from './staffGear';
 import { BAG_COLORS } from './bagColors';
 import { OUTDOOR_ACCESSORIES, TIED_HAIR } from '../data/looks';
 import type { Appearance, FaceExpression } from '../types';
@@ -416,6 +417,7 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpressi
     px.part(cap[0] as Hex, (p) => { p.ellipse(headX, headY - 7, 10, 3.6, weave(cap, headX, headY, 4, (_, y) => 4.2 - (y - headY + 7) * 0.5)); p.rect(headX - 8, headY - 6, 17, 3, tone(cap, 2)); });
     if (!back) { px.rect(headX, headY - 3, 11, 1, 0x1d1c24); px.rect(headX + 1, headY - 8, 2, 2, 0xf2c95c); }
   }
+  if (a.gear) staffGear(px, a.gear, { x: headX, y: headY, hx, neckY, back });
   if (costume === 'co_can_tin') px.part(WHITE[1] as Hex, (p) => { p.ellipse(headX, headY - 8, 8.6, 3.8, weave(WHITE, headX, headY, 2, () => 5)); p.rect(headX - 8, headY - 6, 16, 2, tone(WHITE, 4)); });
   if (pose === 'read') px.part(0x6d2a2c, (p) => {
     p.poly([[hx + 1, neckY + 6], [hx + 6, neckY + 8], [hx + 11, neckY + 6], [hx + 11, neckY + 11], [hx + 6, neckY + 13], [hx + 1, neckY + 11]], (x) => (x < hx + 6 ? 0xd9675a : 0xbd4c46));
