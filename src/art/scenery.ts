@@ -513,3 +513,25 @@ export function paintVacantLot(w: number): Px {
   px.part(INK, (p) => { p.slab(w / 2 - 2, 34, 5, 44, 2, R.wood[2]); p.slab(w / 2 - 45, 6, 91, 33, 4, R.wood[1]); }); px.slab(w / 2 - 42.5, 8.5, 86, 28, 2.6, 0xfff9ea); px.slab(w / 2 - 40.5, 10.5, 82, 24, 2, null, 0xee8a74, 1);
   return soften(px);
 }
+
+/** Trụ vôi ngăn giữa hai phòng: đầu trụ và chân trụ loe tròn, thân có vệt nắng. */
+export function paintPillar(): Px {
+  const px = finePx(11, ROOM_H + 2);
+  px.slab(0, 0, 11, ROOM_H + 2, 0, (x) => (x < 1 || x > 9.9 ? INK_SOFT : x < 3 ? 0xfffdf4 : x < 7 ? R.wallCream[0] : R.wallCream[1]), undefined, 1, true);
+  px.part(INK_SOFT, (p) => { for (const [y, h] of [[2, 6], [ROOM_H - 9, 9]] as const) p.slab(0.5, y, 10, h, 2.4, (_, j) => (j < y + 1.6 ? 0xffffff : 0xfdeecb), undefined, 1, true); });
+  return soften(px, { round: false });
+}
+/** Cổng Ký túc xá và dải rào thấp chạy tới chân nhà; gốc hình ở `DORM_GATE`. */
+export const DORM_GATE = { dx: -44, y: 536 } as const;
+export function paintDormGate(reach: number): Px {
+  const px = finePx(reach + 44, 170), base = 166;
+  ironSpan(px, 180, reach + 40, 92, 114, 10); lowWall(px, 178, reach + 42, 110, 122, 24);
+  for (let x = 262; x < reach + 30; x += 84) smallPost(px, x, 88, 10, 121);
+  for (const x of [14, 162]) { plaster(px, x, 48, 18, base - 48, 2.4); px.part(INK, (p) => p.slab(x - 1.5, base - 16, 21, 16, 3, R.stone[0])); px.slab(x - 0.5, base - 15, 19, 1.6, 0.8, 0xfffaf0); }
+  // Bảng tên gỗ sơn đỏ treo ngang hai trụ, viền vàng, hai góc có hoa.
+  px.part(INK, (p) => p.slab(18, 14, 158, 44, 6, (_, y) => (y < 16.5 ? 0xffe9a8 : R.gold[1]), undefined, 1, true)); px.slab(21, 17, 152, 38, 4, (_, y) => (y < 20 ? 0xd9705c : 0xc95a48), undefined, 1, true);
+  for (const x of [29, 165]) for (const y of [24, 48]) F.star(px, x, y, 2.6, 0xffe9a8);
+  for (const x of [14, 162]) tileCap(px, x, 14, 18, 9);
+  clump(px, [[23, 60, 11, 6], [15, 70, 7, 7]], R.leaf, 5, { accent: BLOSSOM, accentRate: 0.6 }); clump(px, [[171, 60, 11, 6], [180, 71, 7, 7]], R.leaf, 9, { accent: BLOSSOM, accentRate: 0.6 });
+  return soften(px);
+}

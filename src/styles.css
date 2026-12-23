@@ -752,7 +752,7 @@ body:has(.countdown) .toasts { top: 102px; }
   .speech-card { left: 4px; top: 80px; }
   .feed { bottom: 58px; left: 4px; width: 210px; }
   .feed li:not(:last-child) { display: none; }
-  .moment { right: 4px; bottom: 56px; }
+  .moment { right: auto; left: 4px; bottom: 100px; }
   .zoom-tools { right: 4px; bottom: 96px; }
   .window { left: 4px; right: 4px; width: auto; top: 78px; bottom: 58px; transform: none; }
   .window-body { padding: 14px 12px 20px; }
