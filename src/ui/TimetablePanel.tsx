@@ -7,6 +7,9 @@ import { FLAG_SLOT, PERIODS_PER_DAY, classHourSlot, slotOf, weekdayIndex } from 
 import { game } from '../state/store';
 import type { AfternoonMode, ClassId, SchoolState, SubjectId, TimetableCell } from '../types';
 import { ClassPicker, useClass } from './ClassPicker';
+import { examSeason } from '../engine/exams';
+import { ExamRooms, ExamSchedule } from './ExamPanel';
+import { InfoButton } from './Info';
 
 const MODES: readonly { id: AfternoonMode; label: string }[] = [
   { id: 'chinh_khoa', label: 'Chính khóa' },
@@ -73,7 +76,20 @@ function CellEditor({ school, classId, slot, swapping, onSwap, onClose }: { scho
   );
 }
 
+/** Đang thi thì chỉ có lịch thi; còn vài ngày nữa mới thi thì xem được cả hai. */
 export function TimetablePanel({ school }: { school: SchoolState }) {
+  const exam = examSeason(school), running = exam !== null && school.date >= exam.entry.start, [view, setView] = useState<'hoc' | 'thi'>('hoc');
+  if (!exam || school.students.length === 0) return <StudyTable school={school} />;
+  const showExam = running || view === 'thi';
+  return (
+    <>
+      {!running && <div className="segmented" role="group" aria-label="Chọn lịch"><button type="button" aria-pressed={!showExam} onClick={() => setView('hoc')}>Thời khóa biểu</button><button type="button" aria-pressed={showExam} onClick={() => setView('thi')}>Lịch thi</button></div>}
+      {showExam ? <><div className="exam-title"><h3>{exam.entry.name}</h3><InfoButton page="thi_cuoi_ky" /></div><ExamSchedule school={school} /><h3>Phòng thi</h3><ExamRooms school={school} /></> : <StudyTable school={school} />}
+    </>
+  );
+}
+
+function StudyTable({ school }: { school: SchoolState }) {
   const { classId, classes } = useClass(school);
   const [slot, setSlot] = useState<number | null>(null);
   const [swapping, setSwapping] = useState(false);

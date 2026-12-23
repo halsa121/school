@@ -1,3 +1,4 @@
+import { papersOn } from '../src/engine/timetable';
 import { describe, expect, it } from 'vitest';
 import { GAME_CONFIG } from '../src/config/gameConfig';
 import { SNACK_GRIP, paintSnack } from '../src/art/snacks';
@@ -44,7 +45,7 @@ describe('hàng rong trước cổng', () => {
         expect(new Set(still.map((x) => x.x)).size).toBe(still.length);
         for (const x of still) { expect(STALL_SPOTS).toContain(x.x); seen.add(x.vendor.id); }
       }
-      expect(names(s, 560), date).toHaveLength(0);
+      if (!papersOn(date)) expect(names(s, 560), date).toHaveLength(0);
       expect(names(s, 1200), date).toHaveLength(0);
     }
     // Cả năm học thì gặp gần đủ mọi gương mặt.

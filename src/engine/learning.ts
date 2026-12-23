@@ -11,7 +11,8 @@ import { formatMark, round1, schoolTermAverage, strongSubjects } from './grades'
 import { hashId } from './hash';
 import { sweethearts } from './relations';
 import { newRng, type Rng } from './rng';
-import { calendarOf, dayKindOf, lessonsAt, subjectOfLesson, type Lesson } from './timetable';
+import { calendarOf, dayKindOf, lessonsAt, subjectOfLesson, type Lesson, finalExamNear, papersOn } from './timetable';
+import { examLift } from './exams';
 import { isCold, isHot, isRaining, weatherToday } from './weather';
 import { bellsOf } from './bells';
 import { teachingLift } from './posts';
@@ -241,6 +242,8 @@ function tire(state: SchoolState, lessons: readonly Lesson[], rooms: ReadonlyMap
 export function commonTestToday(state: Pick<SchoolState, 'date' | 'saturdayMorningClasses'>): { kind: 'p45' | 'cuoi_ky'; subjects: number[]; last: boolean; name: string; semester: 0 | 1 } | null {
   const entry = calendarOf(state.date).find((e) => e.kind === 'thi' && e.schoolOpen && state.date >= e.start && state.date <= e.end);
   if (!entry) return null;
+  const papers = papersOn(state.date), final = papers && finalExamNear(state.date);
+  if (final) return { kind: 'cuoi_ky', subjects: papers.map(scoredIndex), last: state.date === entry.end, name: entry.name, semester: final.semester };
   const days: string[] = [];
   for (let d = entry.start; d <= entry.end; d = addDays(d, 1)) if (['school', 'half'].includes(dayKindOf(d, state.saturdayMorningClasses))) days.push(d);
   // Đợt thi dài hơn lịch thi thì các ngày dư là ngày học thường.
@@ -250,7 +253,7 @@ export function commonTestToday(state: Pick<SchoolState, 'date' | 'saturdayMorni
   const last = at === days.length - 1;
   const subjects = last ? SCORED_SUBJECTS.map((_, i) => i).filter((i) => i >= 0 && !EXAM_TIMETABLE.slice(0, at).some((day) => day.includes(SCORED_SUBJECTS[i] as never))) : (EXAM_TIMETABLE[at] ?? []).map((id) => scoredIndex(id));
   if (subjects.length === 0) return null;
-  return { kind: entry.id.startsWith('giua_ky') ? 'p45' : 'cuoi_ky', subjects, last, name: entry.name, semester: entry.id.endsWith('_2') ? 1 : 0 };
+  return { kind: 'p45', subjects, last, name: entry.name, semester: entry.id.endsWith('_2') ? 1 : 0 };
 }
 
 const markContext = (state: SchoolState, student: Student, rng: Rng, people: ReadonlyMap<string, Student>, extra: number): MarkContext => {
@@ -258,17 +261,18 @@ const markContext = (state: SchoolState, student: Student, rng: Rng, people: Rea
   return { rng, hot: false, driving: Math.sign(driveDays(student, state.date)), front: (seat?.seat ?? 99) < FRONT_SEATS, conflict: mate !== undefined && inConflict(student, mate), extra };
 };
 
-/** Cả trường làm bài cùng một giờ. Ngày thi cuối cùng của học kỳ chốt luôn những đầu điểm còn thiếu. */
-export function runCommonTest(state: SchoolState): PeriodResult {
-  const test = commonTestToday(state);
-  if (!test) return { state, feed: [] };
-  const rng = newRng(state, 11), people = new Map(state.students.map((s) => [s.id, s]));
+/** Cả trường làm bài cùng một giờ; thi cuối kỳ thì chấm từng môn (`paper`). Môn cuối cùng của học kỳ chốt luôn những đầu điểm còn thiếu. */
+export function runCommonTest(state: SchoolState, paper?: number): PeriodResult {
+  const today = commonTestToday(state);
+  if (!today) return { state, feed: [] };
+  const test = paper === undefined ? today : { ...today, subjects: today.subjects.slice(paper, paper + 1), last: today.last && paper === today.subjects.length - 1 };
+  const rng = newRng(state, paper === undefined ? 11 : 48 + paper), room = paper === undefined ? null : examLift(state), people = new Map(state.students.map((s) => [s.id, s]));
   // Lớp phó học tập mở buổi ôn trước kỳ thi; đôi bạn cùng tiến kèm nhau cũng nhỉnh hơn chút.
   const review = new Map([...groupByClass(state.students)].map(([id, mates]) => [id, officerPower(state, id, 'lop_pho_hoc_tap', mates) * M.review]));
   const sweet = sweethearts(state), drilled = ruleTotal(state, 'test') + policyTotal(state, 'test') + roomEffect(state, 'phong_giao_vu', E.examMarks);
   const students = state.students.map((s) => {
     if (!s.classId) return s;
-    const ctx = markContext(state, s, rng, people, (review.get(s.classId) ?? 0) + drilled + (sweet.has(s.id) ? M.together : 0));
+    const ctx = markContext(state, s, rng, people, (review.get(s.classId) ?? 0) + drilled + (sweet.has(s.id) ? M.together : 0) + (room?.(s) ?? 0));
     const marks = s.books[test.semester].marks.map((row, i): SubjectMarks => {
       if (!test.subjects.includes(i)) return row;
       const next: SubjectMarks = [...row];

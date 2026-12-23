@@ -71,6 +71,7 @@ export function taskScript(state: Today, task: TaskId, me: Student | Teacher, ot
   const call = (listener: Student | Teacher | null) => (listener?.gender === 'nam' ? 'anh' : 'chị');
   return chat.map((text, i) => {
     const speaker = i % 2 === 0 || !other ? me : other;
+    if (text.includes('{')) return { speakerId: speaker.id, text: fillText(text, { thay: me.gender === 'nam' ? 'thầy' : 'cô' }) };
     return { speakerId: speaker.id, text: me.kind === 'teacher' ? text.replace(/(?<![\p{L}])chị(?![\p{L}])/gu, call(speaker === me ? other : me)) : text };
   });
 }

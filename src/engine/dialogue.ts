@@ -1,5 +1,7 @@
 import { FESTIVAL_CHATS, FESTIVAL_STAFF_CHATS } from '../data/festivalChats';
 import { festivalOn } from './festive';
+import { AFTER_EXAMS, AFTER_PAPER, BETWEEN_PAPERS, PAPER_CHATS, PROCTOR_CHATS } from '../data/examChats';
+import { bellsOf } from './bells';
 import { ENCOURAGE_CHATS, LESSON_INTRO, OFFICE_CHATS, STAFF_CHATS, STUDENT_ASIDE, STUDENT_CHATS, TEACHER_CALL, TEACHER_CORRECT, TEACHER_OPEN, TEACHER_PASS, TEACHER_PRAISE, TEACHER_WAKE, type ChatWhen } from '../data/dialogues';
 import { LECTURES, type Lecture } from '../data/lectures';
 import { SCORED_SUBJECTS, getSubject } from '../data/subjects';
@@ -12,7 +14,7 @@ import { hashId } from './hash';
 import { extremes } from './meeting';
 import { PRINCIPAL_ID, principalTitle } from './principal';
 import { affinityBetween, romanceOf } from './relations';
-import { calendarOf, isExamDay, type Lesson } from './timetable';
+import { calendarOf, finalExamNear, isExamDay, papersOn, type Lesson } from './timetable';
 import { phenomenaAt } from './phenomena';
 import { isCold, isHot, weatherToday } from './weather';
 
@@ -94,6 +96,19 @@ function chatContexts(state: SchoolState, a: Student, b: Student): { list: ChatW
   return { list, days: exam?.days ?? 0 };
 }
 
+/** Chuyện thi cử: vừa nộp bài thì hỏi nhau môn đó, mấy ngày sau thì nói về điểm. Phần lớn chuyện lúc này xoay quanh kỳ thi. */
+function examTalk(state: SchoolState, key: string, turn: number): { lines: readonly string[]; mon: string; sau: string } | null {
+  const papers = papersOn(state.date);
+  if (papers) {
+    const done = bellsOf(state).morning.filter(([, to]) => state.minuteOfDay >= to).length, last = papers[done - 1], next = papers[done];
+    if (!last || hashId(key, turn * 3 + 11) > 0.88) return null;
+    const roll = hashId(key, turn * 3 + 12), lines = next && roll < 0.25 ? pick(BETWEEN_PAPERS, key, turn * 3 + 13) : roll < 0.72 ? pick(PAPER_CHATS[last], key, turn * 3 + 13) : pick(AFTER_PAPER, key, turn * 3 + 13);
+    return { lines, mon: getSubject(last).name, sau: next ? getSubject(next).name : '' };
+  }
+  const past = calendarOf(state.date).find((e) => e.id.startsWith('cuoi_ky') && e.end < state.date && diffDays(e.end, state.date) <= 5);
+  return past && hashId(key, turn * 3 + 11) < 0.55 ? { lines: pick(AFTER_EXAMS, key, turn * 3 + 13), mon: '', sau: '' } : null;
+}
+
 /** Hai em nói chuyện, nội dung theo quan hệ, điểm số, thời tiết và lịch thi thật. */
 export function chatScript(state: SchoolState, a: Student, b: Student, turn = 0): Line[] {
   const { list, days } = chatContexts(state, a, b);
@@ -103,15 +118,15 @@ export function chatScript(state: SchoolState, a: Student, b: Student, turn = 0)
   // Dịp lễ thì gần nửa số chuyện xoay quanh ngày hội; bạn đang giận nhau thì không có hứng.
   const fest = inConflict(a, b) ? null : festivalOn(state.date), festive = fest && hashId(key, turn * 3) < (fest.day === state.date ? 0.65 : 0.4) ? pick(FESTIVAL_CHATS[fest.def.id], key, turn * 3 + 2) : null;
   const chat = pick(special.length > 0 && hashId(key, turn * 3 + 1) < 0.7 ? special : pool, key, turn * 3 + 2);
-  const homeroom = state.teachers.find((t) => t.homeroomClass === a.classId);
-  const values = { a: given(a.fullName), b: given(b.fullName), lop: a.classId ?? '', diem: formatMark(standingOf(a).average), ngay: String(days), gv: homeroom ? politeName(homeroom) : 'cô chủ nhiệm' };
-  return (festive ?? chat.lines).map((text, i) => ({ speakerId: i % 2 === 0 ? a.id : b.id, text: fillText(text, values) }));
+  const homeroom = state.teachers.find((t) => t.homeroomClass === a.classId), exam = inConflict(a, b) ? null : examTalk(state, key, turn);
+  const values = { mon: exam?.mon ?? '', sau: exam?.sau ?? '', a: given(a.fullName), b: given(b.fullName), lop: a.classId ?? '', diem: formatMark(standingOf(a).average), ngay: String(days), gv: homeroom ? politeName(homeroom) : 'cô chủ nhiệm' };
+  return (exam?.lines ?? festive ?? chat.lines).map((text, i) => ({ speakerId: i % 2 === 0 ? a.id : b.id, text: fillText(text, values) }));
 }
 
 const someClass = (state: SchoolState, t: Teacher): string => t.homeroomClass ?? t.assignedClasses[0] ?? state.students[0]?.classId ?? '10A1';
 export function staffScript(state: SchoolState, a: Teacher, b: Teacher, turn = 0): Line[] {
   const key = `${a.id}${b.id}${state.date}`, fest = festivalOn(state.date);
-  const chat = pick(fest && hashId(key, turn + 9) < (fest.day === state.date ? 0.7 : 0.35) ? FESTIVAL_STAFF_CHATS[fest.def.id] : STAFF_CHATS, key, turn);
+  const chat = pick(finalExamNear(state.date) && hashId(key, turn + 8) < 0.7 ? PROCTOR_CHATS : fest && hashId(key, turn + 9) < (fest.day === state.date ? 0.7 : 0.35) ? FESTIVAL_STAFF_CHATS[fest.def.id] : STAFF_CHATS, key, turn);
   return chat.map((text, i) => {
     const listener = i % 2 === 0 ? b : a, call = listener.gender === 'nu' ? 'chị' : 'anh';
     return { speakerId: i % 2 === 0 ? a.id : b.id, text: fillText(text, { a: given(listener.fullName), lop: someClass(state, b) }).replace(/chị/g, call).replace(/Chị/g, call.charAt(0).toUpperCase() + call.slice(1)) };

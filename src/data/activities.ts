@@ -1,7 +1,7 @@
 /** Việc đang làm của học sinh và thầy cô ngoài giờ học. */
 export type TaskId =
   | 'lau_bang' | 'quet_lop' | 'do_rac' | 'ke_ban' | 'bang_tin' | 'rua_tay' | 'xep_hang' | 'ngoi_quan' | 'the_duc_giua_gio' | 'chay_muon'
-  | 'cham_bai' | 'soan_bai' | 'uong_tra' | 'di_kiem_tra' | 'truc_cong' | 'xung_kich' | 'nhac_nho' | 'tiep_phu_huynh' | 'thi_nghiem' | 'khoi_dong' | 'bam_gio';
+  | 'cham_bai' | 'soan_bai' | 'uong_tra' | 'di_kiem_tra' | 'coi_thi' | 'truc_cong' | 'xung_kich' | 'nhac_nho' | 'tiep_phu_huynh' | 'thi_nghiem' | 'khoi_dong' | 'bam_gio';
 /** Đồ dùng cầm tay hoặc đặt cạnh người đang làm việc. */
 export type ToolId = 'choi' | 'sot_rac' | 'gie_lau' | 'nuoc_rua' | 'ghe_nhua' | 'bai_cham' | 'hoi_tra' | 'giao_an' | 'dong_ho' | 'ong_nghiem';
 
@@ -12,6 +12,11 @@ export interface TaskDef {
 }
 
 export const TASKS: Readonly<Record<TaskId, TaskDef>> = {
+  coi_thi: { lines: [
+    ['Còn ba mươi phút nữa. Các em soát lại họ tên, số báo danh giúp {thay}.'], ['Bàn thứ ba, quay lên. {thay} không nhắc lần nữa đâu.'], ['Ai cần giấy nháp thì giơ tay, ngồi yên tại chỗ nhé.'],
+    ['Bút hết mực thì mượn {thay}, đừng quay sang bạn.'], ['Điện thoại để hết trên bục rồi đúng không? {thay} đếm lại đấy.'], ['Làm câu dễ trước, câu khó để đó tính sau.'],
+    ['Phòng này trật tự tốt lắm, cứ thế nhé.'], ['Ai xong thì úp bài xuống, ngồi soát lại chứ đừng nằm ngủ.'], ['Viết chì là không chấm đâu, tô lại bằng bút mực đi em.'],
+  ] },
   lau_bang: { tool: 'gie_lau', lines: [
     ['Ai viết sát mép bảng thế này, với mãi không tới.'], ['Giẻ khô quá, lau xong còn trắng hơn.'], ['Bụi phấn bay hết vào tóc rồi.'], ['Khoan, bạn nào chưa chép xong thì chép nhanh đi nhé!'],
   ] },

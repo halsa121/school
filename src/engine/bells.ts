@@ -1,5 +1,6 @@
 import type { ISODate, SchoolState } from '../types';
 import { placeInfo } from './place';
+import { papersOn } from './timetable';
 import { weatherToday } from './weather';
 
 /** Một khoảng giờ, tính bằng phút trong ngày. */
@@ -21,6 +22,8 @@ export interface Bells {
   leave: number;
   /** Giờ vào lớp học thêm buổi tối. */
   night: number;
+  /** Ngày thi: thi xong các em còn nán lại sân trường hỏi nhau bấy nhiêu phút. */
+  linger?: number;
   /** Tên khung giờ đang dùng. */
   season: 'he' | 'dong' | 'ca_nam';
   /** Rét đậm ở vùng núi phía Bắc: cả buổi sáng lùi 15 phút. */
@@ -68,8 +71,25 @@ function make(start: number, noonStart: number, season: Bells['season'], late: b
   return bells;
 }
 
-/** Khung giờ theo tỉnh, thành và mùa. */
+/** Ngày thi cuối kỳ: mỗi môn 90 phút, giữa hai môn nghỉ 25 phút, thi xong là về. */
+const PAPER = 90, BETWEEN = 25, LINGER = 25;
+const examBells = new Map<string, Bells>();
+function forExam(b: Bells, papers: number): Bells {
+  const start = b.review + 15, key = `${start}|${b.leave}|${b.season}|${b.late}|${papers}`;
+  let bells = examBells.get(key);
+  if (!bells) {
+    const morning = Array.from({ length: papers }, (_, i): Span => [start + i * (PAPER + BETWEEN), start + i * (PAPER + BETWEEN) + PAPER]), noon = morning[papers - 1]?.[1] ?? start, first = morning[0]?.[1] ?? start;
+    examBells.set(key, (bells = { ...b, morning, recess: [first, morning[1]?.[0] ?? first], noon, linger: LINGER }));
+  }
+  return bells;
+}
+
+/** Khung giờ theo tỉnh, thành và mùa; ngày thi thì theo giờ thi. */
 export function bellsFor(place: SchoolState['place'], date: ISODate, temp = 20): Bells {
+  const papers = papersOn(date), usual = usualBells(place, date, temp);
+  return papers ? forExam(usual, papers.length) : usual;
+}
+function usualBells(place: SchoolState['place'], date: ISODate, temp: number): Bells {
   const zone = bellZone(place), month = Number(date.slice(5, 7));
   if (zone === 'bac' || zone === 'nui') {
     if (!isWinterTime(date)) return make(at(7, 15), at(14), 'he', false);

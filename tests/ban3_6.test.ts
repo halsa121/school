@@ -77,11 +77,11 @@ describe('áo khoác và hàng rong', () => {
 });
 
 describe('ngày nghỉ', () => {
-  it('ngày nghỉ trống tự x16; mốc quan trọng, ngày học và giờ hoạt động thì theo người chơi', () => {
-    expect(autoSpeed({ ...base, date: '2026-10-11' }, 600)).toMatchObject({ speed: 16, label: 'Nghỉ lễ — Tự động x16' }); expect(autoSpeed({ ...base, date: '2026-10-06' }, 600)).toBeNull(); expect(autoSpeed({ ...base, date: '2026-10-06' }, 1150)?.speed).toBe(16);
+  it('ngày nghỉ trống tự x100; mốc quan trọng, ngày học và giờ hoạt động thì theo người chơi', () => {
+    expect(autoSpeed({ ...base, date: '2026-10-11' }, 600)).toMatchObject({ speed: 100, label: 'Ngày nghỉ — Tự động x100' }); expect(autoSpeed({ ...base, date: '2026-10-06' }, 600)).toBeNull(); expect(autoSpeed({ ...base, date: '2026-10-06' }, 1150)?.speed).toBe(16);
     for (const d of ['2027-08-05', '2027-06-01', '2027-08-31']) { expect(bigDay(d)).toBe(true); expect(autoSpeed({ ...base, date: d }, 600)).toBeNull(); }
-    expect(autoSpeed({ ...base, date: '2027-07-20' }, 600)?.speed).toBe(16);
-    const booked = planTrip({ ...base, date: '2026-10-06', fund: 1e9 }, 'da_ngoai', '2026-10-11').state, day = { ...booked, date: '2026-10-11' }; expect(autoSpeed(day, 600)).toBeNull(); expect(autoSpeed(day, 1010)?.speed).toBe(16);
+    expect(autoSpeed({ ...base, date: '2027-07-20' }, 600)?.speed).toBe(100);
+    const booked = planTrip({ ...base, date: '2026-10-06', fund: 1e9 }, 'da_ngoai', '2026-10-11').state, day = { ...booked, date: '2026-10-11' }; expect(autoSpeed(day, 600)).toBeNull(); expect(autoSpeed(day, 1010)?.speed).toBe(100);
   });
   it('đủ chín hoạt động đúng loại ngày, mỗi ngày một việc, có ngày chờ, hủy được', () => {
     expect(tripsFor('cuoi_tuan').map((t) => t.id)).toEqual(['da_ngoai', 'thien_nguyen', 'lao_dong', 'boi_duong', 'the_thao', 'vuot_kho']); expect(tripsFor('tet').map((t) => t.id)).toEqual(['chuc_tet', 'vuot_kho']); expect(tripsFor('he').map((t) => t.id)).toEqual(expect.arrayContaining(['phu_dao', 'trai_he']));

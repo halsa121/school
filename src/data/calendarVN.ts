@@ -1,5 +1,6 @@
 import type { CalendarEntry, ISODate } from '../types';
 import { addDays, parseISO, toISO } from '../utils/date';
+import { FINAL_PAPERS } from './subjects';
 
 /**
  * Mùng 1 Tết Nguyên Đán theo lịch Việt Nam (UTC+7) và khoảng nghỉ của trường.
@@ -45,6 +46,12 @@ export function academicStartYear(iso: ISODate): number {
   return Number(iso.slice(5, 7)) >= 9 ? year : year - 1;
 }
 
+/** Ngày thi cuối cùng: thi liền mọi buổi sáng Thứ 2 đến Thứ 7 cho hết môn. */
+function examEnd(start: ISODate): ISODate {
+  let day = start;
+  for (let left = FINAL_PAPERS.length; ; day = addDays(day, 1)) if (parseISO(day).getUTCDay() !== 0 && --left === 0) return day;
+}
+
 /** Toàn bộ mốc lịch của năm học bắt đầu tháng 9 năm `startYear`. */
 export function buildAcademicCalendar(startYear: number): CalendarEntry[] {
   const y = startYear;
@@ -62,7 +69,7 @@ export function buildAcademicCalendar(startYear: number): CalendarEntry[] {
     { id: 'hoc_ky_1', name: 'Học kỳ I', kind: 'hoc_ky', start: `${y}-09-05`, end: `${y}-12-31`, schoolOpen: true, mandatory: false, description: 'Học chính khóa Thứ 2 đến Thứ 6.' },
     { id: 'giua_ky_1', name: 'Kiểm tra 45 phút chung, Học kỳ I', kind: 'thi', start: midterm1, end: addDays(midterm1, 4), schoolOpen: true, mandatory: true, description: 'Cả trường làm bài 45 phút cùng một giờ, mỗi ngày vài môn, hệ số 2.' },
     { id: 'nha_giao', name: 'Ngày Nhà giáo Việt Nam', kind: 'le', start: `${y}-11-20`, end: `${y}-11-20`, schoolOpen: true, mandatory: true, description: 'Lễ tri ân thầy cô, văn nghệ và tài trợ từ phụ huynh.' },
-    { id: 'cuoi_ky_1', name: 'Thi Cuối học kỳ I', kind: 'thi', start: `${y}-12-18`, end: `${y}-12-26`, schoolOpen: true, mandatory: true, description: 'Bài thi hệ số 3, chốt điểm Học kỳ I.' },
+    { id: 'cuoi_ky_1', name: 'Thi Cuối học kỳ I', kind: 'thi', start: `${y}-12-18`, end: examEnd(`${y}-12-18`), schoolOpen: true, mandatory: true, description: 'Mỗi sáng thi nhiều nhất hai môn, chiều nghỉ. Hệ số 3, chốt điểm Học kỳ I.' },
     { id: 'hop_phu_huynh_1', name: 'Tổng kết Học kỳ I & Họp phụ huynh', kind: 'su_kien', start: `${y}-12-28`, end: `${y}-12-28`, schoolOpen: true, mandatory: true, description: 'Công bố điểm và gặp gỡ phụ huynh.' },
     { id: 'tet_duong_lich', name: 'Nghỉ Tết Dương lịch', kind: 'nghi', start: `${n}-01-01`, end: `${n}-01-01`, schoolOpen: false, mandatory: false, description: 'Nghỉ một ngày.' },
     { id: 'hoc_ky_2', name: 'Bắt đầu Học kỳ II', kind: 'hoc_ky', start: semester2, end: `${n}-05-30`, schoolOpen: true, mandatory: false, description: 'Nửa sau của năm học.' },
@@ -72,7 +79,7 @@ export function buildAcademicCalendar(startYear: number): CalendarEntry[] {
     { id: 'hoi_trai', name: 'Hội trại & Văn nghệ 26/3', kind: 'le', start: `${n}-03-26`, end: `${n}-03-26`, schoolOpen: true, mandatory: true, description: 'Dựng trại, đồng diễn và nướng xúc xích.' },
     { id: 'gio_to', name: 'Giỗ Tổ Hùng Vương', kind: 'nghi', start: hungKingsDay(n), end: hungKingsDay(n), schoolOpen: false, mandatory: false, description: 'Mùng 10 tháng Ba âm lịch, cả nước nghỉ lễ.' },
     { id: 'nghi_30_4', name: 'Nghỉ lễ 30/4 – 1/5', kind: 'nghi', start: `${n}-04-30`, end: `${n}-05-01`, schoolOpen: false, mandatory: false, description: 'Ngày Giải phóng miền Nam và Quốc tế Lao động.' },
-    { id: 'cuoi_ky_2', name: 'Thi Cuối học kỳ II', kind: 'thi', start: `${n}-05-18`, end: `${n}-05-26`, schoolOpen: true, mandatory: true, description: 'Bài thi hệ số 3, chốt điểm cả năm và xét lên lớp.' },
+    { id: 'cuoi_ky_2', name: 'Thi Cuối học kỳ II', kind: 'thi', start: `${n}-05-18`, end: examEnd(`${n}-05-18`), schoolOpen: true, mandatory: true, description: 'Mỗi sáng thi nhiều nhất hai môn, chiều nghỉ. Hệ số 3, chốt điểm cả năm và xét lên lớp.' },
     { id: 'be_giang', name: 'Bế giảng & Chụp kỷ yếu', kind: 'le', start: `${n}-05-30`, end: `${n}-05-30`, schoolOpen: true, mandatory: true, description: 'Tổng kết năm học, ký áo và chụp kỷ yếu.' },
     { id: 'nghi_he', name: 'Kỳ nghỉ hè', kind: 'he', start: `${n}-06-01`, end: `${n}-08-31`, schoolOpen: false, mandatory: false, description: 'Xây phòng, nâng cấp cơ sở và tuyển khóa mới.' },
     { id: 'han_xay_phong', name: 'Hạn chót xây phòng cho khối mới', kind: 'su_kien', start: `${n}-08-05`, end: `${n}-08-05`, schoolOpen: false, mandatory: false, description: 'Thiếu phòng học là học sinh sắp lên lớp phải chuyển trường và không được tuyển khối 10.' },

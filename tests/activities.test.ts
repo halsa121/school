@@ -43,7 +43,7 @@ describe('sinh hoạt trong ngày', () => {
       }
     }
     // Ngồi quán cần có quầy đồ ăn trước cổng; xem riêng ở bài kiểm thử giờ trưa.
-    expect([...seen, 'ngoi_quan'].filter((v, i, all) => all.indexOf(v) === i).sort()).toEqual(Object.keys(TASKS).sort());
+    expect([...seen, 'ngoi_quan', 'coi_thi'].filter((v, i, all) => all.indexOf(v) === i).sort()).toEqual(Object.keys(TASKS).sort());
     for (const kind of ['bong_ro', 'oan_tu_ti', 'chay_vong']) expect(games, kind).toContain(kind);
   }, 60_000);
   it('cùng một ngày thì trực nhật và trực cổng không đổi người, sang ngày khác thì đổi', () => {

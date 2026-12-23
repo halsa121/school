@@ -1,6 +1,6 @@
 import { GAME_CONFIG } from '../config/gameConfig';
 import { ROOM_DEFS, scaled } from '../data/rooms';
-import { fieldIndexes } from '../data/subjects';
+import { fieldIndexes, getSubject } from '../data/subjects';
 import { sumEffect } from '../data/traits';
 import type { ClassId, FeedItem, SchoolState, Student, Teacher } from '../types';
 import { addDays, formatDate, formatMinute } from '../utils/date';
@@ -23,6 +23,7 @@ import { mean } from './grades';
 import { gateJoy, gateRush } from './gates';
 import { hashId } from './hash';
 import { achievementWeight, computeIndicators, schoolMastery } from './indicators';
+import { examPlanOpen, openExamPlan } from './exams';
 import { bestRoom, commonTestToday, heatShare, isAbsent, runCommonTest, runPeriod } from './learning';
 import { meetingOpen, openMeeting } from './meeting';
 import { competitionOf, placeInfo } from './place';
@@ -40,7 +41,7 @@ import { refreshTeacherMarket, settleCareers } from './staff';
 import { fillWorkerMarket, refreshWorkerMarket, seasonWorkers, service, workersFame, workersJoy, workersPay } from './workers';
 import { admitSeniors, mockDue, runMock, seniorsOf } from './wishes';
 import { admissionCapacity, enforceDeadline, openAdmissionIfReady, roomNeed } from './summer';
-import { calendarOf, dayKindOf, entriesOn, isExamDay, isFlagPeriod, type DayKind } from './timetable';
+import { calendarOf, dayKindOf, entriesOn, isExamDay, isFlagPeriod, papersOn, type DayKind } from './timetable';
 import { isHot, weatherToday } from './weather';
 
 const D = GAME_CONFIG.daily;
@@ -308,6 +309,7 @@ function openDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed:
     next = spend(next, 'tai_tro', 'Quà tri ân 20/11 từ phụ huynh', -gift);
     next = { ...next, teachers: next.teachers.map((t) => ({ ...t, stats: { ...t.stats, haiLong: clamp(t.stats.haiLong + 6, 0, 100) } })) };
   }
+  next = openExamPlan(next);
   const careers = settleCareers(fillWorkerMarket(next));
   next = triggerDueEvents(careers.state, rng);
   feed.push(...careers.feed);
@@ -351,9 +353,15 @@ function daySteps(state: SchoolState, kind: DayKind): Step[] {
   const at = (minute: number, run: Step['run']) => steps.push({ minute, run });
   /** Tiếng trống trường: báo chung cho cả trường, không kể riêng từng lớp. */
   const bell = (minute: number, text: string) => at(minute, (s) => ({ state: s, feed: [{ icon: 'lop', text, tone: 'trung_tinh' }] }));
-  const lessonDay = kind === 'school' || kind === 'half';
+  const lessonDay = kind === 'school' || kind === 'half', papers = papersOn(state.date);
   if (lessonDay) {
     bells.morning.forEach(([from, to], i) => {
+      const paper = papers?.[i];
+      if (paper) {
+        bell(from, `Phát đề môn ${getSubject(paper).name}`);
+        at(to, (s) => runCommonTest(s, i));
+        return;
+      }
       if (kind === 'school' && isFlagPeriod(state.date, i)) {
         bell(from, 'Chào cờ đầu tuần');
         at(to, (s) => flagCeremony(s));
@@ -362,15 +370,15 @@ function daySteps(state: SchoolState, kind: DayKind): Step[] {
       bell(from, `Bắt đầu tiết ${i + 1}`);
       at(to, (s) => runPeriod(s, i, 1));
     });
-    bell(bells.review, 'Truy bài đầu giờ');
+    bell(bells.review, papers ? 'Gọi tên vào phòng thi' : 'Truy bài đầu giờ');
     at(bells.review + 9, morningPatrol);
     at(bells.review + 10, gateRush);
-    bell(bells.recess[0], 'Ra chơi');
-    bell(bells.noon, kind === 'half' ? 'Tan học' : 'Nghỉ trưa');
-    if (commonTestToday(state)) at(bells.recess[0], runCommonTest);
+    if (!papers || papers.length > 1) bell(bells.recess[0], papers ? 'Nghỉ giữa hai môn thi' : 'Ra chơi');
+    bell(bells.noon, papers ? 'Thi xong, chiều cả trường nghỉ' : kind === 'half' ? 'Tan học' : 'Nghỉ trưa');
+    if (!papers && commonTestToday(state)) at(bells.recess[0], (s) => runCommonTest(s));
     // Chuyện hay xảy ra vào giờ ra chơi, đầu giờ trưa và giữa ca chiều.
     [bells.recess[0] + 8, bells.noon + 10, (bells.afternoon[1]?.[0] ?? bells.noon) + 10].forEach((minute, i) => {
-      if (kind === 'half' && minute > bells.noon) return;
+      if (kind === 'half' && minute > bells.noon && !(papers && i < 2)) return;
       at(minute, (s) => { const rng = newRng(s, 20 + i); return { state: rng.chance((GAME_CONFIG.events.dailyChance * (isExamDay(s.date) ? 1.5 : 1)) / GAME_CONFIG.events.checks) ? rollRandomEvent(s, rng) : s }; });
     });
   }
@@ -428,10 +436,11 @@ function daySteps(state: SchoolState, kind: DayKind): Step[] {
 }
 
 /** Đồng hồ phải dừng khi có việc cần người chơi quyết định. */
-export function blockReason(state: SchoolState): 'event' | 'meeting' | 'admission' | 'game_over' | null {
+export function blockReason(state: SchoolState): 'event' | 'meeting' | 'exam_rooms' | 'admission' | 'game_over' | null {
   if (state.gameOver) return 'game_over';
   if (state.eventQueue.length > 0) return 'event';
   if (meetingOpen(state)) return 'meeting';
+  if (examPlanOpen(state)) return 'exam_rooms';
   // Ngày cuối hè: còn chỗ trống mà chưa chốt danh sách thì hỏi lại, tránh lỡ một khóa.
   if (state.date.slice(5) === '08-31' && state.admission?.status === 'open' && admissionCapacity(state).seats > 0) return 'admission';
   return null;

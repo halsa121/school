@@ -27,6 +27,7 @@ import type { Rng } from './rng';
 import { roleStatus } from './workers';
 import { truancy } from './gates';
 import { keepYearbook } from './wishes';
+import { cheatRisk } from './exams';
 import { calendarOf, isExamDay } from './timetable';
 
 const ALL_EVENTS = new Map([...EVENTS, ...FOLLOW_UP_EVENTS, ...DEADLINE_EVENTS, ...STAFF_FOLLOW_UPS, ...DISCIPLINE_FOLLOW_UPS, TET_BONUS_EVENT].map((e) => [e.id, e]));
@@ -138,8 +139,8 @@ export function triggerDueEvents(state: SchoolState, rng: Rng): SchoolState {
 export function rollRandomEvent(state: SchoolState, rng: Rng): SchoolState {
   if (state.eventQueue.length > 0 || eventsThisWeek(state) >= GAME_CONFIG.events.perWeek) return state;
   // Phòng Tham vấn gỡ rối từ sớm nên vi phạm và xích mích ít đi; cổng bỏ trống thì trốn tiết nhiều hơn.
-  const calm = 1 - scaled(GAME_CONFIG.roomEffects.counsel, state.rooms.find((r) => r.type === 'phong_tam_ly')?.level ?? 0) / 100, skip = truancy(state);
-  const pool = EVENTS.filter((e) => e.trigger.weight > 0 && isEligible(state, e)).map((event) => ({ event, weight: event.trigger.weight * (event.id === 'vp_tron_tiet' ? skip : event.id.startsWith('vp_') || event.trigger.pair === 'xich_mich' ? calm : 1) * (event.side ? 0.6 : 1) * (event.trigger.likelyWhen && isLikely(state, event.trigger.likelyWhen) ? 2.5 : 1) }));
+  const calm = 1 - scaled(GAME_CONFIG.roomEffects.counsel, state.rooms.find((r) => r.type === 'phong_tam_ly')?.level ?? 0) / 100, skip = truancy(state), cheat = cheatRisk(state);
+  const pool = EVENTS.filter((e) => e.trigger.weight > 0 && isEligible(state, e)).map((event) => ({ event, weight: event.trigger.weight * (event.trigger.duringExam && event.involves.students > 0 ? cheat : event.id === 'vp_tron_tiet' ? skip : event.id.startsWith('vp_') || event.trigger.pair === 'xich_mich' ? calm : 1) * (event.side ? 0.6 : 1) * (event.trigger.likelyWhen && isLikely(state, event.trigger.likelyWhen) ? 2.5 : 1) }));
   // Người phù hợp không có mặt thì thử câu chuyện khác.
   while (pool.length > 0) {
     const picked = rng.weighted(pool), cast = castEvent(state, picked.event, rng);

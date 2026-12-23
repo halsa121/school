@@ -750,6 +750,17 @@ export interface CohortResult {
 // Lịch
 // ---------------------------------------------------------------------------
 
+/** Chia phòng thi của một khối: giữ nguyên lớp, đánh số báo danh theo tên, hay ngồi xen kẽ các lớp. */
+export type ExamMode = 'theo_lop' | 'theo_ten' | 'xen_lop';
+export interface ExamPlan {
+  /** Đợt thi, ví dụ `cuoi_ky_1|2026-12-18`. */
+  key: string;
+  modes: Partial<Record<Grade, ExamMode>>;
+  /** Phòng → người coi thi do Hiệu trưởng chọn; phòng không có tên thì trường tự xếp. */
+  proctors: Readonly<Record<string, string>>;
+  /** `false`: đang chờ Hiệu trưởng chốt phòng thi. */
+  done: boolean;
+}
 export type CalendarKind = 'le' | 'thi' | 'nghi' | 'su_kien' | 'hoc_ky' | 'he';
 
 export interface CalendarEntry {
@@ -1051,6 +1062,8 @@ export interface SchoolState {
   gateModes: Readonly<Record<string, GateMode>>;
   /** Buổi sáng gần nhất cổng trường bị ùn; `null` = đang thông thoáng. */
   gateJam: { date: ISODate; late: number; jam: number } | null;
+  /** Cách chia phòng của đợt thi cuối kỳ gần nhất. */
+  examPlan: ExamPlan | null;
   /** Đoàn Thẩm định: chưa mời, đã hẹn ngày, đạt chuẩn hoặc chưa đạt. */
   accreditation: { status: 'chua' | 'hen' | 'dat' | 'truot'; on: ISODate | null };
   /** Hoạt động ngày nghỉ đã xếp hoặc đã qua. */

@@ -77,5 +77,11 @@ export const LEANS: readonly PotentialLean[] = ['tu_nhien', 'xa_hoi', 'sang_tao'
 /** Các vị trí trong sổ điểm thuộc một nhóm thiên hướng. */
 export const fieldIndexes = (field: LearnField): number[] => SCORED_SUBJECTS.flatMap((id, i) => (field === 'toan_dien' || getSubject(id).field === field ? [i] : []));
 
+/** Mỗi sáng thi cuối kỳ làm nhiều nhất hai môn; bao nhiêu môn thì thi bấy nhiêu ngày. */
+export const PAPERS_PER_DAY = 2;
+export const FINAL_PAPERS: readonly (readonly ScoredSubjectId[])[] = (() => {
+  const order: readonly ScoredSubjectId[] = ['van', 'su', 'toan', 'dia', 'anh', 'ly', 'hoa', 'ktpl', 'sinh', 'tin', 'cong_nghe'];
+  return Array.from({ length: Math.ceil(order.length / PAPERS_PER_DAY) }, (_, i) => order.slice(i * PAPERS_PER_DAY, (i + 1) * PAPERS_PER_DAY));
+})();
 /** Lịch kiểm tra chung: mỗi ngày trong tuần thi làm bài những môn nào. */
 export const EXAM_TIMETABLE: readonly (readonly ScoredSubjectId[])[] = [['van', 'su'], ['toan', 'dia'], ['anh', 'ly'], ['hoa', 'ktpl'], ['sinh', 'tin', 'cong_nghe']];
