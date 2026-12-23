@@ -534,7 +534,9 @@ export type EventEffect =
   | { kind: 'emulation'; value: number }
   /** Ghi một dòng kỷ luật vào Học bạ. */
   | { kind: 'record'; text: string }
-  | { kind: 'suspendStudent'; days: number };
+  | { kind: 'suspendStudent'; days: number }
+  /** Thi đấu giao hữu với trường đối thủ. */
+  | { kind: 'match'; game: MatchKind };
 
 export interface EventChoice {
   id: string;
@@ -567,6 +569,8 @@ export interface EventTrigger {
   /** Giáo viên liên quan phải đang dạy lớp học thêm buổi tối. */
   nightTeacher?: true;
   duringExam?: boolean;
+  /** Chỉ xảy ra hôm mưa lớn. */
+  rainy?: true;
   /** Chỉ xảy ra khi trường đang áp dụng mức nội quy này. */
   policy?: PolicyTest;
   /** Còn chừng này ngày nữa tới kỳ kiểm tra chung. */
@@ -657,7 +661,10 @@ export interface Confession {
   link?: { type: 'person' | 'room'; id: string } | { type: 'build' };
   pinned?: boolean;
   hidden?: boolean;
+  comments?: PostComment[];
 }
+/** Bình luận dưới bài đăng; `by` là mã học sinh, `null` khi giấu tên. */
+export interface PostComment { by: string | null; name: string; text: string; reply?: { by: string | null; name: string; text: string } }
 
 /** Một dòng trong Nhật ký sự kiện. */
 export interface EventLogEntry {
@@ -899,6 +906,10 @@ export interface Emulation {
   lastSummary: { date: ISODate; leader: ClassId | null; praise: string[]; remind: string[]; indoors: boolean; /** Bảng điểm tuần và những lớp đạt Tuần học Tốt. */ table?: { classId: ClassId; book: number; patrol: number; other: number; total: number }[]; clean?: ClassId[] } | null;
 }
 
+export type ContestId = 'truong' | 'quan' | 'tinh' | 'cum_nam' | 'cum_nui' | 'cum_duyen_hai' | 'quoc_gia' | 'olympic';
+export type MatchKind = 'bong_ro' | 'van_nghe' | 'chuong_vang';
+export interface Match { date: ISODate; kind: MatchKind; rival: string; won: boolean }
+
 export type Region = 'bac' | 'trung' | 'nam';
 /** Địa bàn của trường. */
 export interface Place {
@@ -1006,6 +1017,10 @@ export interface SchoolState {
   bookSigned: ISODate[];
   /** Lao động: lần trực gần nhất của từng lớp, lớp được chỉ định tuần này, số buổi trong tháng. */
   labour: { turns: Partial<Record<ClassId, ISODate>>; next: ClassId | null; sessions: number };
+  /** Các trận giao hữu, mới nhất đứng đầu. */
+  matches: Match[];
+  /** Đoàn Thẩm định: chưa mời, đã hẹn ngày, đạt chuẩn hoặc chưa đạt. */
+  accreditation: { status: 'chua' | 'hen' | 'dat' | 'truot'; on: ISODate | null };
   lastReport: DailyReport | null;
   /** Mốc đầu ngày để tính chênh lệch cho báo cáo. */
   dayStart: { happiness: number; knowledge: number; conduct: number; reputation: number; wordOfMouth: number };

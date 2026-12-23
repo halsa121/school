@@ -94,6 +94,7 @@ const pages = {
     ['Sinh hoạt lớp', 'Tiết cuối cùng của tuần, cùng giáo viên chủ nhiệm.'],
     ['Chiều chính khóa', 'Hai tiết chiều, nhịp vừa phải.'], ['Chiều tăng cường', 'Ba tiết chiều, tiến bộ nhanh nhưng Hạnh phúc giảm.'], ['Chiều tự do', 'Không học chiều, các em vui chơi.'],
     ['Sáng Thứ 7', 'Học bổ trợ là một nội quy, chốt đầu mỗi học kỳ.']),
+  tu_cup: page('Giải HSG & Tủ Cúp', ['Đội tuyển', `Mỗi môn chọn một đến ba em có sức học từ ${String(C.contest.minimum).replace('.', ',')} trở lên; kỳ thi trong trường và cấp Quận, Huyện thì lấy thấp hơn.`], ['Tiếng vang', 'Giải Nhất, Nhì và Huy chương Vàng, Bạc làm tăng Truyền miệng. Kỳ thi càng lớn tiếng vang càng xa, thi trong trường thì không tính.'], ['Olympic Quốc tế', 'Dành cho em có giải Nhất, Nhì Quốc gia trong cùng năm học.'], ['Đoàn Thẩm định', `Từ Cấp ${C.accreditation.minLevel}. Đủ bốn tiêu chí thì nhận Bằng Công nhận và mỗi tháng Một có ${formatMillions(C.accreditation.yearly)} tài trợ. Chưa đạt thì ${C.accreditation.retryDays} ngày sau mời lại.`], ['Giao lưu liên trường', 'Từ Cấp 8: bóng rổ tháng 11, văn nghệ tháng 3, rung chuông vàng tháng 4. Nhóm chiều, sân bãi và năng khiếu của các em quyết định thắng thua.']),
   cuu_hs: page('Sổ Cựu học sinh', ['Khóa đầu tiên', 'Tốt nghiệp vào tháng 6 năm thứ ba.'], ['Kết quả đại học', 'Ngày 20/07 xét lần lượt nguyện vọng 1, 2, 3. Trường và ngành trúng tuyển quyết định nghề nghiệp sau này.'], ['Thủ khoa đầu ra', 'Em có điểm thi tốt nghiệp cao nhất khóa.'], ['Kỷ yếu', `Từ Cấp ${C.wishes.yearbookLevel}, Lễ Tri ân ngày 28/05 lưu lại ảnh và danh sách lớp của khóa.`], ['Về thăm trường', 'Cựu học sinh thành đạt hay về thăm và ủng hộ quỹ.']),
   hoc_ba: page('Học bạ',
     ['Nguyện vọng lớp 12', 'Mỗi em ba nguyện vọng: mơ ước, vừa sức, an toàn. Đèn xanh là dư điểm so với chuẩn năm trước, đèn đỏ là thiếu nhiều. Sổ khóa hết ngày 31/05.'],
@@ -106,7 +107,7 @@ const pages = {
   tai_chinh: page('Tài chính', ['Học phí', 'Thu ngày 01 hằng tháng. Ba tháng hè không có học phí.'], ['Lương, bảo trì', `Trả ngày ${C.salaryDay} hằng tháng, đủ 12 tháng.`], ['Quỹ âm', `Âm ${C.bankruptcyDays} ngày liền thì trường đóng cửa.`]),
   lich: page('Lịch và thời tiết', ['Dưới 20°C', 'Cả trường mặc áo ấm.'], ['Mưa lớn', 'Chào cờ và Thể dục chuyển vào trong nhà.'], ['Trên 35°C', 'Lớp chưa có điều hòa làm bài chiều kém đi một chút.']),
   hien_tuong: page('Hiện tượng thời tiết', ['Xem ở đâu', 'Ngắm ngay trên cảnh. Không cộng trừ chỉ số nào.'], ...Object.values(PHENOMENA).map((p) => [p.name, p.note] as const)),
-  goc_tam_su: page('Góc tâm sự học đường', ['Bảng tin', 'Học sinh thường viết vào giờ nghỉ trưa. Ghim bài hay lên đầu, ẩn bài không hợp.'], ['Nhật ký sự kiện', 'Ghi lại mọi quyết định của Hiệu trưởng.']),
+  goc_tam_su: page('Góc tâm sự học đường', ['Bảng tin', 'Học sinh thường viết vào giờ nghỉ trưa. Ghim bài hay lên đầu, ẩn bài không hợp. Bấm tên người bình luận để mở hồ sơ em đó.'], ['Nhật ký sự kiện', 'Ghi lại mọi quyết định của Hiệu trưởng.']),
   cai_dat: page('Cài đặt và bản lưu', ['Tự lưu', 'Trường tự lưu cuối mỗi ngày vào trình duyệt này.'], ['Xuất, nhập tệp', 'Dùng khi đổi máy hoặc muốn giữ một bản riêng.'], ['Phím tắt', 'Phím cách tạm dừng, 1 đến 5 đổi tốc độ, Esc đóng bảng.']),
   sinh_hoat: page('Sinh hoạt trong ngày', ...ACTIVITY_NOTES),
   lop_cho_ngoi: page('Sơ đồ chỗ ngồi', ['Đổi chỗ', 'Kéo một bạn sang chỗ khác, hoặc bấm lần lượt vào hai chỗ.'], ['Hàng bàn đầu', 'Điểm miệng, 15 phút cao hơn chút và ít ngủ gật.'], ['Kèm nhau học', 'Bạn giỏi ngồi cạnh bạn yếu sẽ kéo môn sở trường của mình cho bạn.'], ['Xích mích', 'Cả hai làm bài kém đi và tụt Hạnh kiểm, nên tách ra.']),
@@ -131,4 +132,4 @@ const pages = {
 export type GuideId = keyof typeof pages;
 export const GUIDE: Readonly<Record<GuideId, GuidePage>> = pages;
 /** Mục lục trong trang hướng dẫn chung trên màn hình chơi. */
-export const GUIDE_INDEX: readonly GuideId[] = ['xay_dung', 'quan_ly', 'nhan_su', 'chuc_vu', 'nhan_vien', 'tuyen_sinh', 'nang_cap', 'thoi_khoa_bieu', 'hoc_ba', 'tai_chinh', 'lich', 'hien_tuong', 'sinh_hoat', 'lop_cho_ngoi', 'lop_can_su', 'lop_quan_he', 'lop_so_dau_bai', 'lop_thi_dua', 'lop_doan', 'lop_phu_huynh', 'lop_noi_quy', 'lop_nhom'];
+export const GUIDE_INDEX: readonly GuideId[] = ['xay_dung', 'quan_ly', 'nhan_su', 'chuc_vu', 'nhan_vien', 'tuyen_sinh', 'nang_cap', 'thoi_khoa_bieu', 'hoc_ba', 'tai_chinh', 'tu_cup', 'lich', 'hien_tuong', 'sinh_hoat', 'lop_cho_ngoi', 'lop_can_su', 'lop_quan_he', 'lop_so_dau_bai', 'lop_thi_dua', 'lop_doan', 'lop_phu_huynh', 'lop_noi_quy', 'lop_nhom'];

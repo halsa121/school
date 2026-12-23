@@ -27,10 +27,10 @@ function on(date: string, minute: number, place = NORTH): SchoolState {
 const reload = (s: SchoolState): SchoolState => { const back = parseSave(serialize(s)); if (!back.ok) throw new Error('không đọc được bản lưu'); return back.data.school; };
 
 describe('lịch lễ hội', () => {
-  it('mỗi năm học đủ mười dịp, xếp theo ngày, rơi vào ngày có học hoặc ngày lễ', () => {
+  it('mỗi năm học đủ mười bốn dịp, xếp theo ngày, rơi vào ngày có học hoặc ngày lễ', () => {
     for (let year = 2026; year < 2040; year++) {
       const list = festivalsOf(year);
-      expect(new Set(list.map((f) => f.def.id)).size).toBe(10);
+      expect(new Set(list.map((f) => f.def.id)).size).toBe(14);
       list.forEach((f, i) => { if (i) expect(f.day > list[i - 1]!.day).toBe(true); expect(f.from <= f.day && f.day <= f.to).toBe(true); });
       for (const f of list) if (f.def.id !== 'giang_sinh') expect(['school', 'ceremony']).toContain(dayKindOf(f.day, false));
     }

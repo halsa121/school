@@ -5,9 +5,11 @@ import { sumEffect } from '../data/traits';
 import type { ClassId, FeedItem, SchoolState, Student, Teacher } from '../types';
 import { addDays, formatDate, formatMinute } from '../utils/date';
 import { clamp, formatVND } from '../utils/format';
-import { closeAcademicYear, graduateSeniors, runContest, startNewYear } from './academicYear';
+import { closeAcademicYear, graduateSeniors, startNewYear } from './academicYear';
 import { spend } from './actions';
 import { bellsOf, changesSeason } from './bells';
+import { contestToday, runContest } from './contests';
+import { receiveVisit } from './outreach';
 import { CONFLICT_AFFINITY, activeSpeech, averageAffinity, classJoy, clubMembers, groupByClass, inConflict, officerPower, ruleTotal, seatMap, slipOf } from './classLife';
 import { hardshipAid, monthlyMaintenanceCost, monthlyOperatingCost, monthlyTuitionIncome, teachersPay } from './economy';
 import { enqueueEvent, postConfession, postNotice, rollRandomEvent, toiletShortage, triggerDueEvents } from './eventsEngine';
@@ -214,8 +216,9 @@ function openDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed:
     next = deadline.state;
     feed.push(...deadline.feed);
   }
-  if (next.date.slice(5) === GAME_CONFIG.contest.date && next.students.length > 0) {
-    const contest = runContest(next, newRng(next, 14));
+  const contestDef = contestToday(next);
+  if (contestDef && next.students.length > 0) {
+    const contest = runContest(next, contestDef, newRng(next, 14));
     next = contest.state;
     feed.push(...contest.feed);
   }
@@ -230,6 +233,19 @@ function openDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed:
     feed.push(...results.feed);
   }
   if (next.date.slice(5) === '05-28' && next.level >= GAME_CONFIG.wishes.yearbookLevel && seniorsOf(next).length > 0) next = enqueueEvent(next, { eventId: 'le_tri_an', studentIds: [], teacherIds: [] });
+  if (next.accreditation.status === 'hen' && next.accreditation.on === next.date) {
+    const visit = receiveVisit(next);
+    next = visit.state;
+    feed.push(...visit.feed);
+  }
+  // Ngày 05/09 cũng là sinh nhật trường.
+  const age = Number(next.date.slice(0, 4)) - Number(GAME_CONFIG.startDate.slice(0, 4));
+  if (next.date.slice(5) === '09-05' && age > 0) {
+    const back = next.alumni.filter((a) => a.successful).length;
+    next = { ...next, happiness: clamp(next.happiness + 1, 0, 100) };
+    if (back > 0) next = spend(next, 'tai_tro', `Cựu học sinh mừng ${age} năm thành lập trường`, -Math.min(40, back) * 1_000_000);
+    feed.push({ icon: 'le', text: `Kỷ niệm ${age} năm thành lập ${next.name}${back > 0 ? `, ${back} cựu học sinh về dự` : ''}.`, tone: 'tot' });
+  }
   if (next.date.slice(5) === GAME_CONFIG.region.date) {
     const ranked = publishRanking(next);
     next = ranked.state;
@@ -266,7 +282,7 @@ function openDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed:
     feed.push({ icon: 'lop', text: `Đổi giờ mùa ${winter ? 'đông' : 'hè'}: truy bài ${formatMinute(b.review)}, tiết 1 lúc ${formatMinute(b.morning[0]?.[0] ?? 0)}, chiều vào học ${formatMinute(b.afternoon[0]?.[0] ?? 0)}.`, tone: 'trung_tinh' });
     next = postNotice(next, winter ? 'doi_gio_dong' : 'doi_gio_he', newRng(next, 16));
   }
-  for (const entry of calendarOf(next.date).filter((e) => e.start === next.date && e.id !== 'hoc_ky_1' && !['han_xay_phong', 'thi_hsg'].includes(e.id))) feed.push({ icon: entry.kind === 'thi' ? 'thi' : 'le', text: entry.name, tone: entry.kind === 'thi' ? 'trung_tinh' : 'tot' });
+  for (const entry of calendarOf(next.date).filter((e) => e.start === next.date && e.id !== 'hoc_ky_1' && e.id !== 'han_xay_phong')) feed.push({ icon: entry.kind === 'thi' ? 'thi' : 'le', text: entry.name, tone: entry.kind === 'thi' ? 'trung_tinh' : 'tot' });
   const fest = festivalOn(next.date);
   if (fest && next.students.length > 0) {
     if (fest.from === next.date && fest.day !== next.date) feed.push({ icon: 'le', text: fest.def.pitch, tone: 'trung_tinh' });
@@ -290,6 +306,10 @@ function sponsorships(state: SchoolState, rng: ReturnType<typeof newRng>, feed: 
     const amount = Math.round((40 + state.reputation) * boost) * 1_000_000;
     next = spend(next, 'tai_tro', 'Tài trợ thường niên', -amount);
     feed.push({ icon: 'tien', text: `Tài trợ thường niên: +${formatVND(amount)}`, tone: 'tot' });
+  }
+  if (state.accreditation.status === 'dat' && state.date.slice(5, 7) === '01') {
+    next = spend(next, 'tai_tro', 'Tài trợ Trường Đạt Chuẩn', -GAME_CONFIG.accreditation.yearly);
+    feed.push({ icon: 'tien', text: `Tài trợ Trường Đạt Chuẩn: +${formatVND(GAME_CONFIG.accreditation.yearly)}`, tone: 'tot' });
   }
   if (hasFeature(state, 'tai_tro_doanh_nghiep')) next = spend(next, 'tai_tro', 'Tài trợ doanh nghiệp', -Math.round(state.reputation * 0.12 * boost) * 1_000_000);
   if (hasFeature(state, 'so_cuu_hoc_sinh') || state.alumni.length > 0) {
@@ -342,7 +362,7 @@ function daySteps(state: SchoolState, kind: DayKind): Step[] {
     if (plan.admit) at(bells.noon + 3, admitMembers);
     if (youth) at(bells.leave + 5, (s) => youthMonth(s, youth));
     if (plan.branch) at(bells.leave + 10, branchMeeting);
-    if (plan.cleaning) at(bells.leave + 15, bigCleaning);
+    if (plan.cleaning || (state.accreditation.status === 'hen' && state.accreditation.on === addDays(state.date, 1))) at(bells.leave + 15, bigCleaning);
     if (plan.labour) at(kind === 'half' ? bells.noon + 15 : 540, labourDay);
   }
   if (lessonDay || kind === 'ceremony') {

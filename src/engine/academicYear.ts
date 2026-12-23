@@ -3,14 +3,12 @@ import { academicStartYear } from '../data/calendarVN';
 import { OPEN_DAY_SCALES } from '../data/classLife';
 import { CONDUCT_COMMENTS, RANK_COMMENTS, TRAIT_COMMENTS } from '../data/comments';
 import { getSchoolLevel } from '../data/schoolLevels';
-import { SCORED_SUBJECTS, getSubject } from '../data/subjects';
-import { sumEffect } from '../data/traits';
 import type { Admission, Alumni, CampaignId, ClassId, FeedItem, Grade, OpenDayScale, SchoolState, Student, YearRecord } from '../types';
 import { clamp, formatVND } from '../utils/format';
 import { spend, type ActionResult } from './actions';
 import { driveDays, ensureSeating } from './classLife';
 import { monthlyTuitionIncome } from './economy';
-import { contestWord, reputationChange, spreadWord, withReputation } from './fame';
+import { reputationChange, withReputation } from './fame';
 import { conductOf, emptyBooks, mean, overallAverage, rankOf, round1, schoolTermAverage, subjectResults, titleOf } from './grades';
 import { hashId } from './hash';
 import { completeBook } from './learning';
@@ -26,46 +24,6 @@ import { WAITING_JOB, ensureWishes, examMarks, seniorsOf } from './wishes';
 
 const gradeOf = (classId: ClassId): Grade => Number(classId.slice(0, 2)) as Grade;
 const addNote = (s: Student, date: string, text: string, tone: 'tot' | 'xau' | 'trung_tinh') => [{ date, text, tone }, ...s.notes].slice(0, 40);
-
-// ---------------------------------------------------------------------------
-// Kỳ thi Học sinh Giỏi
-// ---------------------------------------------------------------------------
-
-/** Mỗi môn chọn một đến ba em giỏi nhất đi thi; giải ghi vào học bạ và tăng uy tín trường. */
-export function runContest(state: SchoolState, rng: Rng): { state: SchoolState; feed: FeedItem[] } {
-  const { minimum, prizes } = GAME_CONFIG.contest;
-  const { contest } = placeInfo(state.place);
-  const team = Math.min(3, 1 + Math.floor(activeClassIds(state).length / 3));
-  const won: { student: Student; title: string }[] = [];
-  SCORED_SUBJECTS.forEach((id, index) => {
-    const coach = Math.min(0.5, state.teachers.reduce((sum, t) => (t.subjectGroup === getSubject(id).group ? sum + sumEffect(t.traits, 'contest', (e) => e.value) : sum), 0));
-    const best = state.students.filter((s) => (s.mastery[index] ?? 0) >= minimum).sort((a, b) => (b.mastery[index] ?? 0) - (a.mastery[index] ?? 0)).slice(0, team);
-    for (const student of best) {
-      const steady = sumEffect(student.traits, 'steady', (e) => e.value), luck = (rng.next() + rng.next() - 1) * 0.9;
-      const score = (student.mastery[index] ?? 0) + (steady > 0 ? Math.max(0, luck) + steady : luck) + Math.sign(driveDays(student, state.date)) * 0.15 + student.potential.tier * 0.05 + coach;
-      const prize = prizes.find((p) => score >= p.from);
-      if (prize) won.push({ student, title: `${prize.name} môn ${getSubject(id).name}, ${contest}` });
-    }
-  });
-  if (won.length === 0) return { state, feed: [] };
-  const mine = (id: string) => won.filter((w) => w.student.id === id);
-  const points = { ...state.emulation.points };
-  for (const w of won) if (w.student.classId) points[w.student.classId] = (points[w.student.classId] ?? 0) + 10;
-  const first = won[0] as { student: Student; title: string };
-  return {
-    state: {
-      ...state,
-      emulation: { ...state.emulation, points },
-      students: state.students.map((s) => {
-        const list = mine(s.id);
-        return list.length === 0 ? s : { ...s, awards: [...s.awards, ...list.map((w) => ({ date: state.date, title: w.title }))], notes: addNote(s, state.date, `Đạt ${list.map((w) => w.title).join('; ')}.`, 'tot') };
-      }),
-      reputation: withReputation(state, Math.min(GAME_CONFIG.reputationShare.contestMax, won.length * GAME_CONFIG.reputationShare.contestPrize)),
-      wordOfMouth: spreadWord(state.wordOfMouth, contestWord(won.map((w) => w.title))),
-    },
-    feed: [{ icon: 'thi', text: won.length === 1 ? `${first.student.fullName} đạt ${first.title}!` : `${won.length} giải Học sinh Giỏi, dẫn đầu là ${first.student.fullName}: ${first.title}.`, tone: 'tot' }],
-  };
-}
 
 // ---------------------------------------------------------------------------
 // Bế giảng: chốt học bạ

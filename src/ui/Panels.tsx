@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { GAME_CONFIG } from '../config/gameConfig';
-import { getUpcomingEntries } from '../data/calendarVN';
+import { academicStartYear, getUpcomingEntries } from '../data/calendarVN';
 import { roomGuide } from '../data/guide';
 import { ROOM_DEFS, ROOM_TYPE_IDS, getRoomTitle } from '../data/rooms';
 import { SCHOOL_LEVELS, getSchoolLevel } from '../data/schoolLevels';
 import { expandGrounds, expansionCost, expansionProblem, needsStairs, openSlots, placementProblem, roomTypeProblem, type Expansion } from '../engine/building';
 import { projectYear } from '../engine/economy';
 import { markConfession } from '../engine/eventsEngine';
+import { contestsFor } from '../engine/contests';
 import { festivalsAhead } from '../engine/festive';
 import { placeInfo } from '../engine/place';
 import { checkCondition, levelUpStatus, upgradeSchool, type ConditionStatus } from '../engine/progression';
@@ -15,7 +16,7 @@ import { deadlineCountdown, roomNeed } from '../engine/summer';
 import { WEATHER_LABEL, weatherNow, weatherOn } from '../engine/weather';
 import { YARD_SLOT, getSlot, stairsOf } from '../engine/worldLayout';
 import { game, toast, useGame } from '../state/store';
-import type { Confession, SchoolState } from '../types';
+import type { Confession, PostComment, SchoolState } from '../types';
 import { addDays, diffDays, formatDate, weekdayName } from '../utils/date';
 import { formatMillions, formatSignedVND, formatVND } from '../utils/format';
 import { saveTextFile } from '../utils/saveFile';
@@ -216,6 +217,25 @@ function PostLink({ school, post }: { school: SchoolState; post: Confession }) {
   return person ? <button type="button" className="link" onClick={() => game.openPerson(person.id)}>Hồ sơ {person.fullName}</button> : null;
 }
 
+const SHOWN = 2;
+function CommentName({ by, name }: { by: string | null; name: string }) {
+  return by ? <button type="button" className="link" onClick={() => game.openPerson(by)}>{name}</button> : <b>{name}</b>;
+}
+/** Hai bình luận đầu hiện sẵn, còn lại mở thêm khi bấm. */
+function Comments({ list }: { list: readonly PostComment[] }) {
+  const [all, setAll] = useState(false), rest = list.length - SHOWN;
+  return (
+    <div className="comments">
+      <ul>
+        {(all ? list : list.slice(0, SHOWN)).map((c) => (
+          <li key={c.text}><CommentName by={c.by} name={c.name} /> {c.text}{c.reply && <p className="comment-reply"><CommentName by={c.reply.by} name={c.reply.name} /> {c.reply.text}</p>}</li>
+        ))}
+      </ul>
+      {!all && rest > 0 && <button type="button" className="link" onClick={() => setAll(true)}>Xem thêm {rest} bình luận</button>}
+    </div>
+  );
+}
+
 export function WhisperPanel({ school }: { school: SchoolState }) {
   const [tab, setTab] = useState<'bai' | 'an' | 'nhat_ky'>('bai');
   const hidden = school.confessions.filter((c) => c.hidden), open = school.confessions.filter((c) => !c.hidden).sort((a, b) => Number(b.pinned ?? false) - Number(a.pinned ?? false));
@@ -233,6 +253,7 @@ export function WhisperPanel({ school }: { school: SchoolState }) {
             <li key={c.id} className={c.pinned ? 'is-pinned' : ''}>
               <p className="muted"><b>#{c.number}</b> {formatDate(c.date)}{c.pinned ? ', đã ghim' : ''}</p>
               <p>{c.text}</p>
+              {c.comments && c.comments.length > 0 && <Comments list={c.comments} />}
               <p className="post-likes"><span className="heart" aria-hidden="true" /> <span className="num">{c.likes}</span> lượt thả tim</p>
               <p className="post-tools">
                 <PostLink school={school} post={c} />
@@ -248,10 +269,11 @@ export function WhisperPanel({ school }: { school: SchoolState }) {
 }
 
 /** Lịch năm học gộp với những ngày hội chưa có trong lịch. */
-function comingDays(date: string, count: number): { id: string; start: string; kind: string; name: string }[] {
-  const entries = getUpcomingEntries(date, count);
+function comingDays(school: SchoolState, count: number): { id: string; start: string; kind: string; name: string }[] {
+  const { date } = school, entries = getUpcomingEntries(date, count);
+  const year = academicStartYear(date), contests = contestsFor(school).filter((c) => school.level >= c.level).flatMap((c) => [year, year + 1].map((y) => ({ id: `thi_${c.id}`, start: `${Number(c.date.slice(0, 2)) >= 9 ? y : y + 1}-${c.date}`, kind: 'thi', name: c.name }))).filter((c) => c.start >= date);
   const extra = festivalsAhead(date).filter((f) => !entries.some((e) => e.id === f.def.id && e.start === f.day)).map((f) => ({ id: `hoi_${f.def.id}`, start: f.day, kind: 'su_kien', name: `${f.def.name}: ${f.def.main.toLocaleLowerCase('vi')}` }));
-  return [...entries, ...extra].sort((a, b) => a.start.localeCompare(b.start)).slice(0, count);
+  return [...entries, ...extra, ...contests].sort((a, b) => a.start.localeCompare(b.start)).slice(0, count);
 }
 
 export function CalendarPanel({ school }: { school: SchoolState }) {
@@ -270,7 +292,7 @@ export function CalendarPanel({ school }: { school: SchoolState }) {
       <section>
         <h2>Sắp tới</h2>
         <ul className="calendar">
-          {comingDays(school.date, 14).map((e) => (
+          {comingDays(school, 14).map((e) => (
             <li key={`${e.id}-${e.start}`} className={`cal-${e.kind}`}><span className="num">{formatDate(e.start).slice(0, 5)}</span><span><b>{e.name}</b></span><span className="muted">còn {diffDays(school.date, e.start)} ngày</span></li>
           ))}
         </ul>

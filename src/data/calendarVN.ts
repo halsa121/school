@@ -18,6 +18,13 @@ export const TET_TABLE: Readonly<Record<number, { firstDay: ISODate; start: ISOD
   2036: { firstDay: '2036-01-28', start: '2036-01-22', end: '2036-02-04' },
 };
 
+/** Mùng 10 tháng Ba âm lịch theo năm dương lịch. */
+const HUNG_KINGS: Readonly<Record<number, string>> = {
+  2027: '04-16', 2028: '04-04', 2029: '04-23', 2030: '04-12', 2031: '04-01', 2032: '04-19', 2033: '04-09', 2034: '04-28', 2035: '04-17', 2036: '04-06', 2037: '04-24', 2038: '04-13', 2039: '04-03', 2040: '04-20', 2041: '04-10', 2042: '04-29', 2043: '04-19',
+  2044: '04-07', 2045: '04-26', 2046: '04-15', 2047: '04-04', 2048: '04-22', 2049: '04-11', 2050: '04-01', 2051: '04-20', 2052: '04-09', 2053: '04-28', 2054: '04-17', 2055: '04-06', 2056: '04-24', 2057: '04-13', 2058: '04-02', 2059: '04-21', 2060: '04-10',
+};
+export const hungKingsDay = (year: number): ISODate => `${year}-${HUNG_KINGS[year] ?? '04-15'}`;
+
 /** Khoảng nghỉ Tết của năm dương lịch; ngoài bảng thì dùng mặc định 25/01 – 07/02. */
 export function getTetHoliday(year: number): { firstDay: ISODate; start: ISODate; end: ISODate } {
   return (
@@ -63,12 +70,12 @@ export function buildAcademicCalendar(startYear: number): CalendarEntry[] {
     { id: 'phu_nu', name: 'Quốc tế Phụ nữ', kind: 'su_kien', start: `${n}-03-08`, end: `${n}-03-08`, schoolOpen: true, mandatory: false, description: 'Các bạn nam chuẩn bị hoa và một tiết mục khó đỡ.' },
     { id: 'giua_ky_2', name: 'Kiểm tra 45 phút chung, Học kỳ II', kind: 'thi', start: midterm2, end: addDays(midterm2, 4), schoolOpen: true, mandatory: true, description: 'Tuần kiểm tra chung của học kỳ II, hệ số 2.' },
     { id: 'hoi_trai', name: 'Hội trại & Văn nghệ 26/3', kind: 'le', start: `${n}-03-26`, end: `${n}-03-26`, schoolOpen: true, mandatory: true, description: 'Dựng trại, đồng diễn và nướng xúc xích.' },
+    { id: 'gio_to', name: 'Giỗ Tổ Hùng Vương', kind: 'nghi', start: hungKingsDay(n), end: hungKingsDay(n), schoolOpen: false, mandatory: false, description: 'Mùng 10 tháng Ba âm lịch, cả nước nghỉ lễ.' },
     { id: 'nghi_30_4', name: 'Nghỉ lễ 30/4 – 1/5', kind: 'nghi', start: `${n}-04-30`, end: `${n}-05-01`, schoolOpen: false, mandatory: false, description: 'Ngày Giải phóng miền Nam và Quốc tế Lao động.' },
     { id: 'cuoi_ky_2', name: 'Thi Cuối học kỳ II', kind: 'thi', start: `${n}-05-18`, end: `${n}-05-26`, schoolOpen: true, mandatory: true, description: 'Bài thi hệ số 3, chốt điểm cả năm và xét lên lớp.' },
     { id: 'be_giang', name: 'Bế giảng & Chụp kỷ yếu', kind: 'le', start: `${n}-05-30`, end: `${n}-05-30`, schoolOpen: true, mandatory: true, description: 'Tổng kết năm học, ký áo và chụp kỷ yếu.' },
     { id: 'nghi_he', name: 'Kỳ nghỉ hè', kind: 'he', start: `${n}-06-01`, end: `${n}-08-31`, schoolOpen: false, mandatory: false, description: 'Xây phòng, nâng cấp cơ sở và tuyển khóa mới.' },
     { id: 'han_xay_phong', name: 'Hạn chót xây phòng cho khối mới', kind: 'su_kien', start: `${n}-08-05`, end: `${n}-08-05`, schoolOpen: false, mandatory: false, description: 'Thiếu phòng học là học sinh sắp lên lớp phải chuyển trường và không được tuyển khối 10.' },
-    { id: 'thi_hsg', name: 'Kỳ thi Học sinh Giỏi', kind: 'su_kien', start: `${n}-01-08`, end: `${n}-01-08`, schoolOpen: true, mandatory: false, description: 'Đội tuyển các môn tranh giải cấp tỉnh, thành phố.' },
   ];
 
   // Khối 12 đầu tiên của trường xuất hiện ở năm học thứ ba (2028–2029).

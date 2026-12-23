@@ -14,6 +14,8 @@ import { spend, type ActionResult } from './actions';
 import { CONFLICT_AFFINITY, addDrive, groupByClass, inConflict } from './classLife';
 import { reputationChange, withReputation } from './fame';
 import { conductOf, mean, standingOf } from './grades';
+import { writeComments } from './comments';
+import { matchStory, playMatch } from './friendly';
 import { freezing, holds } from './policies';
 import { placeInfo } from './place';
 import { shiftRomance } from './relations';
@@ -93,6 +95,7 @@ function isEligible(state: SchoolState, event: GameEvent): boolean {
   if (until && state.date < until) return false;
   if (state.eventQueue.some((q) => q.eventId === event.id)) return false;
   if (t.minLevel && state.level < t.minLevel) return false;
+  if (t.rainy && !weatherToday(state).heavy) return false;
   if (t.policy && !holds(state, t.policy)) return false;
   if (t.months.length > 0 && !t.months.includes(Number(state.date.slice(5, 7)))) return false;
   if (t.requiresRoom && !state.rooms.some((r) => r.type === t.requiresRoom)) return false;
@@ -100,7 +103,7 @@ function isEligible(state: SchoolState, event: GameEvent): boolean {
   if (t.duringExam && !isExamDay(state.date)) return false;
   if (t.roomBelow && !state.rooms.some((r) => r.type === t.requiresRoom && r.level < (t.roomBelow ?? 0))) return false;
   if (t.beforeExamDays) {
-    const left = calendarOf(state.date).filter((e) => e.kind === 'thi' && e.id !== 'thi_hsg').map((e) => diffDays(state.date, e.start)).filter((d) => d > 0);
+    const left = calendarOf(state.date).filter((e) => e.kind === 'thi').map((e) => diffDays(state.date, e.start)).filter((d) => d > 0);
     if (left.length === 0 || Math.min(...left) > t.beforeExamDays) return false;
   }
   // Không để trường còn đúng một giáo viên rơi vào tình huống mất người.
@@ -157,6 +160,7 @@ export function fillEventText(state: SchoolState, active: ActiveEvent, text: str
     gvcn: polite(homeroom, 'giáo viên chủ nhiệm'),
     lop: classId,
     truong: state.name,
+    ket_qua: matchStory(state, active.eventId),
     ky_thi: placeInfo(state.place).contest,
     doi_thu: placeInfo(state.place).rivals[0] ?? 'Trường bên cạnh',
     ...active.vars,
@@ -226,6 +230,8 @@ function applyEffect(state: SchoolState, active: ActiveEvent, effect: EventEffec
       return { ...state, students: state.students.map((s) => (active.studentIds[0] === s.id ? { ...s, discipline: [...(s.discipline ?? []), { on: state.date, text: effect.text }] } : s)) };
     case 'suspendStudent':
       return { ...state, students: state.students.map((s) => (active.studentIds[0] === s.id ? { ...s, suspendedUntil: addDays(state.date, effect.days) } : s)) };
+    case 'match':
+      return playMatch(state, effect.game);
     case 'yearbook':
       return keepYearbook(state, effect.tier, rng);
     case 'romance': {
@@ -293,6 +299,7 @@ export function describeEffects(effects: readonly EventEffect[]): { text: string
       case 'retire': return { text: e.invite ? 'Ở lại dạy vài tiết mỗi tuần' : 'Nghỉ hưu', good: e.invite };
       case 'stay': return { text: 'Ở lại trường', good: true };
       case 'word': return { text: `Truyền miệng ${signed(e.value)}`, good: e.value > 0 };
+      case 'match': return { text: 'Thi đấu với trường bạn', good: true };
       case 'lowerConduct': return { text: 'Hạ một bậc Hạnh kiểm', good: false };
       case 'emulation': return { text: `Thi đua của lớp ${signed(e.value)}`, good: e.value > 0 };
       case 'record': return { text: 'Ghi vào Học bạ', good: false };
@@ -408,7 +415,7 @@ function publish(state: SchoolState, template: ConfessionTemplate, { student, ma
   };
   const number = (state.confessions[0]?.number ?? 0) + 1;
   const text = fillText(rng.pick(template.texts), values);
-  const post: Confession = { id: `cfs-${number}`, number, date: state.date, text, likes: rng.int(3, Math.max(6, state.students.length * 2)), templateId: template.id, ...(link ? { link } : {}) };
+  const post: Confession = { id: `cfs-${number}`, number, date: state.date, text, likes: rng.int(3, Math.max(6, state.students.length * 2)), templateId: template.id, ...(link ? { link } : {}), comments: writeComments(state, template.id, /\{hs1\}/.test(template.texts.join()) ? lead : undefined, rng) };
   // Bài đã ghim không bị trôi mất.
   const all = [post, ...state.confessions];
   return { ...state, confessions: all.filter((p, i) => i < 60 || p.pinned) };

@@ -1,6 +1,6 @@
 import { GAME_CONFIG } from '../config/gameConfig';
 import { FESTIVALS_IN_YEAR, type Decor, type FestivalDef, type FestivalId, type ShowKind, type Tier } from '../data/festivals';
-import { academicStartYear, buildAcademicCalendar, getTetHoliday } from '../data/calendarVN';
+import { academicStartYear, buildAcademicCalendar, getTetHoliday, hungKingsDay } from '../data/calendarVN';
 import type { FeedItem, ISODate, SchoolState } from '../types';
 import { addDays, diffDays } from '../utils/date';
 import { clamp, formatVND } from '../utils/format';
@@ -26,17 +26,18 @@ function schoolDayBefore(date: ISODate): ISODate {
 
 export interface FestivalDate { def: FestivalDef; day: ISODate; from: ISODate; to: ISODate }
 const years = new Map<number, FestivalDate[]>();
-/** Mười dịp lễ của một năm học, xếp theo ngày. */
+/** Mười bốn dịp lễ của một năm học, xếp theo ngày. */
 export function festivalsOf(year: number): FestivalDate[] {
   const kept = years.get(year);
   if (kept) return kept;
   const n = year + 1, tet = getTetHoliday(n), calendar = buildAcademicCalendar(year);
-  // Tránh trùng ngày thi Học sinh Giỏi.
-  const quiz = schoolDayBefore(`${n}-01-09`), contest = `${n}-${GAME_CONFIG.contest.date}`;
+  // Tránh trùng ngày thi Học sinh Giỏi Quốc gia.
+  const quiz = schoolDayBefore(`${n}-01-09`), contest = `${n}-01-08`, spring = schoolDayBefore(addDays(tet.start, -1)), unity = schoolDayBefore(`${n}-04-29`), kings = schoolDayBefore(addDays(hungKingsDay(n), -1));
   const fixed = (id: string) => calendar.find((e) => e.id === id)?.start ?? `${year}-09-05`;
   const days: Record<FestivalId, ISODate> = {
     khai_giang: fixed('khai_giang'), trung_thu: schoolDayBefore(MID_AUTUMN[year] ?? `${year}-09-20`), nha_giao: fixed('nha_giao'), giang_sinh: `${year}-12-24`, chuong_vang: quiz === contest ? schoolDayBefore(addDays(contest, -1)) : quiz,
-    tet: schoolDayBefore(addDays(tet.start, -1)), phu_nu: schoolDayBefore(`${n}-03-08`), hoi_trai: fixed('hoi_trai'), thong_nhat: schoolDayBefore(`${n}-04-29`), be_giang: fixed('be_giang'),
+    phu_nu_vn: schoolDayBefore(`${year}-10-20`), quan_doi: schoolDayBefore(`${year}-12-22`), cho_xuan: schoolDayBefore(addDays(spring, -5)), gio_to: kings === unity ? schoolDayBefore(addDays(kings, -1)) : kings,
+    tet: spring, phu_nu: schoolDayBefore(`${n}-03-08`), hoi_trai: fixed('hoi_trai'), thong_nhat: unity, be_giang: fixed('be_giang'),
   };
   const list = FESTIVALS_IN_YEAR.map((def): FestivalDate => ({ def, day: days[def.id], from: addDays(days[def.id], -def.before), to: def.id === 'tet' ? addDays(tet.end, 3) : addDays(days[def.id], def.after) })).sort((a, b) => a.day.localeCompare(b.day));
   years.set(year, list);
@@ -51,7 +52,7 @@ export function festivalOn(date: ISODate): FestivalDate | null {
 }
 export const isFestivalDay = (date: ISODate): boolean => festivalOn(date)?.day === date;
 /** Ngày thầy cô mặc áo dài, vét. */
-export const isFormalDay = (date: ISODate): boolean => { const f = festivalOn(date); return f !== null && f.day === date && ['khai_giang', 'nha_giao', 'tet', 'phu_nu', 'be_giang'].includes(f.def.id); };
+export const isFormalDay = (date: ISODate): boolean => { const f = festivalOn(date); return f !== null && f.day === date && ['khai_giang', 'nha_giao', 'tet', 'phu_nu', 'phu_nu_vn', 'be_giang'].includes(f.def.id); };
 
 type FestState = Pick<SchoolState, 'date' | 'festivity' | 'place' | 'saturdayMorningClasses'>;
 const keyOf = (f: FestivalDate): string => `${f.def.id}-${f.day}`;

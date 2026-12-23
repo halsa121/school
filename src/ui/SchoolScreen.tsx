@@ -36,6 +36,7 @@ import { ManagePanel } from './ManagePanel';
 import { MeetingDialog } from './MeetingDialog';
 import { BuildPanel, CalendarPanel, FinancePanel, LevelPanel, Roadmap, SettingsPanel, WhisperPanel } from './Panels';
 import { StaffPanel } from './StaffPanel';
+import { TrophyPanel } from './TrophyPanel';
 import { AlumniPanel } from './AlumniPanel';
 import { SceneCanvas } from './SceneCanvas';
 import { TimetablePanel } from './TimetablePanel';
@@ -159,6 +160,7 @@ const MORE: readonly { id: PanelId; label: string }[] = [
   { id: 'tai_chinh', label: 'Tài chính' },
   { id: 'lich', label: 'Lịch và thời tiết' },
   { id: 'goc_tam_su', label: 'Góc tâm sự học đường' },
+  { id: 'tu_cup', label: 'Giải HSG & Tủ Cúp' },
   { id: 'cuu_hs', label: 'Sổ Cựu học sinh' },
   { id: 'cai_dat', label: 'Cài đặt và bản lưu' },
 ];
@@ -214,7 +216,7 @@ function Toolbar({ school }: { school: SchoolState }) {
 
 const PANELS: Record<PanelId, (props: { school: SchoolState }) => ReactNode> = {
   xay_dung: BuildPanel, nhan_su: StaffPanel, tuyen_sinh: AdmissionPanel, hoc_ba: BookPanel, lop_hoc: ClassPanel, thoi_khoa_bieu: TimetablePanel, nang_cap: LevelPanel, tai_chinh: FinancePanel,
-  lich: CalendarPanel, goc_tam_su: WhisperPanel, cuu_hs: AlumniPanel, quan_ly: ManagePanel, cai_dat: SettingsPanel,
+  lich: CalendarPanel, goc_tam_su: WhisperPanel, cuu_hs: AlumniPanel, tu_cup: TrophyPanel, quan_ly: ManagePanel, cai_dat: SettingsPanel,
 };
 
 function PanelWindow({ school }: { school: SchoolState }) {

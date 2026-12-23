@@ -10,10 +10,10 @@ const GIRL: Appearance = { gender: 'nu', hairStyle: 'nu_dai_thang', fringe: 'mai
 const BOY: Appearance = { gender: 'nam', hairStyle: 'nam_ngoi_7_3', fringe: 'mai_nam_cheo', hairColor: 'den', skin: 'vang', outfit: 'so_mi_quan_tay', outfitColor: 'blue', accessories: [] };
 
 export type IconName =
-  | 'xay_dung' | 'nhan_su' | 'hoc_sinh' | 'tuyen_sinh' | 'hoc_ba' | 'lop_hoc' | 'thoi_khoa_bieu' | 'nang_cap' | 'tai_chinh' | 'goc_tam_su' | 'lich' | 'cuu_hs' | 'quan_ly' | 'cai_dat'
+  | 'tu_cup' | 'xay_dung' | 'nhan_su' | 'hoc_sinh' | 'tuyen_sinh' | 'hoc_ba' | 'lop_hoc' | 'thoi_khoa_bieu' | 'nang_cap' | 'tai_chinh' | 'goc_tam_su' | 'lich' | 'cuu_hs' | 'quan_ly' | 'cai_dat'
   | 'sao' | 'tien' | 'lop' | 'thi' | 'tin' | 'le' | 'gv' | 'vui' | 'truyen_mieng' | 'nang' | 'may' | 'mua' | 'giong' | 'lanh' | 'suong' | 'cau_vong';
 export const ICON_NAMES: readonly IconName[] = [
-  'xay_dung', 'nhan_su', 'hoc_sinh', 'tuyen_sinh', 'hoc_ba', 'lop_hoc', 'thoi_khoa_bieu', 'nang_cap', 'tai_chinh', 'goc_tam_su', 'lich', 'cuu_hs', 'quan_ly', 'cai_dat',
+  'tu_cup', 'xay_dung', 'nhan_su', 'hoc_sinh', 'tuyen_sinh', 'hoc_ba', 'lop_hoc', 'thoi_khoa_bieu', 'nang_cap', 'tai_chinh', 'goc_tam_su', 'lich', 'cuu_hs', 'quan_ly', 'cai_dat',
   'sao', 'tien', 'lop', 'thi', 'tin', 'le', 'gv', 'vui', 'truyen_mieng', 'nang', 'may', 'mua', 'giong', 'lanh', 'suong', 'cau_vong',
 ];
 
@@ -111,7 +111,7 @@ export function paintIcon(name: IconName): Px {
     case 'lop': px.box(3, 6, 30, 19, R.board[1], INK); px.path([[8, 12], [14, 12]], 0xe8f0ea); px.path([[8, 16], [19, 16]], 0xe8f0ea); px.rect(20, 25, 7, 2, 0xffffff); break;
     case 'thi': px.box(8, 3, 20, 26, 0xfbfaf4, INK); for (let i = 0; i < 4; i++) px.rect(11, 8 + i * 5, 12, 1, 0x7a8794); px.path([[18, 18], [21, 22], [27, 11]], 0xdc4a3a, 2); break;
     case 'tin': px.box(4, 6, 28, 20, 0xfbfaf4, INK); px.path([[5, 7], [18, 18], [31, 7]], INK); break;
-    case 'le': trophy(px, 17, 29, 1.5); break;
+    case 'tu_cup': case 'le': trophy(px, 17, 29, 1.5); break;
   }
   return soften(px, { warmth: 0.04, line: 0.72 });
 }

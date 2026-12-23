@@ -843,3 +843,15 @@ body:has(.countdown) .toasts { top: 102px; }
 .policies li { display: grid; gap: 5px; align-content: start; padding-bottom: 12px; border-bottom: 1px solid var(--paper-3); }
 .policies h4 { margin: 0; }
 .policies p { font-size: 13.5px; }
+
+/* Bình luận, tủ cúp */
+.comments { display: grid; gap: 4px; padding: 6px 0 2px 12px; border-left: 2px solid var(--paper-3); font-size: 13.5px; }
+.comments ul { display: grid; gap: 5px; }
+.comments li { padding: 0; border: 0; background: none; }
+.comments .link { min-height: 0; font-weight: 500; }
+.comment-reply { padding-left: 14px; color: var(--ink-soft); }
+.criteria { display: grid; gap: 6px; }
+.criteria li { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 4px 14px; font-size: 14px; color: var(--red); }
+.criteria li.is-done { color: var(--green); }
+.certificate { display: flex; align-items: center; gap: 18px; padding: 16px; border: 4px double #b58a3c; }
+@media (max-width: 720px) { .criteria li { grid-template-columns: minmax(0, 1fr); } }

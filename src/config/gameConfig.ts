@@ -120,7 +120,7 @@ export const GAME_CONFIG = {
   reputationShare: { gain: 0.06, loss: 0.25, levelUp: 0.3, contestPrize: 0.03, contestMax: 0.5 },
   /** Truyền miệng chỉ đến từ học sinh đỗ đại học top và giải Nhất, Nhì; mỗi năm học mới phai bớt một phần. */
   wordOfMouth: { topUniversity: 1, first: 1.5, second: 0.8, maxUniversity: 12, maxContest: 8, yearlyFade: 0.1 },
-  /** Kỳ thi Học sinh Giỏi giữa tháng 1: sức học tối thiểu để vào đội tuyển và mốc đạt giải. */
+  /** Học sinh Giỏi: sức học tối thiểu để vào đội tuyển và các mốc đạt giải của kỳ thi cấp Tỉnh; kỳ thi khác cộng trừ theo `bar`. */
   /** Quan hệ bạn bè, tình cảm học đường và độ quý mến thầy cô. */
   relations: {
     friend: 40, close: 70, soulmate: 80, romanceFrom: 80, startChance: 0.02, stepChance: 0.035, classShare: 9, fondnessDrift: 0.03, group: 80,
@@ -140,7 +140,11 @@ export const GAME_CONFIG = {
   union: { patrol: 6, untidy: 0.004, memberConduct: 1.5, labourConduct: 0.8, saving: 0.012, savingMax: 0.1 },
   rules: { minLevel: 2, hardshipShare: 0.4, teacherAllowance: 400_000 },
   clubs: { minLevel: 3, max: 2 },
-  contest: { date: '01-08', minimum: 7.6, prizes: [{ from: 9.35, name: 'Giải Nhất' }, { from: 8.95, name: 'Giải Nhì' }, { from: 8.6, name: 'Giải Ba' }, { from: 8.25, name: 'Giải Khuyến khích' }] },
+  contest: { minimum: 7.6, prizes: [9.35, 8.95, 8.6, 8.25] },
+  /** Giao hữu với trường đối thủ. */
+  friendly: { winJoy: 3, loseJoy: 0.8, winFame: 4, loseFame: 0.5, bond: 0.8 },
+  /** Đoàn Thẩm định Trường Đạt Chuẩn. */
+  accreditation: { minLevel: 10, roomLevel: 5, roomShare: 0.8, signing: 0.7, passRate: 90, cohorts: 2, noticeDays: 14, retryDays: 90, joy: 5, fame: 3, yearly: 350_000_000 },
   summer: { warnFrom: '06-01', deadline: '08-05', lostReputation: 4, lostWordOfMouth: 10 },
   grounds: { floorCost: 9_000_000, columnCost: 14_000_000, stairsCost: 10_000_000 },
   events: { dailyChance: 0.26, perWeek: 2, checks: 3 },

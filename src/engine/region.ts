@@ -26,7 +26,7 @@ export function ownYear(state: SchoolState, year: number): Omit<RankingRow, 'nam
   const records = [...state.students, ...seniors].flatMap((s) => s.records.filter((r) => r.year === year - 1));
   if (records.length === 0) return null;
   const cohort = state.counters.cohorts.find((c) => c.graduationYear === year);
-  return { average: Math.round(mean(records.map((r) => r.average)) * 10) / 10, prizes: records.reduce((sum, r) => sum + r.awards.filter((a) => a.startsWith('Giải')).length, 0), graduation: cohort ? Math.round(cohort.passRate) : null };
+  return { average: Math.round(mean(records.map((r) => r.average)) * 10) / 10, prizes: records.reduce((sum, r) => sum + r.awards.filter((a) => /^(Giải|Huy chương)/.test(a)).length, 0), graduation: cohort ? Math.round(cohort.passRate) : null };
 }
 /** Điểm xếp hạng: điểm trung bình 50, giải Học sinh Giỏi 20, tỉ lệ tốt nghiệp 30 (tính từ mốc 60%). */
 export const rankScore = (r: Pick<RankingRow, 'average' | 'prizes' | 'graduation'>): number => Math.round((r.average * 5 + Math.min(r.prizes, 10) * 2 + Math.max(0, (r.graduation ?? 0) - 60) * 0.75) * 10) / 10;

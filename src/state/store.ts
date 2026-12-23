@@ -19,7 +19,7 @@ import type { ClassId, FeedItem, Gender, Place, RoomTypeId, SchoolState, Student
 export type Phase = 'title' | 'name' | 'place' | 'uniform' | 'uniform_sport' | 'uniform_winter' | 'students' | 'teachers' | 'review' | 'school';
 export type PanelId =
   | 'xay_dung' | 'nhan_su' | 'tuyen_sinh' | 'hoc_ba' | 'lop_hoc' | 'thoi_khoa_bieu' | 'nang_cap' | 'tai_chinh'
-  | 'lich' | 'goc_tam_su' | 'cuu_hs' | 'quan_ly' | 'cai_dat';
+  | 'lich' | 'goc_tam_su' | 'cuu_hs' | 'tu_cup' | 'quan_ly' | 'cai_dat';
 
 export type StaffTab = 'gv' | 'chuc_vu' | 'ho_so' | 'nv';
 export type ClassTab = 'cho_ngoi' | 'can_su' | 'quan_he' | 'thi_dua' | 'phu_huynh' | 'noi_quy' | 'nhom' | 'so_dau_bai' | 'doan';
