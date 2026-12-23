@@ -100,6 +100,8 @@ Mười hai mẫu, chọn ở màn hình mở đầu, đổi được trong Trư
 
 Phòng, tòa nhà, cảnh vật và xe vẽ ở lưới mịn: mỗi đơn vị cảnh có 2 × 2 điểm ảnh (`DETAIL` và `finePx` trong `src/art/px.ts`). Tọa độ khi vẽ vẫn tính bằng đơn vị cảnh. Nhân vật vẽ ở lưới thường rồi làm mịn bằng `smoothDouble`.
 
+Hai cây trên sân và cây vỉa hè nằm ở `src/art/trees.ts`: `limb` vẽ thân, cành, rễ theo đường cong, `crown` ghép tán từ nhiều chùm lá. Cây và cột cờ đứng ở hàng `BACK_ROW` trong `schoolRenderer.ts`, sát hàng rào cuối sân.
+
 Tên và mô tả 20 cấp trường nằm ở `src/data/schoolLevels.ts`, tục ngữ treo ở lớp học nằm ở `src/data/proverbs.ts`.
 
 ## Hàng rong trước cổng

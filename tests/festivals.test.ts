@@ -97,7 +97,7 @@ describe('hoạt động trên sân', () => {
     const ids = [...spots.map((x) => x.id), ...(tug?.players ?? [])];
     expect(ids.length).toBeGreaterThan(8);
     expect(new Set(ids).size).toBe(ids.length);
-    for (const spot of spots) expect(spot.x > 0 && spot.x < 580 && spot.y > 500 && spot.y < 690).toBe(true);
+    for (const spot of spots) expect(spot.x > 0 && spot.x < 580 && spot.y > 455 && spot.y < 690).toBe(true);
     expect(castShow(s, show, s.students, s.teachers)).toEqual({ spots, tug });
   });
   it.each(shows)('%s: các em ra sân thật và về nhà khi tan hội', (date, minute) => {

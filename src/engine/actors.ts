@@ -103,7 +103,7 @@ const LONGEST_WALK = 15;
 /** Sân trường xếp được chừng này lớp khi chào cờ, các lớp còn lại dự lễ tại phòng học. */
 const FLAG_CLASSES = 16;
 /** Bốn khoảng sân cho lớp học thể dục ngoài trời. */
-const SPORT_FIELDS = [{ x: 192, y: 541 }, { x: 330, y: 600 }, { x: 120, y: 612 }, { x: 350, y: 552 }] as const;
+const SPORT_FIELDS = [{ x: 52, y: 508 }, { x: 330, y: 500 }, { x: 96, y: 584 }, { x: 350, y: 578 }] as const;
 
 interface Mind { sleepy: boolean; spirit: number }
 /** Đổi chỗ ngồi thì các em đứng dậy chuyển bàn ngay. */
@@ -440,11 +440,11 @@ export class ActorSystem {
       const indoors = ceremonyIndoors(state);
       const list = [...classes].sort((a, b) => compareClass(a[0], b[0]));
       const onYard = indoors ? [] : list.slice(0, FLAG_CLASSES), few = onYard.length <= 2;
-      // Một, hai lớp thì xếp hàng ngang ở khoảng sân bên phải cổng cho khỏi bị cổng che; đông lớp thì dàn hàng dọc cả sân.
-      const left = few ? 336 : 46, width = (few ? 176 : 460) / Math.max(1, onYard.length);
+      // Một, hai lớp thì xếp hàng ngang giữa sân, ngay trước cột cờ; đông lớp thì dàn hàng dọc cả sân.
+      const left = few ? 170 : 46, width = (few ? 300 : 460) / Math.max(1, onYard.length);
       onYard.forEach(([, mates], c) => {
-        const across = few ? Math.max(3, Math.floor(width / 19)) : 2, gapX = few ? 18 : Math.min(16, width * 0.45), gapY = few ? 15 : 7;
-        mates.forEach((s, i) => plan.set(s.id, { x: Math.round(left + c * width + 8 + (i % across) * gapX), y: 606 + Math.floor(i / across) * gapY + (few ? 0 : c % 2), zone: 'yard', pose: 'back', facing: 1 }));
+        const across = few ? Math.max(3, Math.floor(width / 19)) : 2, gapX = few ? 18 : Math.min(16, width * 0.45), gapY = few ? 15 : Math.max(7, Math.min(11, Math.floor(150 / Math.ceil(mates.length / 2))));
+        mates.forEach((s, i) => plan.set(s.id, { x: Math.round(left + c * width + 8 + (i % across) * gapX), y: (few ? 522 : 536) + Math.floor(i / across) * gapY + (few ? 0 : c % 2), zone: 'yard', pose: 'back', facing: 1 }));
       });
       for (const [, mates] of list.slice(onYard.length)) for (const s of mates) { const seat = seatOf(s); if (seat) plan.set(s.id, { ...seat, pose: 'back' }); }
       const inside = new Set(list.slice(onYard.length).map(([id]) => id));
@@ -452,7 +452,7 @@ export class ActorSystem {
       for (const t of state.teachers) {
         const room = t.homeroomClass && inside.has(t.homeroomClass) ? roomOf.get(t.homeroomClass) : undefined;
         if (room) plan.set(t.id, { ...inRoom(room, TEACHING_SPOTS[0] as Spot), pose: 'idle' });
-        else if (!indoors) { plan.set(t.id, { x: (few ? (this.stage ? 112 : 196) : 372) - (few ? 1 : -1) * (row % 9) * 20, y: (few ? 584 : 572) + Math.floor(row / 9) * 7, zone: 'yard', pose: 'idle', facing: few ? 1 : -1 }); row++; }
+        else if (!indoors) { plan.set(t.id, { x: few ? 124 - (row % 6) * 20 : 374 + (row % 9) * 20, y: (few ? 514 : 498) + Math.floor(row / (few ? 6 : 9)) * 9, zone: 'yard', pose: 'idle', facing: few ? 1 : -1 }); row++; }
       }
       if (indoors) placeStaff(state.teachers.filter((t) => !plan.has(t.id)));
       return plan;
@@ -466,7 +466,7 @@ export class ActorSystem {
         const mates = classes.get(lesson.classId) ?? [], room = roomOf.get(lesson.classId);
         const drill = lesson.subject.id === 'the_chat' || lesson.subject.id === 'quoc_phong';
         const turn = drill ? field++ : 0, inHall = drill && storm && hall !== undefined && turn < 2;
-        const outdoors = drill && !storm, field0 = SPORT_FIELDS[turn % SPORT_FIELDS.length] ?? SPORT_FIELDS[0], at = this.stage && field0 === SPORT_FIELDS[0] ? { x: field0.x, y: field0.y + 42 } : field0, shift = Math.floor(turn / SPORT_FIELDS.length) * 11;
+        const outdoors = drill && !storm, at = SPORT_FIELDS[turn % SPORT_FIELDS.length] ?? SPORT_FIELDS[0], shift = Math.floor(turn / SPORT_FIELDS.length) * 11;
         mates.forEach((s, i) => {
           const seat = seatOf(s);
           const move = { pose: i % 5 === 0 ? 'cheer' as const : i % 3 === 0 ? 'jump' as const : 'idle' as const, facing: i % 2 ? 1 as const : -1 as const, costume: lesson.subject.id === 'quoc_phong' ? 'quoc_phong' as const : 'the_duc' as const };
@@ -522,7 +522,7 @@ export class ActorSystem {
       staying.forEach((s, i) => { const seat = seatOf(s); if (seat) plan.set(s.id, i % 4 === 3 ? seat : { ...seat, pose: 'sit_chat', facing: i % 2 ? 1 : -1 }); });
     }
     const spots: Placement[] = [
-      ...(wet ? [] : YARD_SPOTS.filter((s) => !this.show && (!this.stage || (s.y > 500 && s.x > 300))).map((s) => ({ ...s, zone: 'yard' as Zone }))),
+      ...(wet ? [] : YARD_SPOTS.filter((s) => !this.show && (!this.stage || s.y > 500 || s.x > 410)).map((s) => ({ ...s, zone: 'yard' as Zone }))),
       ...Array.from({ length: this.floors }, (_, i) => i + 1).flatMap((floor) => this.stairways.flatMap((left) => CORRIDOR_SPOTS.map((s) => ({ ...s, x: s.x + left - WORLD.corridorX, y: s.y - (floor - 1) * 170, zone: `hall:${floor}` as Zone })))),
       ...(wet ? [] : roofSpots(this.roofY).map((s) => ({ ...s, zone: 'roof' as Zone }))),
     ];
@@ -534,7 +534,7 @@ export class ActorSystem {
     }
     // Luôn chừa vài bạn đi dạo, vào căn tin hoặc thư viện.
     const strollers = Math.floor(pool.length * 0.15);
-    for (const g of wet || this.show ? [] : yardGames(court !== undefined, this.rng, this.stage, Boolean(festivalOn(state.date)?.def.banner))) {
+    for (const g of wet || this.show ? [] : yardGames(court !== undefined, this.rng, this.stage)) {
       if (pool.length - strollers < GAMES[g.kind].players.length) continue;
       join(g.kind, g.kind, 'yard', g.x, g.y, g.kind === 'da_bong' || g.kind === 'da_cau' ? 'nam' : g.kind === 'nhay_day' || g.kind === 'o_an_quan' ? 'nu' : undefined, g.kind === 'da_bong' ? 'ao_clb' : g.kind === 'cau_long' ? 'the_duc' : undefined);
     }

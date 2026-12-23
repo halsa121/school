@@ -98,16 +98,15 @@ export function pose(game: PlayGame, index: number, actor: Mover): void {
 }
 
 /** Các sân chơi ngoài trời. Có Sân thể dục thì góc bóng đá nhường chỗ cho cầu lông. */
-export function yardGames(hasCourt: boolean, rng: Rng, stage = false, hung = false): { kind: GameKind; x: number; y: number }[] {
-  // Cầu đá ngay sau cổng, đuổi bắt quanh cột cờ, nhảy dây và ô ăn quan dưới gốc cây.
+export function yardGames(hasCourt: boolean, rng: Rng, stage = false): { kind: GameKind; x: number; y: number }[] {
+  // Cả khoảng sân trống trước hàng cây: mỗi nhóm một góc, không bị cổng che.
   const all: { kind: GameKind; x: number; y: number }[] = [
-    // Cổng treo băng rôn thì khoảng sân ngay sau cổng bị khuất, nhóm đá cầu dời sang bên.
-    hung ? { kind: 'da_cau', x: 384, y: 578 } : { kind: 'da_cau', x: 246, y: 660 },
-    { kind: 'nhay_day', x: 520, y: 620 },
+    { kind: 'da_cau', x: 300, y: 562 },
+    { kind: 'nhay_day', x: 500, y: 590 },
     // Có sân khấu cạnh cột cờ thì nhóm này dịch ra trước sân khấu.
-    hasCourt ? { kind: 'cau_long', x: 140, y: stage ? 588 : 548 } : { kind: 'da_bong', x: 176, y: stage ? 588 : 542 },
-    { kind: 'duoi_bat', x: 298, y: 548 },
-    { kind: 'o_an_quan', x: 430, y: 620 },
+    hasCourt ? { kind: 'cau_long', x: 140, y: 548 } : { kind: 'da_bong', x: 150, y: stage ? 556 : 530 },
+    { kind: 'duoi_bat', x: 360, y: 505 },
+    { kind: 'o_an_quan', x: 410, y: 612 },
   ];
   return rng.shuffle(all);
 }

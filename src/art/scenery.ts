@@ -145,49 +145,9 @@ export function paintNet(level: number): Px {
   return soften(px);
 }
 
-function trunk(px: Px, pts: readonly Pt[], w0: number, w1: number): void {
-  for (let i = 0; i + 1 < pts.length; i++) {
-    const a = pts[i] as Pt, b = pts[i + 1] as Pt;
-    const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]));
-    for (let k = 0; k <= n; k++) {
-      const t = (i + k / n) / (pts.length - 1), w = w0 + (w1 - w0) * t;
-      const x = a[0] + ((b[0] - a[0]) * k) / n, y = a[1] + ((b[1] - a[1]) * k) / n;
-      for (let j = Math.floor(-w / 2); j <= w / 2; j++) px.dot(x + j, y, (j < -w * 0.22 ? R.bark[0] : j > w * 0.25 ? R.bark[3] : hash2((x + j) >> 1, y >> 2, 4) > 0.7 ? R.bark[3] : hash2(x + j, y >> 3, 9) > 0.7 ? R.bark[1] : R.bark[2]) as Hex);
-    }
-  }
-}
+export { paintBanyan, paintPhuong, paintStreetTree } from './trees';
 
-/** Cây phượng vĩ đang mùa hoa (hoặc chỉ còn lá khi trái mùa). */
-export function paintPhuong(bloom: number): Px {
-  const px = finePx(262, 268);
-  px.part(INK, (p) => {
-    trunk(p, [[124, 252], [122, 215], [128, 176]], 24, 15);
-    trunk(p, [[127, 190], [104, 150], [66, 126]], 12, 4); trunk(p, [[128, 184], [150, 146], [198, 122]], 12, 4);
-    trunk(p, [[128, 180], [124, 130], [116, 80]], 11, 4); trunk(p, [[146, 152], [156, 116], [170, 84]], 7, 3); trunk(p, [[104, 152], [86, 110], [70, 84]], 7, 3);
-    p.poly([[110, 254], [116, 236], [133, 236], [143, 254]], R.bark[2]);
-  });
-  const blobs = [[118, 44, 54, 30], [58, 74, 42, 26], [178, 72, 48, 28], [116, 92, 44, 22], [32, 108, 30, 22], [80, 124, 38, 20], [160, 116, 40, 22], [222, 112, 36, 24], [206, 146, 30, 16], [38, 138, 30, 14]] as const;
-  if (bloom < 0.3) foliage(px, blobs, R.leaf, 11, { density: 0.5, accent: R.flame, accentRate: bloom });
-  else {
-    foliage(px, blobs.map(([x, y, a, b]) => [x + 3, y + 8, a, b * 0.95] as const), R.leaf, 5, { density: 0.3 });
-    foliage(px, blobs.map(([x, y, a, b]) => [x, y, a * 0.96, b * 0.86] as const), R.flame, 11, { density: 0.44, accent: R.leaf, accentRate: 0.13, line: 0x6b1f22 });
-  }
-  return soften(px);
-}
-
-/** Cây cổ thụ tán tròn, thân to, gốc xòe. */
-export function paintBanyan(): Px {
-  const px = finePx(222, 272);
-  px.part(INK, (p) => {
-    trunk(p, [[108, 250], [110, 200], [112, 150]], 44, 30); trunk(p, [[112, 170], [84, 130], [52, 108]], 16, 6); trunk(p, [[114, 170], [142, 132], [172, 106]], 16, 6); trunk(p, [[112, 160], [112, 110], [106, 70]], 16, 6);
-    p.poly([[72, 254], [90, 226], [130, 226], [152, 254]], (x, y) => (Math.sin(x / 3 + y / 14) > 0.3 ? R.bark[1] : R.bark[3]) as Hex);
-  });
-  for (const x of [98, 108, 118]) px.path([[x, 160], [x - 2, 200], [x - 8 + (x - 98), 246]], R.bark[4]);
-  foliage(px, [[110, 40, 58, 34], [56, 70, 46, 32], [168, 66, 46, 34], [110, 84, 52, 30], [30, 112, 30, 24], [76, 122, 42, 24], [146, 116, 44, 26], [194, 104, 28, 28], [180, 138, 32, 18], [44, 140, 32, 14]], R.leafCool, 21, { density: 0.5 });
-  return soften(px);
-}
-
-export function paintPlanter(kind: 'square' | 'round'): Px {
+export function paintPlanter(kind: 'square' | 'round', bloom = false): Px {
   const px = finePx(132, 56);
   if (kind === 'square') {
     shadow(px, 66, 34, 62, 16);
@@ -195,7 +155,8 @@ export function paintPlanter(kind: 'square' | 'round'): Px {
     for (let i = 0; i < 260; i++) { const x = 24 + hash2(i, 1) * 78, y = 9 + hash2(i, 2) * 14; px.dot(x, y, R.leaf[1 + (i % 3)] as Hex); }
     px.path([[14, 24], [38, 6], [118, 6], [96, 24]], R.stone[1], 3, true);
     px.box(12, 24, 86, 13, R.stone[2], INK); px.poly([[97, 24], [120, 5], [120, 18], [97, 37]], R.stone[3], INK); px.rect(13, 25, 84, 3, R.stone[0]);
-    for (let i = 0; i < 46; i++) { const x = hash2(i, 7) * 130, y = 26 + hash2(i, 8) * 28; if (x < 10 || x > 104 || y > 40) px.rect(x, y, 2, 1, R.flame[1 + (i % 3)] as Hex); }
+    // Mùa hoa thì cánh phượng rụng quanh bồn.
+    if (bloom) for (let i = 0; i < 46; i++) { const x = hash2(i, 7) * 130, y = 26 + hash2(i, 8) * 28; if (x < 10 || x > 104 || y > 40) px.rect(x, y, 2, 1, R.flame[1 + (i % 3)] as Hex); }
   } else {
     px.ellipse(66, 22, 50, 14, R.leafCool[3], INK); for (let i = 0; i < 300; i++) { const a = hash2(i, 1) * 6.28, d = Math.sqrt(hash2(i, 2)); px.dot(66 + Math.cos(a) * d * 46, 22 + Math.sin(a) * d * 11, R.leaf[2 + (i % 2)] as Hex); }
     for (const [x, y] of [[4, 26], [49, 34], [94, 26]] as const) { shadow(px, x + 17, y + 19, 20, 3); px.box(x, y - 10, 34, 9, R.stone[1], INK); px.box(x - 1, y + 2, 37, 6, R.stone[0], INK); px.box(x + 3, y + 8, 5, 11, R.stone[2], INK); px.box(x + 27, y + 8, 5, 11, R.stone[2], INK); }
@@ -204,11 +165,11 @@ export function paintPlanter(kind: 'square' | 'round'): Px {
 }
 
 export function paintFlagPole(): Px {
-  const px = finePx(108, 330);
-  shadow(px, 54, 316, 52, 10);
-  for (const [x, y, w, h, d] of [[4, 326, 84, 10, 12], [18, 306, 58, 9, 9], [28, 290, 36, 9, 7]] as const) block(px, x, y, w, h, d, R.stone, 12);
-  px.box(46, 236, 13, 46, (x) => (x < 50 ? R.stone[0] : x > 54 ? R.stone[3] : R.stone[1]) as Hex, INK);
-  px.box(50, 6, 5, 232, (x) => (x < 52 ? 0xffffff : R.metal[2]), INK); px.ellipse(52, 5, 3, 3, 0xf9c846, INK);
+  const px = finePx(108, 290);
+  shadow(px, 54, 276, 52, 10);
+  for (const [x, y, w, h, d] of [[4, 286, 84, 10, 12], [18, 266, 58, 9, 9], [28, 250, 36, 9, 7]] as const) block(px, x, y, w, h, d, R.stone, 12);
+  px.box(46, 196, 13, 46, (x) => (x < 50 ? R.stone[0] : x > 54 ? R.stone[3] : R.stone[1]) as Hex, INK);
+  px.box(50, 6, 5, 192, (x) => (x < 52 ? 0xffffff : R.metal[2]), INK); px.ellipse(52, 5, 3, 3, 0xf9c846, INK);
   return soften(px);
 }
 
@@ -335,15 +296,6 @@ export function paintLaurel(): Px {
   return soften(px);
 }
 
-export function paintStreetTree(seed: number): Px {
-  const px = finePx(140, 176);
-  shadow(px, 70, 164, 40, 8);
-  px.poly([[42, 158], [92, 158], [102, 150], [52, 150]], R.leafCool[3], INK); px.box(40, 158, 54, 9, R.stone[2], INK); px.poly([[93, 158], [103, 149], [103, 158], [93, 167]], R.stone[3], INK);
-  px.part(INK, (p) => { trunk(p, [[70, 156], [68, 120], [71, 88]], 12, 9); trunk(p, [[70, 112], [48, 84], [38, 70]], 6, 3); trunk(p, [[70, 108], [94, 80], [104, 66]], 6, 3); });
-  foliage(px, [[70, 34, 38, 28], [36, 56, 30, 24], [104, 54, 30, 25], [70, 66, 38, 22], [28, 78, 22, 14], [112, 78, 22, 14]], R.leaf, seed, { density: 0.5 });
-  return soften(px);
-}
-
 export function paintPlantBox(): Px {
   const px = finePx(60, 48);
   bush(px, 4, 24, 50, 20, 4, true);
@@ -385,8 +337,7 @@ export function paintBackdrop(chunk: number): Px {
     yardFence(px);
   }
   // Bóng cây trên sân.
-  if (from < CAMPUS) for (const [x, y, rx, ry] of [[110, 566, 116, 26], [484, 566, 96, 22]] as const) for (let j = -ry; j < ry; j++) for (let i = -rx; i < rx; i++) if ((i / rx) ** 2 + (j / ry) ** 2 + smoothNoise((x + i) / 7, (y + j) / 4, 3) * 0.6 < 1) px.tint(x + i, y + j, 0x5a4a5e, 0.26);
-  if (from < CAMPUS) for (let i = 0; i < 150; i++) { const x = 6 + hash2(i, 1, 9) * 210, y = 536 + hash2(i, 2, 9) * 52; px.rect(x, y, 2 + (i % 2), 1, R.flame[1 + (i % 3)] as Hex); }
+  if (from < CAMPUS) for (const [x, y, rx, ry] of [[110, 442, 118, 24], [484, 440, 100, 22]] as const) for (let j = -ry; j < ry; j++) for (let i = -rx; i < rx; i++) if ((i / rx) ** 2 + (j / ry) ** 2 + smoothNoise((x + i) / 7, (y + j) / 4, 3) * 0.6 < 1) px.tint(x + i, y + j, 0x5a4a5e, 0.26);
   // Vỉa hè, lề đường, mặt đường.
   px.rect(from, G, wide, WORLD.roadY - G - 6, (x, y) => ditherRamp([R.pave[1], R.pave[2], R.pave[3]], 0.35 + smoothNoise(x / 34, y / 12, 9) * 0.45, x, y));
   for (let y = G + 12; y < WORLD.roadY - 6; y += 13) for (let x = from; x < to; x++) px.tint(x, y, R.pave[4], 0.5);

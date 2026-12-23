@@ -141,6 +141,9 @@ function cloud(seed: number, w: number): HTMLCanvasElement {
 /** Mỗi khung hình chỉ dành chừng này mili giây để vẽ dáng nhân vật mới. */
 const PAINT_BUDGET = 7;
 const CROWDED_ROOMS = 14;
+/** Hai gốc cây và cột cờ đứng sát hàng rào cuối sân, nhường cả khoảng sân cho học sinh. */
+const BACK_ROW = 426;
+const FLAG_TOP = 172;
 
 export class SchoolRenderer {
   /** Mây che bao nhiêu phần: 0 trời quang, 0,8 đang mưa. */
@@ -208,11 +211,11 @@ export class SchoolRenderer {
     const put = (name: string, paint: () => Px, x: number, y: number, baseline: number): Sprite => ({ image: asset(`canh/${name}`, paint), x, y, baseline });
     this.yard = [
       put(`san_${court}`, () => Art.paintCourt(court), 14, 506, 0),
-      put('bon_vuong', () => Art.paintPlanter('square'), 40, 536, 545),
-      put(`phuong_${bloom === 1 ? 'hoa' : 'la'}`, () => Art.paintPhuong(bloom), -16, 298, 546),
-      put('cot_co', Art.paintFlagPole, 250, 230, 540),
-      put('bon_tron', () => Art.paintPlanter('round'), 414, 524, 520),
-      put('cay_da', Art.paintBanyan, 376, 282, 519),
+      put(`bon_vuong_${bloom === 1 ? 'hoa' : 'la'}`, () => Art.paintPlanter('square', bloom === 1), 40, BACK_ROW - 13, BACK_ROW - 4),
+      put(`phuong_${bloom === 1 ? 'hoa' : 'la'}`, () => Art.paintPhuong(bloom), -16, BACK_ROW - 251, BACK_ROW - 3),
+      put('cot_co', Art.paintFlagPole, 250, FLAG_TOP - 6, 446),
+      put('bon_tron', () => Art.paintPlanter('round'), 414, BACK_ROW - 22, BACK_ROW - 26),
+      put('cay_da', Art.paintBanyan, 375, BACK_ROW - 260, BACK_ROW - 27),
       ...(court > 0 ? [put(`luoi_${court}`, () => Art.paintNet(court), 108, 502, 590)] : []),
     ];
     this.street = [
@@ -379,8 +382,8 @@ export class SchoolRenderer {
     const boss = principalAt(state, minute, todayKind(state));
     const bossLayer = (to: () => CanvasRenderingContext2D): Layered[] => (boss ? [{ baseline: boss.y, draw: () => this.drawExtra(to(), { look: principalLook(state.principal), costume: 'gv_vest', pose: boss.place === 'san' ? 'idle' : 'sit_side', x: boss.x, y: boss.y }, time) }] : []);
     layered(this.yard, inZone((z) => z === 'yard'), [...(boss?.place === 'san' ? bossLayer(() => ctx) : []), ...scene.games.filter((g) => g.zone === 'yard').map((g) => this.toy(ctx, g)), ...dress('san'), ...(scene.show?.kind === 'mua_lan' ? [this.lion(ctx, time)] : [])]);
-    if (scene.show?.kind === 'chup_anh') for (const [x, y, lag] of [[380, 470, 0], [130, 440, 0.5]] as const) stamp(ctx, festSprite('may_bay_giay', time + lag), x, y);
-    stamp(ctx, asset(`canh/co_${Math.floor(time * 8) % 8}`, () => Art.paintFlag(Math.floor(time * 8) % 8)), 306, Math.round(238 + this.flagDrop(state, minute) * 190));
+    if (scene.show?.kind === 'chup_anh') for (const [x, y, lag] of [[380, 420, 0], [130, 400, 0.5]] as const) stamp(ctx, festSprite('may_bay_giay', time + lag), x, y);
+    stamp(ctx, asset(`canh/co_${Math.floor(time * 8) % 8}`, () => Art.paintFlag(Math.floor(time * 8) % 8)), 306, Math.round(FLAG_TOP + 2 + this.flagDrop(state, minute) * 150));
     this.petals(ctx, time, Number(state.date.slice(5, 7)));
     this.drawBuilding(ctx, state, seen);
     for (const d of fest?.items ?? []) if (d.at === 'cua_so') for (let f = 0; f < state.grounds.floors; f++) for (const left of [WORLD.corridorX, ...stairBays(state.grounds)]) {
@@ -707,7 +710,7 @@ export class SchoolRenderer {
       const t = (time * (0.05 + (i % 5) * 0.012) + i * 0.137) % 1;
       const x = 20 + ((i * 53) % 210) + Math.sin(time * 1.3 + i) * 9 + t * 34;
       ctx.fillStyle = i % 3 ? '#e2432f' : '#ffa84f';
-      ctx.fillRect(Math.round(x), Math.round(400 + t * 175), 2, i % 2 ? 2 : 1);
+      ctx.fillRect(Math.round(x), Math.round(300 + t * 145), 2, i % 2 ? 2 : 1);
     }
   }
 
