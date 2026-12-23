@@ -1,1 +1,133 @@
-# school
+# Tiếng Trống Sân Trường
+
+Webgame quản lý và nhập vai một trường THPT tư thục ở Việt Nam, nhìn cắt lớp từ bên hông như nhà búp bê. Vite + React + TypeScript, cảnh vẽ bằng Canvas 2D. Chạy hoàn toàn trên trình duyệt, không cần mạng.
+
+Bắt đầu ngày 01/09/2026 với 180 triệu đồng, một dãy nhà hai tầng: Tầng 1 có phòng Hiệu trưởng, phòng giáo viên, lán xe và nhà vệ sinh; Tầng 2 có lớp 10A1. Đích đến là Cấp 20: tòa nhà 15 tầng × 20 ô, mỗi khối tới 15 lớp.
+
+## Lối chơi
+
+1. **Mở trường qua từng hộp thoại, xong hộp này mới sang hộp kia:** đặt tên và chọn huy hiệu; chọn miền, tỉnh thành rồi phường xã trên bản đồ; may lần lượt ba bộ đồng phục; xét hồ sơ học sinh; mời giáo viên; xem dự toán rồi khai giảng.
+2. **Trong năm học:** xếp thời khóa biểu, chỗ ngồi, ban cán sự, nội quy, họp phụ huynh, chọn chủ đề nói dưới cờ mỗi tháng. Điểm miệng, 15 phút, 45 phút và cuối kỳ được ghi vào học bạ theo thang 10.
+3. **Thời tiết** theo ba miền ảnh hưởng tới chào cờ, sân chơi, sức học buổi chiều và số em nghỉ ốm. Hôm nào dưới 20°C cả trường mặc đồng phục mùa đông.
+4. **Mùa hè:** phải có đủ phòng học trước 05/08. Kịp thì mở tuyển sinh khối 10; trễ thì lớp không có phòng phải chuyển trường và năm đó không có khối 10. Từ Cấp 6 trường tổ chức thi tuyển.
+5. **Học bạ** ba năm được giữ cả sau khi học sinh ra trường.
+6. **Lớp học:** ba chức cán sự; từ Cấp 2 chốt nội quy đầu mỗi học kỳ; từ Cấp 3 mở tối đa hai nhóm sinh hoạt chiều; sơ đồ quan hệ lớp, hội bạn thân. Họp phụ huynh ngày 28/12 và 30/05, Hiệu trưởng chọn câu trả lời. Từ Cấp 5 có ngày hội tuyển sinh.
+7. **Hội thoại:** thầy cô giảng bài và học sinh trò chuyện bằng bong bóng chữ trên cảnh. Bấm Dự giờ để nghe trọn tiết, Nghe trò chuyện vào giờ nghỉ, hoặc mời một em lên phòng Hiệu trưởng. Lời thoại nằm ở `data/lectures.ts`, `data/dialogues.ts` và `data/meeting.ts`.
+8. **Xây dựng:** lán xe chỉ đặt được ở Tầng 1, các phòng khác đặt tầng nào cũng được. Cứ thêm 5 ô về bên phải thì phải xây một cầu thang rồi mới mở rộng tiếp. Mỗi phòng có 10 bậc, mỗi bậc đổi hình; vết nứt chỉ có ở Bậc 1.
+
+## Uy tín, thành tích, truyền miệng
+
+- **Uy tín** bắt đầu ở 10 và nhích rất chậm về mức mà kết quả thi, hạnh phúc và truyền miệng xứng đáng. Sự kiện, họp phụ huynh chỉ cộng vài phần mười điểm, xử lý dở thì mất nhiều hơn.
+- **Thành tích** là điểm trung bình các môn của toàn trường, thang 10, công bố sau kỳ thi cuối kỳ tháng 12 và tháng 5. Trước đó là "Chưa thi".
+- **Truyền miệng** bắt đầu ở 0, chỉ tăng khi có học sinh đỗ đại học top (từ 8,5 điểm tốt nghiệp) hoặc đoạt giải Nhất, Nhì Học sinh Giỏi. Mỗi năm học mới phai 10%.
+
+Các con số nằm ở `src/config/gameConfig.ts` (`daily.reputation`, `reputationShare`, `wordOfMouth`), danh sách đại học top ở `src/data/universities.ts`.
+
+## Chạy
+
+```bash
+npm install
+npm run dev
+```
+
+Thư mục `art/` không nằm trong git vì nặng hơn 100 MB. Tạo lại bằng `npm run sprites`, `npm run kho` và `npm run aseprite` (lệnh cuối cần máy có Aseprite).
+
+| Lệnh | Việc |
+| --- | --- |
+| `npm run build` | Kiểm tra kiểu rồi build ra `dist/` |
+| `npm test` | Kiểm thử dữ liệu, thời gian, thời tiết, địa phương, kinh tế, xây dựng, tuyển sinh, học bạ, thời khóa biểu, lưu trữ, nhân vật, camera |
+| `npx vite build --mode single` | Gộp cả game vào một file `dist-single/index.html` |
+| `npm run sprites` | Xuất hình của game thành sheet PNG + JSON (kiểu Aseprite) trong `art/` |
+| `npm run kho` | Dựng trang xem kho đồ họa `art/kho_do_hoa.html`: 368 món có tên và chuyển động |
+| `npm run aseprite` | Dựng file `.aseprite` nhiều lớp trong `art/aseprite/`, cần máy có Aseprite |
+
+## Điều khiển
+
+`Space` tạm dừng, `1`–`5` đổi tốc độ (1x–16x), `Esc` đóng bảng. Cuộn chuột để phóng, kéo hoặc phím mũi tên để di chuyển. Bấm vào người, phòng hoặc ô trống để mở chi tiết.
+
+Ở 1x, mỗi giây ngoài đời là một phút trong trường, nên một ngày (6:15–21:00) dài khoảng 15 phút; ở 16x là gần một phút. Nút Ngày mới khép lại hôm nay và mở sáng hôm sau, Sự kiện chạy thẳng tới mốc kế tiếp. Thanh dưới có Trường, Xây dựng, Lịch dạy, Học bạ và Thêm. Nút Trường mở một cửa sổ năm thẻ: Thông tin, Lớp học, Nhân sự, Tuyển sinh, Nâng cấp.
+
+Hướng dẫn và chú thích nằm trong nút (i) của từng màn hình, lộ trình 20 cấp nằm trong (i) của thẻ Nâng cấp. Nội dung sửa ở `src/data/guide.ts`.
+
+Game tự lưu cuối mỗi ngày vào localStorage (`thpt_vn_save_v1`). Mục Cài đặt và bản lưu (trong nút Thêm) có xuất và nhập tệp bản lưu. Bản lưu của các phiên bản trước vẫn mở được và tự chuyển sang dữ liệu mới.
+
+## Cấu trúc
+
+```
+src/
+  config/gameConfig.ts   mọi con số cân bằng
+  types/                 interface dùng chung
+  data/                  20 cấp trường, 15 loại phòng, sự kiện, Góc tâm sự học đường, lịch; `provinces34.ts` 34 tỉnh thành và bản đồ phường xã, `subjects.ts` môn học, `uniforms.ts` đồng phục, `classLife.ts` ban cán sự, nội quy, họp phụ huynh; `namesVN.ts` họ và tên, `ethnicities.ts` dân tộc, `looks.ts` danh mục tóc, đồng phục, phụ kiện, `logos.ts` huy hiệu trường
+  engine/                luật chơi thuần: thời gian, học tập, kinh tế, xây dựng, năm học, NPC, xe đưa đón, trò chơi giờ ra chơi, lưu trữ; `naming.ts` ghép họ tên, `appearance.ts` chọn ngoại hình, `wardrobe.ts` trang phục theo ngày, `weather.ts` thời tiết, `place.ts` địa phương, `scheduler.ts` thời khóa biểu, `learning.ts` và `grades.ts` học và điểm, `classLife.ts` việc của lớp, `summer.ts` hạn 05/08, `academicYear.ts` tuyển sinh và chuyển năm
+  art/                   hình pixel vẽ bằng mã: nhân vật (`hair.ts` tóc, `outfits.ts` trang phục, `character.ts` tư thế), nội thất, phòng, sân trường, xe cộ, đồ chơi, biểu tượng
+  render/                xếp lớp cảnh, camera, ánh sáng ngày đêm, kho hình
+  state/store.ts         nối engine với giao diện
+  ui/                    HUD, bảng quản lý, hồ sơ, hộp thoại; `pixelFrames.ts` vẽ khung pixel
+tools/export-sprites.mjs xuất sheet PNG + JSON
+tools/build-gallery.mjs  dựng trang xem kho đồ họa
+tools/build-aseprite.*   dựng file .aseprite bằng Aseprite dòng lệnh
+art/                     sheet đã xuất (PNG + JSON)
+art/aseprite/            file nguồn .aseprite: nhân vật, tủ đồ, phòng, cảnh, xe, đồ chơi
+public/sprites/          sprite thay thế
+```
+
+## Tên, tóc và trang phục
+
+- Thêm họ, đệm, tên: sửa danh sách trong `src/data/namesVN.ts`. Người Kinh có bốn dạng tên (họ + đệm + tên, họ + họ + đệm + tên, họ + đệm + đệm + tên, họ + tên); các dân tộc khác chỉ có họ + đệm + tên hoặc họ + tên.
+- Thêm kiểu tóc: khai báo một dòng trong `HAIR_STYLES` (`src/data/looks.ts`) và một dòng hình dáng trong `CUTS` (`src/art/hair.ts`).
+- Ba bộ đồng phục (chính khóa, thể dục, mùa đông) do người chơi chọn riêng áo, quần nam, quần hoặc váy nữ và màu; danh mục ở `src/data/uniforms.ts`, cách vẽ ở `src/art/outfits.ts`. Đổi được vào mỗi dịp hè trong Trường, thẻ Thông tin.
+- Sáng Thứ 2 nữ mặc áo dài trắng nếu chọn, ngày có Thể dục mặc đồ thể dục, Thứ 6 áo lớp, Thứ 6 đầu tháng và tuần 26/3 áo xanh thanh niên, dưới 20°C mặc bộ mùa đông. Quy tắc nằm ở `src/engine/wardrobe.ts`.
+
+## Tổ bộ môn
+
+Bảy tổ: Toán, Khoa học tự nhiên, Ngữ văn, Khoa học xã hội, Ngoại ngữ, Tin học – Công nghệ, Thể chất – Quốc phòng. Toán và Khoa học tự nhiên dạy kèm được cho nhau, Ngữ văn và Khoa học xã hội cũng vậy, hiệu quả còn 93%; dạy khác hẳn chuyên môn còn 75%. Khai báo ở `src/data/subjects.ts`.
+
+## Phông chữ
+
+Tiêu đề, nút và con số dùng VT323; chữ thường dùng Geologica ExtraLight 200, chỗ nhấn dùng nét 400. Khai báo ở đầu `src/styles.css` và `src/main.tsx`.
+
+Biển phòng, biển tầng, tên trường ở cổng và băng chữ đỏ vẽ bằng VT323 theo độ nét của màn hình (`src/render/signs.ts`). Mỗi phòng học treo một câu tục ngữ, nhà gửi xe treo lời nhắc; sửa câu chữ ở `src/data/proverbs.ts`.
+
+## Bản đồ 34 tỉnh thành
+
+Tên và ranh giới 3.321 phường, xã, đặc khu lấy từ [thanglequoc/vietnamese-provinces-database](https://github.com/thanglequoc/vietnamese-provinces-database) (giấy phép MIT), đã thu nhỏ thành lưới pixel. Số trường THPT ở từng phường xã và mức cạnh tranh là do trò chơi mô phỏng, không phải số liệu thật.
+
+## Huy hiệu trường
+
+Mười hai mẫu, chọn ở màn hình mở đầu, đổi được trong Trường, thẻ Thông tin. Thêm mẫu mới: khai báo tên trong `src/data/logos.ts` và hình vẽ 32×32 trong `src/art/logo.ts`.
+
+## Độ mịn của hình
+
+Phòng, tòa nhà, cảnh vật và xe vẽ ở lưới mịn: mỗi đơn vị cảnh có 2 × 2 điểm ảnh (`DETAIL` và `finePx` trong `src/art/px.ts`). Tọa độ khi vẽ vẫn tính bằng đơn vị cảnh. Nhân vật vẽ ở lưới thường rồi làm mịn bằng `smoothDouble`.
+
+Tên và mô tả 20 cấp trường nằm ở `src/data/schoolLevels.ts`, tục ngữ treo ở lớp học nằm ở `src/data/proverbs.ts`.
+
+## Kho đồ họa cho các bản sau
+
+`src/art/library/` có 368 món đã vẽ sẵn: hàng rong, sinh hoạt của học sinh và giáo viên, thời tiết, lễ hội, tóc và trang phục giáo viên, áo khoác mùa đông, cặp sách, xe tới trường. **Game chưa dùng tới kho này.** Xem tất cả bằng cách mở `art/kho_do_hoa.html`.
+
+- Đưa một món vào cảnh: `asset('kho/xe_day/banh_mi/0', () => libraryItem('xe_day', 'banh_mi').paint(0))`. Món có nhiều khung thì đổi số khung theo `fps`.
+- Thời tiết là lớp phủ trong suốt 160 × 100, lặp liền mạch, chồng được lên cảnh bất kỳ.
+- Thêm kiểu tóc giáo viên: một dòng trong `src/data/looksAdult.ts` và một dòng trong `src/art/hairAdult.ts`. Thêm bộ đồ: một dòng trong `src/data/tailored.ts`.
+- Chữ trên biển, phông, băng rôn dùng `caption` trong `glyphs.ts`, tự co để cả dấu nằm gọn trong khung.
+
+## Sửa hình bằng Aseprite
+
+Có hai loại file:
+
+- `art/aseprite/**/*.aseprite` là file nhiều lớp để xem và vẽ tiếp. Nhân vật tách lớp tóc, mặt, thân, tay, chân, mỗi tư thế một tag. Phòng tách từng món đồ, mỗi khung là một bậc. `tu_do/` là bảng mẫu tóc, mái, trang phục, phụ kiện: mỗi kiểu một tag, khung đầu nhìn trước, khung sau nhìn từ lưng. Game không đọc trực tiếp các file này.
+- `art/*.png` + `.json` là sheet mà game nhận làm hình thay thế.
+
+Để đưa hình đã sửa vào game:
+
+1. Mở một file trong `art/`, ví dụ `phong_lan_xe.png`, sửa rồi lưu đè. Giữ nguyên kích thước ảnh và vị trí từng khung.
+2. Chép cả cặp `.png` và `.json` vào `public/sprites/`.
+3. Khai báo trong `public/sprites/manifest.json`:
+
+```json
+{ "sheets": [{ "image": "phong_lan_xe.png", "json": "phong_lan_xe.json" }] }
+```
+
+Khung nào trùng tên sẽ thay hình gốc khi mở lại game. Áp dụng cho phòng, đồ đạc, cảnh sân trường và biểu tượng. `nhan_vat.png` và `tu_do.png` chỉ để tham khảo: nhân vật trong game được ghép từ tóc, da, đồng phục và phụ kiện của từng người bằng mã trong `src/art`.
+
+File gộp `dist-single` không kèm sprite thay thế; hãy dùng bản `npm run build`.

@@ -1,0 +1,65 @@
+import { GAME_CONFIG } from '../config/gameConfig';
+import { getSchoolLevel } from '../data/schoolLevels';
+import type { ClassId, FeedItem, Room, SchoolState } from '../types';
+import { diffDays } from '../utils/date';
+import { clamp } from '../utils/format';
+import { activeClassIds } from './scheduler';
+
+const S = GAME_CONFIG.summer;
+export const classrooms = (state: Pick<SchoolState, 'rooms'>): Room[] => state.rooms.filter((r) => r.type === 'phong_hoc');
+/** Các lớp sẽ học tiếp năm sau; khối 12 ra trường nên không tính. */
+export const continuingClasses = (state: Pick<SchoolState, 'students'>): ClassId[] => activeClassIds(state).filter((c) => !c.startsWith('12'));
+
+/** Phòng học cần có trước năm học mới: mỗi lớp cũ một phòng, thêm ít nhất một phòng cho khối 10 mới. */
+export function roomNeed(state: Pick<SchoolState, 'students' | 'rooms'>): { need: number; have: number; missing: number } {
+  const need = continuingClasses(state).length + 1, have = classrooms(state).length;
+  return { need, have, missing: Math.max(0, need - have) };
+}
+
+/** Số lớp 10 mở được và số chỗ tuyển được trong mùa hè này. */
+export function admissionCapacity(state: Pick<SchoolState, 'students' | 'rooms' | 'level'>): { classes: number; seats: number } {
+  const { maxClassesPerGrade, maxStudentsPerClass } = getSchoolLevel(state.level).caps;
+  const classes = clamp(classrooms(state).length - continuingClasses(state).length, 0, maxClassesPerGrade);
+  return { classes, seats: classes * maxStudentsPerClass };
+}
+
+const day = (date: string) => date.slice(5);
+/** Từ 01/06 đến 04/08 mà còn thiếu phòng: số ngày còn lại tới hạn 05/08; ngoài khoảng đó là `null`. */
+export function deadlineCountdown(state: Pick<SchoolState, 'students' | 'rooms' | 'date' | 'admission'>): { days: number; missing: number } | null {
+  if (day(state.date) < S.warnFrom || day(state.date) >= S.deadline) return null;
+  const { missing } = roomNeed(state);
+  return missing > 0 ? { days: diffDays(state.date, `${state.date.slice(0, 4)}-${S.deadline}`), missing } : null;
+}
+
+/** Từ 01/07 tới hạn 05/08, đủ phòng là mở ngay đợt tuyển sinh khối 10. */
+export function openAdmissionIfReady(state: SchoolState): SchoolState {
+  const year = Number(state.date.slice(0, 4));
+  if (day(state.date) < '07-01' || day(state.date) > S.deadline || state.admission?.year === year || roomNeed(state).missing > 0) return state;
+  return { ...state, admission: { year, seed: (state.seed * 31 + year * 1009) % 900_000 + 100_000, status: 'open', cutoff: null, basis: { level: state.level, reputation: state.reputation, wordOfMouth: state.wordOfMouth }, accepted: [] } };
+}
+
+/** 05/08 mà vẫn thiếu phòng: lớp sắp lên khối cao nhất không có chỗ phải chuyển trường, đóng tuyển sinh khối 10. */
+export function enforceDeadline(state: SchoolState): { state: SchoolState; feed: FeedItem[] } {
+  const { missing } = roomNeed(state);
+  if (missing === 0 || day(state.date) !== S.deadline) return { state, feed: [] };
+  // Phòng cũ dành cho khối dưới, khối mới chưa có phòng nên lớp lớn nhất phải đi.
+  const leaving = [...continuingClasses(state)].reverse().slice(0, missing);
+  const gone = new Set(state.students.filter((s) => s.classId && leaving.includes(s.classId)).map((s) => s.id));
+  const year = Number(state.date.slice(0, 4));
+  const drop = <T>(record: Partial<Record<ClassId, T>>): Partial<Record<ClassId, T>> => Object.fromEntries(Object.entries(record).filter(([c]) => !leaving.includes(c as ClassId)));
+  return {
+    state: {
+      ...state,
+      students: state.students.filter((s) => !gone.has(s.id)).map((s) => (s.friends.some((f) => gone.has(f.studentId)) ? { ...s, friends: s.friends.filter((f) => !gone.has(f.studentId)) } : s)),
+      teachers: state.teachers.map((t) => ({ ...t, homeroomClass: t.homeroomClass && leaving.includes(t.homeroomClass) ? null : t.homeroomClass, assignedClasses: t.assignedClasses.filter((c) => !leaving.includes(c)) })),
+      rooms: state.rooms.map((r) => (r.classId && leaving.includes(r.classId) ? { ...r, classId: null } : r)),
+      timetables: drop(state.timetables), seating: drop(state.seating), officers: drop(state.officers), romances: state.romances.filter((r) => !gone.has(r.a) && !gone.has(r.b)),
+      emulation: { ...state.emulation, points: drop(state.emulation.points), flagClass: state.emulation.flagClass && leaving.includes(state.emulation.flagClass) ? null : state.emulation.flagClass },
+      reputation: clamp(state.reputation - S.lostReputation, 0, 100),
+      wordOfMouth: clamp(state.wordOfMouth - S.lostWordOfMouth, 0, 100),
+      admission: { year, seed: 0, status: 'closed', cutoff: null, accepted: [] },
+      eventQueue: [...state.eventQueue.filter((e) => e.eventId !== 'sap_het_han_xay_phong'), { eventId: 'lo_han_xay_phong', studentIds: [], teacherIds: [], vars: { so: String(gone.size), lop: leaving.map((c) => `${c} lên ${Number(c.slice(0, 2)) + 1}${c.slice(2)}`).join(', ') || 'khối mới' } }],
+    },
+    feed: [{ icon: 'nguoi', text: gone.size > 0 ? `Quá hạn 05/08: ${gone.size} học sinh phải chuyển trường vì không có phòng.` : 'Quá hạn 05/08: không kịp tuyển khối 10 năm nay.', tone: 'xau' }],
+  };
+}

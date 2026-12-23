@@ -1,0 +1,180 @@
+/**
+ * Mọi hằng số cân bằng của game nằm ở đây.
+ * Không viết số cân bằng trực tiếp trong engine / render / ui.
+ */
+
+export const GAME_CONFIG = {
+  // --- Khởi đầu ---
+  defaultSchoolName: 'Trường THPT Tư Thục Bình Minh',
+  maxSchoolNameLength: 40,
+  startDate: '2026-09-01',
+  openingCeremonyDate: '2026-09-05',
+  startingFund: 180_000_000,
+  startingReputation: 10,
+  startingHappiness: 56,
+  startingWordOfMouth: 0,
+  /** Khung nhà có sẵn: hai tầng, năm ô ngang. */
+  startingGrounds: { floors: 2, columns: 5 },
+  startingLevel: 1,
+  firstClassId: '10A1',
+
+  // --- Tuyển chọn đầu game ---
+  applicantCount: { min: 30, max: 35 },
+  studentsToRecruit: { min: 15, max: 20 },
+  teacherCandidateCount: { min: 10, max: 12 },
+  teachersToRecruit: { min: 4, max: 7 },
+  /** Điểm trung bình lớp 9 của hồ sơ khóa đầu: chỉ trung bình đến khá. */
+  entryRange: { min: 5.0, max: 6.9 },
+  /** Số học sinh mà nút "Chọn nhanh gợi ý" nhắm tới. */
+  suggestedStudentCount: 18,
+  suggestedTeacherCount: 5,
+
+  // --- Mô phỏng học tập (thang 10) ---
+  learning: {
+    /** Tiến bộ tối đa của một môn trong một năm học đủ tiết chuẩn. */
+    perYear: 1.42,
+    schoolWeeks: 34,
+    /** Trần sức học theo bậc tiềm năng 1–5; môn thuộc thiên hướng được cộng thêm. */
+    ceiling: [6.7, 7.5, 8.2, 8.9, 9.5],
+    pace: [0.8, 0.95, 1.1, 1.25, 1.42],
+    leanCeiling: 0.45,
+    leanPace: 0.15,
+    /** Giáo viên giỏi và phòng tốt nâng trần thêm tối đa chừng này. */
+    supportCeiling: 0.5,
+    /** Khoảng cách tới trần mà từ đó tiến bộ chậm dần. */
+    easing: 2.6,
+    /** Kiến thức lớp trên khó hơn nên sức học tụt lại chừng này khi lên lớp. */
+    newGradeDrop: 0.45,
+    driveBonus: 0.2,
+    absentShare: 0,
+  },
+  potential: {
+    /** Tỉ lệ 5 bậc ở khóa đầu và khi trường danh tiếng nhất. */
+    start: [34, 40, 20, 5, 1],
+    best: [6, 21, 37, 26, 10],
+    /** Số bài kiểm tra để lộ thiên hướng, rồi lộ cả bậc tiềm năng. */
+    revealLean: 12,
+    revealTier: 26,
+  },
+  marks: { spread: { mieng: 0.95, p15: 0.8, p45: 0.6, cuoi_ky: 0.45 }, drive: 0.3, hotAfternoon: -0.4, frontRow: 0.3, conflictPair: -0.6, strongPair: 0.12, review: 0.22, together: 0.12 },
+  conduct: { base: 49, homeroom: 0.24, spread: 17, drift: 0.05, tot: 65, kha: 50, trungBinh: 35 },
+  absence: { daily: 0.006, sickSeason: 2.2, clinicMinimum: 0.35 },
+  /** Tác dụng của phòng ở bậc 1, 5 và 10. */
+  roomEffects: {
+    classroom: [0, 14, 34], classroomStamina: [0, 10, 25], staffRecover: [8, 12, 17], staffCalm: [0, 22, 45], canteenJoy: [1.5, 3, 5], courtJoy: [1.5, 3, 5], courtHealth: [8, 18, 30],
+    library: [10, 20, 32], libraryJoy: [0.5, 1.2, 2.2], clinic: [35, 55, 80], lab: [15, 25, 42], science: [10, 20, 32], artJoy: [0.4, 1, 1.8], dormFame: [2, 3, 5], hall: [20, 35, 50], officeTalk: [1, 2, 4], officeMeeting: [0, 15, 35],
+  },
+
+  // --- Thời gian ---
+  /** Mở cổng 6:15 để kịp thấy học sinh tới trường trước giờ vào lớp 7:00. */
+  dayStartMinute: 6 * 60 + 15,
+  dayEndMinute: 21 * 60,
+  /** Ở x1, mỗi giây thực trôi đúng một phút trong game; x2, x4, x8, x16 nhân lên theo. */
+  minutesPerSecondAtX1: 1,
+  speedMultipliers: [0, 1, 2, 4, 8, 16],
+  /** Bước cố định của mô phỏng (giây). */
+  fixedStepSeconds: 1 / 30,
+  /** Chặn dt để đổi tab trình duyệt không làm nổ số tick. */
+  maxFrameDeltaSeconds: 0.1,
+
+  /** Giờ kết thúc 5 tiết sáng và 3 tiết chiều. */
+  morningPeriods: [[420, 465], [470, 515], [520, 570], [600, 645], [645, 690]],
+  afternoonPeriods: [[810, 870], [870, 930], [930, 1005]],
+
+  // --- Nhịp sống hằng ngày (chỉ số kéo dần về mức cân bằng) ---
+  daily: {
+    /** Nhóm chiều cộng vào sức học mỗi ngày. */
+    clubLift: 0.005,
+    happiness: { base: 41, homeroomInspire: 0.12, perLevel: 0.12, noToilet: -8, teachers: 0.16, friends: 0.05, drift: 0.045, afternoon: { chinh_khoa: 0, tang_cuong: -6, tu_do: 4 }, exam: -2, hot: -2.5 },
+    /** Uy tín nhích rất chậm về mức xứng đáng: thành tích các kỳ thi, hạnh phúc, truyền miệng. Tụt thì nhanh hơn. */
+    reputation: { base: 12, achievement: 0.6, happiness: 0.35, wordOfMouth: 0.25, perLevel: 0.5, competition: -2, max: 130, drift: 0.0004, fall: 0.004 },
+  },
+  /** Tiết chiều: số tiết và hiệu quả so với tiết sáng. */
+  afternoonLessons: { chinh_khoa: { periods: 2, power: 0.7 }, tang_cuong: { periods: 3, power: 0.85 }, tu_do: { periods: 0, power: 0 } },
+  teacher: { staminaPerPeriod: 3, staminaRecover: 5, roomRecover: [8, 12, 16], growthPerDay: 0.012, quitBelow: 25, quitChance: 0.03, severanceMonths: 1 },
+  exam: { luck: 0.5, graduatePass: 5, university: 7, topUniversity: 8.5 },
+  /** Uy tín cộng, trừ từ sự kiện, họp phụ huynh, lễ hội chỉ tính một phần; lên cấp và khóa tốt nghiệp cộng thẳng. */
+  reputationShare: { gain: 0.06, loss: 0.25, levelUp: 0.3, contestPrize: 0.03, contestMax: 0.5 },
+  /** Truyền miệng chỉ đến từ học sinh đỗ đại học top và giải Nhất, Nhì; mỗi năm học mới phai bớt một phần. */
+  wordOfMouth: { topUniversity: 1, first: 1.5, second: 0.8, maxUniversity: 12, maxContest: 8, yearlyFade: 0.1 },
+  /** Kỳ thi Học sinh Giỏi giữa tháng 1: sức học tối thiểu để vào đội tuyển và mốc đạt giải. */
+  /** Quan hệ bạn bè, tình cảm học đường và độ quý mến thầy cô. */
+  relations: { friend: 40, close: 62, soulmate: 80, romanceFrom: 62, startChance: 0.02, stepChance: 0.035, classShare: 9, fondnessDrift: 0.03, group: 58 },
+  openDay: { minLevel: 5, scales: { nho: { cost: 5_000_000, count: 0.12, boost: 0.1 }, vua: { cost: 15_000_000, count: 0.3, boost: 0.22 }, lon: { cost: 35_000_000, count: 0.55, boost: 0.38 } } },
+  rules: { minLevel: 2, hardshipShare: 0.4, teacherAllowance: 400_000 },
+  clubs: { minLevel: 3, max: 2 },
+  contest: { date: '01-08', minimum: 7.6, prizes: [{ from: 9.35, name: 'Giải Nhất' }, { from: 8.95, name: 'Giải Nhì' }, { from: 8.6, name: 'Giải Ba' }, { from: 8.25, name: 'Giải Khuyến khích' }] },
+  summer: { warnFrom: '06-01', deadline: '08-05', lostReputation: 4, lostWordOfMouth: 10 },
+  grounds: { floorCost: 9_000_000, columnCost: 14_000_000, stairsCost: 10_000_000 },
+  events: { dailyChance: 0.26, perWeek: 2, checkMinutes: [585, 700, 900] },
+  secondConfession: 0.35,
+
+  // --- Kinh tế ---
+  salaryDay: 25,
+  /** Phí nhập học thu một lần khi chốt danh sách, tính theo số tháng học phí. */
+  enrollmentFeeMonths: 1,
+  /** Trường càng lớn càng tốn học liệu, phúc lợi, thuế: % học phí, tính từ cấp `fromLevel`. */
+  operating: { fromLevel: 5, percentPerLevel: 5, maxPercent: 70 },
+  canteenIncomePerStudent: [4_000, 7_000, 11_000],
+  parkingIncomePerStudent: [1_000, 2_000, 3_500],
+  dormIncomePerBed: [500_000, 800_000, 1_200_000],
+  demolishRefund: 0.3,
+  scholarship: { amount: 3_000_000, driveDays: 45, reputation: 1, minLevel: 4, cooldownDays: 60 },
+  /** Các tháng thu học phí: T9 đến T5. */
+  tuitionMonths: [9, 10, 11, 12, 1, 2, 3, 4, 5],
+  salaryMonthsPerYear: 12,
+  starterSalaryRange: { min: 6_000_000, max: 7_800_000 },
+  bankruptcyDays: 30,
+
+  // --- Tương tác RPG ---
+  maxPinnedStudents: 3,
+  encourage: { driveDays: 5, cooldownDays: 1 },
+  remind: { conduct: 3, sadDays: 1, cooldownDays: 1 },
+  salaryRaise: { percent: 5, haiLong: 8, cooldownDays: 30 },
+  bonus: { amount: 1_000_000, haiLong: 5, cooldownDays: 7 },
+} as const;
+
+/**
+ * Bảng màu chuẩn pixel art (tối đa 36 màu, không có đen tuyền).
+ * Mọi sprite và nội thất chỉ được lấy màu từ đây.
+ */
+export const PIXEL_PALETTE = {
+  outline: '#3b2a26',
+  outlineNavy: '#222a3d',
+  white: '#fffaf0',
+  shirtShade: '#cdd5e0',
+  cream: '#f7ebcb',
+  creamShade: '#e6d2a2',
+  wallOld: '#d9bd84',
+  concrete: '#cbc5b5',
+  concreteDark: '#a0998a',
+  gray: '#8b91a0',
+  grayDark: '#585e70',
+  woodLight: '#dba561',
+  wood: '#b5763a',
+  woodDark: '#7d4a2a',
+  roof: '#d9683c',
+  roofDark: '#a8452c',
+  board: '#2f5d4a',
+  boardLight: '#43806a',
+  leafLight: '#a5cf63',
+  leaf: '#6fa84a',
+  leafDark: '#3f7538',
+  red: '#d8352f',
+  pink: '#f08a9b',
+  gold: '#ffcf4d',
+  lamp: '#ffd27d',
+  navy: '#34487c',
+  blue: '#5b8fc9',
+  skyTile: '#a9d3dc',
+  teal: '#3aa19a',
+  purple: '#8766b0',
+  skinLight: '#ffdcb8',
+  skin: '#f0bd90',
+  skinTan: '#d2946a',
+  skinShade: '#b9704f',
+  hairBlack: '#332b38',
+  hairBrown: '#6b4030',
+} as const;
+
+export type PaletteName = keyof typeof PIXEL_PALETTE;
