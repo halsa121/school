@@ -329,7 +329,8 @@ describe('vòng lặp, NPC, camera, ánh sáng', () => {
   });
 
   it('giờ ra chơi có trò chơi ngoài sân lẫn trong lớp, chỉ bắt đầu khi đủ người', () => {
-    const school = { ...makeSchool(), date: '2026-09-08' };
+    // Thứ 4: Thứ 3 và Thứ 5 cả trường tập thể dục giữa giờ nên không mở trò chơi ngoài sân.
+    const school = { ...makeSchool(), date: '2026-09-09' };
     const system = play(school, 560, 595, (s) => s.games.forEach((g) => { if (g.clock === null) return; g.players.forEach((id) => expect(s.actors.find((a) => a.personId === id)?.zone).toBe(g.zone)); }));
     expect(system.games.filter((g) => g.zone === 'yard' && g.clock !== null).length).toBeGreaterThan(1);
     expect(system.games.some((g) => g.zone.startsWith('room:') && g.clock !== null)).toBe(true);
