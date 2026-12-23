@@ -89,7 +89,7 @@ function chatContexts(state: SchoolState, a: Student, b: Student): { list: ChatW
   else if (exam) list.push('sap_thi');
   if (ahead.some((x) => FESTIVE.includes(x.e.id))) list.push('sap_le');
   if (state.clubs.length > 0) list.push('co_nhom');
-  if (state.rules.includes('thu_dien_thoai')) list.push('co_noi_quy');
+  if (state.policies.dien_thoai === 'thu') list.push('co_noi_quy');
   if (a.fondness >= 60) list.push('chu_nhiem');
   return { list, days: exam?.days ?? 0 };
 }

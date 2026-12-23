@@ -277,7 +277,7 @@ export function BookModal() {
 
 function Book({ id, owner, school }: { id: string; owner: Owner; school: SchoolState }) {
   const [page, setPage] = useState<Page>('ly_lich');
-  const { now } = owner, family = owner.family && getFamilyBackground(owner.family.backgroundId);
+  const { now } = owner, person = school.students.find((s) => s.id === id), family = owner.family && getFamilyBackground(owner.family.backgroundId);
   const pages: { id: Page; label: string }[] = [{ id: 'ly_lich', label: 'Lý lịch' }, ...(now ? [{ id: 'bang_diem' as const, label: 'Bảng điểm năm nay' }] : []), ...([10, 11, 12] as const).map((g) => ({ id: g, label: `Lớp ${g}` })), ...(school.students.find((s) => s.id === id)?.wishes || school.alumni.find((a) => a.studentId === id)?.wishes ? [{ id: 'nguyen_vong' as const, label: 'Thi thử, nguyện vọng' }] : [])];
   const record = typeof page === 'number' ? owner.records.find((r) => r.grade === page) : undefined;
   return (
@@ -301,6 +301,8 @@ function Book({ id, owner, school }: { id: string; owner: Owner; school: SchoolS
                 <div><dt>Quê quán</dt><dd>{owner.hometown}</dd></div>
                 <div><dt>Khóa học</dt><dd>{owner.cohort}{now && `, đang học lớp ${now.classId}`}</dd></div>
                 <div><dt>Tiềm năng</dt><dd>{owner.potential}</dd></div>
+                {person?.unionSince && <div><dt>Đoàn viên</dt><dd>Kết nạp ngày {formatDate(person.unionSince)}</dd></div>}
+                {person?.discipline?.map((d) => <div key={`${d.on}${d.text}`}><dt>Kỷ luật</dt><dd>{d.text}, {formatDate(d.on)}</dd></div>)}
                 <div><dt>Gia cảnh</dt><dd>{family && owner.family ? <><b>{family.label}.</b> <span className="light">{owner.family.detail}.</span></> : 'Không ghi lại'}</dd></div>
                 {owner.after.map((a) => <div key={a.label}><dt>{a.label}</dt><dd>{a.value}</dd></div>)}
               </dl>

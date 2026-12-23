@@ -250,6 +250,12 @@ export interface Student {
   mocks?: { on: ISODate; marks: number[] }[];
   /** Ba nguyện vọng đại học, chỉ có ở lớp 12. */
   wishes?: Wishes;
+  /** Ngày vào Đoàn. */
+  unionSince?: ISODate;
+  /** Các lần bị kỷ luật ghi vào Học bạ. */
+  discipline?: { on: ISODate; text: string }[];
+  /** Đang bị đình chỉ, đi học lại từ ngày này. */
+  suspendedUntil?: ISODate;
 }
 
 /** Một nguyện vọng: mã trường và mã ngành trong `data/universities.ts`. */
@@ -521,7 +527,14 @@ export type EventEffect =
   /** Đăng ngay một bài lên Góc tâm sự. */
   | { kind: 'post'; template: string }
   /** Lưu kỷ yếu khối 12 vào Sổ Cựu học sinh. */
-  | { kind: 'yearbook'; tier: 1 | 2 };
+  | { kind: 'yearbook'; tier: 1 | 2 }
+  /** Hạ một bậc Hạnh kiểm của em liên quan. */
+  | { kind: 'lowerConduct' }
+  /** Điểm thi đua tuần này của lớp. */
+  | { kind: 'emulation'; value: number }
+  /** Ghi một dòng kỷ luật vào Học bạ. */
+  | { kind: 'record'; text: string }
+  | { kind: 'suspendStudent'; days: number };
 
 export interface EventChoice {
   id: string;
@@ -554,6 +567,8 @@ export interface EventTrigger {
   /** Giáo viên liên quan phải đang dạy lớp học thêm buổi tối. */
   nightTeacher?: true;
   duringExam?: boolean;
+  /** Chỉ xảy ra khi trường đang áp dụng mức nội quy này. */
+  policy?: PolicyTest;
   /** Còn chừng này ngày nữa tới kỳ kiểm tra chung. */
   beforeExamDays?: number;
   /** Hai em liên quan phải đang xích mích hoặc đang để ý nhau. */
@@ -617,6 +632,7 @@ export type ConfessionCondition =
   | { kind: 'romance'; stage: number }
   | { kind: 'fondness'; value: number }
   | { kind: 'rule'; rule: RuleId }
+  | { kind: 'policy'; is: PolicyTest; cold?: true }
   | { kind: 'club' }
   /** Nhân viên của một nhóm việc: thiếu người, làm ẩu, hay làm tốt. */
   | { kind: 'worker'; role: WorkerRole; mood: 'thieu' | 'kem' | 'tot' }
@@ -821,7 +837,39 @@ export interface TimetableCell {
 
 export type OfficerRole = 'lop_truong' | 'bi_thu' | 'lop_pho_hoc_tap' | 'lop_pho_van_the';
 export type ClassOfficers = Partial<Record<OfficerRole, string>>;
-export type RuleId = 'bo_tro_t7' | 'thu_dien_thoai' | 'quy_vuot_kho' | 'phu_cap_gv';
+export type RuleId = 'bo_tro_t7' | 'quy_vuot_kho' | 'phu_cap_gv';
+/** Tám nội quy nhà trường, mỗi điều đang chọn một mức. */
+export interface Policies {
+  ao_khoac: 'cho_phep' | 'cam';
+  hang_rong: 'thoai_mai' | 'han_che';
+  toc: 'coi_mo' | 'nghiem';
+  dien_thoai: 'tat_chuong' | 'thu' | 'tra_cuu';
+  dong_phuc: 'linh_hoat' | 'nghiem';
+  an_vat: 'cho_phep' | 'cam';
+  cong_truong: 'bat_buoc' | 'long';
+  nghi_trua: 'tu_do' | 'o_lai';
+}
+export type PolicyId = keyof Policies;
+export type PolicyTest = { [K in PolicyId]: [K, Policies[K]] }[PolicyId];
+
+/** Xếp loại một tiết học trong Sổ đầu bài. */
+export type LessonGrade = 'A' | 'B' | 'C' | 'D';
+export type OffenceId = 'ngu_gat' | 'noi_chuyen' | 'dien_thoai' | 'an_vat' | 'quen_vo' | 'vao_muon';
+/** Một dòng Sổ đầu bài; tên trường viết tắt để bản lưu gọn. */
+export interface BookLine {
+  /** Ô thời khóa biểu: thứ × 8 + tiết. */
+  o: number;
+  mon: SubjectId;
+  gv: string | null;
+  xl: LessonGrade;
+  /** Vắng có phép, vắng không phép. */
+  cp: number; kp: number;
+  /** Số thứ tự lời nhận xét. */
+  nx: number;
+  /** Học sinh bị ghi tên. */
+  ten?: [string, OffenceId][];
+}
+export interface BookWeek { monday: ISODate; lines: BookLine[] }
 /** Nhóm sinh hoạt tự phát buổi chiều. */
 export type ClubId = 'van_nghe' | 'the_thao' | 'doi_ban';
 export type OpenDayScale = 'nho' | 'vua' | 'lon';
@@ -844,9 +892,11 @@ export type SpeechTopic = 'on_thi' | 'ne_nep' | 'phong_trao';
 /** Thi đua giữa các lớp, chốt vào giờ chào cờ sáng Thứ 2. */
 export interface Emulation {
   points: Partial<Record<ClassId, number>>;
+  /** Điểm Đội Xung kích chấm ở cổng và trong lớp. */
+  patrol?: Partial<Record<ClassId, number>>;
   /** Lớp đang giữ Cờ thi đua. */
   flagClass: ClassId | null;
-  lastSummary: { date: ISODate; leader: ClassId | null; praise: string[]; remind: string[]; indoors: boolean } | null;
+  lastSummary: { date: ISODate; leader: ClassId | null; praise: string[]; remind: string[]; indoors: boolean; /** Bảng điểm tuần và những lớp đạt Tuần học Tốt. */ table?: { classId: ClassId; book: number; patrol: number; other: number; total: number }[]; clean?: ClassId[] } | null;
 }
 
 export type Region = 'bac' | 'trung' | 'nam';
@@ -947,6 +997,15 @@ export interface SchoolState {
   rankings: Ranking[];
   lastCutoff: { year: number; value: number } | null;
   yearbooks: Yearbook[];
+  policies: Policies;
+  /** Ngày đổi gần nhất của từng nội quy. */
+  policyDates: Partial<Record<PolicyId, ISODate>>;
+  /** Sổ đầu bài từng lớp: tuần này và bốn tuần trước, mới nhất đứng đầu. */
+  classBooks: Partial<Record<ClassId, BookWeek[]>>;
+  /** Những tuần Hiệu trưởng đã ký duyệt, ghi bằng ngày Thứ 2. */
+  bookSigned: ISODate[];
+  /** Lao động: lần trực gần nhất của từng lớp, lớp được chỉ định tuần này, số buổi trong tháng. */
+  labour: { turns: Partial<Record<ClassId, ISODate>>; next: ClassId | null; sessions: number };
   lastReport: DailyReport | null;
   /** Mốc đầu ngày để tính chênh lệch cho báo cáo. */
   dayStart: { happiness: number; knowledge: number; conduct: number; reputation: number; wordOfMouth: number };

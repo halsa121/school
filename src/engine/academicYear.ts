@@ -339,6 +339,8 @@ export function startNewYear(state: SchoolState, rng: Rng): { state: SchoolState
     rooms: state.rooms.map((r) => ({ ...r, classId: r.classId && up(r.classId) })),
     seating: rename(state.seating), officers: rename(state.officers), combos: rename(state.combos),
     emulation: { points: {}, flagClass: state.emulation.flagClass && up(state.emulation.flagClass), lastSummary: null },
+    // Năm học mới, sổ đầu bài mới và lượt lao động tính lại từ đầu.
+    classBooks: {}, labour: { turns: {}, next: null, sessions: 0 },
     wordOfMouth: state.wordOfMouth * (1 - GAME_CONFIG.wordOfMouth.yearlyFade),
   };
   if (state.students.length > 0) feed.push({ icon: 'lop', text: `Năm học mới! ${state.students.length} học sinh cũ lên lớp.`, tone: 'tot' });

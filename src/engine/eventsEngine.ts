@@ -2,6 +2,7 @@ import { GAME_CONFIG } from '../config/gameConfig';
 import { CONFESSION_TEMPLATES } from '../data/confessions';
 import { EVENTS, FOLLOW_UP_EVENTS, MAIN_EVENTS } from '../data/events';
 import { DEADLINE_EVENTS, TET_BONUS_EVENT } from '../data/eventsSide';
+import { DISCIPLINE_FOLLOW_UPS } from '../data/discipline';
 import { STAFF_FOLLOW_UPS } from '../data/eventsStaff';
 import { MAX_ROOM_LEVEL, ROOM_DEFS } from '../data/rooms';
 import { fillText, politeName } from '../utils/names';
@@ -12,7 +13,8 @@ import { FIELD_LABEL, fieldIndexes } from '../data/subjects';
 import { spend, type ActionResult } from './actions';
 import { CONFLICT_AFFINITY, addDrive, groupByClass, inConflict } from './classLife';
 import { reputationChange, withReputation } from './fame';
-import { mean, standingOf } from './grades';
+import { conductOf, mean, standingOf } from './grades';
+import { freezing, holds } from './policies';
 import { placeInfo } from './place';
 import { shiftRomance } from './relations';
 import { isCold, isHot, weatherToday } from './weather';
@@ -24,7 +26,7 @@ import { roleStatus } from './workers';
 import { keepYearbook } from './wishes';
 import { calendarOf, isExamDay } from './timetable';
 
-const ALL_EVENTS = new Map([...EVENTS, ...FOLLOW_UP_EVENTS, ...DEADLINE_EVENTS, ...STAFF_FOLLOW_UPS, TET_BONUS_EVENT].map((e) => [e.id, e]));
+const ALL_EVENTS = new Map([...EVENTS, ...FOLLOW_UP_EVENTS, ...DEADLINE_EVENTS, ...STAFF_FOLLOW_UPS, ...DISCIPLINE_FOLLOW_UPS, TET_BONUS_EVENT].map((e) => [e.id, e]));
 export function getEvent(id: string): GameEvent {
   const event = ALL_EVENTS.get(id);
   if (!event) throw new Error(`Không có sự kiện ${id}`);
@@ -91,6 +93,7 @@ function isEligible(state: SchoolState, event: GameEvent): boolean {
   if (until && state.date < until) return false;
   if (state.eventQueue.some((q) => q.eventId === event.id)) return false;
   if (t.minLevel && state.level < t.minLevel) return false;
+  if (t.policy && !holds(state, t.policy)) return false;
   if (t.months.length > 0 && !t.months.includes(Number(state.date.slice(5, 7)))) return false;
   if (t.requiresRoom && !state.rooms.some((r) => r.type === t.requiresRoom)) return false;
   if (t.requiresAlumni && state.alumni.length === 0) return false;
@@ -215,6 +218,14 @@ function applyEffect(state: SchoolState, active: ActiveEvent, effect: EventEffec
       return { ...state, wordOfMouth: clamp(state.wordOfMouth + effect.value, 0, 100) };
     case 'post':
       return postNotice(state, effect.template, rng, { studentId: active.studentIds[0], teacherId: active.teacherIds[0] });
+    case 'lowerConduct':
+      return { ...state, students: state.students.map((s) => (active.studentIds[0] === s.id ? { ...s, conduct: lowerRank(s.conduct) } : s)) };
+    case 'emulation':
+      return involvedClass ? { ...state, emulation: { ...state.emulation, points: { ...state.emulation.points, [involvedClass]: (state.emulation.points[involvedClass] ?? 0) + effect.value } } } : state;
+    case 'record':
+      return { ...state, students: state.students.map((s) => (active.studentIds[0] === s.id ? { ...s, discipline: [...(s.discipline ?? []), { on: state.date, text: effect.text }] } : s)) };
+    case 'suspendStudent':
+      return { ...state, students: state.students.map((s) => (active.studentIds[0] === s.id ? { ...s, suspendedUntil: addDays(state.date, effect.days) } : s)) };
     case 'yearbook':
       return keepYearbook(state, effect.tier, rng);
     case 'romance': {
@@ -227,6 +238,12 @@ function applyEffect(state: SchoolState, active: ActiveEvent, effect: EventEffec
       if (!rng.chance(effect.chance)) return state;
       return { ...state, scheduledEvents: [...state.scheduledEvents, { id: `hen-${state.date}-${effect.eventId}-${state.scheduledEvents.length}`, eventId: effect.eventId, dueDate: addDays(state.date, effect.afterDays), studentIds: active.studentIds, teacherIds: active.teacherIds, sourceEventId: active.eventId }] };
   }
+}
+
+/** Đưa điểm rèn luyện xuống đầu bậc Hạnh kiểm ngay dưới. */
+function lowerRank(value: number): number {
+  const C = GAME_CONFIG.conduct, now = conductOf(value);
+  return now === 'tot' ? C.tot - 3 : now === 'kha' ? C.kha - 3 : now === 'trung_binh' ? C.trungBinh - 3 : Math.max(0, value - 5);
 }
 
 export function resolveEvent(state: SchoolState, choice: EventChoice, rng: Rng): ActionResult {
@@ -276,11 +293,15 @@ export function describeEffects(effects: readonly EventEffect[]): { text: string
       case 'retire': return { text: e.invite ? 'Ở lại dạy vài tiết mỗi tuần' : 'Nghỉ hưu', good: e.invite };
       case 'stay': return { text: 'Ở lại trường', good: true };
       case 'word': return { text: `Truyền miệng ${signed(e.value)}`, good: e.value > 0 };
+      case 'lowerConduct': return { text: 'Hạ một bậc Hạnh kiểm', good: false };
+      case 'emulation': return { text: `Thi đua của lớp ${signed(e.value)}`, good: e.value > 0 };
+      case 'record': return { text: 'Ghi vào Học bạ', good: false };
+      case 'suspendStudent': return { text: `Nghỉ học ${e.days} ngày`, good: false };
       case 'yearbook': return { text: e.tier === 2 ? 'Kỷ yếu bìa cứng' : 'Ảnh kỷ yếu từng lớp', good: true };
-      case 'post': return { text: 'Có bài trên Góc tâm sự', good: true };
+      case 'post': return { text: 'Có bài trên Góc tâm sự', good: !['phat_qua_tay', 'nghi_bao_che'].includes(e.template) };
       case 'romance': return { text: e.step > 0 ? 'Hai em thân nhau hơn' : 'Hai em xa nhau hơn', good: e.step > 0 };
       case 'classroomUp': return { text: 'Phòng học của lớp lên một bậc', good: true };
-      case 'delayedEvent': return { text: 'Có thể còn hồi sau', good: true };
+      case 'delayedEvent': return { text: 'Có thể còn hồi sau', good: !['tai_pham', 'phu_huynh_phan_doi'].includes(e.eventId) };
     }
   });
 }
@@ -309,6 +330,7 @@ function confessionHolds(state: SchoolState, c: ConfessionCondition): boolean {
     case 'romance': return state.romances.some((r) => r.stage >= c.stage);
     case 'fondness': return fondClass(state, c.value) !== null;
     case 'rule': return state.rules.includes(c.rule);
+    case 'policy': return holds(state, c.is) && (!c.cold || freezing(weatherToday(state).temp));
     case 'club': return state.clubs.length > 0;
     case 'worker': return roleStatus(state, c.role).mood === c.mood;
     case 'called': return false;

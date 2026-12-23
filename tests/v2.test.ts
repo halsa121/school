@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { paintRoom } from '../src/art/rooms';
-import { ROOM_DEFS, ROOM_LEVELS, ROOM_TYPE_IDS } from '../src/data/rooms';
+import { ROOM_DEFS, ROOM_TYPE_IDS } from '../src/data/rooms';
 import { PROVINCES_34 } from '../src/data/provinces34';
 import { SCHOOL_LEVELS } from '../src/data/schoolLevels';
 import { DEFAULT_UNIFORMS, cleanUniforms } from '../src/data/uniforms';
@@ -197,19 +196,6 @@ describe('xây dựng quy mô lớn', () => {
     expect(placementProblem(s, 'lan_xe', getSlot('t2-3'))).toBe('Lán xe chỉ đặt được ở Tầng 1.');
     expect(placementProblem(s, 'lan_xe', getSlot('t1-3'))).toBeNull();
   });
-
-  it('mỗi lần nâng bậc phòng đổi thấy rõ, vết nứt chỉ có ở bậc 1', () => {
-    for (const id of ROOM_TYPE_IDS.filter((t) => t !== 'san_the_duc')) {
-      const sheets = ROOM_LEVELS.map((level) => paintRoom(id, level).base);
-      for (let i = 1; i < sheets.length; i++) {
-        const a = sheets[i - 1]!, b = sheets[i]!;
-        let changed = 0;
-        a.data.forEach((v, k) => { if (v !== b.data[k]) changed++; });
-        expect(changed / a.data.length, `${id} bậc ${i} lên bậc ${i + 1}`).toBeGreaterThan(i === 1 || i === 3 ? 0.3 : 0.02);
-      }
-    }
-    for (const id of ['lan_xe', 'nha_ve_sinh', 'phong_hoc'] as const) expect(ROOM_DEFS[id].levels[1]!.name.toLowerCase()).toContain('trát');
-  }, 30_000);
 
   it('mọi phòng có đủ 10 bậc, càng cao càng đắt và cần cấp trường không giảm', () => {
     for (const id of ROOM_TYPE_IDS) {

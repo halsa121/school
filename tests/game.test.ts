@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { GAME_CONFIG, PIXEL_PALETTE } from '../src/config/gameConfig';
 import { buildAcademicCalendar, getSeasonLabel, getUpcomingEntries } from '../src/data/calendarVN';
 import { CONFESSION_TEMPLATES } from '../src/data/confessions';
+import { DISCIPLINE_FOLLOW_UPS } from '../src/data/discipline';
 import { EVENTS, FOLLOW_UP_EVENTS } from '../src/data/events';
 import { ROOM_DEFS, ROOM_TYPE_IDS } from '../src/data/rooms';
 import { SCHOOL_LEVELS } from '../src/data/schoolLevels';
@@ -91,7 +92,7 @@ describe('dữ liệu', () => {
 
   it('có ít nhất 12 sự kiện, delayedEvent luôn trỏ tới sự kiện tồn tại', () => {
     expect(EVENTS.length).toBeGreaterThanOrEqual(12);
-    const all = [...EVENTS, ...FOLLOW_UP_EVENTS, ...STAFF_FOLLOW_UPS];
+    const all = [...EVENTS, ...FOLLOW_UP_EVENTS, ...STAFF_FOLLOW_UPS, ...DISCIPLINE_FOLLOW_UPS];
     const ids = new Set(all.map((e) => e.id));
     expect(ids.size).toBe(all.length);
     for (const event of all) {

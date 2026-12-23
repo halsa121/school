@@ -68,6 +68,7 @@ function RoomDetails({ room, school }: { room: Room; school: SchoolState }) {
         <section>
           <h3>Học sinh lớp {room.classId}</h3>
           <button type="button" className="link" onClick={() => { if (room.classId) { game.selectClass(room.classId); game.openRoom(null); game.openClassTab('cho_ngoi'); } }}>Mở sơ đồ chỗ ngồi</button>
+          <button type="button" className="link" onClick={() => { if (room.classId) { game.selectClass(room.classId); game.openRoom(null); game.openClassTab('so_dau_bai'); } }}>Xem Sổ đầu bài</button>
           <div className="faces">
             {students.map((s) => (
               <button key={s.id} type="button" className="face" title={s.fullName} aria-label={`Mở hồ sơ ${s.fullName}`} onClick={() => game.openPerson(s.id)}>

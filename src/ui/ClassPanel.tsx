@@ -4,21 +4,27 @@ import { GAME_CONFIG } from '../config/gameConfig';
 import { CLUBS, OFFICER_ROLES, RULES, SPEECH_TOPICS } from '../data/classLife';
 import { getConcern } from '../data/meeting';
 import { appointOfficer, arrangeSeats, chooseSpeech, activeSpeech, classmates, clubMembers, electOfficers, fitLabel, FRONT_SEATS, inConflict, officerFit, rulesProblem, setRules, swapSeats, toggleClub } from '../engine/classLife';
+import { mondayOf, weekOf, weekPoints } from '../engine/classBook';
 import { RANK_LABEL, formatMark, standingOf } from '../engine/grades';
 import { concernsOf, fillMeeting, speakerText } from '../engine/meeting';
 import { game, useGame, type ClassTab } from '../state/store';
 import type { ClassId, RuleId, SchoolState, Student } from '../types';
 import { formatDate } from '../utils/date';
+import { ClassBook } from './ClassBook';
 import { ClassPicker, useClass } from './ClassPicker';
+import { PolicyList } from './PolicyList';
+import { UnionPanel } from './UnionPanel';
 import { Portrait } from './common';
 import { RelationMap } from './RelationMap';
 
 const TABS: readonly { id: ClassTab; label: string }[] = [
-  { id: 'cho_ngoi', label: 'Sơ đồ chỗ ngồi' },
-  { id: 'can_su', label: 'Ban cán sự' },
+  { id: 'cho_ngoi', label: 'Chỗ ngồi' },
+  { id: 'can_su', label: 'Cán sự' },
   { id: 'quan_he', label: 'Quan hệ' },
-  { id: 'thi_dua', label: 'Chào cờ, thi đua' },
-  { id: 'phu_huynh', label: 'Họp phụ huynh' },
+  { id: 'so_dau_bai', label: 'Sổ đầu bài' },
+  { id: 'thi_dua', label: 'Thi đua' },
+  { id: 'doan', label: 'Đoàn, lao động' },
+  { id: 'phu_huynh', label: 'Phụ huynh' },
   { id: 'noi_quy', label: 'Nội quy' },
   { id: 'nhom', label: 'Nhóm chiều' },
 ];
@@ -150,9 +156,21 @@ function OfficersPanel({ school, classId, classes }: { school: SchoolState; clas
 // Chào cờ, thi đua
 // ---------------------------------------------------------------------------
 
+type Row = { classId: ClassId; book: number; patrol: number; other: number; total: number };
+function ScoreTable({ rows, flag }: { rows: readonly Row[]; flag: ClassId | null }) {
+  return (
+    <div className="table-scroll">
+      <table>
+        <thead><tr><th>Lớp</th><th>Sổ đầu bài</th><th>Xung kích</th><th>Phong trào</th><th>Tổng</th></tr></thead>
+        <tbody>{rows.map((r) => <tr key={r.classId}><td><b>{r.classId}</b>{flag === r.classId && <span className="pin-mark">Cờ thi đua</span>}</td><td className="num">{r.book}</td><td className="num">{Math.round(r.patrol)}</td><td className="num">{Math.round(r.other)}</td><td className="num is-strong">{r.total}</td></tr>)}</tbody>
+      </table>
+    </div>
+  );
+}
+
 function EmulationPanel({ school, classes }: { school: SchoolState; classes: ClassId[] }) {
   const { emulation } = school, speech = activeSpeech(school), last = emulation.lastSummary;
-  const ranked = [...classes].sort((a, b) => (emulation.points[b] ?? 0) - (emulation.points[a] ?? 0));
+  const monday = mondayOf(school.date), rows = classes.map((id) => { const book = weekPoints(weekOf(school, id, monday)), patrol = emulation.patrol?.[id] ?? 0, other = emulation.points[id] ?? 0; return { classId: id, book, patrol, other, total: Math.round(book + patrol + other) }; }).sort((a, b) => b.total - a.total);
   const summer = Number(school.date.slice(5, 7)) >= 6 && Number(school.date.slice(5, 7)) <= 8;
   return (
     <>
@@ -169,11 +187,7 @@ function EmulationPanel({ school, classes }: { school: SchoolState; classes: Cla
       <div className="two-columns">
         <section>
           <h3>Điểm thi đua tuần này</h3>
-          <ol className="emulation">
-            {ranked.map((c, i) => (
-              <li key={c}><span className="num">{i + 1}</span><b>{c}</b>{emulation.flagClass === c && <span className="pin-mark">Giữ Cờ thi đua</span>}<span className="num">{Math.round(emulation.points[c] ?? 0)} điểm</span></li>
-            ))}
-          </ol>
+          <ScoreTable rows={rows} flag={emulation.flagClass} />
         </section>
         <section>
           <h3>Tổng kết chào cờ gần nhất</h3>
@@ -181,6 +195,7 @@ function EmulationPanel({ school, classes }: { school: SchoolState; classes: Cla
             <>
               <p className="muted">Sáng {formatDate(last.date)}, {last.indoors ? 'chào cờ trong lớp học vì mưa lớn' : 'chào cờ ngoài sân'}</p>
               {last.leader && <p>Lớp dẫn đầu: <b>{last.leader}</b></p>}
+              {last.table && <ScoreTable rows={last.table} flag={last.leader} />}
               <ul className="notes">
                 {last.praise.map((t) => <li key={t} className="good-text">{t}</li>)}
                 {last.remind.map((t) => <li key={t} className="note-xau">{t}</li>)}
@@ -230,6 +245,8 @@ function RulesPanel({ school }: { school: SchoolState }) {
   const shown = problem ? school.rules : draft;
   return (
     <>
+      <PolicyList school={school} />
+      <h3>Chính sách học kỳ</h3>
       {problem && <p>{problem}</p>}
       <div className="choices choices-two">
         {RULES.map((r) => {
@@ -243,7 +260,7 @@ function RulesPanel({ school }: { school: SchoolState }) {
           );
         })}
       </div>
-      {!problem && <div className="button-row"><button type="button" className="btn btn-primary" onClick={() => game.run((s) => setRules(s, draft))}>Chốt nội quy cho học kỳ này</button></div>}
+      {!problem && <div className="button-row"><button type="button" className="btn btn-primary" onClick={() => game.run((s) => setRules(s, draft))}>Chốt chính sách cho học kỳ này</button></div>}
     </>
   );
 }
@@ -274,7 +291,7 @@ export function ClassPanel({ school }: { school: SchoolState }) {
   const { classId, classes } = useClass(school);
   if (!classId) return <p className="panel-intro">Trường chưa có lớp nào đang học.</p>;
   const mates = classmates(school, classId), best = [...mates].sort((a, b) => standingOf(b).average - standingOf(a).average)[0];
-  const perClass = tab === 'cho_ngoi' || tab === 'can_su' || tab === 'quan_he';
+  const perClass = tab === 'cho_ngoi' || tab === 'can_su' || tab === 'quan_he' || tab === 'so_dau_bai';
   return (
     <>
       <div className="class-bar">
@@ -287,6 +304,8 @@ export function ClassPanel({ school }: { school: SchoolState }) {
         {perClass && <h2>Lớp {classId}{best && tab === 'cho_ngoi' && <span className="muted"> dẫn đầu là {best.fullName} ({RANK_LABEL[standingOf(best).rank]} {formatMark(standingOf(best).average)})</span>}</h2>}
         {tab === 'cho_ngoi' && <SeatingPlan school={school} classId={classId} classes={classes} />}
         {tab === 'can_su' && <OfficersPanel school={school} classId={classId} classes={classes} />}
+        {tab === 'so_dau_bai' && <ClassBook school={school} classId={classId} />}
+        {tab === 'doan' && <UnionPanel school={school} classes={classes} />}
         {tab === 'thi_dua' && <EmulationPanel school={school} classes={classes} />}
         {tab === 'phu_huynh' && <MeetingPanel school={school} />}
         {tab === 'noi_quy' && <RulesPanel key={school.rulesTerm ?? ''} school={school} />}

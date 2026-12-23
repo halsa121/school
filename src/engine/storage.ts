@@ -1,6 +1,7 @@
 import { compressToUTF16, decompressFromUTF16 } from 'lz-string';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { CLUBS, OFFICER_ROLES, RULES } from '../data/classLife';
+import { DEFAULT_POLICIES } from '../data/policies';
 import { LEGACY_FAMILY } from '../data/families';
 import { CONCERNS } from '../data/meeting';
 import { DEFAULT_LOGO, isLogo } from '../data/logos';
@@ -242,6 +243,7 @@ function upgrade(data: SaveData): SaveData {
   const next: SchoolState = {
     ...freshV3(),
     ...school,
+    policies: { ...DEFAULT_POLICIES, ...(Array.isArray(school.rules) && ['thu_dien_thoai', 'khoa_dien_thoai'].some((id) => (school.rules as string[]).includes(id)) ? { dien_thoai: 'thu' as const } : {}), ...record(school.policies, {}) },
     logo: isLogo(school.logo) ? school.logo : DEFAULT_LOGO,
     place,
     uniforms: cleanUniforms(school.uniforms),
@@ -260,7 +262,7 @@ function upgrade(data: SaveData): SaveData {
     meeting: validMeeting(school.meeting) ? school.meeting : null, romances: Array.isArray(school.romances) ? school.romances.filter((r) => isObject(r) && isText(r.a) && isText(r.b) && [1, 2, 3, 4].includes(r.stage)) : [],
     eventLog: Array.isArray(school.eventLog) ? school.eventLog : [], principal: school.principal === 'nu' ? 'nu' : 'nam', rulesTerm: isText(school.rulesTerm) ? school.rulesTerm : null,
     // Bản cũ bật học Thứ 7 bằng nút riêng, nay là một nội quy; khóa điện thoại đổi tên.
-    rules: RULES.map((r) => r.id).filter((id) => (Array.isArray(school.rules) && ((school.rules as string[]).includes(id) || (id === 'thu_dien_thoai' && (school.rules as string[]).includes('khoa_dien_thoai')))) || (id === 'bo_tro_t7' && school.saturdayMorningClasses)),
+    rules: RULES.map((r) => r.id).filter((id) => (Array.isArray(school.rules) && (school.rules as string[]).includes(id)) || (id === 'bo_tro_t7' && school.saturdayMorningClasses)),
     emulation: record(school.emulation, { points: {}, flagClass: null, lastSummary: null }), speech: school.speech ?? null, treats: record(school.treats, {}), festivity: isObject(school.festivity) && isText(school.festivity.key) && [0, 1, 2].includes(school.festivity.tier) ? school.festivity : null,
     lastReport: school.lastReport && 'happinessDelta' in school.lastReport ? school.lastReport : null,
   };

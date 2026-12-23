@@ -132,6 +132,12 @@ export const GAME_CONFIG = {
     night: 0.3, labour: 0.8, outing: 2.5, festival: 0.6, snack: 0.12,
   },
   openDay: { minLevel: 5, scales: { nho: { cost: 5_000_000, count: 0.12, boost: 0.1 }, vua: { cost: 15_000_000, count: 0.3, boost: 0.22 }, lon: { cost: 35_000_000, count: 0.55, boost: 0.38 } } },
+  /** Nội quy: chờ bao nhiêu ngày mới đổi lại, dưới bao nhiêu độ thì rét đậm. */
+  policies: { waitDays: 14, coatBelow: 15, coldJoy: -5, coldAbsence: 1.7, hotJoy: -2.5, stuckJoy: -5 },
+  /** Sổ đầu bài: giữ mấy tuần, xác suất phạm lỗi mỗi tiết, bao nhiêu lần ghi tên trong tháng thì trừ Hạnh kiểm. */
+  classBook: { weeks: 5, offence: 0.0022, lateAfternoon: 0.006, strikes: 3, strikeConduct: 4, strikeWait: 21, cleanMin: 12, signConduct: 0.35, cleanJoy: 0.4, cleanBond: 0.5 },
+  /** Đoàn và lao động. */
+  union: { patrol: 6, untidy: 0.004, memberConduct: 1.5, labourConduct: 0.8, saving: 0.012, savingMax: 0.1 },
   rules: { minLevel: 2, hardshipShare: 0.4, teacherAllowance: 400_000 },
   clubs: { minLevel: 3, max: 2 },
   contest: { date: '01-08', minimum: 7.6, prizes: [{ from: 9.35, name: 'Giải Nhất' }, { from: 8.95, name: 'Giải Nhì' }, { from: 8.6, name: 'Giải Ba' }, { from: 8.25, name: 'Giải Khuyến khích' }] },
