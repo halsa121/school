@@ -871,6 +871,21 @@ body:has(.countdown) .toasts { top: 102px; }
 .comments .link { display: inline; }
 @media (max-width: 720px) { .trips { grid-template-columns: minmax(0, 1fr); } .hud-date { display: none; } }
 
+/* --- Việc của phòng học, sổ đầu bài --- */
+.room-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.modal-body > * { min-width: 0; max-width: 100%; }
+.duty-table { width: 100%; table-layout: fixed; }
+.duty-table th, .duty-table td { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .modal .room-head { padding-right: 86px; }
+  .modal .room-head h2 { font-size: 25px; }
+  .class-book th, .class-book td { padding-inline: 6px; }
+  .class-book .grade-name { display: none; }
+}
+.duty-table .is-now > * { background: #fdeeb8; }
+.oral-mark { display: block; white-space: nowrap; }
+.file-best { font-size: 13px; color: var(--ink-soft); }
+
 /* --- Thi cuối kỳ --- */
 .exam-title { display: flex; align-items: center; gap: 12px; }
 .exam-table td { padding: 8px 10px; }
@@ -878,8 +893,11 @@ body:has(.countdown) .toasts { top: 102px; }
 .exam-table th small { display: block; color: var(--ink-soft); font-size: 12.5px; }
 .exam-table .is-now > * { box-shadow: inset 0 3px 0 #c8463f, inset 0 -3px 0 #c8463f; }
 .exam-table .is-past { opacity: .55; }
-.exam-rooms { display: grid; gap: 12px; }
+.exam-rooms { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.exam-head { padding-right: 0; }
+.event-modal .exam-head h2 { padding-right: 0; font-size: 28px; }
 .exam-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
 .exam-modes .btn { display: grid; gap: 2px; text-align: left; }
 .exam-list { max-height: 260px; overflow: auto; }
 .exam-modal .btn-big { margin-top: 12px; }
+.duty-table .link { text-align: left; }

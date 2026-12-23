@@ -39,6 +39,9 @@ export const GAME_CONFIG = {
     pace: [0.8, 0.95, 1.1, 1.25, 1.42],
     leanCeiling: 0.45,
     leanPace: 0.15,
+    /** Môn giỏi nhất của mỗi em: trần cao hơn và học vào nhanh hơn. */
+    bestCeiling: 0.5,
+    bestPace: 1.12,
     /** Giáo viên giỏi và phòng tốt nâng trần thêm tối đa chừng này. */
     supportCeiling: 0.5,
     /** Khoảng cách tới trần mà từ đó tiến bộ chậm dần. */

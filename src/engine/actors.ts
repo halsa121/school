@@ -28,6 +28,7 @@ import { CUSTOMER_SPOTS, accent, speaksNorth, stallsAt, type Stall } from './ven
 import { leading, phenomenaAt } from './phenomena';
 import { PHENOMENA, type PhenomenonId } from '../data/phenomena';
 import { isHot, isRaining, pouring, weatherToday } from './weather';
+import { lasts, lastingNote } from './lasting';
 import { GAMES, pose as posePlayer, yardGames, type GameKind, type PlayGame } from './play';
 import { charter, curbSpot, dispatch, hashId, ownVehicleOf, stepFleet, transportOf, type OwnVehicle, type Vehicle } from './traffic';
 import { BOARD_READERS, BOARD_SPOTS, CANTEEN_QUEUE, CLASS_SEATS, CORRIDOR_SPOTS, DUTY_SPOTS, SHED_DOOR, GATE_WATCH, REMIND_SPOTS, ROOM_SPOTS, STREET_GATE_X, TEACHING_SPOTS, WASHERS, WORLD, YARD_SPOTS, classroomSeats, floorBaseline, getSlot, parkingSpot, roomRect, STAIR_BAY, stairBays, worldWidth, type Spot } from './worldLayout';
@@ -150,6 +151,8 @@ const FLAG_CLASSES = 16;
 /** Bốn khoảng sân cho lớp học thể dục ngoài trời. */
 const SPORT_FIELDS = [{ x: 52, y: 508 }, { x: 330, y: 500 }, { x: 96, y: 584 }, { x: 350, y: 578 }] as const;
 
+/** Những trò bị cấm khi Hiệu trưởng cấm chơi bóng. */
+const BALLS: readonly GameKind[] = ['da_bong', 'bong_ro'];
 interface Mind { sleepy: boolean; spirit: number }
 /** Đổi chỗ ngồi thì các em đứng dậy chuyển bàn ngay. */
 const seatKeys = new WeakMap<object, number>();
@@ -325,7 +328,7 @@ export class ActorSystem {
     const early = crowded && (phase === 'break' || phase === 'lunch') && (next === 'lesson' || next === 'afternoon');
     // Tiết 1 ở ngoài sân thì cuối giờ truy bài cả lớp xuống sân xếp hàng.
     const gathering = !night && phase === 'review' && minute >= first - (crowded ? 12 : 6);
-    const key = [night ?? '', trip ? trip.trip.id + trip.stage : '', night ? state.nightClasses.map((n) => n.id + n.students.length).join() : '', early, gathering, state.date, wet, flag, club ? state.clubs.join() : '', this.show ? this.show.kind + this.show.turn : '', this.stage, state.grounds.floors, this.stairways.length, seatMapKey(state), examStamp(state), phase, phase === 'lesson' || phase === 'afternoon' ? period : '', state.rooms.map((r) => r.id + r.level + r.classId).join(), state.students.length, state.students[0]?.classId, state.teachers.map((t) => t.id + t.homeroomClass).join()].join('|');
+    const key = [night ?? '', trip ? trip.trip.id + trip.stage : '', night ? state.nightClasses.map((n) => n.id + n.students.length).join() : '', early, gathering, state.date, wet, flag, club ? state.clubs.join() : '', this.show ? this.show.kind + this.show.turn : '', this.stage, state.grounds.floors, this.stairways.length, seatMapKey(state), examStamp(state), JSON.stringify(state.lasting), JSON.stringify(state.duty), phase, phase === 'lesson' || phase === 'afternoon' ? period : '', state.rooms.map((r) => r.id + r.level + r.classId).join(), state.students.length, state.students[0]?.classId, state.teachers.map((t) => t.id + t.homeroomClass).join()].join('|');
     if (key === this.key) return;
     this.schoolDay = !night && !trip && (kind === 'school' || kind === 'half');
     this.visit = this.remind = null;
@@ -652,6 +655,13 @@ export class ActorSystem {
       let field = 0;
       for (const lesson of lessonsAt(state, state.date, period ?? 0)) {
         const mates = classes.get(lesson.classId) ?? [], room = roomOf.get(lesson.classId);
+        const [openClass, openUntil] = lastingNote(state, 'ngoai_san');
+        if (openClass === lesson.classId && this.minute < Number(openUntil) && !wet) {
+          // Mất điện, cả lớp ngồi dưới bóng cây nghe giảng tiếp.
+          mates.forEach((s, i) => plan.set(s.id, { x: 316 + (i % 9) * 19 + (Math.floor(i / 9) % 2) * 8, y: 512 + Math.floor(i / 9) * 15, zone: 'yard', pose: 'sit_floor', facing: -1 }));
+          if (lesson.teacher) { teaching.add(lesson.teacher.id); plan.set(lesson.teacher.id, { x: 288, y: 522, zone: 'yard', pose: 'teach', facing: 1 }); }
+          continue;
+        }
         const drill = lesson.subject.id === 'the_chat' || lesson.subject.id === 'quoc_phong';
         const turn = drill ? field++ : 0, inHall = drill && storm && hall !== undefined && turn < (gym ? 3 : 2), wide = gym ? 90 : 120, perRow = gym ? 5 : 6;
         const outdoors = drill && !storm, at = SPORT_FIELDS[turn % SPORT_FIELDS.length] ?? SPORT_FIELDS[0], shift = Math.floor(turn / SPORT_FIELDS.length) * 11;
@@ -713,7 +723,7 @@ export class ActorSystem {
       for (const s of present) { const seat = seatOf(s); if (seat) plan.set(s.id, lateToday(state, jam, s) && this.schoolDay ? { ...seat, task: 'chay_muon' } : seat); }
       // Trực nhật tới sớm quét lớp, lau bảng; lớp đông thì thêm một bạn kê bàn.
       if (this.schoolDay) for (const [classId, mates] of classes) {
-        const room = roomOf.get(classId), early = mates.filter((s) => !lateToday(state, jam, s)), [sweeper, wiper] = dutyPair(state, early), board = BOARD_SPOTS[0];
+        const room = roomOf.get(classId), early = mates.filter((s) => !lateToday(state, jam, s)), [sweeper, wiper] = dutyPair(state, state.students.filter((s) => s.classId === classId), (s) => early.includes(s)), board = BOARD_SPOTS[0];
         if (!room || !sweeper || !wiper || !board) continue;
         plan.set(sweeper.id, inRoom(room, DUTY_SPOTS.quet_lop));
         plan.set(wiper.id, inRoom(room, { ...board, task: 'lau_bang' }));
@@ -781,7 +791,7 @@ export class ActorSystem {
     ];
     for (const room of state.rooms) if (!['phong_hoc', 'phong_giao_vien', 'phong_hieu_truong', 'san_the_duc', ...(this.games.some((g) => g.id.startsWith('nha_tap')) ? ['nha_the_chat'] : [])].includes(room.type)) spots.push(...ROOM_SPOTS[room.type].map((s) => inRoom(room, s)));
     // Xếp hàng ở căng tin, đọc bảng tin, rửa tay: mỗi nhóm đi cùng nhau, chừa phần lớn các em cho trò chơi.
-    const canteen = state.rooms.find((r) => r.type === 'can_tin'), spare = pool.length * 0.35;
+    const canteen = lasts(state, 'dong_can_tin') ? undefined : state.rooms.find((r) => r.type === 'can_tin'), spare = pool.length * 0.35;
     const group = (list: readonly Placement[], share: number) => { if (pool.length - list.length < spare || !this.rng.chance(share)) return; for (const spot of list) { const s = pool.pop(); if (s) plan.set(s.id, spot); } };
     if (canteen) group(CANTEEN_QUEUE.map((s) => inRoom(canteen, s)), 0.9);
     if (!wet && !this.show) {
@@ -797,6 +807,7 @@ export class ActorSystem {
     // Luôn chừa vài bạn đi dạo, vào căn tin hoặc thư viện.
     const strollers = Math.floor(pool.length * 0.15);
     for (const g of wet || this.show || drill ? [] : yardGames(court !== undefined, this.rng, this.stage, basketDay(state.date))) {
+      if (BALLS.includes(g.kind) && lasts(state, 'cam_bong')) continue;
       if (pool.length - strollers < GAMES[g.kind].players.length) continue;
       join(g.kind, g.kind, 'yard', g.x, g.y, g.kind === 'da_bong' || g.kind === 'bong_ro' || g.kind === 'da_cau' ? 'nam' : g.kind === 'nhay_day' || g.kind === 'o_an_quan' ? 'nu' : undefined, g.kind === 'da_bong' || g.kind === 'bong_ro' ? 'ao_clb' : g.kind === 'cau_long' ? 'the_duc' : undefined);
     }
@@ -898,7 +909,7 @@ export class ActorSystem {
       const pool = clubMembers(state, 'the_thao').filter(free);
       for (const g of yardGames(state.rooms.some((r) => r.type === 'san_the_duc'), this.rng, false, basketDay(state.date))) {
         const { players } = GAMES[g.kind];
-        if (!['da_cau', 'da_bong', 'cau_long', 'bong_ro'].includes(g.kind) || pool.length < players.length || g.x > 330) continue;
+        if (!['da_cau', 'da_bong', 'cau_long', 'bong_ro'].includes(g.kind) || pool.length < players.length || g.x > 330 || (BALLS.includes(g.kind) && lasts(state, 'cam_bong'))) continue;
         const team = pool.splice(0, players.length);
         team.forEach((s, i) => { const p = players[i]; if (p) plan.set(s.id, { x: g.x + p.dx, y: g.y + p.dy, zone: 'yard', pose: 'wave', facing: p.facing, costume: g.kind === 'da_bong' || g.kind === 'bong_ro' ? 'ao_clb' : 'the_duc' }); });
         this.games.push({ id: `nhom_${g.kind}`, kind: g.kind, zone: 'yard', x: g.x, y: g.y, players: team.map((s) => s.id), clock: null });

@@ -300,6 +300,7 @@ function Book({ id, owner, school }: { id: string; owner: Owner; school: SchoolS
                 <div><dt>Dân tộc</dt><dd>{ethnicityLabel(owner.ethnicity)}</dd></div>
                 <div><dt>Quê quán</dt><dd>{owner.hometown}</dd></div>
                 <div><dt>Khóa học</dt><dd>{owner.cohort}{now && `, đang học lớp ${now.classId}`}</dd></div>
+                {person?.best && <div><dt>Môn giỏi nhất</dt><dd>{getSubject(person.best).name}</dd></div>}
                 <div><dt>Tiềm năng</dt><dd>{owner.potential}</dd></div>
                 {person?.unionSince && <div><dt>Đoàn viên</dt><dd>Kết nạp ngày {formatDate(person.unionSince)}</dd></div>}
                 {person?.discipline?.map((d) => <div key={`${d.on}${d.text}`}><dt>Kỷ luật</dt><dd>{d.text}, {formatDate(d.on)}</dd></div>)}

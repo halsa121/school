@@ -12,6 +12,7 @@ import { hashId } from './hash';
 import { sweethearts } from './relations';
 import { newRng, type Rng } from './rng';
 import { calendarOf, dayKindOf, lessonsAt, subjectOfLesson, type Lesson, finalExamNear, papersOn } from './timetable';
+import { lasts } from './lasting';
 import { examLift } from './exams';
 import { isCold, isHot, isRaining, weatherToday } from './weather';
 import { bellsOf } from './bells';
@@ -26,7 +27,7 @@ const M = GAME_CONFIG.marks;
 const E = GAME_CONFIG.roomEffects;
 const C = GAME_CONFIG.cooling;
 
-export const bestRoom = (state: Pick<SchoolState, 'rooms'>, type: RoomTypeId): number => state.rooms.reduce((best, r) => (countsAs(r.type, type) && r.level > best ? r.level : best), 0);
+export const bestRoom = (state: Pick<SchoolState, 'rooms'> & Partial<Pick<SchoolState, 'date' | 'lasting'>>, type: RoomTypeId): number => type === 'can_tin' && state.date && lasts({ date: state.date, ...(state.lasting ? { lasting: state.lasting } : {}) }, 'dong_can_tin') ? 0 : state.rooms.reduce((best, r) => (countsAs(r.type, type) && r.level > best ? r.level : best), 0);
 const roomEffect = (state: Pick<SchoolState, 'rooms'>, type: RoomTypeId, values: readonly number[]): number => scaled(values, bestRoom(state, type));
 
 // ---------------------------------------------------------------------------
@@ -35,7 +36,7 @@ const roomEffect = (state: Pick<SchoolState, 'rooms'>, type: RoomTypeId, values:
 
 /** Hôm nay em có nghỉ học không. Trời rét, mưa dễ ốm hơn; tủ thuốc trong lớp, Phòng Y tế và sân thể dục giúp đỡ ốm. */
 export function isAbsent(state: SchoolState, student: Student): boolean {
-  if (student.suspendedUntil && student.suspendedUntil > state.date) return true;
+  if ((student.suspendedUntil && student.suspendedUntil > state.date) || (student.restUntil && student.restUntil > state.date)) return true;
   const roll = hashId(student.id + state.date, 91);
   if (roll > 0.12) return false;
   const w = weatherToday(state);
@@ -59,12 +60,12 @@ export function teachingFactor(teacher: Teacher | null, subject: SubjectDef): nu
   return (0.5 + s.chuyenMon / 100) * (0.92 + s.truyenCamHung / 700) * (1 + sumTraitPercent(teacher.traits, 'teachingPower') / 100) * (s.doBen < 25 ? 0.8 : 1) * fit;
 }
 
-export function ceilingOf(student: Pick<Student, 'id' | 'traits' | 'potential'>, subject: SubjectDef, teacher: Teacher | null, classroomLevel: number): number {
+export function ceilingOf(student: Pick<Student, 'id' | 'traits' | 'potential' | 'best'>, subject: SubjectDef, teacher: Teacher | null, classroomLevel: number): number {
   const { tier, lean } = student.potential;
   const leaning = lean === 'toan_dien' ? L.leanCeiling * 0.45 : lean === subject.field ? L.leanCeiling : 0;
   const support = (clamp(((teacher?.stats.chuyenMon ?? 40) - 50) / 45, 0, 1) + (classroomLevel - 1) / 9) / 2;
-  const strong = strongSubjects(student), tilt = strong.length === 0 ? 0 : sumEffect(student.traits, 'lopsided', (e) => (strong.includes(scoredIndex(subject.id)) ? e.strong : e.weak));
-  return Math.min(10, (L.ceiling[tier - 1] ?? 7) + leaning + tilt + support * L.supportCeiling);
+  const best = student.best === subject.id ? L.bestCeiling : 0, strong = strongSubjects(student), tilt = strong.length === 0 ? 0 : sumEffect(student.traits, 'lopsided', (e) => (strong.includes(scoredIndex(subject.id)) ? e.strong : e.weak));
+  return Math.min(10, (L.ceiling[tier - 1] ?? 7) + leaning + tilt + best + support * L.supportCeiling);
 }
 
 /** Sức học tăng sau một tiết: người dạy, phòng học, tiềm năng, tinh thần và khoảng cách còn lại tới trần. */
@@ -72,7 +73,7 @@ export function lessonGain(student: Student, subject: SubjectDef, teacher: Teach
   const index = scoredIndex(subject.id), now = student.mastery[index] ?? 0;
   const room = 1 + scaled(E.classroom, classroomLevel) / 100;
   const { tier, lean } = student.potential;
-  const talent = (L.pace[tier - 1] ?? 1) * (1 + (lean === subject.field ? L.leanPace : lean === 'toan_dien' ? L.leanPace * 0.4 : 0)) * (1 + sumEffect(student.traits, 'learn', (e) => (e.field === subject.field || e.field === 'toan_dien' ? e.percent : 0)) / 100 + sumEffect(student.traits, 'learnSubject', (e) => (e.subject === subject.id ? e.percent : 0)) / 100);
+  const talent = (L.pace[tier - 1] ?? 1) * (student.best === subject.id ? L.bestPace : 1) * (1 + (lean === subject.field ? L.leanPace : lean === 'toan_dien' ? L.leanPace * 0.4 : 0)) * (1 + sumEffect(student.traits, 'learn', (e) => (e.field === subject.field || e.field === 'toan_dien' ? e.percent : 0)) / 100 + sumEffect(student.traits, 'learnSubject', (e) => (e.subject === subject.id ? e.percent : 0)) / 100);
   const space = clamp((ceilingOf(student, subject, teacher, classroomLevel) - now) / L.easing, 0, 1);
   const lessons = (subject.weekly[0] + subject.weekly[1]) * L.schoolWeeks;
   return (L.perYear / lessons) * teachingFactor(teacher, subject) * room * talent * (1 + driving * L.driveBonus) * (1 + extraPercent / 100) * space;
@@ -186,7 +187,7 @@ export function runPeriod(state: SchoolState, period: number, power: number): Pe
     const helpers = list.reduce((sum, s) => sum + sumTraitPercent(s.traits, 'mateLearn'), 0);
     const extra = schoolwide + functionRoomPercent(state, subject, afternoon) + Math.min(6, helpers) + officerPower(state, classId, 'lop_pho_hoc_tap', list) * 2 + teachingLift(state, subject.group) + (combo && combo.field === subject.field ? GAME_CONFIG.combos.lift : 0) + (state.policies.dien_thoai === 'tra_cuu' && LOOKUP.includes(subject.id) ? 8 : 0);
     const present = list.filter((s) => !isAbsent(state, s)), strict = lesson.teacher ? sumEffect(lesson.teacher.traits, 'marks', (e) => e.value) : 0, calm = officerPower(state, classId, 'lop_truong', list);
-    lines.push([classId, writeLine(state, { classId, subject: subject.id, teacher: lesson.teacher, period, mates: list, present, calm, hot, sleepy: (s) => slipOf(state, s) === 'ngu_gat' })]);
+    const line = writeLine(state, { classId, subject: subject.id, teacher: lesson.teacher, period, mates: list, present, calm, hot, sleepy: (s) => slipOf(state, s) === 'ngu_gat' }), oral: [string, number][] = [];
     const quiz = quizDue(state, classId, subject) && !list.some((s) => s.books[semester].marks[index]?.[1] !== null);
     // Mỗi tiết gọi vài em chưa có điểm miệng lên bảng.
     const weekly = Math.max(1, subject.weekly[0]);
@@ -205,10 +206,11 @@ export function runPeriod(state: SchoolState, period: number, power: number): Pe
         next = recordMark(next, semester, index, kind, mark);
         if (mark >= 9) points[classId] = (points[classId] ?? 0) + 2;
         else if (mark < 4) points[classId] = (points[classId] ?? 0) - 1;
-        if (kind === 'mieng' && rng.chance(0.3 / lessons.length)) feed.push({ icon: 'thi', text: `${s.fullName.split(' ').slice(-2).join(' ')} (${classId}) lên bảng môn ${subject.name}: ${formatMark(mark)} điểm`, tone: mark >= 8 ? 'tot' : mark < 5 ? 'xau' : 'trung_tinh' });
+        if (kind === 'mieng') oral.push([s.id, mark]);
       }
       changed.set(s.id, next);
     }
+    lines.push([classId, { ...line, ...(oral.length ? { mieng: oral } : {}), ...(quiz ? { p15: true as const } : {}) }]);
     if (quiz && (lessons.length < 4 || rng.chance(2 / lessons.length))) feed.push({ icon: 'thi', text: `Lớp ${classId} kiểm tra 15 phút môn ${subject.name}`, tone: 'trung_tinh' });
   }
   return {

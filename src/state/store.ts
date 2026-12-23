@@ -23,7 +23,7 @@ export type PanelId =
   | 'lich' | 'goc_tam_su' | 'cuu_hs' | 'tu_cup' | 'ngay_nghi' | 'quan_ly' | 'cai_dat';
 
 export type StaffTab = 'gv' | 'chuc_vu' | 'ho_so' | 'nv';
-export type ClassTab = 'cho_ngoi' | 'can_su' | 'quan_he' | 'thi_dua' | 'phu_huynh' | 'noi_quy' | 'nhom' | 'so_dau_bai' | 'doan';
+export type ClassTab = 'cho_ngoi' | 'can_su' | 'quan_he' | 'thi_dua' | 'phu_huynh' | 'noi_quy' | 'nhom' | 'doan';
 /** Đoạn hội thoại người chơi muốn nghe. */
 export type DialogueRequest = { kind: 'du_gio'; classId: ClassId } | { kind: 'tro_chuyen'; studentId: string } | { kind: 'nghe_lom'; ids: [string, string]; turn: number } | { kind: 'hang_quan'; vendorId: string };
 
@@ -66,6 +66,8 @@ export interface GameStore {
   classTab: ClassTab;
   staffTab: StaffTab;
   openRoomId: string | null;
+  /** Sổ đầu bài của lớp nào đang mở, và phòng để quay lại khi gấp sổ. */
+  classBook: { classId: ClassId; roomId: string | null } | null;
   dialogue: DialogueRequest | null;
   /** Hiệu trưởng là thầy hay cô. */
   principal: Gender;
@@ -119,6 +121,7 @@ function initialStore(): GameStore {
     classTab: 'cho_ngoi',
     staffTab: 'gv',
     openRoomId: null,
+    classBook: null,
     dialogue: null,
     principal: 'nam',
     feed: [],
@@ -198,7 +201,7 @@ function apply(result: AdvanceResult): void {
 
 function enter(school: SchoolState): void {
   actorSystem.reset();
-  set({ school, minute: school.minuteOfDay, phase: 'school', schoolName: school.name, schoolLogo: school.logo, place: school.place, uniforms: school.uniforms, speed: 1, panel: null, placing: null, buildSlot: null, openPersonId: null, openBookId: null, classId: null, openRoomId: null, dialogue: null, principal: school.principal, feed: [], outcome: null, showReport: false });
+  set({ school, minute: school.minuteOfDay, phase: 'school', schoolName: school.name, schoolLogo: school.logo, place: school.place, uniforms: school.uniforms, speed: 1, panel: null, placing: null, buildSlot: null, openPersonId: null, openBookId: null, classId: null, openRoomId: null, classBook: null, dialogue: null, principal: school.principal, feed: [], outcome: null, showReport: false });
 }
 
 export const game = {
@@ -225,8 +228,10 @@ export const game = {
   openDialogue: (dialogue: DialogueRequest | null) => set({ dialogue }),
   setUniforms: (uniforms: UniformConfig) => set({ uniforms }),
   goTo: (phase: Phase) => set({ phase, openPersonId: null, openRoomId: null }),
-  openPerson: (openPersonId: string | null) => set({ openPersonId, openRoomId: null, openBookId: null }),
+  openPerson: (openPersonId: string | null) => set({ openPersonId, openRoomId: null, openBookId: null, classBook: null }),
   openBook: (openBookId: string | null) => set({ openBookId, openPersonId: null, openRoomId: null }),
+  openClassBook: (classId: ClassId) => set({ classBook: { classId, roomId: store.openRoomId }, openRoomId: null, openPersonId: null }),
+  closeClassBook: () => set({ openRoomId: store.classBook?.roomId ?? null, classBook: null }),
   selectClass: (classId: ClassId) => set({ classId }),
   openClassTab: (classTab: ClassTab) => set({ classTab, panel: 'lop_hoc', placing: null, buildSlot: null }),
   openStaffTab: (staffTab: StaffTab) => set({ staffTab, panel: 'nhan_su', placing: null, buildSlot: null }),

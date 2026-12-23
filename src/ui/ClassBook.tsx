@@ -3,9 +3,12 @@ import { GRADES, LESSON_NOTES, OFFENCES } from '../data/classBook';
 import { getSubject } from '../data/subjects';
 import { isCleanWeek, mondayOf, signBooks, signProblem, weekPoints } from '../engine/classBook';
 import { WEEKDAY_NAMES } from '../engine/scheduler';
-import { game } from '../state/store';
+import { game, useGame } from '../state/store';
 import type { BookLine, ClassId, SchoolState } from '../types';
 import { formatDate } from '../utils/date';
+import { formatMark } from '../engine/grades';
+import { Modal } from './common';
+import { InfoButton } from './Info';
 
 const GRADE_NAME = new Map(GRADES.map((g) => [g.id, g.name]));
 const shortName = (name: string) => name.split(' ').slice(-2).join(' ');
@@ -13,20 +16,34 @@ const shortName = (name: string) => name.split(' ').slice(-2).join(' ');
 function Line({ school, line, first }: { school: SchoolState; line: BookLine; first: number }) {
   const period = line.o % 8, teacher = school.teachers.find((t) => t.id === line.gv);
   const named = (line.ten ?? []).flatMap(([id, what]) => { const s = school.students.find((x) => x.id === id); return s ? [{ s, what }] : []; });
+  const oral = (line.mieng ?? []).flatMap(([id, mark]) => { const s = school.students.find((x) => x.id === id); return s ? [{ s, mark }] : []; });
   return (
     <tr>
       {first > 0 && <th scope="row" rowSpan={first}>{WEEKDAY_NAMES[Math.floor(line.o / 8)]}</th>}
       <td className="num">{period < 5 ? period + 1 : `C${period - 4}`}</td>
       <td><b>{getSubject(line.mon).short}</b><small className="cell-note">{teacher ? shortName(teacher.fullName) : line.gv ? 'Đã nghỉ dạy' : 'Tự học'}</small></td>
-      <td className="num">{line.cp + line.kp === 0 ? 'Đủ' : line.cp + line.kp}{line.cp + line.kp > 0 && <small className="cell-note">{[line.cp ? `${line.cp} có phép` : '', line.kp ? `${line.kp} không phép` : ''].filter(Boolean).join(', ')}</small>}</td>
-      <td><span className={`lesson-grade is-${line.xl}`}>{line.xl}</span> {GRADE_NAME.get(line.xl)}</td>
-      <td>{LESSON_NOTES[line.xl][line.nx] ?? ''}{named.map(({ s, what }) => <button key={s.id} type="button" className="link book-name-tag" onClick={() => game.openPerson(s.id)}>{shortName(s.fullName)} {OFFENCES[what]}</button>)}</td>
+      <td>{line.cp + line.kp === 0 ? 'Đủ' : [line.cp ? `${line.cp} có phép` : '', line.kp ? `${line.kp} không phép` : ''].filter(Boolean).join(', ')}</td>
+      <td><span className={`lesson-grade is-${line.xl}`}>{line.xl}</span> <span className="grade-name">{GRADE_NAME.get(line.xl)}</span></td>
+      <td>{LESSON_NOTES[line.xl][line.nx] ?? ''}{line.p15 && <small className="cell-note">Kiểm tra 15 phút</small>}{named.map(({ s, what }) => <button key={s.id} type="button" className="link book-name-tag" onClick={() => game.openPerson(s.id)}>{shortName(s.fullName)} {OFFENCES[what]}</button>)}</td>
+      <td>{oral.map(({ s, mark }) => <button key={s.id} type="button" className="link oral-mark" onClick={() => game.openPerson(s.id)}>{shortName(s.fullName)} <b className={mark >= 8 ? 'good-text' : mark < 5 ? 'bad-text' : ''}>{formatMark(mark)}</b></button>)}</td>
     </tr>
   );
 }
 
-/** Sổ đầu bài của một lớp: tuần này và bốn tuần trước, cùng nút ký duyệt cho cả trường. */
-export function ClassBook({ school, classId }: { school: SchoolState; classId: ClassId }) {
+/** Sổ đầu bài là một cuốn sổ riêng, mở từ phòng học của lớp; gấp sổ thì về lại phòng ấy. */
+export function ClassBookModal() {
+  const open = useGame((s) => s.classBook), school = useGame((s) => s.school);
+  if (!open || !school) return null;
+  return (
+    <Modal label={`Sổ đầu bài lớp ${open.classId}`} className="modal-wide" onClose={game.closeClassBook}>
+      <header className="room-head"><h2>Sổ đầu bài lớp {open.classId}</h2><InfoButton page="lop_so_dau_bai" /></header>
+      <ClassBook key={open.classId} school={school} classId={open.classId} />
+    </Modal>
+  );
+}
+
+/** Tuần này và bốn tuần trước, cùng nút ký duyệt cho cả trường. */
+function ClassBook({ school, classId }: { school: SchoolState; classId: ClassId }) {
   const weeks = school.classBooks[classId] ?? [], [monday, setMonday] = useState<string | null>(null);
   const week = weeks.find((w) => w.monday === monday) ?? weeks[0], problem = signProblem(school), size = school.students.filter((s) => s.classId === classId).length;
   const days = new Map<number, number>();
@@ -51,7 +68,7 @@ export function ClassBook({ school, classId }: { school: SchoolState; classId: C
           {week.monday !== mondayOf(school.date) && isCleanWeek(week) && <p className="good-text"><b>Tuần học Tốt — Sổ đầu bài Sạch</b></p>}
           <div className="table-scroll">
             <table className="class-book">
-              <thead><tr><th>Thứ</th><th>Tiết</th><th>Môn</th><th>Vắng</th><th>Xếp loại</th><th>Nhận xét</th></tr></thead>
+              <thead><tr><th>Thứ</th><th>Tiết</th><th>Môn</th><th>Vắng</th><th>Xếp loại</th><th>Nhận xét</th><th>Điểm miệng</th></tr></thead>
               <tbody>{week.lines.map((l) => { const day = Math.floor(l.o / 8), first = seen.has(day) ? 0 : days.get(day) ?? 0; seen.add(day); return <Line key={l.o} school={school} line={l} first={first} />; })}</tbody>
             </table>
           </div>

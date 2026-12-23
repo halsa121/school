@@ -140,10 +140,13 @@ type OldStudent = Student & { stats?: Record<string, number>; examHistory?: unkn
 /** Chỉ số 0–100 cũ quy về sức học thang 10: 33 thành 5,5; 60 thành 7,1; 85 thành 8,6. */
 const toTen = (value: number) => clamp(3.5 + value * 0.06, 1, 9.9);
 
+/** Bản lưu cũ chưa ghi môn giỏi nhất: lấy môn đang học khá nhất. */
+const topSubject = (mastery: readonly number[]) => SCORED_SUBJECTS[mastery.indexOf(Math.max(...mastery))] ?? 'toan';
+
 function upgradeStudent(raw: OldStudent, date: string, enrolled: boolean): Student {
   const { stats, examHistory, ...rest } = raw;
   const base = { ...rest, appearance: modernize(raw.appearance as unknown as Json), ethnicity: isText(raw.ethnicity) ? raw.ethnicity : 'kinh', fondness: number(raw.fondness, 45 + Math.round(hashId(raw.id, 303) * 20)), traits: modernTraits(raw.traits), family: { ...raw.family, backgroundId: LEGACY_FAMILY[raw.family.backgroundId] ?? raw.family.backgroundId } };
-  if (!stats) return { ...base, books: raw.books.map(unpackBook) as Student['books'], records: unpackRecords(raw.records) };
+  if (!stats) return { ...base, best: base.best ?? topSubject(base.mastery), books: raw.books.map(unpackBook) as Student['books'], records: unpackRecords(raw.records) };
   // Bản cũ: chia ba chỉ số học thuật về từng nhóm môn, lệch nhẹ theo từng em cho tự nhiên.
   const source: Record<string, number> = { toan: stats.tuDuy ?? 40, ly: stats.tuDuy ?? 40, hoa: stats.tuDuy ?? 40, sinh: stats.tuDuy ?? 40, tin: stats.sangTao ?? 40, cong_nghe: stats.sangTao ?? 40 };
   const mastery = SCORED_SUBJECTS.map((id, i) => clamp(toTen(source[id] ?? stats.ngonNgu ?? 40) + (hashId(raw.id, 200 + i) - 0.5) * 0.8, 1, 9.9));
@@ -151,7 +154,7 @@ function upgradeStudent(raw: OldStudent, date: string, enrolled: boolean): Stude
   const lean: PotentialLean = roll < 0.18 ? 'toan_dien' : best === stats.tuDuy ? 'tu_nhien' : best === stats.ngonNgu ? 'xa_hoi' : 'sang_tao';
   const tier = clamp(1 + Math.floor(hashId(raw.id, 301) * 2.6 + Math.max(0, best - 45) / 22), 1, 5) as PotentialTier;
   const student: Student = {
-    ...base, mastery, potential: { tier, lean }, tested: (examHistory?.length ?? 0) * SCORED_SUBJECTS.length, conduct: clamp(stats.kyLuat ?? 60, 0, 100), books: emptyBooks(), absences: 0,
+    ...base, mastery, best: topSubject(mastery), potential: { tier, lean }, tested: (examHistory?.length ?? 0) * SCORED_SUBJECTS.length, conduct: clamp(stats.kyLuat ?? 60, 0, 100), books: emptyBooks(), absences: 0,
     entryAverage: Math.round(clamp(mean(mastery) - 0.2, 4.5, 9.5) * 10) / 10, records: [], awards: [], drive: null,
   };
   return enrolled ? backfillBooks(student, date, new Rng(Math.floor(hashId(raw.id, 302) * 1e9))) : student;

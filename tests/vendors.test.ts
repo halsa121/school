@@ -103,7 +103,7 @@ describe('hàng rong trước cổng', () => {
   it('học sinh ghé mua, cầm quà đi rồi vẫn vào lớp đúng giờ; tan học đứng ăn rồi mới về, chiều về hết', () => {
     const shoppers = new Set<string>(), carriers = new Set<string>(), eaters = new Set<string>();
     let cries = 0;
-    for (const date of ['2026-09-08', '2026-09-09', '2026-09-10']) {
+    for (const date of ['2026-09-08', '2026-09-09', '2026-09-10', '2026-09-14', '2026-09-15']) {
     const s = on(date), system = new ActorSystem();
     for (let minute = GAME_CONFIG.dayStartMinute; minute < 1200; minute += 0.5) {
       system.sync(s, minute);

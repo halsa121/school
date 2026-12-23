@@ -6,10 +6,10 @@ import { DISCIPLINE_FOLLOW_UPS } from '../data/discipline';
 import { STAFF_FOLLOW_UPS } from '../data/eventsStaff';
 import { MAX_ROOM_LEVEL, ROOM_DEFS, countsAs, scaled } from '../data/rooms';
 import { fillText, politeName } from '../utils/names';
-import type { ActiveEvent, Confession, ConfessionCondition, ConfessionTemplate, EventChoice, EventEffect, GameEvent, Room, SchoolState, Student, StudentTest, Teacher, TeacherStatKey } from '../types';
+import type { ActiveEvent, Confession, ConfessionCondition, ConfessionTemplate, EventChoice, EventEffect, GameEvent, LastingId, MarkEffect, Room, SchoolState, Student, StudentTest, Teacher, TeacherStatKey } from '../types';
 import { addDays, diffDays } from '../utils/date';
 import { clamp, formatVND } from '../utils/format';
-import { FIELD_LABEL, fieldIndexes } from '../data/subjects';
+import { FIELD_LABEL, SCORED_SUBJECTS, fieldIndexes, getSubject } from '../data/subjects';
 import { spend, type ActionResult } from './actions';
 import { CONFLICT_AFFINITY, addDrive, groupByClass, inConflict } from './classLife';
 import { reputationChange, withReputation } from './fame';
@@ -23,7 +23,10 @@ import { isCold, isHot, weatherToday } from './weather';
 import { monthlySalaryCost } from './economy';
 import { removeTeacher, retireTeacher, settleContract, suspendTeacher } from './staff';
 import { enqueueEvent as pushEvent } from './eventQueue';
-import type { Rng } from './rng';
+import { bellsOf } from './bells';
+import { changeMarks, changeStudents, marksChanged, paperTaken } from './consequences';
+import { lasts } from './lasting';
+import { newRng, type Rng } from './rng';
 import { roleStatus } from './workers';
 import { truancy } from './gates';
 import { keepYearbook } from './wishes';
@@ -103,6 +106,8 @@ function isEligible(state: SchoolState, event: GameEvent): boolean {
   if (t.requiresRoom && !state.rooms.some((r) => r.type === t.requiresRoom)) return false;
   if (t.requiresAlumni && state.alumni.length === 0) return false;
   if (t.duringExam && !isExamDay(state.date)) return false;
+  if (t.afternoon && state.minuteOfDay < bellsOf(state).noon + 30) return false;
+  if ((event.id === 'mat_dien_kiem_tra' || event.id === 'mat_dien_ca_chieu') && lasts(state, 'may_phat')) return false;
   if (t.roomBelow && !state.rooms.some((r) => r.type === t.requiresRoom && r.level < (t.roomBelow ?? 0))) return false;
   if (t.beforeExamDays) {
     const left = calendarOf(state.date).filter((e) => e.kind === 'thi').map((e) => diffDays(state.date, e.start)).filter((d) => d > 0);
@@ -113,7 +118,11 @@ function isEligible(state: SchoolState, event: GameEvent): boolean {
   return true;
 }
 
-export const enqueueEvent = (state: SchoolState, active: ActiveEvent): SchoolState => pushEvent(state, active, getEvent(active.eventId).trigger.cooldownDays);
+/** Xếp một chuyện vào hàng chờ; việc nào đã xảy ra trước khi tới tai Hiệu trưởng thì thấy ngay trong trường. */
+export function enqueueEvent(state: SchoolState, active: ActiveEvent): SchoolState {
+  const event = getEvent(active.eventId), next = pushEvent(state, active, event.trigger.cooldownDays);
+  return next === state || !event.start ? next : event.start.reduce((s, effect) => applyEffect(s, active, effect, newRng(state, 52)), next);
+}
 
 /** Sự kiện đến hạn từ quyết định trước, sự kiện ngày cố định; luôn chạy dù tua nhanh. */
 export function triggerDueEvents(state: SchoolState, rng: Rng): SchoolState {
@@ -164,6 +173,8 @@ export function fillEventText(state: SchoolState, active: ActiveEvent, text: str
     gvcn: polite(homeroom, 'giáo viên chủ nhiệm'),
     lop: classId,
     truong: state.name,
+    mon: getSubject(SCORED_SUBJECTS[paperTaken(state)?.subject ?? 0] ?? 'van').name,
+    diem: String(Math.max(7, ...(student(0)?.books.flatMap((b) => b.marks.flatMap((m) => m.filter((v): v is number => v !== null && v <= 9))) ?? []))).replace('.', ','),
     ket_qua: matchStory(state, active.eventId),
     ky_thi: placeInfo(state.place).contest,
     doi_thu: placeInfo(state.place).rivals[0] ?? 'Trường bên cạnh',
@@ -216,6 +227,12 @@ function applyEffect(state: SchoolState, active: ActiveEvent, effect: EventEffec
       return active.teacherIds.reduce((s, id) => removeTeacher(s, id, 'cho_thoi_viec'), state);
     case 'suspendTeacher':
       return active.teacherIds.reduce((s, id) => suspendTeacher(s, id, effect.days), state);
+    case 'restTeacher':
+      return active.teacherIds.reduce((s, id) => suspendTeacher(s, id, effect.days, true), state);
+    case 'mark':
+      return changeMarks(state, active, effect, rng);
+    case 'hair': case 'fringe': case 'seat': case 'duty': case 'restStudent': case 'lasting':
+      return changeStudents(state, active, effect, rng);
     case 'contract':
       return active.teacherIds.reduce((s, id) => settleContract(s, id, effect.act), state);
     case 'retire':
@@ -260,8 +277,8 @@ export function resolveEvent(state: SchoolState, choice: EventChoice, rng: Rng):
   const active = state.eventQueue[0];
   if (!active) return { state, ok: false, message: 'Không có sự kiện nào đang chờ.' };
   const event = getEvent(active.eventId);
-  const outcome = fillEventText(state, active, choice.outcome);
   let next = choice.effects.reduce((s, effect) => applyEffect(s, active, effect, rng), state);
+  const outcome = [fillEventText(state, active, choice.outcome), ...marksChanged(state, next, active.studentIds)].join(' ');
   const note = { date: state.date, text: `${fillEventText(state, active, event.title)}: ${fillEventText(state, active, choice.label)}.`, tone: 'trung_tinh' as const };
   next = {
     ...next,
@@ -279,6 +296,14 @@ const STAT_NAMES: Record<TeacherStatKey, string> = {
   chuyenMon: 'Chuyên môn', truyenCamHung: 'Truyền cảm hứng', doBen: 'Độ bền', haiLong: 'Hài lòng',
 };
 const signed = (n: number) => `${n > 0 ? '+' : '−'}${String(Math.abs(n)).replace('.', ',')}`;
+const LASTING_TEXT: Record<LastingId, { text: string; good: boolean }> = {
+  cam_bong: { text: 'Sân không có bóng trong 30 ngày', good: false }, may_phat: { text: 'Không còn mất điện giữa giờ', good: true }, dong_can_tin: { text: 'Căn tin đóng cửa 7 ngày', good: false },
+  ve_som: { text: 'Tan học ngay, bỏ những tiết còn lại', good: false }, ngoai_san: { text: 'Học ngoài sân tới hết tiết', good: true },
+};
+function describeMark(e: MarkEffect): { text: string; good: boolean } {
+  const what = e.which === 'thi' ? (e.who === 'all' ? 'Bài kiểm tra cả trường' : 'Bài thi') : e.which === 'mieng' ? 'Điểm miệng' : e.which === 'khong' ? 'Bài bị điểm 0' : e.who === 'cham_lai' ? 'Ba em được chấm lại' : 'Bài 15 phút';
+  return e.to !== undefined ? { text: `${what}: ${e.to} điểm`, good: e.to >= 6 } : e.add !== undefined ? { text: `${what} ${signed(e.add)}`, good: e.add > 0 } : { text: `${what}: làm lại`, good: true };
+}
 const WHO = { all: 'Toàn trường: ', class: 'Cả lớp: ', involved: '' } as const;
 
 /** Tóm tắt hệ quả nhìn thấy trước của một lựa chọn. */
@@ -312,6 +337,14 @@ export function describeEffects(effects: readonly EventEffect[]): { text: string
       case 'post': return { text: 'Có bài trên Góc tâm sự', good: !['phat_qua_tay', 'nghi_bao_che'].includes(e.template) };
       case 'romance': return { text: e.step > 0 ? 'Hai em thân nhau hơn' : 'Hai em xa nhau hơn', good: e.step > 0 };
       case 'classroomUp': return { text: 'Phòng học của lớp lên một bậc', good: true };
+      case 'restTeacher': return { text: `Nghỉ ốm ${e.days} ngày, có người dạy thay`, good: true };
+      case 'mark': return describeMark(e);
+      case 'hair': return { text: e.color === 'den' ? 'Nhuộm đen trở lại' : 'Đổi màu tóc', good: e.color === 'den' };
+      case 'fringe': return { text: 'Cắt gọn tóc mái', good: true };
+      case 'seat': return { text: e.to === 'cuoi_lop' ? 'Chuyển xuống bàn cuối' : 'Đổi chỗ ngồi hai em', good: e.to !== 'cuoi_lop' };
+      case 'duty': return { text: `Trực nhật ${e.days} ngày`, good: false };
+      case 'restStudent': return { text: `Nghỉ học ${e.days} ngày`, good: false };
+      case 'lasting': return LASTING_TEXT[e.id];
       case 'delayedEvent': return { text: 'Có thể còn hồi sau', good: !['tai_pham', 'phu_huynh_phan_doi'].includes(e.eventId) };
     }
   });

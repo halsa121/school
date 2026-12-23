@@ -28,11 +28,11 @@ export const SCHOOL_EVENTS: readonly GameEvent[] = [
       { id: 'day_du', label: 'Khám đủ: mắt, răng, tim, chiều cao', outcome: 'Mười một em được nhắc thay kính. {hs1} cao thêm hai phân, đi khoe cả buổi.', effects: [fund(-5), joy(1), fame(1.5), drive(3)] },
       { id: 'co_ban', label: 'Khám phần cơ bản', outcome: 'Cân, đo, soi mắt trong một buổi sáng là xong.', effects: [fund(-1.5), joy(0.5)] },
     ] },
-  { id: 'mat_dien_kiem_tra', title: 'Mất điện giữa giờ kiểm tra 45 phút', involves: none, trigger: { months: [], weight: 9, cooldownDays: 200, duringExam: true },
+  { id: 'mat_dien_kiem_tra', title: 'Mất điện giữa giờ kiểm tra', involves: none, trigger: { months: [], weight: 9, cooldownDays: 200, duringExam: true },
     description: 'Đang làm bài thì cả dãy nhà tối om. Trong bóng tối có tiếng thở phào, và một tiếng "bạn ơi câu ba" rất khẽ.', choices: [
-      { id: 'cong_gio', label: 'Mở hết cửa sổ, cộng thêm mười phút', outcome: 'Ánh sáng ngoài sân đủ dùng. Ai cũng làm kịp câu cuối.', effects: [joy(1), staff(-1)] },
-      { id: 'de_moi', label: 'Dừng lại, chiều làm đề khác', outcome: 'Đề mới công bằng hơn, nhưng cả trường phải nhớ lại từ đầu.', effects: [joy(-2), conduct(1.5), staff(-2)] },
-      { id: 'may_phat', label: 'Mua máy phát điện dự phòng', outcome: 'Máy nổ giòn tan. Từ nay mất điện không còn là lý do nữa.', effects: [fund(-12), fame(1), joy(0.5)] },
+      { id: 'cong_gio', label: 'Mở hết cửa sổ, cộng thêm mười phút', outcome: 'Ánh sáng ngoài sân đủ dùng. Ai cũng làm kịp câu cuối.', effects: [joy(1), staff(-1), { kind: 'mark', which: 'thi', who: 'all', add: 0.2 }] },
+      { id: 'de_moi', label: 'Dừng lại, chiều làm đề khác', outcome: 'Đề mới công bằng hơn, nhưng cả trường phải nhớ lại từ đầu.', effects: [joy(-2), conduct(1.5), staff(-2), { kind: 'mark', which: 'thi', who: 'all', redo: 0 }] },
+      { id: 'may_phat', label: 'Mua máy phát điện dự phòng', outcome: 'Máy nổ giòn tan. Từ nay mất điện không còn là lý do nữa.', effects: [fund(-12), fame(1), joy(0.5), { kind: 'lasting', id: 'may_phat', days: 36500 }] },
     ] },
   { id: 'mua_ngap_cong', title: 'Mưa lớn ngập cổng giờ tan học', involves: one, trigger: { months: [5, 6, 7, 8, 9, 10, 11, 12], weight: 14, cooldownDays: 60, rainy: true },
     description: 'Nước lên tới nửa bánh xe. {hs1} xắn quần định lội ra thì chiếc dép trôi đi trước.', choices: [

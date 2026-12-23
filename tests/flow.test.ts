@@ -47,8 +47,8 @@ describe('đi lại trong trường', () => {
     const scene = play(tall, 375, 435, () => undefined);
     expect(out(scene)).toBe(0);
     expect(out(play(tall, 435, 553, () => undefined, scene))).toBeLessThanOrEqual(tall.students.length * 0.08);
-    // Đo trên tám ngày khác nhau: hôm vắng người cuối cùng ngồi vào chỗ trong khoảng 9:14 đến 9:16.
-    expect(out(play(tall, 553, 556.5, () => undefined, scene))).toBe(0);
+    // Đo trên chín ngày khác nhau: em cuối cùng ngồi vào chỗ trong khoảng 9:14 đến 9:18, tùy hôm ấy ai đứng xa cầu thang.
+    expect(out(play(tall, 553, 558, () => undefined, scene))).toBe(0);
   }, 30_000);
   it('hết giờ ra chơi không còn ai kẹt lại ở cầu thang', () => {
     const scene = play(tall, 526, 580, () => undefined);

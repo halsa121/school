@@ -1,5 +1,6 @@
 import type { ISODate, SchoolState } from '../types';
 import { placeInfo } from './place';
+import { lastingNote } from './lasting';
 import { papersOn } from './timetable';
 import { weatherToday } from './weather';
 
@@ -99,6 +100,16 @@ function usualBells(place: SchoolState['place'], date: ISODate, temp: number): B
   if (zone === 'do_thi_nam') return make(at(7, 30), at(13, 30), 'ca_nam', false);
   return make(at(7, 15), zone === 'trung' && month >= 5 && month <= 8 ? at(14) : at(13, 30), 'ca_nam', false);
 }
-export const bellsOf = (state: Pick<SchoolState, 'seed' | 'place' | 'date'>): Bells => bellsFor(state.place, state.date, weatherToday(state).temp);
+export function bellsOf(state: Pick<SchoolState, 'seed' | 'place' | 'date'> & Partial<Pick<SchoolState, 'lasting'>>): Bells {
+  const bells = bellsFor(state.place, state.date, weatherToday(state).temp), early = Number(lastingNote(state, 've_som')[0] ?? 0);
+  return early > 0 && early < bells.leave ? cutShort(bells, early) : bells;
+}
+const cut = new Map<string, Bells>();
+/** Cho cả trường về sớm giữa buổi chiều: những tiết chưa học xong thì thôi. */
+function cutShort(bells: Bells, leave: number): Bells {
+  const key = `${bells.review}|${bells.leave}|${bells.noon}|${leave}`, known = cut.get(key) ?? { ...bells, leave, afternoon: bells.afternoon.filter(([, to]) => to <= leave) };
+  cut.set(key, known);
+  return known;
+}
 /** Trường có đổi giờ theo mùa hay không. */
 export const changesSeason = (place: SchoolState['place']): boolean => { const zone = bellZone(place); return zone === 'bac' || zone === 'nui'; };

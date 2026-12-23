@@ -10,7 +10,6 @@ import { concernsOf, fillMeeting, speakerText } from '../engine/meeting';
 import { game, useGame, type ClassTab } from '../state/store';
 import type { ClassId, RuleId, SchoolState, Student } from '../types';
 import { formatDate } from '../utils/date';
-import { ClassBook } from './ClassBook';
 import { ClassPicker, useClass } from './ClassPicker';
 import { PolicyList } from './PolicyList';
 import { UnionPanel } from './UnionPanel';
@@ -21,7 +20,6 @@ const TABS: readonly { id: ClassTab; label: string }[] = [
   { id: 'cho_ngoi', label: 'Chỗ ngồi' },
   { id: 'can_su', label: 'Cán sự' },
   { id: 'quan_he', label: 'Quan hệ' },
-  { id: 'so_dau_bai', label: 'Sổ đầu bài' },
   { id: 'thi_dua', label: 'Thi đua' },
   { id: 'doan', label: 'Đoàn, lao động' },
   { id: 'phu_huynh', label: 'Phụ huynh' },
@@ -291,7 +289,7 @@ export function ClassPanel({ school }: { school: SchoolState }) {
   const { classId, classes } = useClass(school);
   if (!classId) return <p className="panel-intro">Trường chưa có lớp nào đang học.</p>;
   const mates = classmates(school, classId), best = [...mates].sort((a, b) => standingOf(b).average - standingOf(a).average)[0];
-  const perClass = tab === 'cho_ngoi' || tab === 'can_su' || tab === 'quan_he' || tab === 'so_dau_bai';
+  const perClass = tab === 'cho_ngoi' || tab === 'can_su' || tab === 'quan_he';
   return (
     <>
       <div className="class-bar">
@@ -304,7 +302,6 @@ export function ClassPanel({ school }: { school: SchoolState }) {
         {perClass && <h2>Lớp {classId}{best && tab === 'cho_ngoi' && <span className="muted"> dẫn đầu là {best.fullName} ({RANK_LABEL[standingOf(best).rank]} {formatMark(standingOf(best).average)})</span>}</h2>}
         {tab === 'cho_ngoi' && <SeatingPlan school={school} classId={classId} classes={classes} />}
         {tab === 'can_su' && <OfficersPanel school={school} classId={classId} classes={classes} />}
-        {tab === 'so_dau_bai' && <ClassBook school={school} classId={classId} />}
         {tab === 'doan' && <UnionPanel school={school} classes={classes} />}
         {tab === 'thi_dua' && <EmulationPanel school={school} classes={classes} />}
         {tab === 'phu_huynh' && <MeetingPanel school={school} />}

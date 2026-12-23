@@ -22,7 +22,7 @@ export function ExamSchedule({ school }: { school: SchoolState }) {
             return (
               <tr key={date} className={date === school.date ? 'is-now' : date < school.date ? 'is-past' : ''}>
                 <th scope="row" className={date === school.date ? 'is-today' : ''}>{weekdayName(date)}<small>{formatDate(date).slice(0, 5)}</small></th>
-                {[0, 1].map((i) => { const id = papers[i], time = morning[i]; return id && time ? <td key={i} className={`cell-${getSubject(id).field}`}><b>{getSubject(id).name}</b><small className="num">{formatMinute(time[0])} – {formatMinute(time[1])}</small></td> : <td key={i} className="cell-off">Nghỉ</td>; })}
+                {[0, 1].map((i) => { const id = papers[i], time = morning[i]; return id && time ? <td key={i} className={`cell-${getSubject(id).field}`}><b>{getSubject(id).short}</b><small className="num">{formatMinute(time[0])} – {formatMinute(time[1])}</small></td> : <td key={i} className="cell-off">Nghỉ</td>; })}
                 <td className="cell-off">Nghỉ</td>
               </tr>
             );
@@ -58,7 +58,7 @@ export function ExamRooms({ school }: { school: SchoolState }) {
       </div>
       <div className="table-scroll exam-list">
         <table>
-          <thead><tr><th>Số báo danh</th><th>Họ tên</th><th>Lớp</th></tr></thead>
+          <thead><tr><th>SBD</th><th>Họ tên</th><th>Lớp</th></tr></thead>
           <tbody>{here.list.map(({ student, code }) => <tr key={student.id}><td className="num">{code}</td><td>{student.fullName}</td><td>{student.classId}</td></tr>)}</tbody>
         </table>
       </div>

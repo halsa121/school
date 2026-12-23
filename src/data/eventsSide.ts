@@ -27,6 +27,7 @@ export const SIDE_EVENTS: readonly GameEvent[] = [
           { kind: 'reputation', value: -0.5 },
           { kind: 'happiness', value: -3.5 },
           { kind: 'conduct', target: 'all', value: 3 },
+          { kind: 'lasting', id: 'cam_bong', days: 30 },
         ],
       },
     ],
@@ -69,9 +70,9 @@ export const SIDE_EVENTS: readonly GameEvent[] = [
   {
     id: 'mat_dien_ca_chieu', side: true,
     title: 'Mất điện giữa ca chiều',
-    description: 'Đúng 14 giờ, quạt trần quay chậm dần rồi đứng hẳn. Cả lớp {lop} đồng thanh "ồ" một tiếng rất dài.',
+    description: 'Đang giữa tiết, quạt trần quay chậm dần rồi đứng hẳn. Cả lớp {lop} đồng thanh "ồ" một tiếng rất dài.',
     involves: { students: 0, teachers: 1 },
-    trigger: { months: [9, 10, 3, 4, 5], weight: 9, cooldownDays: 70, likelyWhen: 'nong' },
+    trigger: { months: [9, 10, 3, 4, 5], weight: 12, cooldownDays: 70, likelyWhen: 'nong', afternoon: true },
     choices: [
       {
         id: 'hoc_ngoai_san', label: 'Dời lớp ra gốc bàng học tiếp',
@@ -80,6 +81,7 @@ export const SIDE_EVENTS: readonly GameEvent[] = [
           { kind: 'happiness', value: 2.5 },
           { kind: 'mastery', target: 'all', field: 'sang_tao', value: 0.05 },
           { kind: 'teacherStat', target: 'involved', stat: 'doBen', value: -4 },
+          { kind: 'lasting', id: 'ngoai_san', days: 0 },
         ],
       },
       {
@@ -92,11 +94,12 @@ export const SIDE_EVENTS: readonly GameEvent[] = [
       },
       {
         id: 'cho_ve_som', label: 'Cho cả trường về sớm',
-        outcome: 'Cổng trường mở lúc 14 giờ 15. Quán trà sữa đối diện đông nghịt.',
+        outcome: 'Tiết học dừng ở đó, cổng trường mở toang. Quán trà sữa đối diện đông nghịt.',
         effects: [
           { kind: 'happiness', value: 1.5 },
           { kind: 'conduct', target: 'all', value: -2 },
           { kind: 'reputation', value: -1 },
+          { kind: 'lasting', id: 've_som', days: 0 },
         ],
       },
     ],

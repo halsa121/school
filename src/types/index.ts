@@ -76,7 +76,7 @@ export interface YearRecord {
 
 import type { Accessory, DailyOutfit, Fringe, HairStyle, AnyHair } from '../data/looks';
 export type { Accessory, Fringe, HairStyle };
-export type HairColor = 'den' | 'nau_dam' | 'nau_sang' | 'xanh_than' | AdultHairColor;
+export type HairColor = 'den' | 'nau_dam' | 'nau_sang' | 'xanh_than' | 'do_ruou' | 'xanh_reu' | AdultHairColor;
 export type SkinTone = 'sang' | 'vang' | 'ngam';
 /** Đồng phục học sinh hoặc trang phục giáo viên. */
 export type Outfit = DailyOutfit | 'gv_so_mi' | 'gv_ao_dai' | 'gv_vest' | 'gv_the_thao';
@@ -259,6 +259,12 @@ export interface Student {
   discipline?: { on: ISODate; text: string }[];
   /** Đang bị đình chỉ, đi học lại từ ngày này. */
   suspendedUntil?: ISODate;
+  /** Xin nghỉ ở nhà, đi học lại từ ngày này. */
+  restUntil?: ISODate;
+  /** Đang nhuộm tóc. */
+  dyed?: boolean;
+  /** Môn giỏi nhất: học vào nhanh hơn, điểm tối đa cũng cao hơn. */
+  best?: SubjectId;
 }
 
 /** Một nguyện vọng: mã trường và mã ngành trong `data/universities.ts`. */
@@ -298,7 +304,7 @@ export interface Teacher {
   /** Số ngày học liền Hài lòng dưới mức chịu đựng. */
   unhappyDays: number;
   /** Đang tạm đình chỉ: hết hạn ngày nào, nhận lại những lớp nào. */
-  suspended: { until: ISODate; classes: ClassId[]; homeroom: ClassId | null } | null;
+  suspended: { until: ISODate; classes: ClassId[]; homeroom: ClassId | null; ill?: true } | null;
   /** Mùa hè gần nhất đi tập huấn. */
   trainedIn?: number;
 }
@@ -552,7 +558,37 @@ export type EventEffect =
   | { kind: 'record'; text: string }
   | { kind: 'suspendStudent'; days: number }
   /** Thi đấu giao hữu với trường đối thủ. */
-  | { kind: 'match'; game: MatchKind };
+  | { kind: 'match'; game: MatchKind }
+  | MarkEffect
+  | StudentEffect
+  /** Thầy cô nghỉ ốm, có người dạy thay. */
+  | { kind: 'restTeacher'; days: number };
+
+/** Sửa điểm thật trong sổ điểm. */
+export interface MarkEffect {
+  kind: 'mark';
+  /** `thi`: bài vừa thu hôm nay; `khong`: bài đang bị điểm 0; còn lại là cột 15 phút hoặc miệng. */
+  which: 'thi' | 'p15' | 'mieng' | 'khong';
+  /** `cham_lai`: ba em bất kỳ học người dạy liên quan. Để trống là em trong cuộc. */
+  who?: 'all' | 'cham_lai';
+  /** Ghi đúng số này. */
+  to?: number;
+  /** Cộng thêm vào điểm cũ. */
+  add?: number;
+  /** Làm lại bài theo sức học, cộng thêm bấy nhiêu. */
+  redo?: number;
+  cap?: number;
+}
+/** Quyết định còn hiệu lực nhiều ngày của Hiệu trưởng. */
+export type LastingId = 'cam_bong' | 'may_phat' | 'dong_can_tin' | 've_som' | 'ngoai_san';
+/** Hệ quả thấy ngay trên cảnh và trong sổ sách: mái tóc, chỗ ngồi, phiên trực, chỗ trống trong lớp. */
+export type StudentEffect =
+  | { kind: 'hair'; color: HairColor; who?: 'ca_lop' | 'lan_ra' }
+  | { kind: 'fringe' }
+  | { kind: 'seat'; to: 'xa_nhau' | 'cuoi_lop' }
+  | { kind: 'duty'; days: number }
+  | { kind: 'restStudent'; days: number }
+  | { kind: 'lasting'; id: LastingId; days: number };
 
 export interface EventChoice {
   id: string;
@@ -585,6 +621,8 @@ export interface EventTrigger {
   /** Giáo viên liên quan phải đang dạy lớp học thêm buổi tối. */
   nightTeacher?: true;
   duringExam?: boolean;
+  /** Chỉ xảy ra trong giờ học buổi chiều. */
+  afternoon?: true;
   /** Chỉ xảy ra hôm mưa lớn. */
   rainy?: true;
   /** Chỉ xảy ra khi trường đang áp dụng mức nội quy này. */
@@ -610,6 +648,8 @@ export interface GameEvent {
   description: string;
   involves: { students: 0 | 1 | 2; teachers: 0 | 1 | 2 };
   trigger: EventTrigger;
+  /** Chuyện đã xảy ra rồi mới tới tai Hiệu trưởng. */
+  start?: EventEffect[];
   choices: EventChoice[];
 }
 
@@ -904,6 +944,10 @@ export interface BookLine {
   nx: number;
   /** Học sinh bị ghi tên. */
   ten?: [string, OffenceId][];
+  /** Điểm kiểm tra miệng trong tiết. */
+  mieng?: [string, number][];
+  /** Cả lớp làm bài 15 phút. */
+  p15?: true;
 }
 export interface BookWeek { monday: ISODate; lines: BookLine[] }
 /** Nhóm sinh hoạt tự phát buổi chiều. */
@@ -1064,6 +1108,10 @@ export interface SchoolState {
   gateJam: { date: ISODate; late: number; jam: number } | null;
   /** Cách chia phòng của đợt thi cuối kỳ gần nhất. */
   examPlan: ExamPlan | null;
+  /** Quyết định còn hiệu lực: ngày cuối, kèm ghi chú sau dấu gạch đứng. */
+  lasting: Partial<Record<LastingId, string>>;
+  /** Phiên trực nhật riêng do Hiệu trưởng giao. */
+  duty: Partial<Record<ClassId, { ids: string[]; until: ISODate }>>;
   /** Đoàn Thẩm định: chưa mời, đã hẹn ngày, đạt chuẩn hoặc chưa đạt. */
   accreditation: { status: 'chua' | 'hen' | 'dat' | 'truot'; on: ISODate | null };
   /** Hoạt động ngày nghỉ đã xếp hoặc đã qua. */

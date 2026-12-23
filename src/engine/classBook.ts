@@ -31,7 +31,7 @@ export interface LessonFacts { classId: ClassId; subject: SubjectId; teacher: Te
 export function writeLine(state: SchoolState, f: LessonFacts): BookLine {
   const salt = `${f.classId}-${state.date}-${f.period}`;
   const ten = f.present.flatMap((s): [string, OffenceId][] => { const what = offenceIn(state, s, f.period, f.sleepy(s), f.calm); return what ? [[s.id, what]] : []; }).slice(0, 3);
-  const away = f.mates.length - f.present.length, kp = f.mates.filter((s) => !f.present.includes(s) && !(s.suspendedUntil && s.suspendedUntil > state.date) && hashId(s.id + state.date, 92) < clamp((72 - s.conduct) / 60, 0.02, 0.5)).length;
+  const away = f.mates.length - f.present.length, kp = f.mates.filter((s) => !f.present.includes(s) && !(s.suspendedUntil && s.suspendedUntil > state.date) && !(s.restUntil && s.restUntil > state.date) && hashId(s.id + state.date, 92) < clamp((72 - s.conduct) / 60, 0.02, 0.5)).length;
   const t = f.teacher?.stats, skill = t ? (t.kyLuat * 0.4 + t.truyenCamHung * 0.3 + t.chuyenMon * 0.3) / 100 : 0.1, order = f.mates.reduce((sum, s) => sum + s.conduct, 0) / Math.max(1, f.mates.length) / 100;
   const trouble = clamp(0.55 - skill * 0.35 - order * 0.35 - f.calm * 0.08 + ten.length * 0.22 + kp * 0.05 + (f.hot ? 0.05 : 0), 0.004, 0.7), roll = hashId(salt, 71);
   const xl: LessonGrade = roll < trouble * 0.05 ? 'D' : roll < trouble * 0.24 ? 'C' : roll < trouble ? 'B' : 'A';

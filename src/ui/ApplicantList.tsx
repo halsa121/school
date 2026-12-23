@@ -1,3 +1,4 @@
+import { getSubject } from '../data/subjects';
 import { RANK_LABEL, formatMark, roughRank } from '../engine/grades';
 import type { Student } from '../types';
 import { Portrait } from './common';
@@ -15,6 +16,7 @@ export function ApplicantList({ applicants, chosen, onToggle }: { applicants: re
               <span className="file-text">
                 <b>{s.fullName}</b>
                 <span className={`rank rank-${rank}`}>{RANK_LABEL[rank]} <span className="num">{formatMark(s.entryAverage)}</span></span>
+                {s.best && <span className="file-best">Giỏi {getSubject(s.best).short}</span>}
               </span>
               <span className="file-mark" aria-hidden="true">{on ? '✓' : ''}</span>
             </button>

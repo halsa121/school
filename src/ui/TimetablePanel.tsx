@@ -122,7 +122,6 @@ function StudyTable({ school }: { school: SchoolState }) {
             </select>
           </label>
         )}
-        <button type="button" className="btn btn-small" onClick={() => game.openClassTab('so_dau_bai')}>Xem Sổ đầu bài</button>
         <button type="button" className="btn btn-primary btn-small" onClick={() => { setSlot(null); setSwapping(false); game.run(arrangeTimetables); }}>Sắp xếp tự động không trùng lịch{classes.length > 1 ? ` cho ${classes.length} lớp` : ''}</button>
       </div>
       {(clashes.length > 0 || idle > 0) && <p className="warn">{[clashes.length > 0 ? `${clashes.length} chỗ trùng giờ giáo viên` : '', idle > 0 ? `Lớp ${classId} có ${idle} tiết chưa có người dạy` : ''].filter(Boolean).join('. ')}.</p>}

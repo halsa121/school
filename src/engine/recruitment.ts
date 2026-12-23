@@ -95,6 +95,7 @@ export function generateStudentApplicants(seed: number, options: CohortOptions =
     const potential = rollPotential(rng, quality.fame);
     const entryAverage = round1(clamp(rng.range(min, max) + quality.boost + initialDelta(traits, 'hocLuc') * 0.5 + (potential.tier - 2) * 0.12, min + quality.boost * 0.8, Math.min(9.9, max + quality.boost)));
     const code = `HS${pad(cohortYear % 100, 2)}-${pad(index + 1, 3)}`, id = `${code}-${seed}`;
+    const mastery = rollMastery(rng, entryAverage, potential, strongSubjects({ id, traits: traits.map((t) => t.id), potential })), top = mastery.indexOf(Math.max(...mastery));
     return {
       kind: 'student',
       id,
@@ -104,7 +105,9 @@ export function generateStudentApplicants(seed: number, options: CohortOptions =
       birthDate: randomBirthDate(rng, birthYear, birthYear),
       classId: null,
       cohort: cohortYear,
-      mastery: rollMastery(rng, entryAverage, potential, strongSubjects({ id, traits: traits.map((t) => t.id), potential })),
+      // Môn giỏi nhất nhỉnh hơn hẳn các môn còn lại.
+      mastery: mastery.map((m, i) => (i === top ? Math.min(9.8, m + 0.4) : m)),
+      best: SCORED_SUBJECTS[top] ?? 'toan',
       potential,
       tested: 0,
       conduct: clamp(Math.round(rng.range(54, 72) + initialDelta(traits, 'renLuyen')), 25, 95),

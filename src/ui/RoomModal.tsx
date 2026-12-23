@@ -1,12 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { roomGuide } from '../data/guide';
 import { ROOM_DEFS, getRoomTitle } from '../data/rooms';
-import { demolishProblem, demolishRefund, demolishRoom, openSlots, roomTypeProblem, upgradeAll, upgradeProblem, upgradeRoom } from '../engine/building';
+import { dutyPair } from '../engine/activities';
+import { demolishProblem, demolishRefund, demolishRoom, openSlots, roomTypeProblem, setRoomClass, upgradeAll, upgradeProblem, upgradeRoom } from '../engine/building';
 import { GATE_MODES, gateLoad, setGateMode } from '../engine/gates';
 import { getSlot } from '../engine/worldLayout';
 import { PREVIEW_SCALE, drawRoomPreview, roomPreviewWidth } from '../render/schoolRenderer';
 import { game, useGame } from '../state/store';
-import type { GateMode, Room, RoomLevel, RoomTypeId, SchoolState } from '../types';
+import { mondayOf } from '../engine/classBook';
+import { activeClasses } from '../engine/indicators';
+import { WEEKDAY_NAMES } from '../engine/scheduler';
+import { dayKindOf } from '../engine/timetable';
+import { addDays, formatDate } from '../utils/date';
+import type { ClassId, GateMode, Room, RoomLevel, RoomTypeId, SchoolState } from '../types';
 import { formatVND } from '../utils/format';
 import { Modal, Portrait } from './common';
 import { InfoButton } from './Info';
@@ -32,6 +38,44 @@ function GateControls({ school, id }: { school: SchoolState; id: string }) {
         <div><dt>Người trực</dt><dd>{gate.guarded ? 'Có Bảo vệ' : <><span className="bad-text">Chưa có Bảo vệ.</span> <button type="button" className="link" onClick={() => { game.openRoom(null); game.openStaffTab('nv'); }}>Tuyển người</button></>}</dd></div>
         <div><dt>Sáng nay</dt><dd>{school.students.length} em qua {gates.length} cổng, đủ chỗ cho {capacity}{jam > 0 ? <span className="bad-text">, đang dồn ứ</span> : ', thông thoáng'}</dd></div>
       </dl>
+    </section>
+  );
+}
+
+/** Lịch trực nhật tuần này của một lớp. */
+function DutyRoster({ school, classId }: { school: SchoolState; classId: ClassId }) {
+  const monday = mondayOf(school.date), mates = school.students.filter((s) => s.classId === classId);
+  const week = WEEKDAY_NAMES.flatMap((label, i) => { const date = addDays(monday, i), kind = dayKindOf(date, school.saturdayMorningClasses); return kind === 'school' || kind === 'half' ? [{ label, date, pair: dutyPair({ ...school, date }, mates) }] : []; });
+  if (week.length === 0) return <p>Tuần này cả trường nghỉ, không có phiên trực nhật.</p>;
+  return (
+    <table className="book-table duty-table">
+      <thead><tr><th>Ngày</th><th>Quét lớp</th><th>Lau bảng</th></tr></thead>
+      <tbody>{week.map(({ label, date, pair }) => (
+        <tr key={date} className={date === school.date ? 'is-now' : undefined}>
+          <th scope="row">{label} <small className="num">{formatDate(date).slice(0, 5)}</small></th>
+          {[0, 1].map((i) => { const s = pair[i]; return <td key={i}>{s && <button type="button" className="link" onClick={() => game.openPerson(s.id)}>{s.fullName}</button>}</td>; })}
+        </tr>
+      ))}</tbody>
+    </table>
+  );
+}
+/** Những việc của riêng phòng học: sổ sách, lịch trực, và giao phòng cho lớp khác. */
+function ClassroomTools({ school, room }: { school: SchoolState; room: Room }) {
+  const [duty, setDuty] = useState(false), { classId } = room, classes = activeClasses(school);
+  return (
+    <section className="room-tools">
+      {classId && <button type="button" className="btn btn-small" onClick={() => game.openClassBook(classId)}>Xem Sổ đầu bài</button>}
+      {classId && <button type="button" className="btn btn-small" aria-pressed={duty} onClick={() => setDuty(!duty)}>Lịch trực nhật</button>}
+      {classId && <button type="button" className="btn btn-small" onClick={() => { game.selectClass(classId); game.openRoom(null); game.openClassTab('cho_ngoi'); }}>Sơ đồ chỗ ngồi</button>}
+      {classes.length > 0 && (
+        <label className="combo-pick">Phòng của lớp
+          <select value={classId ?? ''} onChange={(e) => { const next = classes.find((c) => c === e.target.value); if (next) game.run((s) => setRoomClass(s, room.id, next)); }}>
+            {!classId && <option value="">Chưa có</option>}
+            {classes.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+        </label>
+      )}
+      {duty && classId && <DutyRoster school={school} classId={classId} />}
     </section>
   );
 }
@@ -70,6 +114,7 @@ function RoomDetails({ room, school }: { room: Room; school: SchoolState }) {
         <h2>{getRoomTitle(room)} <span className="level-tag">Bậc {room.level}/10</span></h2>
         <InfoButton page={roomGuide(room.type)} />
       </header>
+      {room.type === 'phong_hoc' && <ClassroomTools school={school} room={room} />}
       {room.type === 'cong_phu' && <GateControls school={school} id={room.id} />}
       <RoomPreview slot={room.slot} type={room.type} level={level} />
       <div className="room-levels" role="group" aria-label="Xem nội thất theo bậc phòng">
@@ -87,8 +132,6 @@ function RoomDetails({ room, school }: { room: Room; school: SchoolState }) {
       {students.length > 0 && (
         <section>
           <h3>Học sinh lớp {room.classId}</h3>
-          <button type="button" className="link" onClick={() => { if (room.classId) { game.selectClass(room.classId); game.openRoom(null); game.openClassTab('cho_ngoi'); } }}>Mở sơ đồ chỗ ngồi</button>
-          <button type="button" className="link" onClick={() => { if (room.classId) { game.selectClass(room.classId); game.openRoom(null); game.openClassTab('so_dau_bai'); } }}>Xem Sổ đầu bài</button>
           <div className="faces">
             {students.map((s) => (
               <button key={s.id} type="button" className="face" title={s.fullName} aria-label={`Mở hồ sơ ${s.fullName}`} onClick={() => game.openPerson(s.id)}>

@@ -1,13 +1,14 @@
 import { GAME_CONFIG } from '../config/gameConfig';
 import { ROOM_DEFS, getRoomTitle } from '../data/rooms';
 import { SCHOOL_LEVELS, getSchoolLevel } from '../data/schoolLevels';
-import type { Room, RoomTypeId, SchoolState } from '../types';
+import type { ClassId, Room, RoomTypeId, SchoolState } from '../types';
 import { formatVND } from '../utils/format';
 import { hasProvinceAward } from './contests';
 import { spend, type ActionResult } from './actions';
 import { gatesOf } from './gates';
 import { activeGrades } from './progression';
 import { openAdmissionIfReady } from './summer';
+import { papersOn } from './timetable';
 import { COLUMNS_PER_STAIRS, MAX_COLUMNS, MAX_FLOORS, SLOTS, YARD_SLOT, getSlot, inFrame, stairsOf, type Slot } from './worldLayout';
 
 type BuildState = Pick<SchoolState, 'level' | 'rooms' | 'grounds' | 'reputation' | 'accreditation' | 'students' | 'alumni' | 'place' | 'counters'>;
@@ -167,6 +168,25 @@ export function upgradeAll(state: SchoolState, type: RoomTypeId): ActionResult {
     if (result.ok) { next = result.state; count++; }
   }
   return count > 0 ? { state: next, ok: true, message: `Đã nâng một bậc cho ${count} phòng, chi ${formatVND(state.fund - next.fund)}.` } : { state, ok: false, message: 'Chưa có phòng nào đủ điều kiện nâng.' };
+}
+
+/** Vì sao chưa đổi được lớp dùng phòng này; `null` nếu đổi được. */
+export function roomClassProblem(state: SchoolState, roomId: string, classId: ClassId): string | null {
+  const room = state.rooms.find((r) => r.id === roomId), other = state.rooms.find((r) => r.classId === classId);
+  if (!room || room.type !== 'phong_hoc') return 'Đây không phải phòng học.';
+  if (papersOn(state.date)) return 'Đang có kỳ thi, thi xong mới đổi phòng.';
+  const seats = (r: Room) => ROOM_DEFS.phong_hoc.levels[r.level - 1]?.capacity ?? 0, size = (id: ClassId | null) => (id ? state.students.filter((s) => s.classId === id).length : 0);
+  if (size(classId) > seats(room)) return `Phòng chỉ có ${seats(room)} chỗ, lớp ${classId} có ${size(classId)} em.`;
+  if (other && size(room.classId) > seats(other)) return `Phòng của lớp ${classId} chỉ có ${seats(other)} chỗ, không đủ cho lớp ${room.classId}.`;
+  return null;
+}
+/** Giao phòng này cho lớp khác; lớp đang ở đây chuyển sang phòng cũ của lớp kia. */
+export function setRoomClass(state: SchoolState, roomId: string, classId: ClassId): ActionResult {
+  const room = state.rooms.find((r) => r.id === roomId), problem = roomClassProblem(state, roomId, classId);
+  if (!room || problem) return { state, ok: false, message: problem ?? '' };
+  if (room.classId === classId) return { state, ok: false, message: `Lớp ${classId} đang học ở đây rồi.` };
+  const moved = room.classId, rooms = state.rooms.map((r) => (r.id === roomId ? { ...r, classId } : r.classId === classId ? { ...r, classId: moved } : r));
+  return { state: { ...state, rooms }, ok: true, message: moved ? `Lớp ${classId} và lớp ${moved} đổi phòng cho nhau.` : `Lớp ${classId} chuyển sang phòng này.` };
 }
 
 export function demolishProblem(state: SchoolState, room: Room): string | null {
