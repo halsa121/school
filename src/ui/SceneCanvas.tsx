@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } fr
 import { getRoomTitle } from '../data/rooms';
 import type { ActorSystem } from '../engine/actors';
 import { FixedStepLoop } from '../engine/clock';
+import { visitStall } from '../engine/vendors';
 import { WORLD } from '../engine/worldLayout';
 import { clearTextCache } from '../render/assets';
 import { ZOOM_STEPS } from '../render/camera';
@@ -88,11 +89,17 @@ export function SceneCanvas({ actors, read, speed, onTick, interactive = false, 
       setStep(renderer.camera.step);
       setTip(null);
     };
-    if (interactive) canvas.addEventListener('wheel', onWheel, { passive: false });
+    // Chạm mở ra một bảng thì trình duyệt còn bắn thêm cú bấm giả vào đúng chỗ đó, dễ trúng nút vừa hiện.
+    const noGhostClick = (event: TouchEvent) => { if (event.cancelable) event.preventDefault(); };
+    if (interactive) {
+      canvas.addEventListener('wheel', onWheel, { passive: false });
+      canvas.addEventListener('touchend', noGhostClick, { passive: false });
+    }
     return () => {
       loop.stop();
       observer.disconnect();
       canvas.removeEventListener('wheel', onWheel);
+      canvas.removeEventListener('touchend', noGhostClick);
       rendererRef.current = null;
     };
   }, [actors, interactive]);
@@ -115,6 +122,7 @@ export function SceneCanvas({ actors, read, speed, onTick, interactive = false, 
 
   const describe = (target: HitTarget, state: SchoolState): string => {
     if (target.type === 'person') return [...state.students, ...state.teachers].find((p) => p.id === target.id)?.fullName ?? '';
+    if (target.type === 'stall') return visitStall(state, target.id).name;
     if (target.type === 'slot') return placing ? 'Xây ở đây' : 'Ô trống, bấm để xây';
     const room = state.rooms.find((r) => r.id === target.id);
     return room ? `${getRoomTitle(room)}, bậc ${room.level}` : '';

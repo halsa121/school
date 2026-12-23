@@ -750,6 +750,14 @@ body:has(.countdown) .toasts { top: 102px; }
 .talk-log .talk-right > canvas { order: 2; }
 .talk-log .talk-right > div { justify-self: end; border-image: var(--fr-notice); }
 .talk-whisper { font-style: italic; color: var(--ink-soft); }
+.stall-modal { width: min(420px, calc(100vw - 24px)); }
+.stall-modal h2 { padding-right: 96px; }
+.stall-modal .modal-body { display: grid; gap: 10px; }
+.stall-scene { display: block; justify-self: center; width: 352px; max-width: 100%; height: auto; border-bottom: 2px solid var(--paper-3); }
+.stall-line { padding: 7px 12px 9px; border: 2px solid transparent; border-image: var(--fr-card); }
+.stall-line b { display: block; font: 400 17px/1.1 var(--pixel); color: var(--ink-soft); }
+.stall-treat { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.stall-treat .btn { flex: none; }
 .talk-foot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
 .talk-foot .muted { margin-right: auto; }
 

@@ -27,6 +27,7 @@ const pages = {
     ['Truyền miệng', `Bắt đầu ở 0. Chỉ tăng khi có học sinh đỗ trường đại học top hoặc đoạt giải Nhất, giải Nhì Học sinh Giỏi. Mỗi năm học mới phai bớt ${C.wordOfMouth.yearlyFade * 100}%.`],
     ['Hạnh phúc', 'Càng cao thì các em học càng vào và ít nghỉ.'],
     ['Dự giờ, nghe trò chuyện', 'Nút ở góc phải dưới đổi theo giờ học và giờ nghỉ.'],
+    ['Hàng rong trước cổng', `Bán lúc sáng sớm, nghỉ trưa và tan trường, mỗi ngày một khác theo trời nắng, lạnh hay mưa. Bấm vào quầy để hỏi thăm và mời một lớp ăn quà, lớp đó sẽ vui hơn. Mỗi lớp cách ${C.vendors.treatCooldownDays} ngày mới mời lại được. Trường lên Cấp ${C.vendors.thirdSpotLevel} thì có thêm quầy thứ ba.`],
     ['Lưu trò chơi', 'Trường tự lưu vào cuối mỗi ngày.']),
   quan_ly: page('Thông tin trường',
     ['Huy hiệu', 'Treo trên cổng và in trong học bạ. Đổi lúc nào cũng được.'],

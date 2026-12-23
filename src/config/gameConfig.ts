@@ -67,6 +67,8 @@ export const GAME_CONFIG = {
 
   // --- Thời gian ---
   /** Mở cổng 6:15 để kịp thấy học sinh tới trường trước giờ vào lớp 7:00. */
+  /** Hàng rong trước cổng: từ cấp nào có quầy thứ ba, mời một lớp thì bao lâu sau mới mời lại, được thêm bao nhiêu hạnh phúc nếu mời cả trường. */
+  vendors: { thirdSpotLevel: 4, treatCooldownDays: 14, treatHappiness: 0.8 },
   dayStartMinute: 6 * 60 + 15,
   dayEndMinute: 21 * 60,
   /** Ở x1, mỗi giây thực trôi đúng một phút trong game; x2, x4, x8, x16 nhân lên theo. */

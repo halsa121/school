@@ -3,4 +3,4 @@ dist
 dist-single
 *.zip
 # Hình xuất từ mã: tạo lại bằng npm run sprites, npm run aseprite, npm run kho
-art
+/art

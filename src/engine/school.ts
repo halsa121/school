@@ -73,6 +73,7 @@ export function createSchool(input: NewSchoolInput): SchoolState {
     rules: [],
     emulation: { points: {}, flagClass: null, lastSummary: null },
     speech: null,
+    treats: {},
     rulesTerm: null,
     clubs: [],
     meeting: null,
