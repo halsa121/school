@@ -1,4 +1,5 @@
 import { GAME_CONFIG } from '../config/gameConfig';
+import { scaled } from '../data/rooms';
 import { academicStartYear } from '../data/calendarVN';
 import { CONTESTS, type ContestDef } from '../data/contests';
 import { SCORED_SUBJECTS, getSubject } from '../data/subjects';
@@ -28,8 +29,9 @@ export function runContest(state: SchoolState, contest: ContestDef, rng: Rng): {
   const { minimum, prizes } = GAME_CONFIG.contest, name = placeName(state, contest);
   const team = Math.min(3, 1 + Math.floor(activeClassIds(state).length / 3)), roster = state.students.filter((s) => eligible(state, contest, s));
   const won: { student: Student; title: string; place: number }[] = [];
+  const room = scaled(GAME_CONFIG.roomEffects.coach, state.rooms.find((r) => r.type === 'phong_doi_tuyen')?.level ?? 0);
   SCORED_SUBJECTS.forEach((id, index) => {
-    const coach = Math.min(0.5, state.teachers.reduce((sum, t) => (t.subjectGroup === getSubject(id).group ? sum + sumEffect(t.traits, 'contest', (e) => e.value) : sum), 0));
+    const coach = room + Math.min(0.5, state.teachers.reduce((sum, t) => (t.subjectGroup === getSubject(id).group ? sum + sumEffect(t.traits, 'contest', (e) => e.value) : sum), 0));
     const best = roster.filter((s) => (s.mastery[index] ?? 0) >= minimum + contest.bar).sort((a, b) => (b.mastery[index] ?? 0) - (a.mastery[index] ?? 0)).slice(0, team);
     for (const student of best) {
       const steady = sumEffect(student.traits, 'steady', (e) => e.value), luck = (rng.next() + rng.next() - 1) * 0.9;

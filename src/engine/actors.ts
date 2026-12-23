@@ -20,13 +20,16 @@ import { compareClass } from './scheduler';
 import { TalkDirector, type Speech } from './talks';
 import { bellsOf, type Bells } from './bells';
 import { isFlagPeriod, lessonsAt, periodAt, periodSoon, phaseAt, schoolWeek, type Lesson, type Phase } from './timetable';
+import { gateLoad, gateOpen, gatesOf, lateToday } from './gates';
+import { patrolTeam } from './union';
+import { countsAs } from '../data/rooms';
 import { CUSTOMER_SPOTS, accent, speaksNorth, stallsAt, type Stall } from './vendors';
 import { leading, phenomenaAt } from './phenomena';
 import { PHENOMENA, type PhenomenonId } from '../data/phenomena';
-import { isRaining, pouring, weatherToday } from './weather';
+import { isHot, isRaining, pouring, weatherToday } from './weather';
 import { GAMES, pose as posePlayer, yardGames, type GameKind, type PlayGame } from './play';
 import { charter, curbSpot, dispatch, hashId, ownVehicleOf, stepFleet, transportOf, type OwnVehicle, type Vehicle } from './traffic';
-import { BOARD_READERS, BOARD_SPOTS, CANTEEN_QUEUE, CLASS_SEATS, CORRIDOR_SPOTS, DUTY_SPOTS, SHED_DOOR, GATE_WATCH, REMIND_SPOTS, ROOM_SPOTS, TEACHING_SPOTS, WASHERS, WORLD, YARD_SPOTS, classroomSeats, floorBaseline, getSlot, parkingSpot, roomRect, STAIR_BAY, stairBays, worldWidth, type Spot } from './worldLayout';
+import { BOARD_READERS, BOARD_SPOTS, CANTEEN_QUEUE, CLASS_SEATS, CORRIDOR_SPOTS, DUTY_SPOTS, SHED_DOOR, GATE_WATCH, REMIND_SPOTS, ROOM_SPOTS, STREET_GATE_X, TEACHING_SPOTS, WASHERS, WORLD, YARD_SPOTS, classroomSeats, floorBaseline, getSlot, parkingSpot, roomRect, STAIR_BAY, stairBays, worldWidth, type Spot } from './worldLayout';
 
 /** Vùng vẽ của nhân vật: quyết định lớp trước / sau so với tường nhà. */
 export type Zone = 'yard' | 'walk' | 'roof' | 'away' | `room:${string}` | `hall:${number}` | `stair:${number}`;
@@ -125,10 +128,8 @@ const OFTEN: ReadonlySet<PhenomenonId> = new Set(['gio_mua', 'vung_nuoc', 'nang_
 /** Hàng đợi ở chân cầu thang: hai người một hàng ngang, nối dài ra phía họ đi tới. */
 const QUEUE = { step: 15, back: 11 } as const;
 const GATE: Waypoint[] = [{ x: 245, y: 716, zone: 'walk' }, { x: 245, y: 686, zone: 'yard' }];
-/** Mua xong thì vẫn phải đi hết đoạn qua cổng, dù trống vào học đã điểm. */
-const THROUGH_GATE: Waypoint[] = GATE.map((w) => ({ ...w, transit: true }));
-/** Đứng ngoài hàng rào, trên vỉa hè trước sân. */
-const outsideFence = (w: Waypoint): boolean => w.zone === 'walk' && w.y >= 705 && w.x < 600;
+/** Đứng ngoài hàng rào hoặc trên vỉa hè trước tòa nhà. */
+const outsideFence = (w: Waypoint): boolean => w.zone === 'walk' && w.y >= 705;
 /** Mỗi quầy phục vụ chừng này khách trong một đợt. */
 const CUSTOMERS_PER_STALL = 14;
 /** Tiếng rao cách nhau và hiện trong bao lâu, tính bằng giây thật. */
@@ -238,6 +239,23 @@ export class ActorSystem {
   private floorOfRoom = new Map<string, number>();
   private byId = new Map<string, Actor>();
   private spread = 12;
+  /** Lối vào của các cổng phụ đang mở, và mép phải khuôn viên, nơi người dùng cổng phụ đi tới. */
+  private sideGates: number[] = [];
+  private edge = 0;
+
+  /** Cổng gần nhất cho đoạn đường này; ai có việc ở sân thì luôn qua cổng chính. */
+  private gateNear(inner: Waypoint, outer: Waypoint | null): number {
+    if (inner.zone === 'yard') return STREET_GATE_X;
+    const cost = (x: number) => Math.abs(x - inner.x) + (outer && outer.zone !== 'away' ? Math.abs(x - outer.x) : 0);
+    return this.sideGates.reduce((best, x) => (cost(x) < cost(best) ? x : best), STREET_GATE_X);
+  }
+  /** Từ ngoài đường vào trường. Đoạn qua cổng phải đi cho hết, dù trống vào học đã điểm. */
+  private comeIn(from: Waypoint, to: Waypoint): Waypoint[] {
+    const gate = this.gateNear(to, from);
+    if (gate === STREET_GATE_X) return [...GATE.map((w) => ({ ...w, transit: true })), ...this.route(GATE[1] as Waypoint, to)];
+    const inside: Waypoint = { x: gate, y: floorBaseline(1) - 3, zone: 'hall:1' };
+    return [{ x: gate, y: 716, zone: 'walk', transit: true }, { ...inside, transit: true }, ...this.route(inside, to)];
+  }
 
   private floorOf(zone: Zone): number {
     if (zone.startsWith('hall:')) return Number(zone.slice(5));
@@ -294,6 +312,11 @@ export class ActorSystem {
     if (taught !== this.taught) { this.taught = taught; this.lessons = night === 'hoc' ? nightLessons(state) : exact !== null && !flag && phase !== 'free' ? lessonsAt(state, state.date, exact) : []; this.period = exact ?? 0; }
     this.floors = state.grounds.floors;
     this.stairways = [WORLD.corridorX, ...stairBays(state.grounds)];
+    const posts = gatesOf(state), open = posts.filter((g) => g.id !== 'chinh' && gateOpen(state, g, minute, kind !== 'school'));
+    this.sideGates = open.map((g) => g.x);
+    this.edge = worldWidth(state.grounds);
+    const { jam } = gateLoad(state), homeX = new Map(state.rooms.flatMap((r) => (r.classId ? [[r.classId, roomRect(r).x + 150] as const] : [])));
+    const gateOf = (s: Student): number => this.gateNear({ x: (s.classId && homeX.get(s.classId)) || 0, y: 0, zone: 'hall:1' }, null);
     // Trường đông: gần hết giờ nghỉ thì cả trường bắt đầu lên lớp, vào tiết là ngồi đủ.
     const load = state.students.length / this.stairways.length, crowded = !night && load > CROWD && (kind === 'school' || kind === 'half');
     this.brisk = crowded ? Math.min(1.5, 1.1 + (load - CROWD) / 700) : 1;
@@ -334,15 +357,15 @@ export class ActorSystem {
     this.staying = keep;
     // Các em ở lại về sau tự đi bộ hoặc đạp xe, xe đón đã đi hết từ trước.
     // Em đi muộn lỡ chuyến xe, phải tự chạy bộ tới trường.
-    const tardy = new Set(phase === 'arrive' && this.schoolDay ? state.students.filter((s) => slipOf(state, s) === 'di_muon').map((s) => s.id) : []);
+    const tardy = new Set(phase === 'arrive' && this.schoolDay ? state.students.filter((s) => lateToday(state, jam, s)).map((s) => s.id) : []);
     // Mở bản lưu giữa giờ đến trường thì ai đáng lẽ tới rồi đã ngồi sẵn trong lớp.
     const came = (id: string): boolean => firstTime && this.schoolDay && phase === 'arrive' && !tardy.has(id) && hashId(id, 133) < (minute - bells.review + 43) / 25;
     if (trip || night) {
       const inside = (id: string) => { const a = this.byId.get(id); return a !== undefined && a.zone !== 'away'; };
       if (firstTime) this.fleet = [];
-      else if (phase === 'arrive') this.fleet = dispatch(state.students.filter((s) => plan.has(s.id)), 'tha', worldWidth(state.grounds));
+      else if (phase === 'arrive') this.fleet = dispatch(state.students.filter((s) => plan.has(s.id)), 'tha', worldWidth(state.grounds), gateOf);
       else if (far) this.fleet = charter(crew.map((s) => s.id).filter(inside), worldWidth(state.grounds));
-      else if (night === 've') this.fleet = dispatch(state.students.filter((s) => inside(s.id)), 'don', worldWidth(state.grounds));
+      else if (night === 've') this.fleet = dispatch(state.students.filter((s) => inside(s.id)), 'don', worldWidth(state.grounds), gateOf);
     } else if ((phase === 'arrive' || phase === 'dismiss') && !late) this.fleet = firstTime && phase === 'dismiss' ? [] : dispatch(state.students.filter((s) => !isAbsent(state, s) && !tardy.has(s.id) && !came(s.id) && !(keep && plan.has(s.id))), phase === 'arrive' ? 'tha' : 'don', worldWidth(state.grounds)).map((v) => ({ ...v, delay: v.delay + this.opening }));
     const shed = state.rooms.find((r) => r.type === 'lan_xe') ?? null;
     const byId = new Map(people.map((p) => [p.id, p]));
@@ -371,7 +394,7 @@ export class ActorSystem {
       if (actor.aboard || !person) continue;
       actor.costume = place.costume ?? null;
       const outside = actor.zone === 'away' && actor.route.length === 0;
-      if (phase === 'arrive' && outside) { this.comeToSchool(actor, person, place, shed, wheels, aboard.get(actor.personId), tardy.has(actor.personId)); if (place.task && place.task !== 'chay_muon') actor.delay *= place.task === 'truc_cong' ? 0 : 0.2; actor.delay += tardy.has(actor.personId) ? 0 : this.opening; }
+      if (phase === 'arrive' && outside) { this.comeToSchool(actor, person, place, shed, wheels, aboard.get(actor.personId), tardy.has(actor.personId)); if (place.task && place.task !== 'chay_muon') actor.delay *= place.task === 'truc_cong' || place.task === 'xung_kich' ? 0 : 0.2; actor.delay += tardy.has(actor.personId) ? 0 : this.opening; }
       else if (place.zone === 'away') { if (!outside) actor.bag = person.kind === 'student' && (this.schoolDay || night !== null || trip?.trip.id === 'da_ngoai'); if (!outside) this.goHome(actor, person, shed, wheels && !far, phase === 'dismiss' ? aboard.get(actor.personId) : undefined); }
       else {
         if (phase !== 'arrive' && phase !== 'review' && actor.route.length === 0) actor.bag = false;
@@ -449,13 +472,24 @@ export class ActorSystem {
     }
     if (tardy) {
       actor.rush = true;
-      actor.route = [...THROUGH_GATE, ...this.route(GATE[1] as Waypoint, place)];
+      this.fromFar(actor, place);
+      actor.route = this.comeIn(actor, place);
       actor.delay = Math.max(0, this.bells.review - LATE_BEFORE - this.minute + this.rng.range(0, 6));
       return;
     }
     const stop = person.kind === 'student' ? this.stopAt(person.id) : null;
-    actor.route = stop ? [stop, ...THROUGH_GATE, ...this.route(GATE[1] as Waypoint, place)] : this.route(actor, place);
+    this.fromFar(actor, stop ?? place);
+    actor.route = stop ? [stop, ...this.comeIn(stop, place)] : this.route(actor, place);
     actor.delay = this.rng.range(0, this.spread);
+  }
+
+  /** Ra khỏi trường rồi thì về theo đầu đường gần hơn. */
+  private homeward(from: Waypoint): Waypoint {
+    return this.sideGates.length > 0 && from.x > this.edge / 2 ? { x: this.edge + 60, y: 734, zone: 'away' } : AWAY;
+  }
+  /** Lớp ở đầu bên kia thì đi tới từ phía bên phải. */
+  private fromFar(actor: Actor, place: Waypoint): void {
+    if (actor.zone === 'away' && this.gateNear(place, null) !== STREET_GATE_X) actor.x = this.edge + 60;
   }
 
   private goHome(actor: Actor, person: Student | Teacher, shed: Room | null, wheels: boolean, ride: Vehicle | undefined): void {
@@ -473,11 +507,11 @@ export class ActorSystem {
     }
     if (ride) {
       actor.waitFor = ride.id;
-      actor.route = [...this.route(actor, { x: 245, y: 686, zone: 'yard' }), GATE[0] as Waypoint, { ...curbSpot(ride, ride.passengers.indexOf(person.id)), zone: 'walk' }];
+      actor.route = this.route(actor, { ...curbSpot(ride, ride.passengers.indexOf(person.id)), zone: 'walk' });
       return;
     }
     const stop = person.kind === 'student' ? this.stopAt(person.id) : null;
-    actor.route = stop ? [...this.route(actor, stop), AWAY] : this.route(actor, AWAY);
+    actor.route = stop ? [...this.route(actor, stop), this.homeward(stop)] : this.route(actor, AWAY);
   }
 
   /** Quầy đang bày hàng và còn bán đủ lâu để khách kịp tới. */
@@ -621,12 +655,12 @@ export class ActorSystem {
 
     if (phase === 'lesson' || phase === 'afternoon') {
       const teaching = new Set<string>();
-      const storm = wet && pouring(weatherToday(state), 0, 1440), hall = state.rooms.find((r) => r.type === 'hoi_truong');
+      const gym = state.rooms.find((r) => r.type === 'nha_the_chat'), bad = wet || isHot(weatherToday(state)), storm = gym ? bad : wet && pouring(weatherToday(state), 0, 1440), hall = gym ?? state.rooms.find((r) => r.type === 'hoi_truong');
       let field = 0;
       for (const lesson of lessonsAt(state, state.date, period ?? 0)) {
         const mates = classes.get(lesson.classId) ?? [], room = roomOf.get(lesson.classId);
         const drill = lesson.subject.id === 'the_chat' || lesson.subject.id === 'quoc_phong';
-        const turn = drill ? field++ : 0, inHall = drill && storm && hall !== undefined && turn < 2;
+        const turn = drill ? field++ : 0, inHall = drill && storm && hall !== undefined && turn < (gym ? 3 : 2), wide = gym ? 90 : 120, perRow = gym ? 5 : 6;
         const outdoors = drill && !storm, at = SPORT_FIELDS[turn % SPORT_FIELDS.length] ?? SPORT_FIELDS[0], shift = Math.floor(turn / SPORT_FIELDS.length) * 11;
         // Buổi thì khởi động theo thầy cô, buổi thì chạy bấm giờ, buổi thì tập tự do.
         const style = outdoors && lesson.subject.id === 'the_chat' && lesson.teacher ? (['khoi_dong', 'bam_gio', null] as const)[(schoolWeek(state.date) + (period ?? 0) + turn) % 3] ?? null : null;
@@ -638,13 +672,13 @@ export class ActorSystem {
           const lane = runners.includes(s) ? GAMES.chay_vong.players[i] : undefined;
           if (lane) plan.set(s.id, { x: at.x + shift + 84 + lane.dx, y: at.y - 13 + lane.dy, zone: 'yard', pose: 'stretch', facing: 1, costume: 'the_duc' });
           else if (outdoors) plan.set(s.id, { x: at.x + shift + (i % 8) * 23 + (Math.floor(i / 8) % 2) * 11, y: at.y + shift / 2 + Math.floor(i / 8) * 20, zone: 'yard', ...move, ...(style === 'khoi_dong' ? { pose: 'stretch' as const, facing: 1 as const, task: 'khoi_dong' as const } : {}) });
-          else if (inHall && hall) { const rect = roomRect(hall); plan.set(s.id, { x: rect.x + 36 + turn * 120 + (i % 6) * 19, y: rect.y + 112 + Math.floor(i / 6) * 12, zone: `room:${hall.id}`, ...move }); }
+          else if (inHall && hall) { const rect = roomRect(hall); plan.set(s.id, { x: rect.x + 36 + turn * wide + (i % perRow) * (gym ? 16 : 19), y: rect.y + 112 + Math.floor(i / perRow) * (gym ? 10 : 12), zone: `room:${hall.id}`, ...move }); }
           else if (seat) plan.set(s.id, seat);
         });
         const spot = TEACHING_SPOTS[(period ?? 0) % TEACHING_SPOTS.length];
         if (lesson.teacher && room && spot && !teaching.has(lesson.teacher.id)) {
           teaching.add(lesson.teacher.id);
-          plan.set(lesson.teacher.id, outdoors ? { x: at.x + shift - 26, y: at.y + 15, zone: 'yard', pose: style === 'khoi_dong' ? 'stretch' : style === 'bam_gio' ? 'hold_up' : 'teach', facing: 1, ...(style ? { task: style } : {}) } : inHall && hall ? { ...inRoom(hall, { x: 24 + turn * 240, y: 120, pose: 'idle', facing: turn ? -1 : 1 }), pose: 'teach' } : { ...inRoom(room, spot), pose: 'teach' });
+          plan.set(lesson.teacher.id, outdoors ? { x: at.x + shift - 26, y: at.y + 15, zone: 'yard', pose: style === 'khoi_dong' ? 'stretch' : style === 'bam_gio' ? 'hold_up' : 'teach', facing: 1, ...(style ? { task: style } : {}) } : inHall && hall ? { ...inRoom(hall, { x: gym ? 28 + turn * 90 : 24 + turn * 240, y: 120, pose: 'idle', facing: turn ? -1 : 1 }), pose: 'teach' } : { ...inRoom(room, spot), pose: 'teach' });
         }
       }
       // Lớp tự học và lớp chưa có thầy cô vẫn ngồi tại chỗ.
@@ -668,9 +702,10 @@ export class ActorSystem {
       return plan;
     }
 
+    const { jam } = phase === 'review' || phase === 'arrive' ? gateLoad(state) : { jam: 0 };
     if (phase === 'review') {
       // Truy bài: cả lớp đã cất cặp ngồi ôn, lớp phó học tập đứng trước bảng kiểm tra bài cũ.
-      for (const s of present) { const seat = seatOf(s); if (seat) plan.set(s.id, slipOf(state, s) === 'di_muon' ? { ...seat, task: 'chay_muon' } : seat); }
+      for (const s of present) { const seat = seatOf(s); if (seat) plan.set(s.id, lateToday(state, jam, s) ? { ...seat, task: 'chay_muon' } : seat); }
       for (const [classId] of classes) {
         const room = roomOf.get(classId), id = state.officers[classId]?.lop_pho_hoc_tap, board = BOARD_SPOTS[0];
         if (room && board && id && plan.get(id) && plan.get(id)?.task !== 'chay_muon') plan.set(id, { ...inRoom(room, board), pose: 'talk' });
@@ -680,10 +715,10 @@ export class ActorSystem {
     }
 
     if (phase === 'arrive') {
-      for (const s of present) { const seat = seatOf(s); if (seat) plan.set(s.id, slipOf(state, s) === 'di_muon' && this.schoolDay ? { ...seat, task: 'chay_muon' } : seat); }
+      for (const s of present) { const seat = seatOf(s); if (seat) plan.set(s.id, lateToday(state, jam, s) && this.schoolDay ? { ...seat, task: 'chay_muon' } : seat); }
       // Trực nhật tới sớm quét lớp, lau bảng; lớp đông thì thêm một bạn kê bàn.
       if (this.schoolDay) for (const [classId, mates] of classes) {
-        const room = roomOf.get(classId), early = mates.filter((s) => slipOf(state, s) !== 'di_muon'), [sweeper, wiper] = dutyPair(state, early), board = BOARD_SPOTS[0];
+        const room = roomOf.get(classId), early = mates.filter((s) => !lateToday(state, jam, s)), [sweeper, wiper] = dutyPair(state, early), board = BOARD_SPOTS[0];
         if (!room || !sweeper || !wiper || !board) continue;
         plan.set(sweeper.id, inRoom(room, DUTY_SPOTS.quet_lop));
         plan.set(wiper.id, inRoom(room, { ...board, task: 'lau_bang' }));
@@ -692,6 +727,11 @@ export class ActorSystem {
       }
       const watch = this.schoolDay ? gateTeacher(state) : null;
       if (watch) plan.set(watch.id, { ...GATE_WATCH, zone: 'walk', pose: 'idle', facing: -1, task: 'truc_cong' });
+      // Đội Xung kích chia đều ra các cổng đang mở, đứng hai bên lối vào.
+      if (this.schoolDay) {
+        const posts = [STREET_GATE_X, ...this.sideGates], team = patrolTeam(state).filter((s) => plan.has(s.id) && plan.get(s.id)?.task !== 'chay_muon').slice(0, Math.max(2, posts.length * 2));
+        team.forEach((s, i) => { const x = posts[i % posts.length] ?? STREET_GATE_X, right = i >= posts.length; plan.set(s.id, { x: x + (right ? 30 : -32), y: 711, zone: 'walk', pose: right ? 'idle' : 'read', facing: right ? -1 : 1, task: 'xung_kich' }); });
+      }
       placeStaff(state.teachers.filter((t) => t !== watch));
       return plan;
     }
@@ -711,7 +751,7 @@ export class ActorSystem {
     const drill = phase === 'break' && this.schoolDay && !wet && !this.show && !this.stage && isDrillDay(state.date);
     if (drill) this.drillPlan(state, plan, classes);
     const pool = this.rng.shuffle(present.filter((s) => !plan.has(s.id)));
-    const court = state.rooms.find((r) => r.type === 'san_the_duc');
+    const court = state.rooms.find((r) => countsAs(r.type, 'san_the_duc')), gym = state.rooms.find((r) => r.type === 'nha_the_chat');
     const join = (kind: GameKind, id: string, zone: Zone, x: number, y: number, prefer?: Student['gender'], costume?: Costume): boolean => {
       const { players } = GAMES[kind];
       if (pool.length < players.length) return false;
@@ -744,7 +784,7 @@ export class ActorSystem {
       ...Array.from({ length: this.floors }, (_, i) => i + 1).flatMap((floor) => this.stairways.flatMap((left) => CORRIDOR_SPOTS.map((s) => ({ ...s, x: s.x + left - WORLD.corridorX, y: s.y - (floor - 1) * 170, zone: `hall:${floor}` as Zone })))),
       ...(wet ? [] : roofSpots(this.roofY).map((s) => ({ ...s, zone: 'roof' as Zone }))),
     ];
-    for (const room of state.rooms) if (!['phong_hoc', 'phong_giao_vien', 'phong_hieu_truong', 'san_the_duc'].includes(room.type)) spots.push(...ROOM_SPOTS[room.type].map((s) => inRoom(room, s)));
+    for (const room of state.rooms) if (!['phong_hoc', 'phong_giao_vien', 'phong_hieu_truong', 'san_the_duc', ...(this.games.some((g) => g.id.startsWith('nha_tap')) ? ['nha_the_chat'] : [])].includes(room.type)) spots.push(...ROOM_SPOTS[room.type].map((s) => inRoom(room, s)));
     // Xếp hàng ở căng tin, đọc bảng tin, rửa tay: mỗi nhóm đi cùng nhau, chừa phần lớn các em cho trò chơi.
     const canteen = state.rooms.find((r) => r.type === 'can_tin'), spare = pool.length * 0.35;
     const group = (list: readonly Placement[], share: number) => { if (pool.length - list.length < spare || !this.rng.chance(share)) return; for (const spot of list) { const s = pool.pop(); if (s) plan.set(s.id, spot); } };
@@ -752,6 +792,12 @@ export class ActorSystem {
     if (!wet && !this.show) {
       group(BOARD_READERS.map((s) => ({ ...s, zone: 'yard' })), 0.8);
       group(WASHERS.map((s) => ({ ...s, zone: 'yard' })), 0.8);
+    }
+    // Mưa hay nắng gắt thì sân bóng dời vào Nhà Thể chất.
+    if (gym && !this.show && (wet || isHot(weatherToday(state)))) {
+      const rect = roomRect(gym), zone: Zone = `room:${gym.id}`;
+      join('cau_long', 'nha_tap_cau_long', zone, rect.x + 96, rect.y + 146, undefined, 'the_duc');
+      join('da_cau', 'nha_tap_da_cau', zone, rect.x + 214, rect.y + 141, 'nam', 'the_duc');
     }
     // Luôn chừa vài bạn đi dạo, vào căn tin hoặc thư viện.
     const strollers = Math.floor(pool.length * 0.15);
@@ -876,7 +922,15 @@ export class ActorSystem {
     let x = actor.x;
     const leaving = to.zone === 'away' || outsideFence(to);
     // Đã đứng ngoài hàng rào mà còn đi tiếp trên phố thì khỏi vòng qua cổng.
-    if (outsideFence(actor) && leaving) return [to];
+    if (outsideFence(actor) && leaving) return [to.zone === 'away' ? this.homeward(actor) : to];
+    if (this.sideGates.length > 0) {
+      const coming = actor.zone === 'away' || outsideFence(actor), gate = coming ? this.gateNear(to, actor) : leaving ? this.gateNear(actor, to) : STREET_GATE_X;
+      if (gate !== STREET_GATE_X) {
+        const inside: Waypoint = { x: gate, y: floorBaseline(1) - 3, zone: 'hall:1' }, kerb: Waypoint = { x: gate, y: 716, zone: 'walk' };
+        // Người dùng cổng phụ tới và về theo đầu đường bên phải.
+        return coming ? [kerb, inside, ...this.route(inside, to)] : [...this.route(actor, inside), kerb, to.zone === 'away' ? this.homeward(kerb) : to];
+      }
+    }
     if (actor.zone === 'away' || outsideFence(actor)) { path.push(...GATE); x = 245; }
     // Rời phòng: bước ra mép hành lang của tầng. Tầng trệt cũng có hành lang trong nhà, không phải vòng ra vỉa hè.
     const hallY = (f: number) => (f === roof ? roofY - 34 : floorBaseline(f) - 3);
@@ -979,7 +1033,7 @@ export class ActorSystem {
       Object.assign(actor, { ...curbSpot(v, index), zone: 'walk', aboard: null, delay: 0.25, pose: 'idle' });
       // Bố mẹ thả sớm thì ghé mua đồ ăn sáng, sát giờ thì vào lớp luôn.
       const stop = this.minute < this.bells.review - 18 ? this.stopAt(id) : null;
-      actor.route = [...(stop ? [stop] : []), ...THROUGH_GATE, ...this.route(GATE[1] as Waypoint, actor.destination)];
+      actor.route = [...(stop ? [stop] : []), ...this.comeIn(stop ?? actor, actor.destination)];
       this.hurry(actor);
     }, (id) => {
       const actor = find(id);
@@ -1069,7 +1123,8 @@ export class ActorSystem {
     const stairs = key.startsWith('thang');
     if (place < 0) {
       const side: 1 | -1 = actor.x <= at.x ? -1 : 1, tail = 26 + (gate.line.filter((q) => q.side === side).length / 2) * QUEUE.step;
-      if (stairs && Math.hypot(at.x - actor.x, at.y - actor.y) > tail) return true;
+      // Bước dài hơn cả hàng đợi thì vẫn phải vào hàng, không thì lướt qua chân thang mà chưa kịp nhận lượt.
+      if (stairs && Math.hypot(at.x - actor.x, at.y - actor.y) > Math.max(tail, WALK_SPEED * actor.pace * RUSH * dt)) return true;
       gate.line.push({ id: actor.personId, side });
       place = gate.line.length - 1;
     }

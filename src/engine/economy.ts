@@ -1,5 +1,5 @@
 import { GAME_CONFIG } from '../config/gameConfig';
-import { ROOM_DEFS } from '../data/rooms';
+import { ROOM_DEFS, cooled } from '../data/rooms';
 import type { Room, SchoolState, Student, Teacher } from '../types';
 import { monthlyPay } from './careers';
 import { weeklyPeriods } from './scheduler';
@@ -24,6 +24,10 @@ export function teachersPay(state: PayState, month: number): number {
 export function monthlyMaintenanceCost(rooms: readonly Room[]): number {
   return rooms.reduce((sum, r) => sum + (ROOM_DEFS[r.type].levels[r.level - 1]?.monthlyMaintenance ?? 0), 0);
 }
+
+/** Tiền điện chạy điều hòa trong một tháng nóng: phòng trong nhà từ bậc 6 trở lên. */
+export const coolingCost = (rooms: readonly Room[], month: number): number =>
+  ((GAME_CONFIG.cooling.months as readonly number[]).includes(month) ? Math.round((monthlyMaintenanceCost(rooms.filter(cooled)) * GAME_CONFIG.cooling.share) / 1000) * 1000 : 0);
 
 /** Chi phí vận hành tháng có thu học phí; trường nhỏ dưới Cấp 6 chưa phải gánh. */
 export function monthlyOperatingCost(students: readonly Student[], level: number): number {
@@ -55,6 +59,6 @@ export function projectYear(school: PayState & Pick<SchoolState, 'students' | 'r
   const tuition = monthlyTuitionIncome(students) * GAME_CONFIG.tuitionMonths.length;
   const salaries = teachersPay(school, 10) * 9 + teachersPay(school, 7) * 3;
   const workers = (workersPay(school.workers) + postsPay(school)) * GAME_CONFIG.salaryMonthsPerYear;
-  const maintenance = monthlyMaintenanceCost(rooms) * GAME_CONFIG.salaryMonthsPerYear;
+  const maintenance = monthlyMaintenanceCost(rooms) * GAME_CONFIG.salaryMonthsPerYear + GAME_CONFIG.cooling.months.reduce((sum, m) => sum + coolingCost(rooms, m), 0);
   return { tuition, salaries, workers, maintenance, operating, policies, net: tuition - salaries - workers - maintenance - operating - policies };
 }

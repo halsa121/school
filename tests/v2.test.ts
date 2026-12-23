@@ -8,7 +8,7 @@ import { teachingFactor } from '../src/engine/learning';
 import { contestWord } from '../src/engine/fame';
 import { newRng } from '../src/engine/rng';
 import { acceptEntrance, admissionApplicants, entranceResults, graduateSeniors, holdEntranceExam, lowerCutoff, submitAdmission, usesEntranceExam } from '../src/engine/academicYear';
-import { buildRoom, expandGrounds, expansionProblem, needsStairs, placementProblem, upgradeAll } from '../src/engine/building';
+import { buildRoom, expandGrounds, expansionProblem, needsStairs, placementProblem, roomTypeProblem, upgradeAll } from '../src/engine/building';
 import { appointOfficer, arrangeSeats, classmates, electOfficers, inConflict, swapSeats } from '../src/engine/classLife';
 import { conductOf, overallAverage, rankOf, schoolTermAverage, semesterAverage, yearAverage } from '../src/engine/grades';
 import { changeUniforms, renameSchool } from '../src/engine/manage';
@@ -189,10 +189,12 @@ describe('xây dựng quy mô lớn', () => {
     expect(expansionProblem({ ...s, grounds: { floors: 2, columns: 7 } }, 'column')).toBeNull();
   });
 
-  it('lán xe chỉ đặt ở Tầng 1, mọi phòng khác đặt tầng nào cũng được', () => {
-    const s: SchoolState = { ...school, fund: 9e9, level: 20, rooms: school.rooms.filter((r) => r.type === 'phong_hoc') };
+  it('lán xe, cổng phụ chỉ đặt ở Tầng 1, mọi phòng khác đặt tầng nào cũng được', () => {
+    const bare: SchoolState = { ...school, fund: 9e9, level: 20, rooms: school.rooms.filter((r) => r.type === 'phong_hoc') };
+    // Điều kiện riêng của các phòng mới được kiểm tra ở tests/ban3_7.test.ts.
+    const s = bare;
     const upstairs = SLOTS.filter((x) => x.floor === 2 && x.column < 5 && x.id !== 't2-1');
-    for (const id of ROOM_TYPE_IDS.filter((t) => t !== 'san_the_duc')) expect(upstairs.some((x) => placementProblem(s, id, x) === null), id).toBe(id !== 'lan_xe');
+    for (const id of ROOM_TYPE_IDS.filter((t) => t !== 'san_the_duc' && roomTypeProblem(s, t) === null)) expect(upstairs.some((x) => placementProblem(s, id, x) === null), id).toBe(id !== 'lan_xe' && id !== 'cong_phu');
     expect(placementProblem(s, 'lan_xe', getSlot('t2-3'))).toBe('Lán xe chỉ đặt được ở Tầng 1.');
     expect(placementProblem(s, 'lan_xe', getSlot('t1-3'))).toBeNull();
   });

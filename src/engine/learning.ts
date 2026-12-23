@@ -1,6 +1,6 @@
 import { GAME_CONFIG } from '../config/gameConfig';
 import { academicStartYear, semesterIndex } from '../data/calendarVN';
-import { scaled } from '../data/rooms';
+import { countsAs, scaled } from '../data/rooms';
 import { EXAM_TIMETABLE, SCORED_SUBJECTS, getSubject, isNearGroup, scoredIndex, type SubjectDef } from '../data/subjects';
 import { sumEffect, sumTraitPercent } from '../data/traits';
 import type { BookLine, ClassId, FeedItem, MarkKind, RoomTypeId, SchoolState, SemesterBook, Student, SubjectId, SubjectMarks, Teacher } from '../types';
@@ -12,7 +12,8 @@ import { hashId } from './hash';
 import { sweethearts } from './relations';
 import { newRng, type Rng } from './rng';
 import { calendarOf, dayKindOf, lessonsAt, subjectOfLesson, type Lesson } from './timetable';
-import { isCold, isHot, weatherToday } from './weather';
+import { isCold, isHot, isRaining, weatherToday } from './weather';
+import { bellsOf } from './bells';
 import { teachingLift } from './posts';
 import { service } from './workers';
 import { fileLines, writeLine } from './classBook';
@@ -22,9 +23,10 @@ import { comboOf } from '../data/combos';
 const L = GAME_CONFIG.learning;
 const M = GAME_CONFIG.marks;
 const E = GAME_CONFIG.roomEffects;
+const C = GAME_CONFIG.cooling;
 
-export const bestRoom = (state: Pick<SchoolState, 'rooms'>, type: RoomTypeId): number => state.rooms.reduce((best, r) => (r.type === type && r.level > best ? r.level : best), 0);
-const effectOf = (state: Pick<SchoolState, 'rooms'>, type: RoomTypeId, values: readonly number[]): number => scaled(values, bestRoom(state, type));
+export const bestRoom = (state: Pick<SchoolState, 'rooms'>, type: RoomTypeId): number => state.rooms.reduce((best, r) => (countsAs(r.type, type) && r.level > best ? r.level : best), 0);
+const roomEffect = (state: Pick<SchoolState, 'rooms'>, type: RoomTypeId, values: readonly number[]): number => scaled(values, bestRoom(state, type));
 
 // ---------------------------------------------------------------------------
 // Nghỉ học
@@ -38,9 +40,9 @@ export function isAbsent(state: SchoolState, student: Student): boolean {
   const w = weatherToday(state);
   const classroom = state.rooms.find((r) => r.classId !== null && r.classId === student.classId)?.level ?? 1;
   const cupboard = classroom >= 3 ? 0.7 : 1;
-  const care = 1 - Math.max(effectOf(state, 'phong_y_te', E.clinic) / 100, 0) * (0.5 + 0.6 * service(state, 'y_te'));
+  const care = 1 - Math.max(roomEffect(state, 'phong_y_te', E.clinic) / 100, 0) * (0.5 + 0.6 * service(state, 'y_te'));
   const season = coldSick(state, w.temp) * (isCold(w) || w.rain !== null ? GAME_CONFIG.absence.sickSeason : 1);
-  const fit = 1 - effectOf(state, 'san_the_duc', E.courtHealth) / 100;
+  const fit = 1 - roomEffect(state, 'san_the_duc', E.courtHealth) / 100;
   return roll < GAME_CONFIG.absence.daily * Math.max(0.2, 1 + sumTraitPercent(student.traits, 'absence') / 100) * season * cupboard * care * fit * (state.clubs.includes('the_thao') ? 0.8 : 1);
 }
 
@@ -75,12 +77,18 @@ export function lessonGain(student: Student, subject: SubjectDef, teacher: Teach
   return (L.perYear / lessons) * teachingFactor(teacher, subject) * room * talent * (1 + driving * L.driveBonus) * (1 + extraPercent / 100) * space;
 }
 
+/** Trên 35°C, phòng chưa có điều hòa (dưới bậc 6) thì ngồi học mệt, chỉ phát huy được một phần. */
+export const heatShare = (state: SchoolState, type: RoomTypeId): number => (isHot(weatherToday(state)) && bestRoom(state, type) < C.from ? C.hotRoom : 1);
 function functionRoomPercent(state: SchoolState, subject: SubjectDef, afternoon: boolean): number {
   let percent = 0;
+  const effectOf = (s: SchoolState, type: RoomTypeId, values: readonly number[]) => roomEffect(s, type, values) * heatShare(s, type);
   if (subject.group === 'tin_cn') percent += effectOf(state, 'lab_tin', E.lab);
   if (subject.group === 'khtn') percent += effectOf(state, 'lab_ly_hoa_sinh', E.science);
   if (subject.group === 'ngoai_ngu') percent += effectOf(state, 'phong_ngoai_ngu', E.lab);
   if (subject.field === 'sang_tao') percent += effectOf(state, 'phong_nghe_thuat', E.lab);
+  if (subject.field === 'sang_tao' || subject.group === 'tin_cn') percent += effectOf(state, 'xuong_cong_nghe', E.workshop);
+  if (subject.group === 'khtn') percent += effectOf(state, 'vuon_sinh_hoc', E.garden) * (subject.id === 'sinh' ? 1.5 : 1);
+  if (subject.id === 'quoc_phong') percent += effectOf(state, 'phong_quoc_phong', E.defence);
   if (afternoon) percent += effectOf(state, 'thu_vien', E.library) * (0.6 + 0.5 * service(state, 'thu_thu'));
   return percent;
 }
@@ -144,6 +152,12 @@ const LOOKUP: readonly SubjectId[] = ['tin', 'anh', 'cong_nghe'];
 
 export interface PeriodResult { state: SchoolState; feed: FeedItem[] }
 
+/** Thể dục, Quốc phòng gặp mưa hay nắng trên 35°C: có Nhà Thể chất thì vẫn tập, có Hội trường thì tập tạm, không có thì ngồi nghe lý thuyết. */
+export function sportPower(state: SchoolState, minute: number): number {
+  const w = weatherToday(state), S = GAME_CONFIG.sport;
+  if (state.rooms.some((r) => r.type === 'nha_the_chat')) return S.gym;
+  return isRaining(w, minute) || isHot(w) ? (bestRoom(state, 'hoi_truong') > 0 ? S.hall : S.indoors) : 1;
+}
 /** Diễn ra một tiết của cả trường: học, kiểm tra miệng, 15 phút, và giáo viên tốn sức. */
 export function runPeriod(state: SchoolState, period: number, power: number): PeriodResult {
   const lessons = lessonsAt(state, state.date, period);
@@ -158,7 +172,7 @@ export function runPeriod(state: SchoolState, period: number, power: number): Pe
   const semester = semesterIndex(state.date), afternoon = period >= 5;
   const schoolwide = activeSpeech(state) === 'on_thi' ? 6 : 0;
   const heat = afternoon && isHot(weatherToday(state));
-  const changed = new Map<string, Student>();
+  const changed = new Map<string, Student>(), bells = bellsOf(state), outside = sportPower(state, (afternoon ? bells.afternoon[period - 5] : bells.morning[period])?.[0] ?? 0);
   const points: Partial<Record<ClassId, number>> = { ...state.emulation.points };
 
   for (const [classId, lesson] of byClass) {
@@ -167,7 +181,7 @@ export function runPeriod(state: SchoolState, period: number, power: number): Pe
     const list = mates.get(classId) ?? [];
     const index = scoredIndex(subject.id);
     if (index < 0) continue;
-    const combo = comboOf(state, classId), level = rooms.get(classId) ?? 1, hot = heat && level < 5;
+    const combo = comboOf(state, classId), level = rooms.get(classId) ?? 1, hot = heat && level < C.from;
     const helpers = list.reduce((sum, s) => sum + sumTraitPercent(s.traits, 'mateLearn'), 0);
     const extra = schoolwide + functionRoomPercent(state, subject, afternoon) + Math.min(6, helpers) + officerPower(state, classId, 'lop_pho_hoc_tap', list) * 2 + teachingLift(state, subject.group) + (combo && combo.field === subject.field ? GAME_CONFIG.combos.lift : 0) + (state.policies.dien_thoai === 'tra_cuu' && LOOKUP.includes(subject.id) ? 8 : 0);
     const present = list.filter((s) => !isAbsent(state, s)), strict = lesson.teacher ? sumEffect(lesson.teacher.traits, 'marks', (e) => e.value) : 0, calm = officerPower(state, classId, 'lop_truong', list);
@@ -182,7 +196,7 @@ export function runPeriod(state: SchoolState, period: number, power: number): Pe
       const driving = Math.sign(driveDays(s, state.date));
       const pair = mate && (mate.mastery[index] ?? 0) - (s.mastery[index] ?? 0) >= 1 ? M.strongPair * 100 : 0;
       const conflict = mate !== undefined && inConflict(s, mate);
-      const gain = lessonGain(s, subject, lesson.teacher, level, extra + pair + (conflict ? -8 : 0) + (combo && combo.field === subject.field && s.potential.lean === combo.field ? GAME_CONFIG.combos.leanLift : 0), driving) * power;
+      const gain = lessonGain(s, subject, lesson.teacher, level, extra + pair + (conflict ? -8 : 0) + (combo && combo.field === subject.field && s.potential.lean === combo.field ? GAME_CONFIG.combos.leanLift : 0), driving) * (subject.group === 'the_chat' ? outside : 1) * power;
       let next: Student = { ...s, mastery: s.mastery.map((m, i) => (i === index ? Math.min(10, m + gain) : m)) };
       const kind: MarkKind | null = quiz ? 'p15' : called.has(s.id) ? 'mieng' : null;
       if (kind) {
@@ -209,10 +223,11 @@ export function runPeriod(state: SchoolState, period: number, power: number): Pe
 
 function tire(state: SchoolState, lessons: readonly Lesson[], rooms: ReadonlyMap<ClassId, number>, power: number): Teacher[] {
   const at = new Map(lessons.flatMap((l) => (l.teacher ? [[l.teacher.id, l.classId] as const] : [])));
+  const paper = 1 - roomEffect(state, 'phong_giao_vu', E.paperEase) / 100;
   return state.teachers.map((t) => {
     const classId = at.get(t.id);
     if (!classId) return t;
-    const ease = 1 - scaled(E.classroomStamina, rooms.get(classId) ?? 1) / 100;
+    const ease = (1 - scaled(E.classroomStamina, rooms.get(classId) ?? 1) / 100) * paper;
     const cost = GAME_CONFIG.teacher.staminaPerPeriod * power * ease * (1 + sumTraitPercent(t.traits, 'staminaCost') / 100);
     return { ...t, stats: { ...t.stats, doBen: clamp(t.stats.doBen - cost, 0, 100) } };
   });
@@ -250,7 +265,7 @@ export function runCommonTest(state: SchoolState): PeriodResult {
   const rng = newRng(state, 11), people = new Map(state.students.map((s) => [s.id, s]));
   // Lớp phó học tập mở buổi ôn trước kỳ thi; đôi bạn cùng tiến kèm nhau cũng nhỉnh hơn chút.
   const review = new Map([...groupByClass(state.students)].map(([id, mates]) => [id, officerPower(state, id, 'lop_pho_hoc_tap', mates) * M.review]));
-  const sweet = sweethearts(state), drilled = ruleTotal(state, 'test') + policyTotal(state, 'test');
+  const sweet = sweethearts(state), drilled = ruleTotal(state, 'test') + policyTotal(state, 'test') + roomEffect(state, 'phong_giao_vu', E.examMarks);
   const students = state.students.map((s) => {
     if (!s.classId) return s;
     const ctx = markContext(state, s, rng, people, (review.get(s.classId) ?? 0) + drilled + (sweet.has(s.id) ? M.together : 0));

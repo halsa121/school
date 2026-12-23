@@ -63,6 +63,18 @@ export const GAME_CONFIG = {
   roomEffects: {
     classroom: [0, 14, 34], classroomStamina: [0, 10, 25], staffRecover: [8, 12, 17], staffCalm: [0, 22, 45], canteenJoy: [1.5, 3, 5], courtJoy: [1.5, 3, 5], courtHealth: [8, 18, 30],
     library: [10, 20, 32], libraryJoy: [0.5, 1.2, 2.2], clinic: [35, 55, 80], lab: [15, 25, 42], science: [10, 20, 32], artJoy: [0.4, 1, 1.8], dormFame: [2, 3, 5], hall: [20, 35, 50], officeTalk: [1, 2, 4], officeMeeting: [0, 15, 35],
+    unionLift: [12, 25, 45], unionJoy: [0.3, 0.7, 1.3], examMarks: [0.03, 0.07, 0.14], paperEase: [6, 12, 20], defence: [12, 22, 36], defenceConduct: [0.6, 1.4, 2.6], radioJoy: [0.6, 1.4, 2.4],
+    counsel: [15, 30, 50], counselJoy: [0.3, 0.8, 1.4], coach: [0.08, 0.18, 0.34], workshop: [10, 18, 30], garden: [8, 15, 25], gardenJoy: [0.4, 0.9, 1.6], heritage: [0.8, 1.8, 3.4], heritageGift: [10, 25, 50],
+    gymJoy: [2, 4, 6.5],
+  },
+  /** Từ bậc này phòng trong nhà có điều hòa: hết sợ nóng, đổi lại tiền điện tháng 4 đến tháng 9 tăng theo tiền bảo trì. */
+  cooling: { from: 6, months: [4, 5, 6, 7, 8, 9], share: 0.2, hotRoom: 0.8 },
+  /** Học thể dục, quốc phòng khi mưa hoặc nắng gắt: phải ngồi trong lớp, vào Hội trường, hoặc như thường trong Nhà Thể chất. */
+  sport: { indoors: 0.5, hall: 0.8, gym: 1.1, courtBad: 0.5 },
+  /** Dồn ứ cổng: mỗi cổng cho kịp chừng này em qua mỗi sáng; quá mức thì có em đi muộn oan. */
+  gates: {
+    main: 135, wideFrom: 10, wide: 0.05, rain: 1.12, storm: 1.25, walkBikes: 1.08, stalls: 1.06, noGuard: 0.55, mainNoGuard: 0.85,
+    late: [0.015, 0.09], joy: [0.05, 0.28], word: [0.02, 0.1], post: [0.06, 0.2], postWait: 12, secondColumns: 16, openJoy: 0.5, truancy: { unmanned: 1.6, allDay: 0.4 },
   },
 
   // --- Thời gian ---

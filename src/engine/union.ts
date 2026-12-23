@@ -1,5 +1,6 @@
 import { GAME_CONFIG } from '../config/gameConfig';
 import type { ClassId, FeedItem, SchoolState, Student } from '../types';
+import { scaled } from '../data/rooms';
 import { addDays } from '../utils/date';
 import { clamp } from '../utils/format';
 import type { ActionResult } from './actions';
@@ -7,7 +8,8 @@ import { groupByClass, officerPower, slipOf } from './classLife';
 import { postNotice } from './eventsEngine';
 import { conductOf, mean, standingOf } from './grades';
 import { hashId } from './hash';
-import { isAbsent } from './learning';
+import { stuckAtGate, gateLoad } from './gates';
+import { bestRoom, isAbsent } from './learning';
 import { litter } from './policies';
 import { postPower } from './posts';
 import { newRng } from './rng';
@@ -31,13 +33,14 @@ export function patrolTeam(state: Pick<SchoolState, 'students' | 'date'>): Stude
 /** Sáng nào cũng chấm ở cổng: đi muộn, đồng phục, và lớp đã quét sạch chưa. */
 export function morningPatrol(state: SchoolState): Out {
   const patrol = { ...state.emulation.patrol }, dirt = (1 - service(state, 'lao_cong')) * 0.3 * litter(state), power = postPower(state, 'doan');
-  const strict = state.policies.toc === 'nghiem' || state.policies.dong_phuc === 'nghiem' ? 1.5 : 1;
+  const strict = state.policies.toc === 'nghiem' || state.policies.dong_phuc === 'nghiem' ? 1.5 : 1, { jam } = gateLoad(state);
   for (const [id, mates] of groupByClass(state.students)) {
     const calm = officerPower(state, id, 'lop_truong', mates);
     let faults = 0;
     for (const s of mates) {
       if (isAbsent(state, s)) continue;
       if (slipOf(state, s) === 'di_muon' && hashId(s.id + state.date, 23) > calm * 0.5) faults += 2;
+      else if (stuckAtGate(state, jam, s)) faults++;
       if (hashId(s.id + state.date, 82) < U.untidy * strict * clamp((78 - s.conduct) / 14, 0.1, 3)) faults++;
     }
     if (hashId(id + state.date, 83) < dirt) faults++;
@@ -59,8 +62,10 @@ export function admitMembers(state: SchoolState): Out {
   const next = { ...state, happiness: clamp(state.happiness + 0.5, 0, 100), students: state.students.map((s) => (fresh.has(s.id) ? { ...s, unionSince: state.date, notes: [{ date: state.date, text: 'Kết nạp Đoàn viên.', tone: 'tot' as const }, ...s.notes].slice(0, 40) } : s)) };
   return { state: postNotice(next, 'ket_nap_doan', newRng(state, 30), { studentId: [...fresh][0] }), feed: [{ icon: 'le', text: `Lễ kết nạp Đoàn viên: thêm ${fresh.size} em.`, tone: 'tot' }] };
 }
+/** Có phòng riêng để họp, để đồ thì việc của Đoàn chạy trơn hơn. */
+const roomLift = (state: SchoolState): number => 1 + scaled(GAME_CONFIG.roomEffects.unionLift, bestRoom(state, 'phong_doan')) / 100;
 const warm = (state: SchoolState, amount: (id: ClassId, mates: readonly Student[]) => { bond: number; conduct: number }): Student[] => {
-  const by = groupByClass(state.students), gain = new Map([...by].map(([id, mates]) => [id, amount(id, mates)]));
+  const lift = roomLift(state), by = groupByClass(state.students), gain = new Map([...by].map(([id, mates]) => { const g = amount(id, mates); return [id, { bond: g.bond * lift, conduct: g.conduct * lift }]; }));
   return state.students.map((s) => { const g = s.classId && gain.get(s.classId); return g ? { ...s, conduct: clamp(s.conduct + g.conduct, 0, 100), friends: s.friends.map((f) => (f.affinity > 4 ? { ...f, affinity: Math.min(100, f.affinity + g.bond) } : f)) } : s; });
 };
 /** Mỗi tháng một lần, chiều Thứ 6 đầu tháng. */

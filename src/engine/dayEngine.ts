@@ -14,15 +14,16 @@ import { NIGHT_END, finishNight, hasNight, refreshNight } from './night';
 import { receiveVisit } from './outreach';
 import { snackRound } from './snacks';
 import { CONFLICT_AFFINITY, activeSpeech, averageAffinity, classJoy, clubMembers, groupByClass, inConflict, officerPower, ruleTotal, seatMap, slipOf } from './classLife';
-import { hardshipAid, monthlyMaintenanceCost, monthlyOperatingCost, monthlyTuitionIncome, teachersPay } from './economy';
+import { coolingCost, hardshipAid, monthlyMaintenanceCost, monthlyOperatingCost, monthlyTuitionIncome, teachersPay } from './economy';
 import { enqueueEvent, postConfession, postNotice, rollRandomEvent, toiletShortage, triggerDueEvents } from './eventsEngine';
 import { FESTIVALS, holdFestival } from './festival';
 import { closeFestival, festivalOn, isFestivalDay } from './festive';
 import { flagCeremony } from './flagCeremony';
 import { mean } from './grades';
+import { gateJoy, gateRush } from './gates';
 import { hashId } from './hash';
 import { achievementWeight, computeIndicators, schoolMastery } from './indicators';
-import { bestRoom, commonTestToday, isAbsent, runCommonTest, runPeriod } from './learning';
+import { bestRoom, commonTestToday, heatShare, isAbsent, runCommonTest, runPeriod } from './learning';
 import { meetingOpen, openMeeting } from './meeting';
 import { competitionOf, placeInfo } from './place';
 import { hasFeature } from './progression';
@@ -67,7 +68,7 @@ function classConduct(state: SchoolState, classId: ClassId, mates: readonly Stud
   const from = (t: Teacher) => sumEffect(t.traits, 'classConduct', (e) => e.value);
   return (homeroom?.stats.kyLuat ?? 20) * C.homeroom + (homeroom ? from(homeroom) * 12 : 0) + mean(staff.map(from)) * 6
     + clamp(mates.reduce((sum, s) => sum + sumEffect(s.traits, 'mateConduct', (e) => e.value), 0) * 12, -8, 8)
-    + ruleTotal(state, 'conduct') + policyTotal(state, 'conduct') + (activeSpeech(state) === 'ne_nep' ? 5 : 0) + officerPower(state, classId, 'lop_truong', mates) * 4;
+    + ruleTotal(state, 'conduct') + policyTotal(state, 'conduct') + scaled(E.defenceConduct, bestRoom(state, 'phong_quoc_phong')) + (activeSpeech(state) === 'ne_nep' ? 5 : 0) + officerPower(state, classId, 'lop_truong', mates) * 4;
 }
 
 function settleStudents(state: SchoolState, kind: DayKind): Student[] {
@@ -97,6 +98,12 @@ function settleStudents(state: SchoolState, kind: DayKind): Student[] {
   });
 }
 
+/** Niềm vui từ sân bãi: sân ngoài trời gặp mưa, nắng gắt thì chỉ dùng được một phần; Nhà Thể chất thì ngày nào cũng như nhau. */
+export function sportJoy(state: SchoolState): number {
+  const gym = state.rooms.find((r) => r.type === 'nha_the_chat'), w = weatherToday(state);
+  return gym ? scaled(E.gymJoy, gym.level) : scaled(E.courtJoy, bestRoom(state, 'san_the_duc')) * (w.rain !== null || isHot(w) ? GAME_CONFIG.sport.courtBad : 1);
+}
+
 /** Mức Hạnh phúc mà trường dần hướng tới. */
 export function happinessTarget(state: SchoolState): number {
   const H = D.happiness, lv = (type: Parameters<typeof bestRoom>[1]) => bestRoom(state, type);
@@ -106,9 +113,10 @@ export function happinessTarget(state: SchoolState): number {
     const teacher = homeroom.get(id);
     return Math.min(4, classJoy(mates, lv('can_tin') > 0)) + (teacher ? sumEffect(teacher.traits, 'classJoy', (e) => e.value) : 0);
   });
-  const lowRooms = state.rooms.filter((r) => r.classId !== null && r.level < 5).length / Math.max(1, classes.length);
+  const lowRooms = state.rooms.filter((r) => r.classId !== null && r.level < GAME_CONFIG.cooling.from).length / Math.max(1, classes.length);
   return H.base + mean(classes.map(([id]) => homeroom.get(id)?.stats.truyenCamHung ?? 25)) * H.homeroomInspire + mean(joys)
-    + scaled(E.canteenJoy, lv('can_tin')) + scaled(E.courtJoy, lv('san_the_duc')) + scaled(E.libraryJoy, lv('thu_vien')) + scaled(E.artJoy, lv('phong_nghe_thuat'))
+    + scaled(E.canteenJoy, lv('can_tin')) + sportJoy(state) + scaled(E.libraryJoy, lv('thu_vien')) + scaled(E.artJoy, lv('phong_nghe_thuat'))
+    + scaled(E.unionJoy, lv('phong_doan')) + scaled(E.radioJoy, lv('phong_phat_thanh')) + scaled(E.counselJoy, lv('phong_tam_ly')) + scaled(E.gardenJoy, lv('vuon_sinh_hoc')) + gateJoy(state)
     + H.afternoon[state.afternoonMode] + state.level * H.perLevel + toiletShortage(state) * H.noToilet
     + mean(state.teachers.map((t) => t.stats.haiLong)) * H.teachers + averageAffinity(state.students) * H.friends
     + (isExamDay(state.date) ? H.exam : 0) + (isHot(weatherToday(state)) ? H.hot * lowRooms : 0)
@@ -119,7 +127,7 @@ export function happinessTarget(state: SchoolState): number {
 function settleTeachers(state: SchoolState, kind: DayKind): Teacher[] {
   const T = GAME_CONFIG.teacher;
   const staff = bestRoom(state, 'phong_giao_vien');
-  const recover = T.staminaRecover + scaled(E.staffRecover, staff);
+  const recover = T.staminaRecover + scaled(E.staffRecover, staff) * heatShare(state, 'phong_giao_vien');
   const calm = scaled(E.staffCalm, staff) / 100;
   const working = kind === 'school' || kind === 'half';
   const load = weeklyPeriods(state);
@@ -148,7 +156,7 @@ function settleTeachers(state: SchoolState, kind: DayKind): Teacher[] {
 export function reputationTarget(state: SchoolState): number {
   const { achievement, happiness } = computeIndicators(state), R = D.reputation;
   return clamp(R.base + achievementWeight(achievement) * R.achievement + happiness * R.happiness + state.wordOfMouth * R.wordOfMouth + state.level * R.perLevel + competitionOf(placeInfo(state.place).ward) * R.competition
-    + scaled(E.dormFame, bestRoom(state, 'ky_tuc_xa')) + ruleTotal(state, 'reputation') + policyTotal(state, 'reputation') + workersFame(state) + seniorFame(state), 0, R.max);
+    + scaled(E.dormFame, bestRoom(state, 'ky_tuc_xa')) + scaled(E.heritage, bestRoom(state, 'phong_truyen_thong')) + ruleTotal(state, 'reputation') + policyTotal(state, 'reputation') + workersFame(state) + seniorFame(state), 0, R.max);
 }
 
 export const snapshot = (state: SchoolState): SchoolState['dayStart'] => ({
@@ -275,11 +283,13 @@ function openDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed:
     if (crew > 0) next = spend(next, 'luong', `Lương nhân viên tháng ${Number(month)}`, crew);
     if (duty > 0) next = spend(next, 'luong', `Phụ cấp chức vụ tháng ${Number(month)}`, duty);
     next = { ...spend(next, 'bao_tri', `Bảo trì tháng ${Number(month)}`, upkeep), labour: { ...next.labour, sessions: 0 } };
+    const cooling = coolingCost(next.rooms, Number(month));
+    if (cooling > 0) next = spend(next, 'bao_tri', `Tiền điện điều hòa tháng ${Number(month)}`, cooling);
     const operating = (GAME_CONFIG.tuitionMonths as readonly number[]).includes(Number(month)) ? monthlyOperatingCost(next.students, next.level) : 0;
     if (operating > 0) next = spend(next, 'bao_tri', `Vận hành tháng ${Number(month)}`, operating);
     const tea = next.rules.includes('phu_cap_gv') ? next.teachers.length * GAME_CONFIG.rules.teacherAllowance : 0;
     if (tea > 0) next = spend(next, 'luong', 'Phụ cấp chấm bài và trà nước', tea);
-    feed.push({ icon: 'tien', text: `Trả lương và bảo trì: −${formatVND(salaries + crew + duty + upkeep + operating + tea)}`, tone: 'trung_tinh' });
+    feed.push({ icon: 'tien', text: `Trả lương và bảo trì: −${formatVND(salaries + crew + duty + upkeep + cooling + operating + tea)}`, tone: 'trung_tinh' });
   }
   // Miền Bắc đổi giờ đầu tháng 11 và đầu tháng 4.
   if (changesSeason(next.place) && ['11-01', '04-01'].includes(next.date.slice(5)) && next.students.length > 0) {
@@ -318,9 +328,10 @@ function sponsorships(state: SchoolState, rng: ReturnType<typeof newRng>, feed: 
   }
   if (hasFeature(state, 'tai_tro_doanh_nghiep')) next = spend(next, 'tai_tro', 'Tài trợ doanh nghiệp', -Math.round(state.reputation * 0.12 * boost) * 1_000_000);
   if (hasFeature(state, 'so_cuu_hoc_sinh') || state.alumni.length > 0) {
+    const gift = 1 + scaled(E.heritageGift, bestRoom(state, 'phong_truyen_thong')) / 100;
     for (const a of state.alumni) {
       if (!rng.chance(a.successful ? 0.03 : 0.004)) continue;
-      const amount = rng.int(a.successful ? 5 : 1, a.successful ? 25 : 4) * 1_000_000;
+      const amount = rng.int(a.successful ? 5 : 1, a.successful ? 25 : 4) * 1_000_000 * gift;
       next = spend(next, 'tai_tro', `Cựu học sinh ${a.fullName}`, -amount);
       next = { ...next, alumni: next.alumni.map((x) => (x.studentId === a.studentId ? { ...x, donatedTotal: x.donatedTotal + amount, lastVisitOn: state.date } : x)) };
       feed.push({ icon: 'nguoi', text: `Cựu học sinh ${a.fullName} về thăm, tặng trường ${formatVND(amount)}.`, tone: 'tot' });
@@ -353,6 +364,7 @@ function daySteps(state: SchoolState, kind: DayKind): Step[] {
     });
     bell(bells.review, 'Truy bài đầu giờ');
     at(bells.review + 9, morningPatrol);
+    at(bells.review + 10, gateRush);
     bell(bells.recess[0], 'Ra chơi');
     bell(bells.noon, kind === 'half' ? 'Tan học' : 'Nghỉ trưa');
     if (commonTestToday(state)) at(bells.recess[0], runCommonTest);

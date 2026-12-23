@@ -16,10 +16,15 @@ export interface GuidePage { title: string; rows: readonly (readonly [string, st
 const page = (title: string, ...rows: (readonly [string, string])[]): GuidePage => ({ title, rows });
 const C = GAME_CONFIG;
 
+/** Điều kiện riêng, ngoài cấp trường. */
+const NEEDS: Partial<Record<RoomTypeId, string>> = {
+  phong_giao_vu: 'Từ hai khối đang học.', phong_phat_thanh: 'Uy tín từ 50.', phong_tam_ly: 'Trường đạt chuẩn của Đoàn Thẩm định.', phong_doi_tuyen: 'Từng có giải Học sinh Giỏi cấp tỉnh trở lên.', xuong_cong_nghe: 'Phòng Tin học từ bậc 5.', phong_truyen_thong: 'Ít nhất một khóa cựu học sinh.', nha_the_chat: 'Sân thể dục từ bậc 7. Dựng xong thì giữ nguyên bậc, sân ngoài trời vẫn để tập khi đẹp trời.', cong_phu: 'Cổng thứ hai cần trường dài từ 16 ô ngang.',
+};
 export const roomGuide = (type: RoomTypeId): GuidePage => {
   const def = ROOM_DEFS[type], first = def.levels[0], top = def.levels[9];
   return page(def.name, ['Phòng này', def.description], ['Bậc 1', first?.effect ?? ''], ['Bậc 10', top?.effect ?? ''], ['Bảo trì', `${formatVND(first?.monthlyMaintenance ?? 0)}/tháng ở bậc 1, tăng dần theo bậc`],
-    ['Chỗ đặt', def.size === null ? 'Sân trường' : `Ô ${def.size === 'L' ? 'rộng' : 'hẹp'}${type === 'lan_xe' ? ', chỉ ở Tầng 1' : ', tầng nào cũng được'}`]);
+    ['Chỗ đặt', def.size === null ? 'Sân trường' : `Ô ${def.size === 'L' ? 'rộng' : 'hẹp'}${def.groundFloorOnly ? ', chỉ ở Tầng 1' : type === 'vuon_sinh_hoc' ? ', chỉ ở tầng cao nhất, xây thêm tầng thì vườn dời lên theo' : ', tầng nào cũng được'}`],
+    ...(NEEDS[type] ? [['Cần có trước', NEEDS[type]] as const] : []));
 };
 
 const pages = {
@@ -80,10 +85,18 @@ const pages = {
   nang_cap: page('Nâng cấp trường', ['Điều kiện', 'Đạt đủ mọi mục trong danh sách và có đủ quỹ thì nút nâng cấp sáng lên.'], ['Lên cấp để làm gì', 'Được xây cao hơn, rộng hơn, thêm lớp, thêm giáo viên, mở phòng mới và thu học phí khóa mới cao hơn.']),
   xay_dung: page('Xây dựng',
     ['Đặt phòng', 'Chọn một phòng rồi bấm vào ô sáng xanh. Bấm thẳng vào một ô trống cũng được.'],
-    ['Lán xe', 'Chỉ đặt được ở Tầng 1. Các phòng khác đặt tầng nào cũng được.'],
+    ['Lán xe, Cổng phụ', 'Chỉ đặt được ở Tầng 1. Vườn Sinh học chỉ ở tầng cao nhất. Các phòng khác đặt tầng nào cũng được.'],
+    ['Điều hòa', `Phòng trong nhà từ bậc ${C.cooling.from} tự có điều hòa, hết sợ nắng trên 35°C. Đổi lại từ tháng 4 đến tháng 9 trả thêm tiền điện bằng ${C.cooling.share * 100}% tiền bảo trì của các phòng đó.`],
     ['Mở rộng', 'Xây thêm tầng ở trên hoặc thêm ô bên phải. Cứ thêm 5 ô thì phải xây một cầu thang rồi mới mở rộng tiếp.'],
     ['Nâng bậc', 'Bấm vào phòng để nâng. Mỗi phòng có 10 bậc, bậc nào cũng đổi hình.'],
     ...ROOM_TYPE_IDS.map((id) => [ROOM_DEFS[id].name, ROOM_DEFS[id].levels[0]?.effect ?? ''] as const)),
+  cong_truong: page('Cổng trường',
+    ['Dồn ứ', `Cổng chính kịp đón chừng ${C.gates.main} em mỗi sáng. Đông hơn, hoặc trường dài quá ${C.gates.wideFrom} ô ngang mà chỉ có một cổng, thì có em vào trễ oan, Hạnh phúc và Truyền miệng giảm.`],
+    ['Làm cổng chậm thêm', 'Mưa lớn, bắt dắt xe qua cổng, hàng rong đông, cổng không có Bảo vệ.'],
+    ['Cổng phụ', `Từ Cấp 6, đặt ở Tầng 1. Trường dài từ ${C.gates.secondColumns} ô ngang thì mở được cổng phụ thứ hai. Bậc càng cao càng đón được nhiều em.`],
+    ['Phân luồng', 'Mỗi người tự đi cổng gần lớp mình. Đội Xung kích và hàng rong chia đều ra các cổng.'],
+    ['Chỉ mở giờ cao điểm', 'Mở lúc đến trường và tan học, ít chuyện trốn tiết nhất.'], ['Mở suốt ngày học', 'Đi lại thuận tiện nên Hạnh phúc cao hơn chút, nhưng dễ có em lẻn ra ngoài.'],
+    ['Người trực', 'Mỗi cổng cần một Bảo vệ. Cổng bỏ trống thì đón chậm hẳn và chuyện trốn tiết nhiều lên.']),
   thoi_khoa_bieu: page('Thời khóa biểu',
     ['Sửa một tiết', 'Bấm vào ô để đổi môn, đổi người dạy hoặc đổi chỗ. Khi đổi chỗ, ô viền xanh đổi được, ô đỏ sẽ làm giáo viên trùng giờ.'],
     ['(thay), (kèm)', 'Người dạy không thuộc tổ của môn đó.'],
@@ -106,7 +119,7 @@ const pages = {
     ['Lời phê', 'Giáo viên chủ nhiệm chốt điểm và ghi lời phê vào lễ bế giảng cuối tháng 5.'],
     ['Tiềm năng', 'Lộ dần sau mỗi bài kiểm tra.'], ['Danh sách dài', 'Gõ tên hoặc mã học sinh để thu hẹp.']),
   tai_chinh: page('Tài chính', ['Học phí', 'Thu ngày 01 hằng tháng. Ba tháng hè không có học phí.'], ['Lương, bảo trì', `Trả ngày ${C.salaryDay} hằng tháng, đủ 12 tháng.`], ['Quỹ âm', `Âm ${C.bankruptcyDays} ngày liền thì trường đóng cửa.`]),
-  lich: page('Lịch và thời tiết', ['Dưới 20°C', 'Cả trường mặc áo ấm.'], ['Mưa lớn', 'Chào cờ và Thể dục chuyển vào trong nhà.'], ['Trên 35°C', 'Lớp chưa có điều hòa làm bài chiều kém đi một chút.']),
+  lich: page('Lịch và thời tiết', ['Dưới 20°C', 'Cả trường mặc áo ấm.'], ['Mưa lớn', 'Chào cờ và Thể dục chuyển vào trong nhà. Chưa có Hội trường hay Nhà Thể chất thì tiết Thể dục chỉ học được một nửa.'], ['Trên 35°C', 'Phòng dưới bậc 6 chưa có điều hòa: bài chiều kém đi một chút, phòng chức năng bớt tác dụng, Hạnh phúc giảm.']),
   hien_tuong: page('Hiện tượng thời tiết', ['Xem ở đâu', 'Ngắm ngay trên cảnh. Không cộng trừ chỉ số nào.'], ...Object.values(PHENOMENA).map((p) => [p.name, p.note] as const)),
   goc_tam_su: page('Góc tâm sự học đường', ['Bảng tin', 'Học sinh thường viết vào giờ nghỉ trưa. Ghim bài hay lên đầu, ẩn bài không hợp. Bấm tên người bình luận để mở hồ sơ em đó.'], ['Nhật ký sự kiện', 'Ghi lại mọi quyết định của Hiệu trưởng.']),
   cai_dat: page('Cài đặt và bản lưu', ['Tự lưu', 'Trường tự lưu cuối mỗi ngày vào trình duyệt này.'], ['Xuất, nhập tệp', 'Dùng khi đổi máy hoặc muốn giữ một bản riêng.'], ['Phím tắt', 'Phím cách tạm dừng, 1 đến 5 đổi tốc độ, Esc đóng bảng.']),
@@ -133,4 +146,4 @@ const pages = {
 export type GuideId = keyof typeof pages;
 export const GUIDE: Readonly<Record<GuideId, GuidePage>> = pages;
 /** Mục lục trong trang hướng dẫn chung trên màn hình chơi. */
-export const GUIDE_INDEX: readonly GuideId[] = ['xay_dung', 'quan_ly', 'nhan_su', 'chuc_vu', 'nhan_vien', 'tuyen_sinh', 'nang_cap', 'thoi_khoa_bieu', 'hoc_ba', 'tai_chinh', 'tu_cup', 'ngay_nghi', 'lich', 'hien_tuong', 'sinh_hoat', 'lop_cho_ngoi', 'lop_can_su', 'lop_quan_he', 'lop_so_dau_bai', 'lop_thi_dua', 'lop_doan', 'lop_phu_huynh', 'lop_noi_quy', 'lop_nhom'];
+export const GUIDE_INDEX: readonly GuideId[] = ['xay_dung', 'quan_ly', 'nhan_su', 'chuc_vu', 'nhan_vien', 'tuyen_sinh', 'nang_cap', 'cong_truong', 'thoi_khoa_bieu', 'hoc_ba', 'tai_chinh', 'tu_cup', 'ngay_nghi', 'lich', 'hien_tuong', 'sinh_hoat', 'lop_cho_ngoi', 'lop_can_su', 'lop_quan_he', 'lop_so_dau_bai', 'lop_thi_dua', 'lop_doan', 'lop_phu_huynh', 'lop_noi_quy', 'lop_nhom'];

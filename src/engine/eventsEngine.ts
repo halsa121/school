@@ -4,7 +4,7 @@ import { EVENTS, FOLLOW_UP_EVENTS, MAIN_EVENTS } from '../data/events';
 import { DEADLINE_EVENTS, TET_BONUS_EVENT } from '../data/eventsSide';
 import { DISCIPLINE_FOLLOW_UPS } from '../data/discipline';
 import { STAFF_FOLLOW_UPS } from '../data/eventsStaff';
-import { MAX_ROOM_LEVEL, ROOM_DEFS } from '../data/rooms';
+import { MAX_ROOM_LEVEL, ROOM_DEFS, countsAs, scaled } from '../data/rooms';
 import { fillText, politeName } from '../utils/names';
 import type { ActiveEvent, Confession, ConfessionCondition, ConfessionTemplate, EventChoice, EventEffect, GameEvent, Room, SchoolState, Student, StudentTest, Teacher, TeacherStatKey } from '../types';
 import { addDays, diffDays } from '../utils/date';
@@ -25,6 +25,7 @@ import { removeTeacher, retireTeacher, settleContract, suspendTeacher } from './
 import { enqueueEvent as pushEvent } from './eventQueue';
 import type { Rng } from './rng';
 import { roleStatus } from './workers';
+import { truancy } from './gates';
 import { keepYearbook } from './wishes';
 import { calendarOf, isExamDay } from './timetable';
 
@@ -136,7 +137,9 @@ export function triggerDueEvents(state: SchoolState, rng: Rng): SchoolState {
 
 export function rollRandomEvent(state: SchoolState, rng: Rng): SchoolState {
   if (state.eventQueue.length > 0 || eventsThisWeek(state) >= GAME_CONFIG.events.perWeek) return state;
-  const pool = EVENTS.filter((e) => e.trigger.weight > 0 && isEligible(state, e)).map((event) => ({ event, weight: event.trigger.weight * (event.side ? 0.6 : 1) * (event.trigger.likelyWhen && isLikely(state, event.trigger.likelyWhen) ? 2.5 : 1) }));
+  // Phòng Tham vấn gỡ rối từ sớm nên vi phạm và xích mích ít đi; cổng bỏ trống thì trốn tiết nhiều hơn.
+  const calm = 1 - scaled(GAME_CONFIG.roomEffects.counsel, state.rooms.find((r) => r.type === 'phong_tam_ly')?.level ?? 0) / 100, skip = truancy(state);
+  const pool = EVENTS.filter((e) => e.trigger.weight > 0 && isEligible(state, e)).map((event) => ({ event, weight: event.trigger.weight * (event.id === 'vp_tron_tiet' ? skip : event.id.startsWith('vp_') || event.trigger.pair === 'xich_mich' ? calm : 1) * (event.side ? 0.6 : 1) * (event.trigger.likelyWhen && isLikely(state, event.trigger.likelyWhen) ? 2.5 : 1) }));
   // Người phù hợp không có mặt thì thử câu chuyện khác.
   while (pool.length > 0) {
     const picked = rng.weighted(pool), cast = castEvent(state, picked.event, rng);
@@ -321,9 +324,9 @@ function confessionHolds(state: SchoolState, c: ConfessionCondition): boolean {
   switch (c.kind) {
     case 'always': return true;
     case 'happiness': return compare(state.happiness, c.op, c.value);
-    case 'weather': { const w = weatherToday(state); return c.when === 'nong' ? isHot(w) && state.rooms.some((r) => r.classId !== null && r.level < 5) : c.when === 'ret' ? isCold(w) : w.heavy; }
+    case 'weather': { const w = weatherToday(state); return c.when === 'nong' ? isHot(w) && state.rooms.some((r) => r.classId !== null && r.level < GAME_CONFIG.cooling.from) : c.when === 'ret' ? isCold(w) : w.heavy; }
     case 'conflict': return state.students.some((s) => s.friends.some((f) => f.affinity <= CONFLICT_AFFINITY));
-    case 'missingRoom': return !state.rooms.some((r) => r.type === c.room);
+    case 'missingRoom': return !state.rooms.some((r) => countsAs(r.type, c.room));
     case 'hasRoom': return state.rooms.some((r) => r.type === c.room);
     case 'studentsPerToilet': return toiletShortage(state) > 0 && state.students.length >= Math.min(c.min, 12);
     case 'closeFriends': return state.students.some((s) => s.friends.some((f) => f.affinity >= c.affinity));
@@ -340,6 +343,7 @@ function confessionHolds(state: SchoolState, c: ConfessionCondition): boolean {
     case 'policy': return holds(state, c.is) && (!c.cold || freezing(weatherToday(state).temp));
     case 'club': return state.clubs.length > 0;
     case 'worker': return roleStatus(state, c.role).mood === c.mood;
+    case 'gateJam': return state.gateJam !== null;
     case 'called': return false;
   }
 }
@@ -364,7 +368,7 @@ type Lead = { student?: Student | undefined; mateId?: string | undefined; teache
 /** Nhân vật và đường dẫn của một bài viết, lấy từ đúng tình hình đã khiến bài viết ra đời. */
 function leadOf(state: SchoolState, c: ConfessionCondition, rng: Rng): Lead {
   const about = (s: Student | undefined, mateId?: string): Lead => (s ? { student: s, mateId, link: { type: 'person', id: s.id } } : {});
-  const room = (type: string | null): Lead => { const r = state.rooms.find((x) => (type === null ? x.classId !== null && x.level < 5 : x.type === type)); return r ? { link: { type: 'room', id: r.id }, student: state.students.find((s) => s.classId === r.classId && r.classId !== null) } : { link: { type: 'build' } }; };
+  const room = (type: string | null): Lead => { const r = state.rooms.find((x) => (type === null ? x.classId !== null && x.level < GAME_CONFIG.cooling.from : x.type === type)); return r ? { link: { type: 'room', id: r.id }, student: state.students.find((s) => s.classId === r.classId && r.classId !== null) } : { link: { type: 'build' } }; };
   const byTeacher = (t: Teacher | undefined): Lead => (t ? { teacher: t, link: { type: 'person', id: t.id } } : {});
   switch (c.kind) {
     case 'conflict': { const s = state.students.find((x) => x.friends.some((f) => f.affinity <= CONFLICT_AFFINITY)); return about(s, s?.friends.find((f) => f.affinity <= CONFLICT_AFFINITY)?.studentId); }

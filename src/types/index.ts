@@ -355,7 +355,20 @@ export type RoomTypeId =
   | 'ky_tuc_xa'
   | 'hoi_truong'
   | 'lan_xe'
-  | 'phong_hieu_truong';
+  | 'phong_hieu_truong'
+  | 'phong_doan'
+  | 'phong_giao_vu'
+  | 'phong_quoc_phong'
+  | 'phong_phat_thanh'
+  | 'phong_tam_ly'
+  | 'phong_doi_tuyen'
+  | 'xuong_cong_nghe'
+  | 'vuon_sinh_hoc'
+  | 'phong_truyen_thong'
+  | 'nha_the_chat'
+  | 'cong_phu';
+/** Cổng phụ chỉ mở lúc đông người qua lại, hoặc mở suốt ngày học. */
+export type GateMode = 'cao_diem' | 'suot_ngay';
 /** L: ô rộng, S: ô hẹp, SAN: khoảng sân ngoài trời. */
 export type SlotSize = 'L' | 'S';
 export type RoomLevel = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
@@ -641,6 +654,8 @@ export type ConfessionCondition =
   | { kind: 'rule'; rule: RuleId }
   | { kind: 'policy'; is: PolicyTest; cold?: true }
   | { kind: 'club' }
+  /** Sáng nay cổng trường đang ùn. */
+  | { kind: 'gateJam' }
   /** Nhân viên của một nhóm việc: thiếu người, làm ẩu, hay làm tốt. */
   | { kind: 'worker'; role: WorkerRole; mood: 'thieu' | 'kem' | 'tot' }
   /** Chỉ đăng khi có việc gọi đúng tên, không tự hiện. */
@@ -1032,6 +1047,10 @@ export interface SchoolState {
   labour: { turns: Partial<Record<ClassId, ISODate>>; next: ClassId | null; sessions: number };
   /** Các trận giao hữu, mới nhất đứng đầu. */
   matches: Match[];
+  /** Chế độ mở của từng cổng phụ, theo mã phòng. */
+  gateModes: Readonly<Record<string, GateMode>>;
+  /** Buổi sáng gần nhất cổng trường bị ùn; `null` = đang thông thoáng. */
+  gateJam: { date: ISODate; late: number; jam: number } | null;
   /** Đoàn Thẩm định: chưa mời, đã hẹn ngày, đạt chuẩn hoặc chưa đạt. */
   accreditation: { status: 'chua' | 'hen' | 'dat' | 'truot'; on: ISODate | null };
   /** Hoạt động ngày nghỉ đã xếp hoặc đã qua. */

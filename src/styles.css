@@ -259,7 +259,8 @@ blockquote::after { content: '”'; }
 .profile-actions { display: flex; flex-wrap: wrap; gap: 12px; padding-top: 18px; border-top: 2px dashed var(--paper-3); }
 .profile-actions .btn { flex: 1 1 200px; }
 .profile-actions .info-btn { flex: none; align-self: flex-start; height: 44px; }
-.room-head { padding-right: 110px; }
+.room-head { display: flex; flex-wrap: nowrap; align-items: center; gap: 12px; padding-right: 110px; }
+.room-head .info-btn { flex: none; }
 .room-head h2 { font-size: 32px; }
 .modal .segmented { justify-self: start; }
 .faces { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }

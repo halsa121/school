@@ -9,10 +9,11 @@ import { LOGO_SIZE, paintLogo } from '../art/logo';
 import * as Art from '../art/scenery';
 import { soften } from '../art/soften';
 import * as Ride from '../art/vehicles';
-import { ROOM_DEFS, getRoomSign } from '../data/rooms';
+import { ROOM_DEFS, countsAs, getRoomSign } from '../data/rooms';
 import type { SnackId, VendorDef } from '../data/vendors';
 import type { Actor, ActorSystem } from '../engine/actors';
 import { placementProblem } from '../engine/building';
+import { gatesOf } from '../engine/gates';
 import { GAMES, HOOP, PASS, handsOf, passOf, tugOf, type PlayGame } from '../engine/play';
 import { adultLook, hashId, ownVehicleOf, type OwnVehicle, type Vehicle } from '../engine/traffic';
 import { isFlagPeriod } from '../engine/timetable';
@@ -71,7 +72,7 @@ interface Extra {
 
 const extra = (gender: 'nam' | 'nu', hairStyle: Appearance['hairStyle'], skin: Appearance['skin']): Appearance => ({ gender, hairStyle, fringe: gender === 'nam' ? 'mai_nam_bang' : 'ngoi_lech', hairColor: 'den', skin, outfit: 'gv_so_mi', outfitColor: 'blue', accessories: [] });
 /** Nón lá, áo chống nắng chỉ mặc trên đường tới trường và khi ra về. */
-const outside = (a: Actor): boolean => (a.zone === 'walk' && a.task !== 'truc_cong') || a.vehicle !== null || (a.zone === 'yard' && a.route.length > 0 && a.costume === null);
+const outside = (a: Actor): boolean => (a.zone === 'walk' && a.task !== 'truc_cong' && a.task !== 'xung_kich') || a.vehicle !== null || (a.zone === 'yard' && a.route.length > 0 && a.costume === null);
 /** Tư thế có thể chuyển sang cầm ô. */
 const UPRIGHT: ReadonlySet<Pose> = new Set<Pose>(['idle', 'talk', 'wave', 'walk', 'walk_back', 'run', 'back', 'hands_back', 'hold_up', 'read', 'snack', 'eat']), STEPPING: ReadonlySet<Pose> = new Set<Pose>(['walk', 'walk_back', 'run', 'hands_back']);
 const parkedKind = (person: Person | undefined): OwnVehicle => (person && ownVehicleOf(person)) ?? 'xe_dap';
@@ -206,7 +207,7 @@ export class SchoolRenderer {
 
   private rebuild(state: SchoolState): void {
     const month = Number(state.date.slice(5, 7));
-    const court = state.rooms.find((r) => r.type === 'san_the_duc')?.level ?? 0;
+    const court = state.rooms.find((r) => countsAs(r.type, 'san_the_duc'))?.level ?? 0;
     const golden = state.level >= 18;
     const key = [assetState.version, golden, month, state.grounds.floors, state.grounds.columns, stairBays(state.grounds).length, state.rooms.map((r) => `${r.id}${r.type}${r.level}${r.slot}`).join()].join('|');
     if (key === this.key) return;
@@ -780,7 +781,8 @@ export class SchoolRenderer {
       } };
     });
     layered(this.street.filter((s) => s.baseline >= 705), walkers.filter((a) => a.y >= 704), [
-      { baseline: GUARD.y, draw: () => this.drawExtra(ctx, isRaining(weatherToday(state), this.minute) ? GUARD_WET : this.wardrobe.cold ? GUARD_WINTER : GUARD, time) },
+      // Mỗi cổng phụ có người trực thì thêm một bác bảo vệ.
+      ...[GUARD.x, ...gatesOf(state).filter((g) => g.id !== 'chinh' && g.guarded).map((g) => g.x + 58)].map((x): Layered => ({ baseline: GUARD.y, draw: () => this.drawExtra(ctx, { ...(isRaining(weatherToday(state), this.minute) ? GUARD_WET : this.wardrobe.cold ? GUARD_WINTER : GUARD), x }, time) })),
       ...fleet.filter((v) => v.delay <= 0).map((v): Layered => ({ baseline: v.y, draw: () => this.drawVehicle(ctx, v, people) })),
       ...passers,
       ...stalls,

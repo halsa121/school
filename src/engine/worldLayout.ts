@@ -69,6 +69,8 @@ export const stairBays = (g: Grounds): number[] => Array.from({ length: stairsOf
 export const frameRight = (g: Grounds): number => columnEnd(g.columns - 1) + (stairsOf(g) * COLUMNS_PER_STAIRS >= g.columns ? STAIR_BAY : 0);
 /** Mép trên của phòng ở tầng cao nhất. */
 export const frameTop = (g: Grounds): number => WORLD.groundY - ROOM_H - (g.floors - 1) * FLOOR_STRIDE;
+/** Giữa lối đi của cổng chính. */
+export const STREET_GATE_X = 245;
 /** Khoảng trời chừa trên mái và đất trống chừa bên phải. */
 export const worldTop = (g: Grounds): number => Math.min(0, frameTop(g) - 210);
 export const worldWidth = (g: Grounds): number => frameRight(g) + 340;
@@ -194,6 +196,20 @@ export const ROOM_SPOTS: Record<RoomTypeId, readonly Spot[]> = {
     { x: 60, y: 157, pose: 'sit_back', facing: 1 }, { x: 96, y: 157, pose: 'sit_back', facing: 1 }, { x: 132, y: 157, pose: 'sit_back', facing: 1 },
     { x: 168, y: 157, pose: 'sit_back', facing: 1 }, { x: 204, y: 157, pose: 'sit_back', facing: 1 }, { x: 240, y: 157, pose: 'sit_back', facing: 1 },
   ],
+  phong_doan: [{ x: 96, y: 146, pose: 'sit_side', facing: 1 }, { x: 204, y: 146, pose: 'sit_side', facing: -1 }, { x: 240, y: 126, pose: 'read', facing: -1 }, { x: 66, y: 126, pose: 'talk', facing: 1 }, { x: 262, y: 152, pose: 'talk', facing: -1 }],
+  phong_giao_vu: [{ x: 74, y: 128, pose: 'read', facing: -1 }, { x: 150, y: 150, pose: 'idle', facing: -1 }],
+  phong_quoc_phong: [{ x: 92, y: 150, pose: 'idle', facing: 1 }, { x: 208, y: 150, pose: 'idle', facing: -1 }, { x: 250, y: 124, pose: 'read', facing: -1 }, { x: 60, y: 126, pose: 'read', facing: 1 }],
+  phong_phat_thanh: [{ x: 74, y: 140, pose: 'sit_side', facing: 1 }, { x: 158, y: 146, pose: 'read', facing: -1 }],
+  phong_tam_ly: [{ x: 60, y: 146, pose: 'sit_side', facing: 1 }, { x: 140, y: 146, pose: 'sit_side', facing: -1 }],
+  phong_doi_tuyen: [
+    { x: 62, y: 146, pose: 'sit_side', facing: 1 }, { x: 128, y: 146, pose: 'sit_side', facing: -1 }, { x: 178, y: 146, pose: 'sit_side', facing: 1 }, { x: 244, y: 146, pose: 'sit_side', facing: -1 },
+    { x: 150, y: 116, pose: 'write', facing: 1 },
+  ],
+  xuong_cong_nghe: [{ x: 60, y: 152, pose: 'idle', facing: 1 }, { x: 150, y: 156, pose: 'talk', facing: 1 }, { x: 176, y: 154, pose: 'idle', facing: -1 }, { x: 250, y: 152, pose: 'read', facing: -1 }],
+  vuon_sinh_hoc: [{ x: 100, y: 150, pose: 'read', facing: 1 }, { x: 170, y: 154, pose: 'talk', facing: 1 }, { x: 196, y: 152, pose: 'idle', facing: -1 }, { x: 60, y: 126, pose: 'idle', facing: -1 }],
+  phong_truyen_thong: [{ x: 74, y: 124, pose: 'idle', facing: 1 }, { x: 150, y: 150, pose: 'read', facing: 1 }, { x: 226, y: 124, pose: 'idle', facing: -1 }, { x: 180, y: 152, pose: 'talk', facing: -1 }],
+  nha_the_chat: [{ x: 46, y: 140, pose: 'racket', facing: 1 }, { x: 128, y: 146, pose: 'racket', facing: -1 }, { x: 250, y: 126, pose: 'talk', facing: -1 }, { x: 226, y: 126, pose: 'talk', facing: 1 }],
+  cong_phu: [],
 };
 
 /** Chỗ trò chuyện, đọc sách ngoài sân và trên hành lang; các trò chơi nhóm nằm trong `play.ts`. */

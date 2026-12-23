@@ -36,7 +36,7 @@ export function policyMood(state: Pick<SchoolState, 'policies' | 'seed' | 'place
   if (state.policies.ao_khoac === 'cam' && freezing(w.temp)) total += P.coldJoy;
   if (state.policies.dong_phuc === 'nghiem' && isHot(w)) total += P.hotJoy;
   if (state.policies.nghi_trua === 'o_lai') {
-    const classes = state.rooms.filter((r) => r.classId !== null), hot = classes.filter((r) => r.level < 5).length / Math.max(1, classes.length);
+    const classes = state.rooms.filter((r) => r.classId !== null), hot = classes.filter((r) => r.level < GAME_CONFIG.cooling.from).length / Math.max(1, classes.length);
     const seats = state.rooms.reduce((sum, r) => (r.type === 'can_tin' ? sum + (ROOM_DEFS.can_tin.levels[r.level - 1]?.capacity ?? 0) : sum), 0);
     const crowded = clamp(1 - seats / Math.max(1, state.students.length), 0, 1);
     total += P.stuckJoy * Math.max(hot, crowded);
