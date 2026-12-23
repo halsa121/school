@@ -21,7 +21,9 @@ export type Pose = 'idle' | 'walk' | 'run' | 'cheer' | 'read' | 'teach' | 'racke
   /** Đứng ăn quà cầm tay. */
   | 'snack'
   /** Ngồi bệt xuống sân, khoanh chân; khung 0–1 ngồi yên, khung 2–3 giơ tay. */
-  | 'sit_floor';
+  | 'sit_floor'
+  /** Cầm ô: đứng và đi, một tay nắm cán ô trước ngực. */
+  | 'umbrella' | 'umbrella_walk';
 export const POSE_FRAMES: Record<Pose, { count: number; fps: number }> = {
   idle: { count: 4, fps: 2.5 },
   walk: { count: 8, fps: 11 },
@@ -54,6 +56,8 @@ export const POSE_FRAMES: Record<Pose, { count: number; fps: number }> = {
   hands_back: { count: 8, fps: 7 },
   hold_up: { count: 4, fps: 2 },
   snack: { count: 4, fps: 1.4 },
+  umbrella: { count: 4, fps: 2.5 },
+  umbrella_walk: { count: 8, fps: 11 },
 };
 
 /** Bàn tay của các tư thế khai báo bằng số: [x, y, độ gập khuỷu] so với cổ; `far` là tay phía xa. */
@@ -66,6 +70,8 @@ const HANDS: Partial<Record<Pose, (f: number) => { far: Pt3; near: Pt3 }>> = {
   snack: (f) => ({ far: f % 4 < 2 ? [9, 2, 5] : [9, 7, 3], near: [-7, 12, -1] }),
   // Hai khung đầu tay đặt trên gối, hai khung sau giơ một tay lên cao.
   sit_floor: (f) => ({ far: f % 4 < 2 ? [8, 13, 3] : [12, -10, 3], near: [-7, 13, -3] }),
+  umbrella: () => ({ far: [10, 0, 4], near: [-7, 12, -1] }),
+  umbrella_walk: (f) => ({ far: [10, 0, 4], near: [-6 + Math.round(Math.sin((f / 8) * Math.PI * 2) * 4), 12, -1] }),
   hold_up: (f) => ({ far: [10, -3 - (f % 4 === 1 ? 1 : 0), 3], near: [-8, 12, -1] }),
 };
 type Pt3 = readonly [number, number, number];
@@ -148,7 +154,7 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpressi
   const fitted = lookOf(a, costume, seed);
   const look = hoodie ? { ...fitted, sleeve: hoodieOf(seed), longSleeve: true } : fitted;
   const back = pose === 'sit_back' || pose === 'sleep_back' || pose === 'back' || pose === 'walk_back' || pose === 'write';
-  const moving = pose === 'walk' || pose === 'run' || pose === 'walk_back' || pose === 'push' || pose === 'hands_back';
+  const moving = pose === 'walk' || pose === 'run' || pose === 'walk_back' || pose === 'push' || pose === 'hands_back' || pose === 'umbrella_walk';
   /** Ngồi ghế nhìn ngang. */
   const seated = pose === 'sit_side' || pose === 'eat';
   /** Ngồi hẳn xuống đất: khoanh chân ngồi chơi, hoặc với tay chơi ô ăn quan. */
@@ -317,7 +323,9 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpressi
     if (bag) px.path([[hx - 3, neckY], [hx - 4, neckY + 7]], 0x4a4450);
     layer('than');
     face(px, look.skin, headX, headY, ex, pose === 'idle' && frame === 3 && seed % 2 === 0, iris); layer('mat');
-    hairFront(px, a, look.hair, look.skin, headX, headY, sway, seed); layer('toc');
+    hairFront(px, a, look.hair, look.skin, headX, headY, sway, seed);
+    if (costume === 'bh_ao_mua' && !has('non_la')) px.part(look.top[0] as Hex, (p) => p.poly([[headX - 7, headY + 8], [headX - 10, headY + 3], [headX - 10, headY - 6], [headX - 6, headY - 12], [headX + 2, headY - 13], [headX + 8, headY - 9], [headX + 9, headY - 2], [headX + 8, headY - 2], [headX + 6, headY - 6], [headX + 1, headY - 8], [headX - 4, headY - 6], [headX - 6, headY - 1], [headX - 5, headY + 5], [headX - 2, headY + 8]], (x, y) => tone(look.top, 4.4 - (x < headX - 7 ? 1 : 0) + (y < headY - 9 ? 0.7 : 0))));
+    layer('toc');
     if (tote) drawTote(hx - 9);
     nearArm(); layer('tay_truoc');
   }

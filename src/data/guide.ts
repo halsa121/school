@@ -1,3 +1,4 @@
+import { PHENOMENA } from './phenomena';
 import { ACTIVITY_NOTES } from './activities';
 import { GAME_CONFIG } from '../config/gameConfig';
 import type { RoomTypeId } from '../types';
@@ -69,6 +70,7 @@ const pages = {
     ['Tiềm năng', 'Lộ dần sau mỗi bài kiểm tra.'], ['Danh sách dài', 'Gõ tên hoặc mã học sinh để thu hẹp.']),
   tai_chinh: page('Tài chính', ['Học phí', 'Thu ngày 01 hằng tháng. Ba tháng hè không có học phí.'], ['Lương, bảo trì', `Trả ngày ${C.salaryDay} hằng tháng, đủ 12 tháng.`], ['Quỹ âm', `Âm ${C.bankruptcyDays} ngày liền thì trường đóng cửa.`]),
   lich: page('Lịch và thời tiết', ['Dưới 20°C', 'Cả trường mặc áo ấm.'], ['Mưa lớn', 'Chào cờ và Thể dục chuyển vào trong nhà.'], ['Trên 35°C', 'Lớp chưa có điều hòa làm bài chiều kém đi một chút.']),
+  hien_tuong: page('Hiện tượng thời tiết', ['Xem ở đâu', 'Ngắm ngay trên cảnh. Không cộng trừ chỉ số nào.'], ...Object.values(PHENOMENA).map((p) => [p.name, p.note] as const)),
   goc_tam_su: page('Góc tâm sự học đường', ['Bảng tin', 'Học sinh thường viết vào giờ nghỉ trưa. Ghim bài hay lên đầu, ẩn bài không hợp.'], ['Nhật ký sự kiện', 'Ghi lại mọi quyết định của Hiệu trưởng.']),
   cuu_hs: page('Sổ Cựu học sinh', ['Khóa đầu tiên', 'Tốt nghiệp vào tháng 6 năm thứ ba.'], ['Tìm người cũ', 'Sổ hiện 120 người gần nhất. Các khóa cũ hơn tra trong Học bạ.'], ['Thành đạt', 'Cựu học sinh thành đạt có khi gửi quà về trường.']),
   cai_dat: page('Cài đặt và bản lưu', ['Tự lưu', 'Trường tự lưu cuối mỗi ngày vào trình duyệt này.'], ['Xuất, nhập tệp', 'Dùng khi đổi máy hoặc muốn giữ một bản riêng.'], ['Phím tắt', 'Phím cách tạm dừng, 1 đến 5 đổi tốc độ, Esc đóng bảng.']),
@@ -93,4 +95,4 @@ const pages = {
 export type GuideId = keyof typeof pages;
 export const GUIDE: Readonly<Record<GuideId, GuidePage>> = pages;
 /** Mục lục trong trang hướng dẫn chung trên màn hình chơi. */
-export const GUIDE_INDEX: readonly GuideId[] = ['xay_dung', 'quan_ly', 'nhan_su', 'tuyen_sinh', 'nang_cap', 'thoi_khoa_bieu', 'hoc_ba', 'tai_chinh', 'lich', 'sinh_hoat', 'lop_cho_ngoi', 'lop_can_su', 'lop_quan_he', 'lop_thi_dua', 'lop_phu_huynh', 'lop_noi_quy', 'lop_nhom'];
+export const GUIDE_INDEX: readonly GuideId[] = ['xay_dung', 'quan_ly', 'nhan_su', 'tuyen_sinh', 'nang_cap', 'thoi_khoa_bieu', 'hoc_ba', 'tai_chinh', 'lich', 'hien_tuong', 'sinh_hoat', 'lop_cho_ngoi', 'lop_can_su', 'lop_quan_he', 'lop_thi_dua', 'lop_phu_huynh', 'lop_noi_quy', 'lop_nhom'];

@@ -1,3 +1,4 @@
+import type { PhenomenonId } from './phenomena';
 /**
  * Câu thoại dùng chung cho cảnh trường và hộp thoại. Viết như người ta nói thật: có tiếng đệm, có ngập ngừng, có câu hỏi lại.
  * Biến: {a} {b} tên hai người, {gv} tên giáo viên, {lop}, {mon}, {diem}, {ngay}; {thay} thầy hoặc cô, {ht} thầy hoặc cô Hiệu trưởng;
@@ -56,7 +57,7 @@ export const STUDENT_ASIDE: ByTrait = {
 };
 
 /** Hoàn cảnh để chọn đoạn trò chuyện. */
-export type ChatWhen = 'luon_co' | 'xich_mich' | 'tri_ky' | 'cam_nang' | 'cap_doi' | 'sap_thi' | 'dang_thi' | 'nong' | 'ret' | 'mua' | 'co_can_tin' | 'thieu_can_tin' | 'diem_cao' | 'diem_thap' | 'sap_le' | 'co_nhom' | 'co_noi_quy' | 'chu_nhiem';
+export type ChatWhen = PhenomenonId | 'luon_co' | 'xich_mich' | 'tri_ky' | 'cam_nang' | 'cap_doi' | 'sap_thi' | 'dang_thi' | 'nong' | 'ret' | 'mua' | 'co_can_tin' | 'thieu_can_tin' | 'diem_cao' | 'diem_thap' | 'sap_le' | 'co_nhom' | 'co_noi_quy' | 'chu_nhiem';
 export interface ChatScript { id: string; when: ChatWhen; /** Chỉ hợp với cá tính này của người mở lời. */ trait?: string; lines: readonly string[] }
 /** Câu lẻ do {a} nói, câu chẵn do {b} nói. */
 export const STUDENT_CHATS: readonly ChatScript[] = [
@@ -98,6 +99,16 @@ export const STUDENT_CHATS: readonly ChatScript[] = [
   { id: 'nong_1', when: 'nong', lines: ['Nóng quá, ngồi không cũng chảy mồ hôi.', 'Cậu lấy quyển vở quạt đi.', 'Quạt nãy giờ mỏi cả tay rồi.', 'Đổi chỗ không? Bàn tớ gần cửa sổ, có tí gió.'] },
   { id: 'ret_1', when: 'ret', lines: ['Lạnh quá, tay tớ cứng đơ không viết nổi.', 'Cho cậu mượn một bên găng này.', 'Thế còn cậu?', 'Tớ đút tay túi áo là được rồi.'] },
   { id: 'mua_1', when: 'mua', lines: ['Mưa to thế này về kiểu gì đây?', 'Tớ có ô, đi chung đi.', 'Ô bé tí thế kia thì ướt cả hai đứa.', 'Thì mỗi đứa ướt một nửa, còn hơn ướt hết.'] },
+  { id: 'cau_vong_1', when: 'cau_vong', lines: ['Cầu vồng kìa, nhìn từ cửa sổ này rõ nhất.', 'Hồi bé tớ tưởng dưới chân cầu vồng có hũ vàng.', 'Thế giờ còn tin không?', 'Còn chứ, mà xa quá, tớ lười đi.'] },
+  { id: 'suong_mu_1', when: 'suong_mu', lines: ['Sáng nay sương mù dày, mẹ tớ bật đèn xe suốt đường.', 'Tớ đi bộ mà suýt chào nhầm cái cột điện.', 'Thật á?', 'Thật, tưởng {gv} đứng đó.'] },
+  { id: 'nom_1', when: 'nom_am', lines: ['Nồm quá, áo phơi ba ngày chưa khô.', 'Nhà tớ phải lấy máy sấy tóc ra sấy tất.', 'Khôn thế, sao tớ không nghĩ ra nhỉ?', 'Nhưng mà khét một chiếc rồi.'] },
+  { id: 'set_1', when: 'sam_set', lines: ['Nãy sét đánh to quá, tớ rơi cả bút.', 'Tớ thấy rồi, cậu nhảy lên luôn.', 'Cậu cũng bịt tai còn gì!', 'Ừ thì... phòng xa thôi.'] },
+  { id: 'mua_da_1', when: 'mua_da', lines: ['Mưa đá thật kìa! Lần đầu tớ thấy đấy.', 'Nhặt một viên bỏ vào cốc nước mía được không?', 'Thôi, đau bụng đấy.', 'Hỏi cho vui thế mà.'] },
+  { id: 'gio_lao_1', when: 'gio_lao', lines: ['Gió Lào về rồi, mở cửa còn nóng hơn đóng.', 'Bà tớ bảo mùa này phải uống nước chè xanh.', 'Đỡ thật không?', 'Đỡ khát thôi, chứ nóng thì vẫn nóng.'] },
+  { id: 'bao_1', when: 'gio_bao', lines: ['Gió giật ghê quá, cây ngoài sân ngả hết sang một bên.', 'Sáng nay ô của tớ lật ngược, hỏng luôn hai cái nan.', 'Thế về bằng gì?', 'Bố tớ đến đón, bảo ngồi yên trong lớp mà đợi.'] },
+  { id: 'rang_1', when: 'rang_chieu', lines: ['Chiều nay trời đỏ đẹp thật.', 'Bà tớ bảo ráng vàng thì gió, ráng đỏ thì mưa.', 'Vậy mai nhớ mang ô nhé.', 'Nhớ, mà cậu nhắc tớ lại lần nữa đi.'] },
+  { id: 'vung_nuoc_1', when: 'vung_nuoc', lines: ['Tớ vừa giẫm phải vũng nước to đùng.', 'Ướt tất chưa?', 'Ướt cả hai bên. Đi cứ kêu óp ép.', 'Để giày ra hiên một lúc đi, tớ canh cho.'] },
+  { id: 'ret_buot_1', when: 'ret_buot', lines: ['Nhìn này, thở ra khói luôn.', 'Hà hơi vào kính vẽ được hình đấy.', 'Cậu vẽ cái gì kia?', 'Con mèo. Ừ thì... hơi giống củ khoai.'] },
   { id: 'can_tin_1', when: 'co_can_tin', lines: ['Hết mì trộn rồi!', 'Ủa, mới ra chơi mà?', 'Lớp bên được ra sớm, mua hết sạch.', 'Thôi ăn bánh mì vậy. Mai chạy nhanh hơn.'] },
   { id: 'doi_1', when: 'thieu_can_tin', lines: ['Vừa rồi bụng cậu kêu đấy à?', 'Cậu nghe thấy á?', 'Cả tổ nghe thấy luôn.', 'Sáng nay dậy muộn, chưa kịp ăn gì... Giá mà trường có căn tin.'] },
   { id: 'diem_cao_1', when: 'diem_cao', lines: ['Cậu trung bình tận {diem} cơ à? Học kiểu gì thế?', 'Tớ làm lại mấy bài sai thôi, không có gì đâu.', 'Chỉ tớ với, tớ mất gốc rồi.', 'Ừ, chiều nay ở lại thư viện đi, tớ xem cho.'] },

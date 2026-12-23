@@ -84,9 +84,13 @@ Bảy tổ: Toán, Khoa học tự nhiên, Ngữ văn, Khoa học xã hội, Ngo
 
 ## Đi lại trong trường
 
-`ActorSystem.route` (`src/engine/actors.ts`) đưa mọi người qua sảnh, hành lang và cầu thang. Mỗi vế thang có hai làn, người sau bước cách người trước một nhịp (`STAIRS`). Khi đã đủ người đang đi tới một cầu thang (`HEADING_MAX`), các em khác ở yên trong lớp hoặc ngoài sân đợi vãn. Trường có nhiều cầu thang thì mọi người tự chia nhau đi.
+`ActorSystem.route` (`src/engine/actors.ts`) đưa mọi người qua sảnh, hành lang và cầu thang. Mỗi vế thang có hai làn, người sau bước cách người trước một nhịp (`STAIRS`). Khi hàng ở chân thang còn dài (`QUEUE_WAIT`), các em khác ở yên trong lớp hoặc ngoài sân đợi vãn. Trường đông (`CROWD`) thì mọi người rảo bước, lớp có tiết đầu ngoài sân đứng đợi luôn dưới sân, gần hết giờ nghỉ thì lên lớp sớm vài phút, nên vào tiết là ngồi đủ. Trường có nhiều cầu thang thì mọi người tự chia nhau đi.
 
 Xe đạp, xe máy vào nhà gửi xe bằng cửa sau (`SHED_DOOR` ở `src/engine/worldLayout.ts`), tan học ra lại lối đó, không chạy qua sân hay vỉa hè.
+
+## Hiện tượng thời tiết
+
+`src/engine/phenomena.ts` suy ra 14 hiện tượng (sương mù, cầu vồng, vũng nước, sấm sét, mưa đá, trời nồm, gió Lào, ráng chiều…) từ thời tiết trong ngày, không lưu vào bản lưu và không cộng trừ chỉ số. Tên, ghi chú và câu buột miệng nằm ở `src/data/phenomena.ts`, phần vẽ ở `src/render/weatherEffects.ts`. Ô vẽ ở `src/art/umbrella.ts`, tách mặt trong và mặt ngoài để đầu người nằm giữa; tư thế cầm ô là `umbrella`, `umbrella_walk`.
 
 ## Phông chữ
 

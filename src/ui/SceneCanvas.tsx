@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { getRoomTitle } from '../data/rooms';
-import { TASKS } from '../data/activities';
 import type { ActorSystem } from '../engine/actors';
 import { FixedStepLoop } from '../engine/clock';
 import { visitStall } from '../engine/vendors';
@@ -122,10 +121,7 @@ export function SceneCanvas({ actors, read, speed, onTick, interactive = false, 
   };
 
   const describe = (target: HitTarget, state: SchoolState): string => {
-    if (target.type === 'person') {
-      const name = [...state.students, ...state.teachers].find((p) => p.id === target.id)?.fullName ?? '', task = actors.actors.find((a) => a.personId === target.id)?.task;
-      return task ? `${name}, đang ${TASKS[task].name}` : name;
-    }
+    if (target.type === 'person') return [...state.students, ...state.teachers].find((p) => p.id === target.id)?.fullName ?? '';
     if (target.type === 'stall') return visitStall(state, target.id).name;
     if (target.type === 'slot') return placing ? 'Xây ở đây' : 'Ô trống, bấm để xây';
     const room = state.rooms.find((r) => r.id === target.id);

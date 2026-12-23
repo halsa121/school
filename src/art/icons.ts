@@ -11,10 +11,10 @@ const BOY: Appearance = { gender: 'nam', hairStyle: 'nam_ngoi_7_3', fringe: 'mai
 
 export type IconName =
   | 'xay_dung' | 'nhan_su' | 'hoc_sinh' | 'tuyen_sinh' | 'hoc_ba' | 'lop_hoc' | 'thoi_khoa_bieu' | 'nang_cap' | 'tai_chinh' | 'goc_tam_su' | 'lich' | 'cuu_hs' | 'quan_ly' | 'cai_dat'
-  | 'sao' | 'tien' | 'lop' | 'thi' | 'tin' | 'le' | 'gv' | 'vui' | 'truyen_mieng' | 'nang' | 'may' | 'mua' | 'giong' | 'lanh';
+  | 'sao' | 'tien' | 'lop' | 'thi' | 'tin' | 'le' | 'gv' | 'vui' | 'truyen_mieng' | 'nang' | 'may' | 'mua' | 'giong' | 'lanh' | 'suong' | 'cau_vong';
 export const ICON_NAMES: readonly IconName[] = [
   'xay_dung', 'nhan_su', 'hoc_sinh', 'tuyen_sinh', 'hoc_ba', 'lop_hoc', 'thoi_khoa_bieu', 'nang_cap', 'tai_chinh', 'goc_tam_su', 'lich', 'cuu_hs', 'quan_ly', 'cai_dat',
-  'sao', 'tien', 'lop', 'thi', 'tin', 'le', 'gv', 'vui', 'truyen_mieng', 'nang', 'may', 'mua', 'giong', 'lanh',
+  'sao', 'tien', 'lop', 'thi', 'tin', 'le', 'gv', 'vui', 'truyen_mieng', 'nang', 'may', 'mua', 'giong', 'lanh', 'suong', 'cau_vong',
 ];
 
 /** Biểu tượng 36×32 vẽ pixel, dùng chung cho HUD và thanh công cụ. */
@@ -60,6 +60,8 @@ export function paintIcon(name: IconName): Px {
       break;
     case 'may': px.ellipse(25, 9, 6, 6, R.gold[1], R.gold[4]); cloud(2, 0xffffff, 0xd5e2ee); break;
     case 'mua': cloud(-2, 0xe4ecf4, 0xaebfd1); for (const [x, y] of [[9, 24], [15, 26], [21, 24], [27, 26]] as const) px.line(x, y, x - 2, y + 4, R.blue[1], 2); break;
+    case 'suong': cloud(-5, 0xffffff, 0xd6e2e8); for (const [x, y, w] of [[5, 21, 20], [10, 25, 22], [4, 29, 18]] as const) { px.rect(x, y, w, 2, 0xf4fafc); px.rect(x, y + 2, w, 1, 0x8fa6b2); } break;
+    case 'cau_vong': [0xe0594a, 0xf6b04a, 0xf6e06a, 0x6fb36a, 0x5f9ed0, 0x9a80c4].forEach((c, i) => { const r = 15 - i * 1.7; px.path(Array.from({ length: 17 }, (_, k) => [18 + Math.cos(Math.PI + (k / 16) * Math.PI) * r, 23 + Math.sin(Math.PI + (k / 16) * Math.PI) * r] as [number, number]), c, 2); }); px.part(INK, (p) => { for (const x of [6, 30]) { p.ellipse(x - 2, 25, 4, 3, 0xffffff); p.ellipse(x + 1, 24, 4, 4, 0xe6eef4); } }); break;
     case 'giong': cloud(-2, 0xb8c4d2, 0x8393a7); px.part(INK, (p) => p.poly([[18, 17], [24, 17], [20, 22], [24, 22], [14, 31], [17, 24], [13, 24]], R.gold[0])); break;
     case 'lanh':
       for (const [x0, y0, x1, y1] of [[18, 3, 18, 29], [7, 9, 29, 23], [29, 9, 7, 23]] as const) px.line(x0, y0, x1, y1, 0x9fd3f2, 3);
