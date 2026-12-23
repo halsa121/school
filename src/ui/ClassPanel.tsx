@@ -12,12 +12,14 @@ import type { ClassId, RuleId, SchoolState, Student } from '../types';
 import { formatDate } from '../utils/date';
 import { useClass } from './ClassPicker';
 import { PolicyList } from './PolicyList';
+import { SocietyList } from './SocietyPanel';
 import { UnionPanel } from './UnionPanel';
 import { Portrait } from './common';
 
 const TABS: readonly { id: ClassTab; label: string }[] = [
   { id: 'thi_dua', label: 'Thi đua' },
   { id: 'doan', label: 'Đoàn, lao động' },
+  { id: 'cau_lac_bo', label: 'Câu lạc bộ' },
   { id: 'phu_huynh', label: 'Phụ huynh' },
   { id: 'noi_quy', label: 'Nội quy' },
   { id: 'nhom', label: 'Nhóm chiều' },
@@ -297,6 +299,7 @@ export function ClassPanel({ school }: { school: SchoolState }) {
         {tab === 'phu_huynh' && <MeetingPanel school={school} />}
         {tab === 'noi_quy' && <RulesPanel key={school.rulesTerm ?? ''} school={school} />}
         {tab === 'nhom' && <ClubsPanel school={school} />}
+        {tab === 'cau_lac_bo' && <SocietyList school={school} />}
       </section>
     </>
   );

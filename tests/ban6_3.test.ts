@@ -27,7 +27,7 @@ describe('hé lộ tiềm năng ba giai đoạn', () => {
     const other = SCORED_SUBJECTS.findIndex((_, i) => got(i, 'p45', 9.5) === 0); expect(other).toBeGreaterThanOrEqual(0);
     expect(got(best, 'mieng', 9.5)).toBeGreaterThan(got(best, 'mieng', 8.5) * 1.5);
     const eye = (n: number) => eyeOf({ stats: { ...base.teachers[0]!.stats, chuyenMon: n, truyenCamHung: n } }); expect(eye(90)).toBeGreaterThan(eye(45) * 1.5);
-    const shop = { rooms: [...base.rooms, { ...base.rooms[0]!, type: 'xuong_cong_nghe' as const }], combos: { '10A1': 'sang_tao' as const } };
+    const shop = { rooms: [...base.rooms, { ...base.rooms[0]!, type: 'xuong_cong_nghe' as const }], streams: {}, combos: { '10A1': 'sang_tao' as const } };
     expect(setting(shop, '10A1', scoredIndex('tin'))).toBeGreaterThan(1.4); expect(setting(shop, '10A1', scoredIndex('van'))).toBe(1);
   });
   it('đủ dấu hiệu thì gợi ý, cách một thời gian mới lộ rõ kèm lời chúc mừng, ghi chú và định hướng', () => {

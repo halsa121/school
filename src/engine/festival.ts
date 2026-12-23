@@ -1,5 +1,6 @@
 import { sumEffect } from '../data/traits';
 import type { ClassId, FeedItem, SchoolState } from '../types';
+import { societyPower } from './societyCore';
 import { clamp } from '../utils/format';
 import { groupByClass, officerPower } from './classLife';
 import { reputationChange, withReputation } from './fame';
@@ -12,7 +13,7 @@ export function festivalScores(state: SchoolState): { classId: ClassId; score: n
   return [...groupByClass(state.students)].map(([classId, mates]) => {
     const lead = officerPower(state, classId, 'lop_pho_van_the', mates);
     const spirit = Math.min(0.6, mates.reduce((sum, s) => sum + sumEffect(s.traits, 'festival', (e) => e.percent), 0) / 100);
-    return { classId, score: clamp((2.5 + lead * 3.5) * (1 + spirit) + (state.clubs.includes('van_nghe') ? 1.5 : 0), 0, 10) };
+    return { classId, score: clamp((2.5 + lead * 3.5) * (1 + spirit) + (state.clubs.includes('van_nghe') ? 1.5 : 0) + societyPower(state, 'am_nhac') * 1.8 + societyPower(state, 'vu_dao') * 0.6, 0, 10) };
   }).sort((a, b) => b.score - a.score);
 }
 

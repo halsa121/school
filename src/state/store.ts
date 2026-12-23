@@ -21,11 +21,12 @@ import type { ClassId, FeedItem, Gender, Place, RoomTypeId, SchoolState, Student
 export type Phase = 'title' | 'name' | 'place' | 'uniform' | 'uniform_sport' | 'uniform_winter' | 'students' | 'teachers' | 'review' | 'school';
 export type PanelId =
   | 'xay_dung' | 'nhan_su' | 'tuyen_sinh' | 'hoc_ba' | 'lop_hoc' | 'thoi_khoa_bieu' | 'nang_cap' | 'tai_chinh'
-  | 'lich' | 'goc_tam_su' | 'cuu_hs' | 'tu_cup' | 'ngay_nghi' | 'quan_ly' | 'cai_dat';
+  | 'lich' | 'goc_tam_su' | 'cuu_hs' | 'tu_cup' | 'ngay_nghi' | 'quan_ly' | 'cai_dat' | 'ky_tuc';
 
 export type StaffTab = 'gv' | 'chuc_vu' | 'ho_so' | 'nv';
+export type CampusTab = 'dat' | 'nha' | 'duyet' | 'xe';
 export type BuildTab = 'xay' | 'nang' | 'canh';
-export type ClassTab = 'thi_dua' | 'phu_huynh' | 'noi_quy' | 'nhom' | 'doan';
+export type ClassTab = 'thi_dua' | 'phu_huynh' | 'noi_quy' | 'nhom' | 'doan' | 'cau_lac_bo';
 /** Đoạn hội thoại người chơi muốn nghe. */
 export type DialogueRequest = { kind: 'du_gio'; classId: ClassId } | { kind: 'tro_chuyen'; studentId: string } | { kind: 'nghe_lom'; ids: [string, string]; turn: number } | { kind: 'hang_quan'; vendorId: string };
 
@@ -72,6 +73,11 @@ export interface GameStore {
   upgradeRoomId: string | null;
   buildTab: BuildTab;
   openSightId: SightId | null;
+  /** Khu Ký túc xá đang xem trên cảnh; `null` là trường chính. */
+  areaId: string | null;
+  campusTab: CampusTab;
+  /** Ô đang chọn trong khu Ký túc xá. */
+  cellKey: string | null;
   /** Sổ đầu bài của lớp nào đang mở, và phòng để quay lại khi gấp sổ. */
   classBook: { classId: ClassId; roomId: string | null } | null;
   dialogue: DialogueRequest | null;
@@ -130,6 +136,9 @@ function initialStore(): GameStore {
     upgradeRoomId: null,
     buildTab: 'xay',
     openSightId: null,
+    areaId: null,
+    campusTab: 'dat',
+    cellKey: null,
     classBook: null,
     dialogue: null,
     principal: 'nam',
@@ -210,7 +219,7 @@ function apply(result: AdvanceResult): void {
 
 function enter(school: SchoolState): void {
   actorSystem.reset();
-  set({ school, minute: school.minuteOfDay, phase: 'school', schoolName: school.name, schoolLogo: school.logo, place: school.place, uniforms: school.uniforms, speed: 1, panel: null, placing: null, buildSlot: null, openPersonId: null, openBookId: null, classId: null, openRoomId: null, classBook: null, dialogue: null, principal: school.principal, feed: [], outcome: null, showReport: false });
+  set({ school, minute: school.minuteOfDay, phase: 'school', schoolName: school.name, schoolLogo: school.logo, place: school.place, uniforms: school.uniforms, speed: 1, panel: null, placing: null, buildSlot: null, openPersonId: null, openBookId: null, classId: null, openRoomId: null, areaId: null, cellKey: null, campusTab: school.campus.lands.some((l) => l.dorm) ? 'nha' : 'dat', classBook: null, dialogue: null, principal: school.principal, feed: [], outcome: null, showReport: false });
 }
 
 export const game = {
@@ -321,6 +330,8 @@ export const game = {
   pickUpgrade: (upgradeRoomId: string) => set({ upgradeRoomId }),
   openBuildTab: (buildTab: BuildTab) => set({ buildTab, buildSlot: null }),
   selectSlot: (slotId: string) => set({ openSightId: null, buildTab: 'xay', panel: 'xay_dung', buildSlot: slotId, placing: null, openRoomId: null, openPersonId: null }),
+  goArea: (areaId: string | null) => set({ openSightId: null, areaId, cellKey: null, placing: null, buildSlot: null, openRoomId: null, openPersonId: null, panel: store.panel === 'ky_tuc' ? 'ky_tuc' : null }),
+  openCampus: (campusTab: CampusTab, cellKey: string | null = null, areaId?: string) => set({ openSightId: null, campusTab, cellKey, panel: 'ky_tuc', placing: null, buildSlot: null, openRoomId: null, openPersonId: null, ...(areaId ? { areaId } : {}) }),
   startPlacing: (type: RoomTypeId) => set({ openSightId: null, placing: type, panel: null, buildSlot: null }),
   cancelPlacing: () => set({ placing: null }),
   build(type: RoomTypeId, slotId: string): void {

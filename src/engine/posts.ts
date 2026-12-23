@@ -1,9 +1,10 @@
 import { DEPARTMENTS, POSTS, departmentOf, type PostDef } from '../data/posts';
 import type { PostId, SchoolState, SubjectGroup, Teacher } from '../types';
+import { S as CLB, societyOn } from './societyCore';
 import { clamp } from '../utils/format';
 import { isStaff, isTeaching } from './careers';
 
-type PostState = Pick<SchoolState, 'posts' | 'teachers' | 'level'>;
+type PostState = Pick<SchoolState, 'posts' | 'teachers' | 'level'> & Partial<Pick<SchoolState, 'campus'>>;
 const byId = new Map(POSTS.map((p) => [p.id, p]));
 
 /** Người đang giữ một chức vụ; người đã nghỉ, đang bị đình chỉ hoặc không còn cơ hữu thì coi như trống. */
@@ -16,6 +17,7 @@ export const postsOf = (state: PostState, teacherId: string): PostDef[] => POSTS
 /** Vì sao người này không giữ được chức vụ; `null` = giữ được. */
 export function postProblem(state: PostState, post: PostDef, teacher: Teacher): string | null {
   if (state.level < post.level) return `Mở khóa ở Cấp ${post.level}.`;
+  if (post.id === 'quan_nhiem' && !state.campus?.lands.some((l) => l.dorm)) return 'Cần có khu Ký túc xá trước.';
   if (!isStaff(teacher)) return 'Chỉ giáo viên cơ hữu mới giữ chức vụ.';
   if (!isTeaching(teacher)) return `${teacher.fullName} đang bị tạm đình chỉ.`;
   if (post.groups && !post.groups.includes(teacher.subjectGroup)) return `${teacher.fullName} không thuộc ${post.name}.`;
@@ -23,7 +25,7 @@ export function postProblem(state: PostState, post: PostDef, teacher: Teacher): 
 }
 /** Mức hợp chức vụ, 0–100: tổ trưởng cần chuyên môn, việc phong trào cần truyền cảm hứng. */
 export const postFit = (post: PostDef, t: Teacher): number =>
-  post.id === 'doan' || post.id === 'hieu_pho_pt' ? t.stats.truyenCamHung * 0.7 + t.stats.kyLuat * 0.3 : post.id === 'hieu_pho_cm' ? t.stats.chuyenMon * 0.6 + t.stats.kyLuat * 0.4 : t.stats.chuyenMon * 0.75 + t.stats.truyenCamHung * 0.25;
+  post.id === 'quan_nhiem' ? t.stats.kyLuat * 0.75 + t.stats.truyenCamHung * 0.25 : post.id === 'doan' || post.id === 'hieu_pho_pt' ? t.stats.truyenCamHung * 0.7 + t.stats.kyLuat * 0.3 : post.id === 'hieu_pho_cm' ? t.stats.chuyenMon * 0.6 + t.stats.kyLuat * 0.4 : t.stats.chuyenMon * 0.75 + t.stats.truyenCamHung * 0.25;
 
 /** Sức ảnh hưởng 0–1 của người giữ chức; 0 khi còn trống. */
 export function postPower(state: PostState, id: PostId): number {
@@ -38,9 +40,9 @@ export const teachingLift = (state: PostState, group: SubjectGroup): number => h
 /** Hệ số lên tay nghề của một thầy cô. */
 export const careerLift = (state: PostState, t: Teacher): number => 1 + headPower(state, t.subjectGroup) * 0.4 + postPower(state, 'hieu_pho_cm') * 0.2;
 /** Ngày lễ đỡ tốn 15–25% khi có người phụ trách Đoàn, thêm 5% khi có Hiệu phó Phong trào. */
-export function festivalDiscount(state: PostState): number {
+export function festivalDiscount(state: PostState & Partial<Pick<SchoolState, 'societies'>>): number {
   const union = postPower(state, 'doan');
-  return (union > 0 ? 0.15 + 0.1 * union : 0) + (postHolder(state, 'hieu_pho_pt') ? 0.05 : 0);
+  return (union > 0 ? 0.15 + 0.1 * union : 0) + (postHolder(state, 'hieu_pho_pt') ? 0.05 : 0) + (state.societies && societyOn({ societies: state.societies }, 'my_thuat') ? CLB.decor : 0);
 }
 export const upkeepDiscount = (state: PostState): number => postPower(state, 'hieu_pho_pt') * 0.1;
 export const postsJoy = (state: PostState): number => postPower(state, 'hieu_pho_pt') * 2.5 + postPower(state, 'doan');

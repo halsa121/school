@@ -1,4 +1,6 @@
 import { admitToDorm, dormKeeper, dormOf } from '../engine/lodging';
+import { HeritageRoom } from './HeritageRoom';
+import { streamName } from '../engine/elite';
 import { useEffect, useRef, useState } from 'react';
 import { roomGuide } from '../data/guide';
 import { ROOM_DEFS, getRoomTitle } from '../data/rooms';
@@ -14,18 +16,19 @@ import { activeClasses } from '../engine/indicators';
 import { WEEKDAY_NAMES } from '../engine/scheduler';
 import { dayKindOf } from '../engine/timetable';
 import { addDays, formatDate } from '../utils/date';
-import type { ClassId, GateMode, Room, RoomLevel, RoomTypeId, SchoolState } from '../types';
+import type { ClassId, GateMode, Room, RoomLevel, RoomTypeId, SchoolState, SocietyId } from '../types';
 import { formatVND } from '../utils/format';
 import { OfficersPanel, SeatingPlan } from './ClassPanel';
 import { RelationMap } from './RelationMap';
 import { Modal, Portrait } from './common';
 import { InfoButton } from './Info';
+import { SocietyDesk, SocietyList } from './SocietyPanel';
 
-export function RoomPreview({ type, level, slot, className = '' }: { type: RoomTypeId; level: RoomLevel; slot?: string; className?: string }) {
+export function RoomPreview({ type, level, slot, club, className = '' }: { type: RoomTypeId; level: RoomLevel; slot?: string; club?: SocietyId | undefined; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    if (ref.current) drawRoomPreview(ref.current, type, level, slot ? getSlot(slot) : { floor: 2, column: 0 });
-  }, [type, level, slot]);
+    if (ref.current) drawRoomPreview(ref.current, type, level, slot ? getSlot(slot) : { floor: 2, column: 0 }, club);
+  }, [type, level, slot, club]);
   return <canvas ref={ref} className={`pixel room-preview ${className}`} width={roomPreviewWidth(type) * PREVIEW_SCALE} height={ROOM_H * PREVIEW_SCALE} role="img" aria-label={`${ROOM_DEFS[type].name} bậc ${level}`} />;
 }
 
@@ -87,6 +90,7 @@ function ClassroomHome({ school, room }: { school: SchoolState; room: Room }) {
       {duty && classId && <DutyRoster school={school} classId={classId} />}
       <dl className="facts facts-wide">
         <div><dt>Sĩ số</dt><dd>{classId ? `${students.length}/${capacity} học sinh` : 'Trống, sẵn sàng đón lớp mới'}</dd></div>
+        {streamName(school, classId) && <div><dt>Lớp chọn</dt><dd>Mũi nhọn {streamName(school, classId)}</dd></div>}
         {homeroom && <div><dt>Chủ nhiệm</dt><dd><button type="button" className="link" onClick={() => game.openPerson(homeroom.id)}>{homeroom.fullName}</button></dd></div>}
         {best && <div><dt>Dẫn đầu lớp</dt><dd><button type="button" className="link" onClick={() => game.openPerson(best.id)}>{best.fullName}</button>, {RANK_LABEL[standingOf(best).rank]} {formatMark(standingOf(best).average)}</dd></div>}
       </dl>
@@ -132,7 +136,7 @@ function RoomDetails({ room, school }: { room: Room; school: SchoolState }) {
   const usage = room.type === 'nha_ve_sinh' || room.type === 'lan_xe' ? `${school.students.length}/${current.capacity} học sinh sử dụng`
     : room.type === 'phong_giao_vien' || room.type === 'lan_xe_gv' ? `${school.teachers.length}/${current.capacity} giáo viên`
       : room.type === 'ky_tuc_xa' ? `${dormOf(school)?.residents.length ?? 0} em đang ở`
-      : room.type === 'phong_hieu_truong' ? `Tiếp được ${current.capacity} khách` : room.type === 'cong_phu' ? `Đón ${current.capacity} em mỗi sáng` : `Sức chứa ${current.capacity}`;
+      : room.type === 'phong_hieu_truong' ? `Tiếp được ${current.capacity} khách` : room.type === 'cong_phu' ? `Đón ${current.capacity} em mỗi sáng` : room.type === 'phong_clb' && !room.club ? 'Chưa có câu lạc bộ' : `Sức chứa ${current.capacity}`;
   const classes = activeClasses(school), inClass = room.type === 'phong_hoc' && classId !== null;
   return (
     <Modal label={getRoomTitle(room)} onClose={() => game.openRoom(null)} className={inClass ? 'class-modal' : ''}>
@@ -150,11 +154,13 @@ function RoomDetails({ room, school }: { room: Room; school: SchoolState }) {
       {inClass && tab === 'can_su' && <OfficersPanel school={school} classId={classId} classes={classes} />}
       {inClass && tab === 'quan_he' && <RelationMap school={school} classId={classId} />}
       {room.type === 'phong_hoc' && (!inClass || tab === 'lop') && <ClassroomHome school={school} room={room} />}
+      {room.type === 'phong_clb' && room.club && <SocietyDesk school={school} id={room.club} />}
+      {room.type === 'phong_truyen_thong' && <HeritageRoom school={school} />}
       {room.type === 'ky_tuc_xa' && <DormPanel school={school} />}
       {room.type === 'cong_phu' && <GateControls school={school} id={room.id} />}
       {room.type !== 'phong_hoc' && (
         <>
-          <RoomPreview slot={room.slot} type={room.type} level={room.level} />
+          <RoomPreview slot={room.slot} type={room.type} level={room.level} club={room.club} className={room.type === 'phong_clb' && !room.club ? 'is-small' : ''} />
           <dl className="facts facts-wide">
             <div><dt>Đang dùng</dt><dd>{usage}</dd></div>
             <div><dt>Tác dụng</dt><dd>{current.effect}</dd></div>
@@ -162,6 +168,7 @@ function RoomDetails({ room, school }: { room: Room; school: SchoolState }) {
           </dl>
         </>
       )}
+      {room.type === 'phong_clb' && !room.club && <SocietyList school={school} roomId={room.id} />}
     </Modal>
   );
 }

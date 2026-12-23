@@ -9,11 +9,12 @@ import { Rng } from './rng';
 
 const W = GAME_CONFIG.workers;
 const pad = (n: number, size: number) => String(n).padStart(size, '0');
-type WorkerState = Pick<SchoolState, 'level' | 'rooms' | 'workers'>;
+type WorkerState = Pick<SchoolState, 'level' | 'rooms' | 'workers'> & Partial<Pick<SchoolState, 'campus'>>;
 
 /** Số người cần có và số người tối đa của một nhóm việc; `opens` = cấp trường bắt đầu tuyển. */
-export function workerNeed(state: Pick<SchoolState, 'level' | 'rooms'>, role: WorkerRole): { need: number; max: number } {
+export function workerNeed(state: Pick<SchoolState, 'level' | 'rooms'> & Partial<Pick<SchoolState, 'campus'>>, role: WorkerRole): { need: number; max: number } {
   const { level } = state, rooms = (type: string) => state.rooms.filter((r) => r.type === type).length;
+  const halls = (id: 'nha_an' | 'tap_hoa') => (state.campus?.lands ?? []).flatMap((l) => { const lv = l.dorm?.halls[id]; return lv ? [lv] : []; }), sites = (state.campus?.lands ?? []).filter((l) => l.dorm && l.dorm.rooms.length > 0).length;
   switch (role) {
     case 'bao_ve': {
       const max = level < 2 ? 0 : level <= 5 ? 1 : level <= 10 ? 2 : level <= 15 ? 3 : level <= 17 ? 4 : 5;
@@ -21,13 +22,15 @@ export function workerNeed(state: Pick<SchoolState, 'level' | 'rooms'>, role: Wo
     }
     case 'lao_cong': {
       const max = level < 2 ? 0 : level <= 4 ? 1 : level <= 8 ? 2 : level <= 10 ? 3 : level <= 12 ? 4 : level <= 14 ? 6 : level <= 17 ? 7 : 8;
-      return { need: level >= 13 ? 6 : level >= 9 ? 3 : max, max };
+      return { need: (level >= 13 ? 6 : level >= 9 ? 3 : max) + sites, max: max + sites * 2 };
     }
     // Căn tin mới mở chỉ cần một người, căn tin lớn mới cần đủ ba.
     case 'can_tin': {
       const canteens = state.rooms.filter((r) => r.type === 'can_tin');
       return { need: canteens.reduce((sum, r) => sum + (r.level >= 7 ? 3 : r.level >= 4 ? 2 : 1), 0), max: canteens.length * 3 };
     }
+    case 'bep_ktx': return { need: halls('nha_an').reduce((sum, lv) => sum + (lv >= 7 ? 3 : lv >= 4 ? 2 : 1), 0), max: halls('nha_an').length * 3 };
+    case 'tap_hoa_ktx': return { need: halls('tap_hoa').length, max: halls('tap_hoa').length };
     case 'thu_thu': return { need: rooms('thu_vien'), max: rooms('thu_vien') };
     case 'y_te': return { need: rooms('phong_y_te'), max: rooms('phong_y_te') };
   }
@@ -35,7 +38,7 @@ export function workerNeed(state: Pick<SchoolState, 'level' | 'rooms'>, role: Wo
 /** Chưa tuyển được thì vì sao. */
 export function roleProblem(state: WorkerState, role: WorkerRole): string | null {
   const { max } = workerNeed(state, role);
-  if (max === 0) return role === 'can_tin' ? 'Cần xây Căn tin trước.' : role === 'thu_thu' ? 'Cần xây Thư viện trước.' : role === 'y_te' ? 'Cần xây Phòng Y tế trước.' : 'Mở khóa ở Cấp 2.';
+  if (max === 0) return role === 'can_tin' ? 'Cần xây Căn tin trước.' : role === 'bep_ktx' ? 'Cần xây Nhà ăn Ký túc xá trước.' : role === 'tap_hoa_ktx' ? 'Cần xây Quầy Tạp hóa Ký túc xá trước.' : role === 'thu_thu' ? 'Cần xây Thư viện trước.' : role === 'y_te' ? 'Cần xây Phòng Y tế trước.' : 'Mở khóa ở Cấp 2.';
   return state.workers.filter((w) => w.role === role).length >= max ? `Trường chỉ thuê được tối đa ${max} người.` : null;
 }
 

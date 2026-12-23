@@ -1,9 +1,10 @@
 import { GAME_CONFIG } from '../config/gameConfig';
 import { MAJORS, UNIVERSITIES, getMajor, getUniversity, type SchoolGroup } from '../data/universities';
 import { scoredIndex } from '../data/subjects';
-import type { Alumni, ClassId, FeedItem, LearnField, SchoolState, ScoredSubjectId, Student, Wish, Wishes } from '../types';
+import type { Alumni, ClassId, FeedItem, LearnField, SchoolState, Student, Wish, Wishes } from '../types';
 import { clamp } from '../utils/format';
 import type { ActionResult } from './actions';
+import { BLOCKS, bonusOf, totalWith } from './advantage';
 import { addDrive } from './classLife';
 import { spreadWord, universityWord } from './fame';
 import { mean, round1 } from './grades';
@@ -12,7 +13,8 @@ import { placeInfo } from './place';
 import type { Rng } from './rng';
 
 const W = GAME_CONFIG.wishes;
-export const BLOCKS: Record<LearnField, readonly ScoredSubjectId[]> = { tu_nhien: ['toan', 'ly', 'hoa'], xa_hoi: ['van', 'su', 'dia'], sang_tao: ['toan', 'anh', 'tin'], toan_dien: ['toan', 'van', 'anh'], the_chat: ['toan', 'van', 'anh'] };
+export { BLOCKS };
+const isDirect = (d: Student['direct'], w: Wish): boolean => d !== undefined && d.wish.school === w.school && d.wish.major === w.major;
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const isSenior = (s: Pick<Student, 'classId'>): boolean => s.classId?.startsWith('12') ?? false;
 export const seniorsOf = (state: Pick<SchoolState, 'students'>): Student[] => state.students.filter(isSenior);
@@ -31,20 +33,21 @@ export function cutoffOf(w: Wish, year: number): number {
   const school = getUniversity(w.school), major = getMajor(w.major);
   return clamp(round2(Math.round(((school?.base ?? 20) + (major?.offset ?? 0) + (hashId(`${w.school}${w.major}${year}`, 91) - 0.5) * W.yearSwing * 2) * 4) / 4), 12, 29);
 }
-/** Sức hiện tại của em với khối thi của ngành: lấy điểm thi thử gần nhất, chưa thi thì ước từ sức học. */
-export function estimate(s: Pick<Student, 'mastery' | 'mocks'>, w: Wish): number {
+/** Sức hiện tại của em với khối thi của ngành: lấy điểm thi thử gần nhất, chưa thi thì ước từ sức học, kèm điểm cộng của giải và chứng chỉ. */
+export function estimate(s: Student, w: Wish): number {
   const field = getMajor(w.major)?.field ?? 'toan_dien', mock = s.mocks?.at(-1);
-  return mock ? blockTotal(mock.marks, field) : blockTotal(s.mastery, field);
+  return totalWith(mock ? mock.marks : s.mastery, field, bonusOf({ societies: {} }, s), wishGroup(w) === 'top');
 }
 export type Light = 'xanh' | 'vang' | 'do';
 export const LIGHT_LABEL: Record<Light, string> = { xanh: 'An toàn', vang: 'Còn hồi hộp', do: 'Khó đỗ' };
-export function lightOf(s: Pick<Student, 'mastery' | 'mocks'>, w: Wish, year: number): Light {
+export function lightOf(s: Student, w: Wish, year: number): Light {
+  if (isDirect(s.direct, w)) return 'xanh';
   // So với điểm chuẩn năm trước vì điểm năm nay chưa ai biết.
   const spare = estimate(s, w) - cutoffOf(w, year - 1);
   return spare >= W.safe ? 'xanh' : spare >= -W.risky ? 'vang' : 'do';
 }
 /** Đèn chung của cả bộ nguyện vọng: có một nguyện vọng chắc chắn là yên tâm. */
-export function overallLight(s: Pick<Student, 'mastery' | 'mocks' | 'wishes'>, year: number): Light | null {
+export function overallLight(s: Student, year: number): Light | null {
   if (!s.wishes) return null;
   const all = s.wishes.picks.map((w) => lightOf(s, w, year));
   return all.includes('xanh') ? 'xanh' : all.includes('vang') ? 'vang' : 'do';
@@ -89,6 +92,7 @@ export const ADVICE: readonly { id: AdviceId; name: string }[] = [
 /** Sổ nguyện vọng mở tới hết ngày 31/05 của năm lớp 12. */
 export function adviceProblem(state: Pick<SchoolState, 'date'>, s: Student): string | null {
   if (!isSenior(s) || !s.wishes) return 'Chỉ tư vấn cho học sinh lớp 12.';
+  if (s.direct) return 'Em đã có Giấy báo Tuyển thẳng.';
   if (s.wishes.advised) return 'Em đã được tư vấn rồi.';
   return state.date.slice(5) >= '06-01' && state.date.slice(5) < '09-01' ? 'Sổ nguyện vọng đã khóa.' : null;
 }
@@ -139,23 +143,28 @@ export const WAITING_JOB = 'Đang chờ kết quả đại học';
 /** Xét NV1, trượt mới tới NV2, rồi NV3. Trường và ngành quyết định nghề về sau. */
 export function admitOne(a: Alumni, year: number, rng: Rng): Alumni {
   const { pending: _pending, ...rest } = a, marks = a.examMarks ?? [];
-  const at = a.passed && a.wishes ? a.wishes.findIndex((w) => blockTotal(marks, getMajor(w.major)?.field ?? 'toan_dien') >= cutoffOf(w, year)) : -1, wish = a.wishes?.[at];
+  const sum = (w: Wish) => totalWith(marks, getMajor(w.major)?.field ?? 'toan_dien', a.bonus, wishGroup(w) === 'top');
+  // Giấy báo Tuyển thẳng chỉ có hiệu lực khi đỗ tốt nghiệp; em khác xét điểm thi cộng điểm khuyến khích.
+  const at = a.passed && a.wishes ? a.wishes.findIndex((w) => isDirect(a.direct, w) || sum(w) >= cutoffOf(w, year)) : -1, wish = a.wishes?.[at];
   if (!wish) return { ...rest, universityAdmitted: false, successful: rng.chance(0.04), career: rng.pick(PLAIN_JOBS) };
-  const school = getUniversity(wish.school), major = getMajor(wish.major) ?? MAJORS[0]!, group = school?.group ?? 'vung', total = blockTotal(marks, major.field);
+  const school = getUniversity(wish.school), major = getMajor(wish.major) ?? MAJORS[0]!, group = school?.group ?? 'vung', straight = isDirect(a.direct, wish), total = straight ? blockTotal(marks, major.field) : sum(wish);
+  const via = straight ? { via: 'tuyen_thang' as const } : blockTotal(marks, major.field) < cutoffOf(wish, year) ? { via: 'ket_hop' as const } : {};
+  // Giải thưởng, chứng chỉ và vai trò ở câu lạc bộ giúp em xin học bổng.
+  const luck = hashId(a.studentId, 485), chance = group === 'cao_dang' ? 0 : (straight ? 0.45 : 0.02) + (a.bonus?.points ?? 0) * 0.12, grant = (a.bonus?.band ?? 0) >= 6.5 && luck < chance * 0.45 ? { grant: 'du_hoc' as const } : luck < chance ? { grant: 'hoc_bong' as const } : {};
   const successful = rng.chance(clamp(W.success[group] + (total - 20) * 0.02 + ((a.potential?.tier ?? 2) - 2) * 0.05, 0.03, 0.85));
-  return { ...rest, universityAdmitted: group !== 'cao_dang', ...(group === 'top' ? { topUniversity: school?.name ?? '' } : {}), admitted: { wish: (at + 1) as 1 | 2 | 3, school: wish.school, major: wish.major, total }, successful, career: successful ? major.star : major.job };
+  return { ...rest, universityAdmitted: group !== 'cao_dang', ...(group === 'top' ? { topUniversity: school?.name ?? '' } : {}), admitted: { wish: (at + 1) as 1 | 2 | 3, school: wish.school, major: wish.major, total, ...via }, ...grant, successful, career: successful ? major.star : major.job };
 }
 export function admitSeniors(state: SchoolState, rng: Rng): { state: SchoolState; feed: FeedItem[] } {
   if (!state.alumni.some((a) => a.pending)) return { state, feed: [] };
   const year = Number(state.date.slice(0, 4)), alumni = state.alumni.map((a) => (a.pending ? admitOne(a, a.graduationYear, rng) : a));
   const cohort = alumni.filter((a) => a.graduationYear === year), rate = (test: (a: Alumni) => boolean) => (cohort.filter(test).length / Math.max(1, cohort.length)) * 100;
-  const universityRate = rate((a) => a.universityAdmitted), topCount = cohort.filter((a) => a.topUniversity).length, first = Math.round(rate((a) => a.admitted?.wish === 1));
+  const universityRate = rate((a) => a.universityAdmitted), topCount = cohort.filter((a) => a.topUniversity).length, straight = cohort.filter((a) => a.admitted?.via === 'tuyen_thang').length, first = Math.round(rate((a) => a.admitted?.wish === 1));
   return {
     state: {
       ...state, alumni, wordOfMouth: spreadWord(state.wordOfMouth, universityWord(topCount)),
       counters: { ...state.counters, cohorts: state.counters.cohorts.map((c) => { if (c.graduationYear !== year) return c; const { pending: _p, ...done } = c; return { ...done, universityRate, topCount, firstWishRate: first }; }) },
     },
-    feed: [{ icon: 'thi', text: `Kết quả đại học: ${Math.round(universityRate)}% trúng tuyển, ${first}% đỗ nguyện vọng 1${topCount > 0 ? `, ${topCount} em vào đại học top` : ''}. Xem Bảng Vàng trong Sổ Cựu học sinh.`, tone: universityRate >= 60 ? 'tot' : 'trung_tinh' }],
+    feed: [{ icon: 'thi', text: `Kết quả đại học: ${Math.round(universityRate)}% trúng tuyển, ${first}% đỗ nguyện vọng 1${straight > 0 ? `, ${straight} em tuyển thẳng` : ''}${topCount > 0 ? `, ${topCount} em vào đại học top` : ''}. Xem Bảng Vàng trong Sổ Cựu học sinh.`, tone: universityRate >= 60 ? 'tot' : 'trung_tinh' }],
   };
 }
 /** Thủ khoa đầu ra: điểm thi tốt nghiệp cao nhất khóa. */

@@ -6,10 +6,10 @@ export const TOPIC_OF: Readonly<Record<string, Topic>> = {
   ket_nap_doan: 'le_hoi', bao_tuong: 'le_hoi', tro_choi_dan_gian: 'le_hoi', ky_yeu: 'le_hoi', sap_20_11: 'le_hoi', sap_tet: 'le_hoi', sap_trai: 'le_hoi', dat_chuan: 'le_hoi', phat_qua_tay: 'ky_luat', nghi_bao_che: 'ky_luat', bao_che: 'ky_luat',
   so_dau_bai: 'so_dau_bai', xung_kich: 'so_dau_bai', nong_nuc: 'thoi_tiet', ret_run: 'thoi_tiet', mua_to: 'thoi_tiet', gian_nhau: 'tinh_ban', ban_than: 'tinh_ban', sap_kiem_tra: 'hoc_tap', vui_ve: 'chung', xuong_tinh_than: 'chung', thieu_can_tin: 'co_so', co_can_tin: 'co_so', thieu_wc: 'co_so', thieu_san: 'co_so',
   gv_tam_ly: 'thay_co', gv_hai_huoc: 'thay_co', gv_nghiem: 'thay_co', gv_ca_phe: 'thay_co', gv_met: 'thay_co', sap_thi_gk1: 'hoc_tap', sap_thi_ck1: 'hoc_tap', sap_thi_ck2: 'hoc_tap', diem_tut: 'hoc_tap', diem_cao: 'hoc_tap', lich_day: 'hoc_tap', cam_nang: 'tinh_cam', doi_ban: 'tinh_cam', tri_an: 'thay_co', nhom_chieu: 'le_hoi', quy_am: 'co_so',
-  o_tro: 'o_tro', o_tro_tien_dien: 'o_tro', o_tro_mong_ky_tuc: 'o_tro', vao_ky_tuc: 'o_tro', o_ky_tuc: 'o_tro',
-  don_cong: 'cong_truong', cong_phu: 'cong_truong', phong_doan: 'co_so', phat_thanh: 'co_so', tham_van: 'co_so', doi_tuyen: 'hoc_tap', lo_nang_khieu: 'hoc_tap', xuong: 'co_so', vuon: 'co_so', truyen_thong: 'co_so', nha_the_chat: 'co_so', hoc_toi: 'hoc_tap',
+  o_tro: 'o_tro', o_tro_tien_dien: 'o_tro', o_tro_mong_ky_tuc: 'o_tro', vao_ky_tuc: 'o_tro', ktx_don_vao: 'o_tro', ktx_thieu_xe: 'o_tro', ktx_xep_hang: 'o_tro', ktx_nho_nha: 'o_tro', ktx_tu_hoc: 'o_tro', ktx_dem: 'o_tro', o_ky_tuc: 'o_tro',
+  don_cong: 'cong_truong', cong_phu: 'cong_truong', phong_doan: 'co_so', phat_thanh: 'co_so', tham_van: 'co_so', doi_tuyen: 'hoc_tap', dt_chon: 'hoc_tap', dt_vuot_cap: 'hoc_tap', dt_dac_cach: 'hoc_tap', dt_bu: 'hoc_tap', khkt_giai: 'hoc_tap', cuu_hs_day: 'hoc_tap', co_thi_dua: 'le_hoi', tuyen_thang: 'hoc_tap', lo_nang_khieu: 'hoc_tap', xuong: 'co_so', vuon: 'co_so', truyen_thong: 'co_so', nha_the_chat: 'co_so', hoc_toi: 'hoc_tap',
 };
-export const topicOf = (templateId: string): Topic => TOPIC_OF[templateId] ?? (templateId.startsWith('nv_') ? 'nhan_vien' : 'chung');
+export const topicOf = (templateId: string): Topic => TOPIC_OF[templateId] ?? (templateId.startsWith('clb_') ? 'le_hoi' : null) ?? (templateId.startsWith('nv_') ? 'nhan_vien' : 'chung');
 /** Chủ đề tế nhị: người bình luận hay giấu tên. */
 export const SENSITIVE: ReadonlySet<Topic> = new Set(['tinh_cam', 'ky_luat']);
 

@@ -9,6 +9,7 @@ import { clamp, formatVND } from '../utils/format';
 import { spend, type ActionResult } from './actions';
 import { activeClasses } from './indicators';
 import { repairTimetables } from './scheduler';
+import { settleReturning, withReturning } from './alumniNet';
 import { generateTeacherCandidates, teacherTierBonus } from './recruitment';
 
 /** Mỗi lớp luôn có GVCN và ít nhất một giáo viên đứng lớp, kể cả khi vừa có người nghỉ. */
@@ -41,7 +42,7 @@ export function refreshTeacherMarket(state: SchoolState): SchoolState {
   const month = state.date.slice(0, 7);
   if (state.teacherMarket.month === month) return state;
   const seed = state.seed + Number(month.replace('-', '')) * 13;
-  return { ...state, teacherMarket: { month, candidates: generateTeacherCandidates(seed, teacherTierBonus(state.level), state.place, Math.max(0, Math.floor((state.level - 4) * 0.8))) } };
+  return withReturning({ ...state, teacherMarket: { month, candidates: generateTeacherCandidates(seed, teacherTierBonus(state.level), state.place, Math.max(0, Math.floor((state.level - 4) * 0.8))) } });
 }
 
 /** Mời ứng viên về trường theo một trong bốn loại hợp đồng. */
@@ -54,7 +55,7 @@ export function hireTeacher(state: SchoolState, candidateId: string, kind: Contr
   const contract = { kind, until: contractEnd(kind, state.date) };
   const hired: Teacher = { ...candidate, contract, joinedOn: state.date, assignedClasses: classes, notes: [{ date: state.date, text: kind === 'co_huu' ? 'Về trường làm giáo viên cơ hữu.' : `Ký ${contractName(contract).toLocaleLowerCase('vi')}.`, tone: 'tot' }] };
   return {
-    state: repairTimetables(ensureHomerooms({ ...state, teachers: [...state.teachers, hired], teacherMarket: { ...state.teacherMarket, candidates: state.teacherMarket.candidates.filter((t) => t.id !== candidateId) } })),
+    state: repairTimetables(ensureHomerooms({ ...settleReturning(state, hired), teachers: [...state.teachers, hired], teacherMarket: { ...state.teacherMarket, candidates: state.teacherMarket.candidates.filter((t) => t.id !== candidateId) } })),
     ok: true,
     message: kind === 'co_huu' ? `${hired.fullName} về trường, lương ${formatVND(hired.monthlySalary)}/tháng.` : `${hired.fullName} ký ${contractName(contract).toLocaleLowerCase('vi')} tới ${formatDate(contract.until as ISODate)}.`,
   };

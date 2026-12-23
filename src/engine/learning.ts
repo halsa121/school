@@ -1,3 +1,4 @@
+import { campusSick } from './campusCore';
 import { LODGING } from '../data/lodging';
 import { rents } from './lodging';
 import { GAME_CONFIG } from '../config/gameConfig';
@@ -12,6 +13,7 @@ import { FRONT_SEATS, activeSpeech, classmates, driveDays, groupByClass, inConfl
 import { formatMark, round1, schoolTermAverage, strongSubjects } from './grades';
 import { hashId } from './hash';
 import { eyeOf, noticeMark, setting } from './insight';
+import { inStream } from './elite';
 import { sweethearts } from './relations';
 import { newRng, type Rng } from './rng';
 import { calendarOf, dayKindOf, lessonsAt, subjectOfLesson, type Lesson, finalExamNear, papersOn } from './timetable';
@@ -19,7 +21,9 @@ import { lasts } from './lasting';
 import { examLift } from './exams';
 import { isCold, isHot, isRaining, weatherToday } from './weather';
 import { bellsOf } from './bells';
+import { S as CLB, societyOn } from './societyCore';
 import { teachingLift } from './posts';
+import { excused, onLeave, teamDay } from './teamCore';
 import { service } from './workers';
 import { fileLines, writeLine } from './classBook';
 import { coldSick, policyTotal } from './policies';
@@ -48,7 +52,7 @@ export function isAbsent(state: SchoolState, student: Student): boolean {
   const care = 1 - Math.max(roomEffect(state, 'phong_y_te', E.clinic) / 100, 0) * (0.5 + 0.6 * service(state, 'y_te'));
   const season = coldSick(state, w.temp) * (isCold(w) || w.rain !== null ? GAME_CONFIG.absence.sickSeason : 1);
   const fit = 1 - roomEffect(state, 'san_the_duc', E.courtHealth) / 100;
-  return roll < GAME_CONFIG.absence.daily * Math.max(0.2, 1 + sumTraitPercent(student.traits, 'absence') / 100) * season * cupboard * care * fit * (rents(student) ? LODGING.absence : 1) * (state.clubs.includes('the_thao') ? 0.8 : 1);
+  return roll < GAME_CONFIG.absence.daily * Math.max(0.2, 1 + sumTraitPercent(student.traits, 'absence') / 100) * season * cupboard * care * fit * (rents(student) ? LODGING.absence : student.lodging?.site ? campusSick(state, student) : 1) * (state.clubs.includes('the_thao') ? 0.8 : 1) * (societyOn(state, 'ky_nang') ? CLB.sick : 1) * (societyOn(state, 'the_thao') ? CLB.sporty : 1);
 }
 
 // ---------------------------------------------------------------------------
@@ -188,9 +192,11 @@ export function runPeriod(state: SchoolState, period: number, power: number): Pe
     if (index < 0) continue;
     const combo = comboOf(state, classId), level = rooms.get(classId) ?? 1, hot = heat && level < C.from;
     const helpers = list.reduce((sum, s) => sum + sumTraitPercent(s.traits, 'mateLearn'), 0);
-    const extra = schoolwide + functionRoomPercent(state, subject, afternoon) + Math.min(6, helpers) + officerPower(state, classId, 'lop_pho_hoc_tap', list) * 2 + teachingLift(state, subject.group) + (combo && combo.field === subject.field ? GAME_CONFIG.combos.lift : 0) + (state.policies.dien_thoai === 'tra_cuu' && LOOKUP.includes(subject.id) ? 8 : 0);
-    const present = list.filter((s) => !isAbsent(state, s)), strict = lesson.teacher ? sumEffect(lesson.teacher.traits, 'marks', (e) => e.value) : 0, calm = officerPower(state, classId, 'lop_truong', list);
-    const line = writeLine(state, { classId, subject: subject.id, teacher: lesson.teacher, period, mates: list, present, calm, hot, sleepy: (s) => slipOf(state, s) === 'ngu_gat' }), oral: [string, number][] = [];
+    const extra = schoolwide + (inStream(state, classId, subject.id) ? GAME_CONFIG.elite.lesson : 0) + functionRoomPercent(state, subject, afternoon) + Math.min(6, helpers) + officerPower(state, classId, 'lop_pho_hoc_tap', list) * 2 + teachingLift(state, subject.group) + (combo && combo.field === subject.field ? GAME_CONFIG.combos.lift : 0) + (state.policies.dien_thoai === 'tra_cuu' && LOOKUP.includes(subject.id) ? 8 : 0);
+    // Đi ôn đội tuyển thì ghi riêng một nhãn, không tính là vắng.
+    const away = new Map(list.flatMap((s) => { const why = excused(state, s.id, period, subject.id); return why && !isAbsent(state, s) ? [[s.id, why] as const] : []; }));
+    const present = list.filter((s) => !away.has(s.id) && !isAbsent(state, s)), strict = lesson.teacher ? sumEffect(lesson.teacher.traits, 'marks', (e) => e.value) : 0, calm = officerPower(state, classId, 'lop_truong', list);
+    const line = writeLine(state, { classId, subject: subject.id, teacher: lesson.teacher, period, mates: away.size > 0 ? list.filter((s) => !away.has(s.id)) : list, present, calm, hot, sleepy: (s) => slipOf(state, s) === 'ngu_gat' }), oral: [string, number][] = [];
     const quiz = quizDue(state, classId, subject) && !list.some((s) => s.books[semester].marks[index]?.[1] !== null);
     // Mỗi tiết gọi vài em chưa có điểm miệng lên bảng.
     const weekly = Math.max(1, subject.weekly[0]);
@@ -215,7 +221,7 @@ export function runPeriod(state: SchoolState, period: number, power: number): Pe
       }
       changed.set(s.id, next);
     }
-    lines.push([classId, { ...line, ...(oral.length ? { mieng: oral } : {}), ...(quiz ? { p15: true as const } : {}) }]);
+    lines.push([classId, { ...line, ...(oral.length ? { mieng: oral } : {}), ...(quiz ? { p15: true as const } : {}), ...(away.size > 0 ? { dt: [away.size, [...away.values()].filter((w) => w === 'dac_cach').length] as [number, number] } : {}) }]);
     if (quiz && (lessons.length < 4 || rng.chance(2 / lessons.length))) feed.push({ icon: 'thi', text: `Lớp ${classId} kiểm tra 15 phút môn ${subject.name}`, tone: 'trung_tinh' });
   }
   return {
@@ -284,8 +290,10 @@ export function runCommonTest(state: SchoolState, paper?: number): PeriodResult 
     sight.set(key, found);
     return found;
   };
+  const fullLeave = teamDay(state).full;
   const students = state.students.map((s) => {
-    if (!s.classId) return s;
+    // Đang nghỉ ôn đặc cách toàn phần thì hoãn bài, thi Quốc gia xong mới làm bù.
+    if (!s.classId || fullLeave.has(s.id)) return s;
     const ctx = markContext(state, s, rng, people, (review.get(s.classId) ?? 0) + drilled + (sweet.has(s.id) ? M.together : 0) + (room?.(s) ?? 0));
     const marks = s.books[test.semester].marks.map((row, i): SubjectMarks => {
       if (!test.subjects.includes(i)) return row;
@@ -295,7 +303,7 @@ export function runCommonTest(state: SchoolState, paper?: number): PeriodResult 
     });
     const done = withBook(s, test.semester, { ...s.books[test.semester], marks });
     const classId = s.classId, seen = test.subjects.reduce((x, i) => noticeMark(x, i, test.kind, done.books[test.semester].marks[i]?.[KIND_INDEX[test.kind]] ?? 0, eyes(classId, i)), done);
-    return test.kind === 'cuoi_ky' && test.last ? completeBook(seen, test.semester, ctx) : seen;
+    return test.kind === 'cuoi_ky' && test.last && !onLeave(state, s.id) ? completeBook(seen, test.semester, ctx) : seen;
   });
   const names = test.subjects.map((i) => getSubject(SCORED_SUBJECTS[i] as (typeof SCORED_SUBJECTS)[number]).name).join(', ');
   const feed: FeedItem[] = state.students.length === 0 ? [] : [{ icon: 'thi', text: `Cả trường ${test.kind === 'p45' ? 'kiểm tra 45 phút' : 'thi cuối học kỳ'}: ${names}`, tone: 'trung_tinh' }];

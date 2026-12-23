@@ -21,12 +21,15 @@ export function transportOf(person: Student | Teacher): Transport {
   const roll = hashId(person.id, 77);
   if (person.kind === 'teacher') return roll < 0.75 ? 'xe_may' : 'di_bo';
   // Xa nhà thì đi về từ phòng trọ, chặng ngắn: không bao giờ có bố mẹ đưa đón. Ở Ký túc xá thì ở ngay trong trường.
+  // Khu Ký túc xá xa trường thì xe buýt của trường đón, khu gần thì đi bộ.
+  if (person.lodging?.site) return person.lodging.site.startsWith('xa') ? 'xe_buyt' : 'di_bo';
   if (person.lodging) return person.lodging.kind === 'ky_tuc' || roll < 0.6 ? 'di_bo' : roll < 0.88 ? 'xe_dap' : 'xe_dien';
   return HABITS[person.family.backgroundId].find(([, upTo]) => roll < upTo)?.[0] ?? 'di_bo';
 }
 
 /** Dòng "Đến trường" trong hồ sơ. */
 export function wayText(student: Student): string {
+  if (student.lodging?.site) return student.lodging.site.startsWith('xa') ? 'Xe buýt từ Ký túc xá' : 'Đi bộ từ Ký túc xá';
   if (student.lodging?.kind === 'ky_tuc') return 'Ở ngay trong trường';
   const way = TRANSPORT_LABEL[transportOf(student)];
   return student.lodging ? `${way} từ phòng trọ` : way;

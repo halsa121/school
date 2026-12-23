@@ -21,6 +21,7 @@ import { modernize } from './appearance';
 import { ensureSeating } from './classLife';
 import { snapshot } from './dayEngine';
 import { freshV3 } from './v3State';
+import { upgradeV4 } from './v4State';
 import { refreshWorkerMarket, staffOldSchool } from './workers';
 import { isKnownEvent } from './eventsEngine';
 import { contestWord, spreadWord } from './fame';
@@ -287,6 +288,7 @@ function upgrade(data: SaveData): SaveData {
     ...fame,
     ...building,
     layout: 2,
+    ...upgradeV4(school),
     students: school.students.map((s) => repairTraits(settleHome(friendly(upgradeStudent(s, school.date, true)), place, school.date), school.date)),
     teachers: school.teachers.map(teacher),
     alumni: school.alumni.map(upgradeAlumni),

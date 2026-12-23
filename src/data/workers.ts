@@ -14,6 +14,8 @@ export const WORKER_DEFS: readonly WorkerDef[] = [
   { id: 'bao_ve', name: 'Bảo vệ', duty: 'Trực cổng, trông nhà xe, điều phối giờ tan học, nhắc hàng rong và mũ bảo hiểm', salary: [3_800_000, 7_200_000], men: 0.92 },
   { id: 'lao_cong', name: 'Lao công', duty: 'Dọn hành lang, phòng học, nhà vệ sinh mỗi ngày', salary: [3_400_000, 6_200_000], men: 0.2 },
   { id: 'can_tin', name: 'Nhân viên căn tin', duty: 'Nấu nướng, bán hàng nhanh và sạch, tăng doanh thu căn tin', salary: [3_600_000, 6_800_000], men: 0.3 },
+  { id: 'bep_ktx', name: 'Nhân viên Nhà ăn Ký túc xá', duty: 'Nấu ba bữa mỗi ngày cho khu nội trú', salary: [3_800_000, 7_000_000], men: 0.3 },
+  { id: 'tap_hoa_ktx', name: 'Nhân viên Tạp hóa Ký túc xá', duty: 'Trông quầy sáng sớm, chiều tối và giữa giờ tự học', salary: [3_500_000, 6_000_000], men: 0.3 },
   { id: 'thu_thu', name: 'Thủ thư', duty: 'Giữ sách, giữ yên tĩnh, giúp giờ tự học hiệu quả hơn', salary: [4_200_000, 7_600_000], men: 0.25 },
   { id: 'y_te', name: 'Nhân viên y tế', duty: 'Chăm em ốm mệt, bớt nghỉ học, xử lý êm chuyện đau bụng', salary: [4_800_000, 8_600_000], men: 0.25 },
 ];

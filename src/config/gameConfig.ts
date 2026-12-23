@@ -175,9 +175,43 @@ export const GAME_CONFIG = {
   rules: { minLevel: 2, hardshipShare: 0.4, teacherAllowance: 400_000 },
   /** `max` nhóm lúc đầu, thêm một nhóm ở mỗi cấp trong `more`. */
   clubs: { minLevel: 3, max: 2, more: [7, 12] },
+  /**
+   * Câu lạc bộ chính thức. `joy`, `fame`, `conduct`: phần góp vào Hạnh phúc, Uy tín, Hạnh kiểm khi câu lạc bộ mạnh ở mức 1; tổng có trần.
+   * Mỗi buổi: mỗi em thân thêm với `partners` bạn, sức học và dấu hiệu năng khiếu nhích lên ở môn của câu lạc bộ.
+   */
+  /** Khu Ký túc xá ngoài trường, quỹ đất và xe buýt. */
+  campus: {
+    busRuns: 2, lateNoBus: 46, freeze: 15, dryer: 6, joy: 0.75, joyMax: 5, half: 0.5, meals: 620_000, shop: 45_000, shopStep: 14_000,
+    /** Sau giờ giới nghiêm 22:00: tự học, tình bạn, chuyện ban đêm. */
+    lift: 0.0085, ceiling: 8.8, insight: 0.55, bondMax: 100, drift: 0.12,
+    sneak: 0.055, quarrel: 0.03, ill: 0.02, restDays: 2, fame: 0.25, word: 0.12, wordMax: 1.5, sneakConduct: 2.5, thanksJoy: 0.15,
+    dry: 0.6,
+  },
+  societies: {
+    minLevel: 11, perStudent: 2, perAdvisor: 2, least: 4, base: 14, first: 0.98, second: 1.2, steadyDays: 120,
+    joy: { the_thao: 1, my_thuat: 0.3, co: 0.35, sach: 0.4, thien_nguyen: 0.3, phat_thanh: 0.9, am_nhac: 1.5, ky_nang: 0.4, nau_an: 0.8, truyen_thong: 0.3, vu_dao: 1.6, tranh_bien: 0.2, ngoai_ngu: 0.3, khkt: 0.2, lich_su: 0.4, thien_van: 0.9 }, joyMax: 5,
+    fame: { thien_nguyen: 0.9, phat_thanh: 0.4, truyen_thong: 0.3, ngoai_ngu: 0.6, khkt: 0.5, lich_su: 1.1 }, fameMax: 3,
+    conduct: { the_thao: 0.6, thien_nguyen: 1.4, ky_nang: 1.1 },
+    partners: 3, bond: 1.1, warm: { vu_dao: 1.8, sach: 0.75, co: 1.2, thien_van: 1.5 }, shyBond: 1.7, friendsMax: 26,
+    lift: 0.016, ceiling: 8.6, insight: 2.2, sharp: { khkt: 1.5, ngoai_ngu: 1.6, thien_van: 1.4 }, sessionJoy: 0.05, weekendJoy: 0.5,
+    word: 0.35, decor: 0.12, yearbook: 0.3, sick: 0.85, sporty: 0.92, quarrel: 0.75, complaint: 0.45, garden: 0.25, fair: [6_000_000, 25_000], examCalm: 0.8,
+  },
   /** Cá tính đổi theo thời gian: hai môn cao vượt `skew` điểm là học lệch; mỗi em nghỉ `rest` ngày giữa hai lần đổi; còn lại là khả năng mỗi tháng. */
   traits: { skew: 1.15, rest: 120, debate: 0.3, mentor: 0.12, closeFrom: 68, inspireFrom: 62, replace: 0.35, open: 0.05, fall: 1.2 },
-  contest: { minimum: 7.6, prizes: [9.35, 8.95, 8.6, 8.25] },
+  contest: { minimum: 7.6, prizes: [9.35, 8.95, 8.6, 8.25], eliteFrom: 13, eliteBar: 0.9 },
+  /** Đội tuyển ba cấp: điều kiện dự chọn, sức các trường bạn, ôn chiều và cái giá của đặc cách. */
+  teams: {
+    mark10: 7.5, mark11: 8.2, luck: 1.1, spare: 3, early: 30, hostLevel: 14, host: 0.22, rival: [8.75, 8.3], rivalSpread: 1.5,
+    lift: 0.011, insight: 0.9, stamina: 1.6, ill: 0.012, strain: 0.012, strainMax: 0.25, leave: [1, 1.3, 1.65], gap: [0, 0.25, 0.5], catchUp: 0.02, tutorFee: 60_000,
+  },
+  /** Lớp chọn mũi nhọn: bài thi riêng, học nhanh hơn, năng khiếu lộ sớm hơn. */
+  elite: { paperSwing: 1.6, paperFloor: 7.5, least: 10, holdFrom: 8, pull: 5, lesson: 8, insight: 1.45 },
+  research: { pace: 0.0135, insight: 0.35, prize: 25, luck: 2.2, bars: { tinh: [9.6, 9.1, 8.5, 7.9], quoc_gia: [10.5, 10.1, 9.7] } },
+  language: { mark: 6.5, seats: 24, pace: 0.008, club: 1.35, lift: 0.0025, ready: 0.12, insight: 14, fee: 6_000_000, perStudent: 250_000 },
+  /** Mạng lưới cựu học sinh từ Cấp 14: tỉ lệ góp quỹ mỗi quý, mỗi suất học bổng, bao lâu thì về dạy. */
+  alumniNet: { minLevel: 14, share: 0.35, gift: 3, award: { thu_khoa: 8_000_000, vuot_kho: 5_000_000 }, termDays: 140, driveDays: 45, returnFrom: 4, returnTo: 9, returnChance: 0.035 },
+  /** Kiểm định cấp Tỉnh; `topRate` theo bốn nhóm quy mô tỉnh, tính bằng phần trăm. */
+  inspection: { minLevel: 14, clubs: 4, steadyDays: 30, roomLevel: 6, roomShare: 0.7, medals: 2, topRate: [15, 12, 10, 7], happiness: 83, noticeDays: 14, retryDays: 90, joy: 5, fame: 3 },
   /** Giao hữu với trường đối thủ. */
   friendly: { winJoy: 3, loseJoy: 0.8, winFame: 4, loseFame: 0.5, bond: 0.8 },
   /** Đoàn Thẩm định Trường Đạt Chuẩn. */

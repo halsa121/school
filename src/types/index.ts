@@ -216,7 +216,37 @@ export interface Friendship {
 }
 
 /** Chỗ ở của học sinh xa nhà. `priority`: giường Ký túc xá suất ưu tiên, đóng nửa phí. */
-export interface Lodging { kind: 'o_tro' | 'ky_tuc'; since: ISODate; priority?: true }
+export interface Lodging {
+  kind: 'o_tro' | 'ky_tuc'; since: ISODate; priority?: true;
+  /** Ở khu Ký túc xá ngoài trường: khu nào, phòng nào, được giảm hay miễn phí nội trú. */
+  site?: string; room?: string; aid?: DormAid;
+}
+export type DormAid = 'giam' | 'mien';
+export type LandKind = 'gan' | 'xa';
+export type DormRank = 'pho_thong' | 'kha' | 'tieu_chuan' | 'cao_cap' | 'dac_biet';
+export type HallId = 'nha_an' | 'phoi_do' | 'tu_hoc' | 'sinh_hoat' | 'giat_ui' | 'tap_hoa' | 'truc' | 'san';
+export interface DormRoom { id: string; /** Tầng 2 trở lên. */ floor: number; slot: number; rank: DormRank }
+/** Khu Ký túc xá dựng trên một mảnh đất đã mua. */
+export interface DormSite {
+  openedOn: ISODate;
+  rooms: DormRoom[];
+  /** Bậc Phòng tắm chung của từng tầng. */
+  baths: Record<number, number>;
+  halls: Partial<Record<HallId, number>>;
+}
+export interface Land { id: string; kind: LandKind; ward: number; name: string; price: number; boughtOn: ISODate; dorm?: DormSite }
+export interface SchoolBus { id: string; seats: 29 | 45; boughtOn: ISODate }
+/** Quỹ đất, các khu Ký túc xá và đội xe buýt. */
+export interface Campus {
+  lands: Land[];
+  buses: SchoolBus[];
+  /** Mức hỗ trợ phí cho em có hoàn cảnh khó khăn. */
+  aid: 'du' | DormAid;
+  /** Điểm Truyền miệng đã nhận nhờ hỗ trợ phí trong năm học này. */
+  thanks: number;
+  /** Đêm gần nhất có chuyện đáng kể trong khu. */
+  log: { date: ISODate; site: string; text: string; tone: 'tot' | 'xau' | 'trung_tinh' }[];
+}
 
 /** Dấu hiệu năng khiếu gom được và mức đã lộ: 0 chưa bộc lộ, 1 có dấu hiệu, 2 lộ rõ. */
 export interface Insight {
@@ -278,6 +308,13 @@ export interface Student {
   pinned: boolean;
   lastEncouragedOn: ISODate | null;
   lastRemindedOn: ISODate | null;
+  /** Thủ khoa đầu vào của khóa. */
+  topEntry?: true;
+  /** Học bổng Cựu học sinh còn hiệu lực tới ngày này. */
+  aidUntil?: ISODate;
+  /** Các lần thi Chứng chỉ Ngoại ngữ. */
+  certs?: { on: ISODate; band: number }[];
+  direct?: DirectLetter;
   /** Các đợt thi thử lớp 12: điểm từng môn. */
   mocks?: { on: ISODate; marks: number[] }[];
   /** Ba nguyện vọng đại học, chỉ có ở lớp 12. */
@@ -338,6 +375,8 @@ export interface Teacher {
   suspended: { until: ISODate; classes: ClassId[]; homeroom: ClassId | null; ill?: true } | null;
   /** Mùa hè gần nhất đi tập huấn. */
   trainedIn?: number;
+  /** Cựu học sinh của trường: khóa tốt nghiệp năm nào. */
+  alumniYear?: number;
 }
 
 /** Cơ hữu; hợp đồng một học kỳ, một năm học; thỉnh giảng trả theo tiết. */
@@ -351,7 +390,7 @@ export interface Contract {
 }
 export type LeaveReason = 'bat_man' | 'ca_nhan' | 'truong_khac';
 
-export type WorkerRole = 'bao_ve' | 'lao_cong' | 'can_tin' | 'thu_thu' | 'y_te';
+export type WorkerRole = 'bao_ve' | 'lao_cong' | 'can_tin' | 'thu_thu' | 'y_te' | 'bep_ktx' | 'tap_hoa_ktx';
 export type WorkerAttitude = 'nhiet_tinh' | 'tan_tuy' | 'can_than' | 'vui_ve' | 'kho_tinh' | 'lo_la';
 /** Nhân viên trường học. */
 export interface Worker {
@@ -404,7 +443,8 @@ export type RoomTypeId =
   | 'vuon_sinh_hoc'
   | 'phong_truyen_thong'
   | 'nha_the_chat'
-  | 'cong_phu';
+  | 'cong_phu'
+  | 'phong_clb';
 /** Cổng phụ chỉ mở lúc đông người qua lại, hoặc mở suốt ngày học. */
 export type GateMode = 'cao_diem' | 'suot_ngay';
 /** L: ô rộng, S: ô hẹp, SAN: khoảng sân ngoài trời. */
@@ -446,6 +486,8 @@ export interface Room {
   slot: string;
   classId: ClassId | null;
   builtOn: ISODate;
+  /** Câu lạc bộ đang dùng phòng này; chỉ có ở Phòng câu lạc bộ. */
+  club?: SocietyId;
 }
 
 // ---------------------------------------------------------------------------
@@ -484,6 +526,7 @@ export type LevelCondition =
   | { metric: 'wordOfMouth'; min: number }
   | { metric: 'noTeacherQuitDays'; days: number }
   | { metric: 'noNegativeFundDays'; days: number }
+  | { metric: 'provinceFlag' }
   | { metric: 'alumniDonors'; min: number }
   | { metric: 'successfulAlumni'; min: number }
   | { metric: 'excellentStudents'; min: number };
@@ -732,6 +775,8 @@ export type ConfessionCondition =
   | { kind: 'rule'; rule: RuleId }
   | { kind: 'policy'; is: PolicyTest; cold?: true }
   | { kind: 'club' }
+  /** Câu lạc bộ này đang hoạt động. */
+  | { kind: 'society'; id: SocietyId }
   /** Sáng nay cổng trường đang ùn. */
   | { kind: 'gateJam' }
   /** Nhân viên của một nhóm việc: thiếu người, làm ẩu, hay làm tốt. */
@@ -806,7 +851,14 @@ export interface Alumni {
   /** Đã thi, còn chờ kết quả đại học tháng 7. */
   pending?: true;
   /** Nguyện vọng trúng tuyển và tổng điểm ba môn. */
-  admitted?: { wish: 1 | 2 | 3; school: string; major: string; total: number };
+  admitted?: { wish: 1 | 2 | 3; school: string; major: string; total: number; via?: 'tuyen_thang' | 'ket_hop' };
+  direct?: DirectLetter;
+  certs?: Student['certs'];
+  bonus?: AdmissionBonus;
+  /** Học bổng đầu vào của trường đại học hoặc suất du học. */
+  grant?: 'hoc_bong' | 'du_hoc';
+  /** Đã về trường cũ dạy học. */
+  teaching?: true;
 }
 
 /** Kỷ yếu tập thể của một khóa. */
@@ -900,7 +952,7 @@ export interface SchoolCounters {
 /** Tổ hợp môn của một lớp, từ Cấp 7. */
 export type ComboId = 'tu_nhien' | 'xa_hoi' | 'sang_tao';
 /** Chức vụ do Hiệu trưởng bổ nhiệm. */
-export type PostId = 'hieu_pho_cm' | 'hieu_pho_pt' | 'doan' | 'to_toan_tin' | 'to_van_xh' | 'to_khtn' | 'to_nn_tc';
+export type PostId = 'quan_nhiem' | 'hieu_pho_cm' | 'hieu_pho_pt' | 'doan' | 'to_toan_tin' | 'to_van_xh' | 'to_khtn' | 'to_nn_tc';
 /** Một dòng trong Bảng xếp hạng Giáo dục khu vực. */
 /** Loại hình trường THPT: Chuyên, công lập tốp đầu, công lập đại trà, tư thục. */
 export type SchoolKind = 'chuyen' | 'top' | 'cong_lap' | 'tu_thuc';
@@ -939,6 +991,10 @@ export interface Admission {
   /** Thang của điểm sàn; bản lưu cũ không ghi thì còn ở thang 10. */
   outOf?: 30;
   campaigns?: CampaignId[];
+  /** Các lớp chọn mũi nhọn định mở. */
+  streams?: StreamId[];
+  /** Em nào đỗ lớp mũi nhọn nào. */
+  placed?: Record<string, StreamId>;
   accepted: Student[];
 }
 
@@ -987,6 +1043,8 @@ export interface BookLine {
   xl: LessonGrade;
   /** Vắng có phép, vắng không phép. */
   cp: number; kp: number;
+  /** Nghỉ ôn Đội tuyển: số em, và số em trong đó được đặc cách. */
+  dt?: [number, number];
   /** Số thứ tự lời nhận xét. */
   nx: number;
   /** Học sinh bị ghi tên. */
@@ -999,6 +1057,26 @@ export interface BookLine {
 export interface BookWeek { monday: ISODate; lines: BookLine[] }
 /** Nhóm sinh hoạt tự phát buổi chiều. */
 export type ClubId = 'van_nghe' | 'the_thao' | 'doi_ban' | 'tranh_bien' | 'ngoai_ngu' | 'khoa_hoc';
+/** Mười sáu câu lạc bộ chính thức, từ Cấp 11. */
+export type SocietyId = 'the_thao' | 'my_thuat' | 'co' | 'sach' | 'thien_nguyen' | 'phat_thanh' | 'am_nhac' | 'ky_nang' | 'nau_an' | 'truyen_thong' | 'vu_dao' | 'tranh_bien' | 'ngoai_ngu' | 'khkt' | 'lich_su' | 'thien_van';
+export type SocietyBudget = 'gon' | 'vua' | 'rong';
+export interface Society {
+  /** Ngày thành lập. */
+  since: ISODate;
+  advisorId: string | null;
+  /** Chủ nhiệm câu lạc bộ: học sinh khối 11 hoặc 12. */
+  leaderId: string | null;
+  members: string[];
+  budget: SocietyBudget;
+  /** Vì sao đang tạm ngưng; rỗng là đang hoạt động. */
+  paused: string[];
+  /** Hoạt động liền mạch từ ngày nào; `null` khi đang tạm ngưng. */
+  steadySince: ISODate | null;
+  /** Số buổi đã sinh hoạt. */
+  sessions: number;
+}
+/** Những việc trường đã từng làm, đếm số lần. */
+export type DeedId = 'lao_dong' | 'tuan_sach' | 'suc_khoe' | 'hoi_cho' | 'truc_tuyen' | 'van_nghe' | 'chuong_vang';
 export type OpenDayScale = 'nho' | 'vua' | 'lon';
 
 export type ConcernId = 'diem_tut' | 'mon_yeu' | 'hoc_tot' | 'hanh_kiem' | 'ap_luc' | 'hoc_phi' | 'ban_ron' | 'nghi_nhieu' | 'tien_bo' | 'xa_nha';
@@ -1025,6 +1103,83 @@ export interface Emulation {
   flagClass: ClassId | null;
   lastSummary: { date: ISODate; leader: ClassId | null; praise: string[]; remind: string[]; indoors: boolean; /** Bảng điểm tuần và những lớp đạt Tuần học Tốt. */ table?: { classId: ClassId; book: number; patrol: number; other: number; total: number }[]; clean?: ClassId[] } | null;
 }
+
+// ---------------------------------------------------------------------------
+// Đội tuyển học sinh giỏi ba cấp
+// ---------------------------------------------------------------------------
+
+/** Ba kỳ thi phải lập đội tuyển: cấp Tỉnh, cụm chuyên, Quốc gia. */
+export type TeamKind = 'tinh' | 'cum' | 'quoc_gia';
+/** Đậu chính thức, dự bị, chưa đạt ngưỡng. */
+export type TeamStatus = 'dau' | 'du_bi' | 'truot';
+/** Đặc cách nước rút: 1 không, 2 một phần, 3 toàn phần. */
+export type LeaveLevel = 1 | 2 | 3;
+export interface TeamEntry {
+  id: string;
+  /** Điểm bài thi vòng chọn, thang 20. */
+  score: number;
+  status: TeamStatus;
+  /** Tiến độ ôn luyện 0–1. */
+  prep: number;
+}
+export interface Squad {
+  id: string;
+  kind: TeamKind;
+  /** Cụm chuyên tách riêng khối 10 và khối 11; hai kỳ kia để `null`. */
+  grade: 10 | 11 | null;
+  subject: ScoredSubjectId;
+  /** Năm học của kỳ thi. */
+  year: number;
+  on: ISODate;
+  quota: number;
+  /** Chỉ tiêu cả tỉnh, chỉ có ở đội tuyển Quốc gia. */
+  province?: number;
+  /** Điểm sàn, thang 20. */
+  floor: number;
+  /** Điểm của người cuối cùng lọt vào đội tuyển tỉnh. */
+  cut?: number;
+  /** Quốc gia: 1 = vòng loại trong trường, 2 = vòng chọn của Sở. */
+  round: 1 | 2;
+  entries: TeamEntry[];
+  coachId: string | null;
+  perWeek: 3 | 4 | 5;
+  leave: LeaveLevel;
+  sessions: number;
+  done?: true;
+}
+export interface Teams {
+  squads: Squad[];
+  /** Năm học gần nhất đã tổ chức vòng chọn của từng kỳ. */
+  held: Partial<Record<TeamKind, number>>;
+  /** Các em còn nợ bài kiểm tra vì nghỉ ôn đặc cách; số là phần kiến thức bị hổng. */
+  makeup: Record<string, number>;
+  /** Bật phụ đạo bù cho các em vừa thi Quốc gia về. */
+  tutor: boolean;
+}
+
+/** Bốn hướng lớp chọn mũi nhọn. */
+export type StreamId = 'toan_tin' | 'ngoai_ngu' | 'tu_nhien' | 'xa_hoi';
+/** Đề tài dự Cuộc thi Khoa học Kỹ thuật. */
+export interface Project {
+  topicId: string;
+  members: string[];
+  guideId: string | null;
+  /** Hoàn thiện tới đâu, 0–1. */
+  progress: number;
+  /** Đang làm, đã qua vòng Tỉnh, hay đã xong hẳn. */
+  stage: 'lam' | 'quoc_gia' | 'xong';
+  results: string[];
+}
+export interface Research { year: number; projects: Project[] }
+/** Lớp ôn Chứng chỉ Ngoại ngữ và tiến độ của từng em. */
+export interface LanguageCourse { open: boolean; prep: Record<string, number> }
+/** Quỹ Học bổng Cựu học sinh, tách khỏi ngân quỹ trường. */
+export interface AlumniFund { balance: number; log: { on: ISODate; amount: number; text: string }[] }
+export interface Inspection { status: 'chua' | 'hen' | 'dat' | 'truot'; on: ISODate | null }
+/** Giấy báo Tuyển thẳng, chờ đỗ tốt nghiệp mới có hiệu lực. */
+export interface DirectLetter { on: ISODate; reason: string; wish: Wish }
+/** Điểm cộng khi xét tuyển kết hợp. */
+export interface AdmissionBonus { points: number; parts: string[]; band?: number }
 
 export type ContestId = 'truong' | 'quan' | 'tinh' | 'cum_nam' | 'cum_nui' | 'cum_duyen_hai' | 'quoc_gia' | 'olympic';
 export type MatchKind = 'bong_ro' | 'van_nghe' | 'chuong_vang';
@@ -1169,6 +1324,19 @@ export interface SchoolState {
   nightClasses: NightClass[];
   /** Cảnh trí đã mua: tượng, hồ cá, bảng vàng, giỏ hoa… */
   sights: SightId[];
+  societies: Partial<Record<SocietyId, Society>>;
+  deeds: Partial<Record<DeedId, number>>;
+  /** Lần gần nhất căn tin bị lập biên bản vệ sinh an toàn thực phẩm. */
+  foodFault: ISODate | null;
+  campus: Campus;
+  teams: Teams;
+  /** Lớp nào là lớp chọn mũi nhọn. */
+  streams: Partial<Record<ClassId, StreamId>>;
+  research: Research;
+  language: LanguageCourse;
+  alumniFund: AlumniFund;
+  /** Kỳ Kiểm định Chất lượng Toàn diện cấp Tỉnh. */
+  inspection: Inspection;
   lastReport: DailyReport | null;
   /** Mốc đầu ngày để tính chênh lệch cho báo cáo. */
   dayStart: { happiness: number; knowledge: number; conduct: number; reputation: number; wordOfMouth: number };

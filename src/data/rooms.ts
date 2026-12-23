@@ -1,4 +1,5 @@
 import { dormGradeName } from './lodging';
+import { getSociety } from './societies';
 import type { Room, RoomDef, RoomLevel, RoomLevelDef, RoomTypeId, SlotSize } from '../types';
 import { GAME_CONFIG } from '../config/gameConfig';
 
@@ -218,6 +219,12 @@ export const ROOM_DEFS: Record<RoomTypeId, RoomDef> = {
     steps: GATE_STEPS, description: 'Thêm một lối vào ở phía bên kia dãy nhà. Cổng nào cũng cần một bác bảo vệ.',
     effect: (_, cap) => `Mỗi sáng đón thêm được ${cap} em`,
   }),
+  phong_clb: define('phong_clb', {
+    name: 'Phòng câu lạc bộ', sign: 'PHÒNG CÂU LẠC BỘ', size: 'S', functional: false, opens: 11, build: 120, upgrades: 900, upkeep: [1.2, 2.6, 5.4], capacity: [14, 20, 30], stages: ['Đồ góp, đồ cũ', 'Đủ đồ nghề', 'Như phòng chuyên nghiệp'],
+    description: 'Phòng trống chờ một câu lạc bộ dọn vào. Mỗi câu lạc bộ một phòng, được xây nhiều phòng.',
+    effect: (lv, seats) => `Câu lạc bộ có ${seats} chỗ${lv >= GAME_CONFIG.cooling.from ? ', có điều hòa' : ''}`,
+    requires: [11, 11, 12, 12, 13, 14, 15, 16, 17, 18],
+  }),
 };
 
 /** Nhà Thể chất là đời sau của Sân thể dục nên chỗ nào cần Sân thể dục thì nó cũng tính. */
@@ -235,10 +242,11 @@ export const STARTING_ROOMS: readonly Room[] = (
 
 /** Chữ trên biển phòng trong khuôn viên. */
 export function getRoomSign(room: Room): string {
-  return room.type === 'phong_hoc' ? (room.classId ? `LỚP ${room.classId}` : 'PHÒNG HỌC TRỐNG') : ROOM_DEFS[room.type].sign;
+  return room.type === 'phong_hoc' ? (room.classId ? `LỚP ${room.classId}` : 'PHÒNG HỌC TRỐNG') : room.club ? getSociety(room.club).sign : ROOM_DEFS[room.type].sign;
 }
 
 export function getRoomTitle(room: Room): string {
   const def = ROOM_DEFS[room.type];
+  if (room.club) return `Phòng ${getSociety(room.club).name}`;
   return room.classId ? `${def.name} ${room.classId}` : def.name;
 }

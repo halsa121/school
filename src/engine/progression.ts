@@ -1,3 +1,4 @@
+import { campusLevel } from './campusCore';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { ROOM_DEFS, ROOM_TYPE_IDS, countsAs } from '../data/rooms';
 import { SCHOOL_LEVELS, getSchoolLevel } from '../data/schoolLevels';
@@ -42,7 +43,9 @@ export function checkCondition(state: SchoolState, c: LevelCondition): Condition
   const flag = (label: string, ok: boolean): ConditionStatus => ({ label, current: ok ? 1 : 0, target: 1, ok, display: ok ? 'Đã có' : 'Chưa có' });
   const daysSince = (dates: readonly string[]) => diffDays(dates.reduce((a, b) => (a > b ? a : b), GAME_CONFIG.startDate), state.date);
   const latest = counters.cohorts[counters.cohorts.length - 1];
-  const functional = state.rooms.filter((r) => ROOM_DEFS[r.type].functional);
+  const dorm = campusLevel(state);
+  // Khu Ký túc xá trên đất mua thêm được tính như một phòng chức năng.
+  const functional = [...state.rooms.filter((r) => ROOM_DEFS[r.type].functional && !(dorm > 0 && r.type === 'ky_tuc_xa')), ...(dorm > 0 ? [{ type: 'ky_tuc_xa' as const, level: dorm }] : [])];
   switch (c.metric) {
     case 'fund': return make('Ngân quỹ', state.fund, c.min, formatVND);
     case 'reputation': return make('Uy tín', state.reputation, c.min, (n) => (Number.isInteger(n) ? whole(n) : mark(Math.floor(n * 10) / 10)));
@@ -56,12 +59,12 @@ export function checkCondition(state: SchoolState, c: LevelCondition): Condition
     case 'academicYearsCompleted': return make('Năm học hoàn thành', counters.academicYearsCompleted, c.min);
     case 'promotionRate': return make('Tỉ lệ lên lớp', counters.latestPromotionRate ?? 0, c.min, pct);
     case 'roomBuilt': return flag(`Có ${ROOM_DEFS[c.room].name}`, state.rooms.some((r) => countsAs(r.type, c.room)));
-    case 'roomsAtLevel': return make(`${c.rooms.map((r) => ROOM_DEFS[r].name).join(' và ')} đạt bậc ${c.level}`, c.rooms.filter((t) => state.rooms.some((r) => countsAs(r.type, t) && r.level >= c.level)).length, c.rooms.length);
+    case 'roomsAtLevel': return make(`${c.rooms.map((r) => ROOM_DEFS[r].name).join(' và ')} đạt bậc ${c.level}`, c.rooms.filter((t) => state.rooms.some((r) => countsAs(r.type, t) && r.level >= c.level) || (t === 'ky_tuc_xa' && dorm >= c.level)).length, c.rooms.length);
     case 'functionalRoomsAtLevel': return make(`Phòng chức năng đạt bậc ${c.level}`, functional.filter((r) => r.level >= c.level).length, c.min);
     case 'distinctRoomTypes': return make('Số loại phòng khác nhau', new Set(state.rooms.flatMap((r) => (r.type === 'phong_hieu_truong' ? [] : [r.type]))).size, c.min);
     case 'allFunctionalRoomsBuilt': {
       const all = ROOM_TYPE_IDS.filter((t) => ROOM_DEFS[t].functional && t !== 'nha_the_chat');
-      return make('Đủ mọi phòng chức năng', all.filter((t) => state.rooms.some((r) => countsAs(r.type, t))).length, all.length);
+      return make('Đủ mọi phòng chức năng', all.filter((t) => state.rooms.some((r) => countsAs(r.type, t)) || (t === 'ky_tuc_xa' && dorm > 0)).length, all.length);
     }
     case 'activeGrades': return make('Số khối đang học', activeGrades(state), c.min);
     case 'studentCount': return make('Số học sinh', state.students.length, c.min);
@@ -79,6 +82,7 @@ export function checkCondition(state: SchoolState, c: LevelCondition): Condition
     case 'wordOfMouth': return make('Truyền miệng khu phố', state.wordOfMouth, c.min);
     case 'noTeacherQuitDays': return make('Ngày liền không giáo viên nào nghỉ việc', daysSince(counters.teacherQuitDates), c.days);
     case 'noNegativeFundDays': return make('Ngày liền quỹ không âm', daysSince(counters.negativeFundDates), c.days);
+    case 'provinceFlag': return flag('Cờ Thi đua Xuất sắc Cấp Tỉnh', state.inspection.status === 'dat');
     case 'alumniDonors': return make('Cựu học sinh đã tài trợ', state.alumni.filter((a) => a.donatedTotal > 0).length, c.min);
     case 'successfulAlumni': return make('Cựu học sinh thành đạt', state.alumni.filter((a) => a.successful).length, c.min);
     case 'excellentStudents': return make('Học sinh từng đạt Học lực Giỏi cả năm', counters.excellentStudentIds.length, c.min);

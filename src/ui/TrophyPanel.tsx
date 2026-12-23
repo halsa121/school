@@ -1,11 +1,16 @@
+import { useState } from 'react';
+import { TEAM_DEFS } from '../data/teams';
 import { contestsFor, trophies } from '../engine/contests';
 import { MATCH_NAMES } from '../engine/friendly';
+import { bookInspection, inspectionCriteria, inspectionProblem } from '../engine/inspection';
 import { bookVisit, criteria, visitProblem } from '../engine/outreach';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { game } from '../state/store';
 import type { SchoolState } from '../types';
 import { formatDate } from '../utils/date';
 import { Icon } from './common';
+import { ElitePanel } from './ElitePanel';
+import { TeamsPanel } from './TeamsPanel';
 
 const LIMIT = 80;
 
@@ -22,7 +27,29 @@ function Accreditation({ school }: { school: SchoolState }) {
   );
 }
 
+/** Kỳ Kiểm định cấp Tỉnh: năm tiêu chí, qua thì có Cờ Thi đua và lên được Cấp 15. */
+function ProvinceInspection({ school }: { school: SchoolState }) {
+  const { status, on } = school.inspection, problem = inspectionProblem(school);
+  if (status === 'dat' && on) return <section className="certificate flag-award"><Icon name="tu_cup" scale={2} /><div><h2>Cờ Thi đua Xuất sắc Cấp Tỉnh</h2><p>{school.name}, ngày {formatDate(on)}</p></div></section>;
+  return (
+    <section>
+      <h2>Kiểm định Chất lượng Toàn diện cấp Tỉnh</h2>
+      <ul className="criteria">{inspectionCriteria(school).map((c) => <li key={c.name} className={c.ok ? 'is-done' : ''}><b>{c.name}</b><span>{c.detail}</span></li>)}</ul>
+      <div className="button-row"><button type="button" className="btn btn-primary" disabled={problem !== null} onClick={() => game.run(bookInspection)}>Đăng ký kiểm định</button>{problem && <span className="muted">{problem}</span>}</div>
+    </section>
+  );
+}
+
 export function TrophyPanel({ school }: { school: SchoolState }) {
+  const [tab, setTab] = useState<'doi' | 'khkt' | 'cup'>(school.level >= TEAM_DEFS.tinh.level ? 'doi' : 'cup');
+  return (
+    <>
+      <div className="segmented subtabs" role="tablist" aria-label="Giải HSG và Tủ Cúp">{([['doi', 'Đội tuyển'], ['khkt', 'KHKT, chứng chỉ'], ['cup', 'Tủ cúp']] as const).map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} aria-pressed={tab === id} onClick={() => setTab(id)}>{label}</button>)}</div>
+      {tab === 'doi' ? <TeamsPanel school={school} /> : tab === 'khkt' ? <ElitePanel school={school} /> : <Cabinet school={school} />}
+    </>
+  );
+}
+function Cabinet({ school }: { school: SchoolState }) {
   const won = trophies(school), years = [...new Set(won.map((t) => t.year))];
   return (
     <>
@@ -41,6 +68,7 @@ export function TrophyPanel({ school }: { school: SchoolState }) {
           </div>
         ))}
       </section>
+      {school.level >= GAME_CONFIG.inspection.minLevel && <ProvinceInspection school={school} />}
       {school.level >= GAME_CONFIG.accreditation.minLevel && <Accreditation school={school} />}
       {school.matches.length > 0 && (
         <section>

@@ -90,7 +90,7 @@ function NewRooms({ school }: { school: SchoolState }) {
   const slotId = useGame((s) => s.buildSlot);
   const slot = slotId ? getSlot(slotId) : null;
   const free = openSlots(school);
-  const items = ROOM_TYPE_IDS.map((type) => {
+  const items = ROOM_TYPE_IDS.filter((type) => type !== 'ky_tuc_xa').map((type) => {
     const def = ROOM_DEFS[type];
     const general = roomTypeProblem(school, type);
     const places = [YARD_SLOT, ...free].filter((s) => placementProblem(school, type, s) === null);

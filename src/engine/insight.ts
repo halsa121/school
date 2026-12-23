@@ -1,3 +1,4 @@
+import { getStream } from '../data/elite';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { comboOf } from '../data/combos';
 import { STAGE_LABEL, SUBJECT_INSIGHT } from '../data/insight';
@@ -25,9 +26,10 @@ const add = (s: Student, points: number): Student => (points <= 0 || s.insight.s
 /** Thầy cô vững chuyên môn, giàu cảm hứng thì nhận ra năng khiếu nhanh hơn hẳn. */
 export const eyeOf = (teacher: Pick<Teacher, 'stats'> | null | undefined): number => (teacher ? 0.3 + (teacher.stats.chuyenMon + teacher.stats.truyenCamHung) / 140 : 0.5);
 /** Môi trường giúp năng khiếu ở môn này lộ sớm: tổ hợp môn hợp, xưởng, vườn. */
-export function setting(state: Pick<SchoolState, 'rooms' | 'combos'>, classId: ClassId, index: number): number {
+export function setting(state: Pick<SchoolState, 'rooms' | 'combos' | 'streams'>, classId: ClassId, index: number): number {
   const subject = getSubject(SCORED_SUBJECTS[index] ?? 'toan'), has = (type: string) => state.rooms.some((r) => r.type === type);
-  return (comboOf(state, classId)?.field === subject.field ? I.combo : 1) * ((subject.group === 'tin_cn' && has('xuong_cong_nghe')) || (subject.id === 'sinh' && has('vuon_sinh_hoc')) ? I.workshop : 1);
+  const stream = state.streams[classId], sharp = stream !== undefined && getStream(stream).subjects.some((x) => x === subject.id);
+  return (sharp ? GAME_CONFIG.elite.insight : 1) * (comboOf(state, classId)?.field === subject.field ? I.combo : 1) * ((subject.group === 'tin_cn' && has('xuong_cong_nghe')) || (subject.id === 'sinh' && has('vuon_sinh_hoc')) ? I.workshop : 1);
 }
 
 /** Một đầu điểm mới: điểm cao hoặc cao bất ngờ so với sức chung thì để lại dấu hiệu. */

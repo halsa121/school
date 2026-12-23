@@ -1,4 +1,5 @@
-import type { RoomLevel, RoomTypeId } from '../types';
+import type { RoomLevel, RoomTypeId, SocietyId } from '../types';
+import { clubPainter } from './clubRooms';
 import { SLOT_WIDTH, SPREAD, shiftOf } from '../engine/worldLayout';
 import { phongHoc } from './classroom';
 import { staffShed, studentShed } from './ground';
@@ -464,19 +465,19 @@ const PAINTERS: Partial<Record<RoomTypeId, Painter>> = {
   cong_phu: New.congPhu,
 };
 
-const S_ROOMS: readonly RoomTypeId[] = ['cong_phu', 'phong_giao_vu', 'phong_phat_thanh', 'phong_tam_ly', 'lan_xe_gv', 'nha_ve_sinh', 'phong_y_te', 'lab_ly_hoa_sinh', 'phong_nghe_thuat'];
+const S_ROOMS: readonly RoomTypeId[] = ['phong_clb', 'cong_phu', 'phong_giao_vu', 'phong_phat_thanh', 'phong_tam_ly', 'lan_xe_gv', 'nha_ve_sinh', 'phong_y_te', 'lab_ly_hoa_sinh', 'phong_nghe_thuat'];
 
 /** Phòng tự bày đồ theo từng bậc, không dùng bộ sắm thêm chung. */
 const OWN_STEPS: readonly RoomTypeId[] = ['phong_hoc', 'lan_xe', 'lan_xe_gv', 'nha_ve_sinh', 'cong_phu'];
 /** Phòng vẽ thẳng theo kích thước thật, không cần giãn đồ đạc. */
-const OWN_LAYOUT: readonly RoomTypeId[] = ['phong_hoc', 'lan_xe', 'lan_xe_gv'];
+const OWN_LAYOUT: readonly RoomTypeId[] = ['phong_clb', 'phong_hoc', 'lan_xe', 'lan_xe_gv'];
 
-export function paintRoom(type: RoomTypeId, level: RoomLevel): RoomArt {
+export function paintRoom(type: RoomTypeId, level: RoomLevel, club?: SocietyId): RoomArt {
   const w = SLOT_WIDTH[S_ROOMS.includes(type) ? 'S' : 'L'], own = OWN_LAYOUT.includes(type);
   const [second, third] = type === 'phong_hoc' ? [4, 8] : [4, 7];
   const lay = (base: Px): RoomArt => {
     const art: RoomArt = { base, props: [], fixtures: [], at: (x, y) => [x, y] };
-    PAINTERS[type]?.(base, w, level >= third ? 3 : level >= second ? 2 : 1, art, level);
+    (type === 'phong_clb' ? clubPainter(club) : PAINTERS[type])?.(base, w, level >= third ? 3 : level >= second ? 2 : 1, art, level);
     if (!OWN_STEPS.includes(type)) upgrades(base, w, level, art, type);
     return art;
   };
@@ -493,6 +494,10 @@ export function paintRoom(type: RoomTypeId, level: RoomLevel): RoomArt {
       fixtures: drawn.fixtures.map((f) => { const [x, y] = f.kind === 'fan' ? [f.x + Math.round(f.x * SPREAD), f.y] : at(f.x, f.kind === 'steam' ? f.y + 5 : f.y); return { ...f, x, y: f.kind === 'steam' ? y - 5 : y }; }),
     };
   }
+  return finishRoom(art, w);
+}
+/** Bước cuối của mọi căn phòng: làm mềm nét, rọi sáng, đổ bóng dưới chân đồ đạc. */
+export function finishRoom(art: RoomArt, w: number): RoomArt {
   art.props.sort((a, b) => a.baseline - b.baseline);
   soften(art.base, { round: false });
   roomLight(art.base, w);

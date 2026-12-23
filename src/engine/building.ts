@@ -1,5 +1,6 @@
 import { GAME_CONFIG } from '../config/gameConfig';
 import { ROOM_DEFS, getRoomTitle } from '../data/rooms';
+import { SOCIETIES, getSociety } from '../data/societies';
 import { SCHOOL_LEVELS, getSchoolLevel } from '../data/schoolLevels';
 import type { ClassId, Room, RoomTypeId, SchoolState } from '../types';
 import { formatVND } from '../utils/format';
@@ -44,11 +45,13 @@ export function roomTypeProblem(state: BuildState, type: RoomTypeId): string | n
   const def = ROOM_DEFS[type];
   const need = def.levels[0]?.requiredSchoolLevel ?? 1;
   if (state.level < need) return `Mở khóa ở Cấp ${need}.`;
+  if (type === 'ky_tuc_xa') return 'Ký túc xá nay xây trên đất mua thêm, ở mục Đất đai & Ký túc xá.';
   const count = state.rooms.filter((r) => r.type === type).length;
   if (type === 'phong_hoc') {
     const limit = classroomLimit(state.level);
     return count >= limit.max ? limit.reason : null;
   }
+  if (type === 'phong_clb') return count >= SOCIETIES.length ? 'Mỗi câu lạc bộ đã có một phòng rồi.' : null;
   if (type === 'nha_ve_sinh') return count >= MAX_TOILETS ? `Trường đã có đủ ${MAX_TOILETS} nhà vệ sinh.` : null;
   if (type === 'cong_phu') {
     if (count >= 2) return 'Trường đã có đủ hai cổng phụ.';
@@ -195,6 +198,7 @@ export function setRoomClass(state: SchoolState, roomId: string, classId: ClassI
 
 export function demolishProblem(state: SchoolState, room: Room): string | null {
   if (room.classId) return `Lớp ${room.classId} đang học ở đây.`;
+  if (room.club) return `${getSociety(room.club).name} đang sinh hoạt ở đây, hãy giải thể câu lạc bộ trước.`;
   if (room.type === 'phong_hieu_truong') return 'Hiệu trưởng cần một chỗ làm việc.';
   if (room.type === 'phong_giao_vien') return 'Trường luôn cần phòng giáo viên.';
   if (room.type === 'phong_hoc' && state.admission && state.admission.accepted.length > 0) return 'Phòng này đang chờ đón khóa mới.';

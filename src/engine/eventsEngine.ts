@@ -8,6 +8,8 @@ import { DISCIPLINE_FOLLOW_UPS } from '../data/discipline';
 import { STAFF_FOLLOW_UPS } from '../data/eventsStaff';
 import { MAX_ROOM_LEVEL, ROOM_DEFS, countsAs, scaled } from '../data/rooms';
 import { fillText, politeName } from '../utils/names';
+import { S as CLB, didDeed, fairIncome, societyOn } from './societyCore';
+import { deedOfEvent } from './v4State';
 import type { ActiveEvent, Confession, ConfessionCondition, ConfessionTemplate, EventChoice, EventEffect, GameEvent, LastingId, MarkEffect, Room, SchoolState, Student, StudentTest, Teacher, TeacherStatKey } from '../types';
 import { addDays, diffDays } from '../utils/date';
 import { clamp, formatVND } from '../utils/format';
@@ -157,7 +159,7 @@ export function rollRandomEvent(state: SchoolState, rng: Rng): SchoolState {
   if (state.eventQueue.length > 0 || eventsThisWeek(state) >= GAME_CONFIG.events.perWeek) return state;
   // Phòng Tham vấn gỡ rối từ sớm nên vi phạm và xích mích ít đi; cổng bỏ trống thì trốn tiết nhiều hơn.
   const calm = 1 - scaled(GAME_CONFIG.roomEffects.counsel, state.rooms.find((r) => r.type === 'phong_tam_ly')?.level ?? 0) / 100, skip = truancy(state) * lodgerTruancy(state.students), cheat = cheatRisk(state);
-  const pool = EVENTS.filter((e) => e.trigger.weight > 0 && isEligible(state, e)).map((event) => ({ event, weight: event.trigger.weight * (event.trigger.duringExam && event.involves.students > 0 ? cheat : event.id === 'vp_tron_tiet' ? skip : event.id.startsWith('vp_') || event.trigger.pair === 'xich_mich' ? calm : 1) * (event.side ? 0.6 : 1) * (event.trigger.likelyWhen && isLikely(state, event.trigger.likelyWhen) ? 2.5 : 1) }));
+  const pool = EVENTS.filter((e) => e.trigger.weight > 0 && isEligible(state, e)).map((event) => ({ event, weight: event.trigger.weight * (event.trigger.duringExam && event.involves.students > 0 ? cheat : event.id === 'vp_tron_tiet' ? skip : event.id.startsWith('vp_') || event.trigger.pair === 'xich_mich' ? calm * (societyOn(state, 'ky_nang') ? CLB.quarrel : 1) : 1) * (event.side ? 0.6 : 1) * (event.trigger.likelyWhen && isLikely(state, event.trigger.likelyWhen) ? 2.5 : 1) }));
   // Người phù hợp không có mặt thì thử câu chuyện khác.
   while (pool.length > 0) {
     const picked = rng.weighted(pool), cast = castEvent(state, picked.event, rng);
@@ -288,6 +290,10 @@ export function resolveEvent(state: SchoolState, choice: EventChoice, rng: Rng):
   if (!active) return { state, ok: false, message: 'Không có sự kiện nào đang chờ.' };
   const event = getEvent(active.eventId);
   let next = choice.effects.reduce((s, effect) => applyEffect(s, active, effect, rng), state);
+  // Câu lạc bộ Mỹ thuật dàn trang kỷ yếu; câu lạc bộ Ẩm thực đứng một gian ở hội chợ.
+  if (event.id === 'le_tri_an' && societyOn(state, 'my_thuat')) for (const e of choice.effects) if (e.kind === 'fund' && e.amount < 0) next = spend(next, 'su_kien', 'CLB Mỹ thuật tự dàn trang kỷ yếu', Math.round(e.amount * CLB.yearbook));
+  if (event.id === 'hoi_cho_am_thuc' && choice.id !== 'khong' && fairIncome(state) > 0) next = spend(next, 'su_kien', 'Gian hàng CLB Ẩm thực', -fairIncome(state));
+  const deed = deedOfEvent(event.id, choice.id);
   const outcome = [fillEventText(state, active, choice.outcome), ...marksChanged(state, next, active.studentIds)].join(' ');
   const note = { date: state.date, text: `${fillEventText(state, active, event.title)}: ${fillEventText(state, active, choice.label)}.`, tone: 'trung_tinh' as const };
   next = {
@@ -295,6 +301,8 @@ export function resolveEvent(state: SchoolState, choice: EventChoice, rng: Rng):
     eventQueue: next.eventQueue.slice(1),
     eventLog: [{ date: state.date, eventId: event.id, title: fillEventText(state, active, event.title), choice: fillEventText(state, active, choice.label), outcome, kind: event.side ? 'ben_le' as const : MAIN_IDS.has(event.id) ? 'chinh' as const : 'hoi_sau' as const }, ...next.eventLog].slice(0, 80),
     counters: { ...next.counters, resolvedEvents: next.counters.resolvedEvents + 1 },
+    ...(deed ? { deeds: didDeed(next, deed) } : {}),
+    ...(event.id === 'thanh_tra_an_toan' || (event.id === 'kiem_tra_can_tin' && choice.id === 'xin_hen') ? { foodFault: state.date } : {}),
     students: next.students.map((s) => (active.studentIds.includes(s.id) ? { ...s, notes: [note, ...s.notes].slice(0, 40) } : s)),
     teachers: next.teachers.map((t) => (active.teacherIds.includes(t.id) ? { ...t, notes: [note, ...t.notes].slice(0, 40) } : t)),
   };
@@ -387,9 +395,10 @@ function confessionHolds(state: SchoolState, c: ConfessionCondition): boolean {
     case 'rule': return state.rules.includes(c.rule);
     case 'policy': return holds(state, c.is) && (!c.cold || freezing(weatherToday(state).temp));
     case 'club': return state.clubs.length > 0;
+    case 'society': return societyOn(state, c.id);
     case 'worker': return roleStatus(state, c.role).mood === c.mood;
     case 'gateJam': return state.gateJam !== null;
-    case 'lodging': return state.students.some((s) => s.classId !== null && (c.where === 'o_tro' ? rents(s) : inDorm(s))) && !(c.noDorm && state.rooms.some((r) => r.type === 'ky_tuc_xa')) && !(c.hot && !isHot(weatherToday(state)));
+    case 'lodging': return state.students.some((s) => s.classId !== null && (c.where === 'o_tro' ? rents(s) : inDorm(s))) && !(c.noDorm && (state.rooms.some((r) => r.type === 'ky_tuc_xa') || state.campus.lands.some((l) => l.dorm))) && !(c.hot && !isHot(weatherToday(state)));
     case 'called': return false;
   }
 }
@@ -440,11 +449,13 @@ function fondClass(state: SchoolState, value: number): string | null {
   return best && best.fond >= value ? best.id : null;
 }
 
+const GRUMBLES: ReadonlySet<string> = new Set(['conflict', 'missingRoom', 'studentsPerToilet', 'teacherLowStamina', 'fundNegative', 'lowMarks', 'gateJam', 'weather']);
 export function postConfession(state: SchoolState, rng: Rng): SchoolState {
   if (state.students.length < 2) return state;
-  const recent = state.confessions.slice(0, 9).map((c) => c.templateId);
+  // Câu lạc bộ Truyền thông trả lời thắc mắc nhanh, bài than phiền ít hẳn.
+  const press = societyOn(state, 'truyen_thong'), recent = state.confessions.slice(0, 9).map((c) => c.templateId);
   const pool = CONFESSION_TEMPLATES.filter((t) => !recent.includes(t.id) && confessionHolds(state, t.condition))
-    .map((template) => ({ template, weight: template.condition.kind === 'always' ? 1 : template.condition.kind === 'weather' || template.condition.kind === 'examNow' ? 5 : 3 }));
+    .map((template) => ({ template, weight: (template.condition.kind === 'always' ? 1 : template.condition.kind === 'weather' || template.condition.kind === 'examNow' ? 5 : 3) * (press && GRUMBLES.has(template.condition.kind) ? CLB.complaint : 1) }));
   if (pool.length === 0) return state;
   const { template } = rng.weighted(pool);
   return publish(state, template, leadOf(state, template.condition, rng), rng);

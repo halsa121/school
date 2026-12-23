@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { GRADES, LESSON_NOTES, OFFENCES } from '../data/classBook';
 import { getSubject } from '../data/subjects';
+import { LEAVE_SIGN, TRAIN_SIGN } from '../data/teams';
 import { isCleanWeek, mondayOf, signBooks, signProblem, weekPoints } from '../engine/classBook';
 import { WEEKDAY_NAMES } from '../engine/scheduler';
 import { game, useGame } from '../state/store';
@@ -22,7 +23,7 @@ function Line({ school, line, first }: { school: SchoolState; line: BookLine; fi
       {first > 0 && <th scope="row" rowSpan={first}>{WEEKDAY_NAMES[Math.floor(line.o / 8)]}</th>}
       <td className="num">{period < 5 ? period + 1 : `C${period - 4}`}</td>
       <td><b>{getSubject(line.mon).short}</b><small className="cell-note">{teacher ? shortName(teacher.fullName) : line.gv ? 'Đã nghỉ dạy' : 'Tự học'}</small></td>
-      <td>{line.cp + line.kp === 0 ? 'Đủ' : [line.cp ? `${line.cp} có phép` : '', line.kp ? `${line.kp} không phép` : ''].filter(Boolean).join(', ')}</td>
+      <td>{line.cp + line.kp === 0 ? 'Đủ' : [line.cp ? `${line.cp} có phép` : '', line.kp ? `${line.kp} không phép` : ''].filter(Boolean).join(', ')}{line.dt && <small className="dt-note">{line.dt[1] > 0 && `${line.dt[1]} ${LEAVE_SIGN}`}{line.dt[1] > 0 && line.dt[0] > line.dt[1] && '; '}{line.dt[0] > line.dt[1] && `${line.dt[0] - line.dt[1]} ${TRAIN_SIGN}`}</small>}</td>
       <td><span className={`lesson-grade is-${line.xl}`}>{line.xl}</span> <span className="grade-name">{GRADE_NAME.get(line.xl)}</span></td>
       <td>{LESSON_NOTES[line.xl][line.nx] ?? ''}{line.p15 && <small className="cell-note">Kiểm tra 15 phút</small>}{named.map(({ s, what }) => <button key={s.id} type="button" className="link book-name-tag" onClick={() => game.openPerson(s.id)}>{shortName(s.fullName)} {OFFENCES[what]}</button>)}</td>
       <td>{oral.map(({ s, mark }) => <button key={s.id} type="button" className="link oral-mark" onClick={() => game.openPerson(s.id)}>{shortName(s.fullName)} <b className={mark >= 8 ? 'good-text' : mark < 5 ? 'bad-text' : ''}>{formatMark(mark)}</b></button>)}</td>

@@ -1,6 +1,8 @@
+import { campusSlip } from './campusCore';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { CLUBS, OFFICER_ROLES, RULES, SPEECH_TOPICS, type RuleDef } from '../data/classLife';
 import { academicStartYear } from '../data/calendarVN';
+import { SOCIETIES } from '../data/societies';
 import { getTrait, sumEffect } from '../data/traits';
 import { bellsOf } from './bells';
 import { dayKindOf } from './timetable';
@@ -211,6 +213,8 @@ export function toggleClub(state: SchoolState, club: ClubId): ActionResult {
   const { minLevel } = GAME_CONFIG.clubs, max = clubSlots(state.level), name = CLUBS.find((c) => c.id === club)?.name ?? '';
   if (state.clubs.includes(club)) return { state: { ...state, clubs: state.clubs.filter((c) => c !== club) }, ok: true, message: `Nhóm ${name} tạm nghỉ.` };
   if (state.level < minLevel) return { state, ok: false, message: `Mở khóa ở Cấp ${minLevel}.` };
+  const official = SOCIETIES.find((s) => s.replaces === club && state.societies[s.id]);
+  if (official) return { state, ok: false, message: `${official.name} đã thay cho nhóm này.` };
   if (state.clubs.length >= max) return { state, ok: false, message: `Trường chỉ đủ chỗ cho ${max} nhóm mỗi chiều.` };
   return { state: { ...state, clubs: [...state.clubs, club] }, ok: true, message: `Nhóm ${name} bắt đầu sinh hoạt từ chiều nay.` };
 }
@@ -256,8 +260,8 @@ export function chooseSpeech(state: SchoolState, topic: SpeechTopic): ActionResu
 // ---------------------------------------------------------------------------
 
 /** Hôm nay em có ngủ gật hay đi muộn không; cùng ngày luôn cho cùng kết quả. */
-export function slipOf(state: Pick<SchoolState, 'date' | 'policies' | 'seating'>, student: Student): 'ngu_gat' | 'di_muon' | null {
-  const chance = (what: 'ngu_gat' | 'di_muon') => 1 + sumEffect(student.traits, 'slip', (e) => (e.what === what ? e.percent : 0)) + lodgerSlip(student, what);
+export function slipOf(state: Pick<SchoolState, 'date' | 'policies' | 'seating' | 'campus' | 'students'>, student: Student): 'ngu_gat' | 'di_muon' | null {
+  const chance = (what: 'ngu_gat' | 'di_muon') => 1 + sumEffect(student.traits, 'slip', (e) => (e.what === what ? e.percent : 0)) + lodgerSlip(student, what) + (student.lodging?.site ? campusSlip(state, student, what) : 0);
   const front = (seatMap(state.seating).get(student.id)?.seat ?? 99) < FRONT_SEATS;
   if (hashId(student.id + state.date, 21) * 100 < chance('di_muon') ) return 'di_muon';
   if (hashId(student.id + state.date, 22) * 100 < chance('ngu_gat') * (front ? 0.5 : 1) * (state.policies.dien_thoai === 'thu' ? 0.7 : 1)) return 'ngu_gat';

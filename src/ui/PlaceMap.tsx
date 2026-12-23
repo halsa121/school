@@ -27,7 +27,9 @@ export function ProvincePicker({ value, onPick }: { value: string; onPick: (id: 
 const schoolsText = (w: Ward) => (w.closed ? 'Đảo tiền tiêu, không mở trường tư thục' : w.highSchools === 0 ? 'Chưa có trường THPT nào' : `${w.highSchools} trường THPT`);
 
 /** Bản đồ pixel một tỉnh, thành phố. Rê chuột xem số trường THPT, bấm để chọn phường, xã. */
-export function WardMap({ place, onPick }: { place: Place; onPick: (ward: number) => void }) {
+export interface MapMark { ward: number; tone: 'ban' | 'cua'; on?: boolean }
+const NO_MARKS: readonly MapMark[] = [];
+export function WardMap({ place, onPick, marks = NO_MARKS }: { place: Place; onPick: (ward: number) => void; marks?: readonly MapMark[] }) {
   const province = getProvince(place.provinceId);
   const wards = wardsOf(place.provinceId);
   const cells = useMemo(() => decodeCells(province), [province]);
@@ -60,6 +62,15 @@ export function WardMap({ place, onPick }: { place: Place; onPick: (ward: number
       else out.set([Math.min(255, r * k), Math.min(255, g * k), Math.min(255, b * k), 255], i);
     }
     ctx.putImageData(image, 0, 0);
+    // Cọc đất: vàng là lô đang rao bán, xanh là đất của trường.
+    marks.forEach((m, i) => {
+      let mx = 0, my = 0, count = 0;
+      cells.forEach((c, j) => { if (c - 1 === m.ward) { mx += j % width; my += Math.floor(j / width); count++; } });
+      if (count === 0) return;
+      const x = Math.round(mx / count) + (m.ward === place.ward ? -6 - i * 5 : 0), y = Math.round(my / count);
+      ctx.fillStyle = m.on ? '#ffffff' : '#4a3530'; ctx.fillRect(x - 3, y - 8, 7, 7); ctx.fillRect(x - 1, y - 1, 3, 3);
+      ctx.fillStyle = m.tone === 'cua' ? '#437c36' : '#f9c846'; ctx.fillRect(x - 2, y - 7, 5, 5);
+    });
     // Cờ đỏ cắm giữa phường, xã đã chọn.
     let sx = 0, sy = 0, n = 0;
     cells.forEach((c, i) => { if (c - 1 === place.ward) { sx += i % width; sy += Math.floor(i / width); n++; } });
@@ -69,7 +80,7 @@ export function WardMap({ place, onPick }: { place: Place; onPick: (ward: number
       ctx.fillStyle = '#c22d29'; ctx.fillRect(x + 1, y - 9, 6, 4);
       ctx.fillStyle = '#ffcf4d'; ctx.fillRect(x + 3, y - 8, 2, 2);
     }
-  }, [cells, hovered, place.ward, province, wards]);
+  }, [cells, hovered, marks, place.ward, province, wards]);
 
   const find = (event: PointerEvent<HTMLCanvasElement>): Ward | null => {
     const rect = event.currentTarget.getBoundingClientRect();

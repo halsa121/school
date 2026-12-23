@@ -2,7 +2,9 @@ import { useMemo, useState } from 'react';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { OPEN_DAY_SCALES } from '../data/classLife';
 import { ENTRY_TOTAL } from '../data/entry';
-import { CAMPAIGNS, acceptEntrance, admissionApplicants, campaignProblem, runCampaign, admissionReminder, entranceResults, holdEntranceExam, holdOpenDay, lowerCutoff, openDayProblem, skipAdmission, submitAdmission, usesEntranceExam } from '../engine/academicYear';
+import { CAMPAIGNS, acceptEntrance, admissionApplicants, campaignProblem, runCampaign, admissionReminder, entranceResults, holdEntranceExam, holdOpenDay, lowerCutoff, streamPlaces, openDayProblem, skipAdmission, submitAdmission, usesEntranceExam } from '../engine/academicYear';
+import { ELITE_LEVEL, STREAMS, getStream } from '../data/elite';
+import { openStreams, streamPaper, toggleStream } from '../engine/elite';
 import { prizeScale } from '../engine/entry';
 import { formatMark, mean } from '../engine/grades';
 import { KIND_NAME } from '../engine/localSchools';
@@ -57,6 +59,11 @@ function EntranceExam({ school }: { school: SchoolState }) {
       <div className="button-row">
         {CAMPAIGNS.map((c) => <button key={c.id} type="button" className="btn btn-small" disabled={campaignProblem(school, c.id) !== null} onClick={() => game.run((s) => runCampaign(s, c.id))}>{c.name}<small>{school.admission?.campaigns?.includes(c.id) ? 'Đã làm' : formatVND(GAME_CONFIG.entrance.cost[c.id])}</small></button>)}
       </div>
+      {school.level >= ELITE_LEVEL && (
+        <div className="stream-pick" role="group" aria-label="Lớp chọn Mũi nhọn"><b>Lớp chọn Mũi nhọn</b>
+          {STREAMS.map((d) => { const on = school.admission?.streams?.includes(d.id) ?? false; return <button key={d.id} type="button" className="btn btn-small" aria-pressed={on} disabled={!on && (school.admission?.streams?.length ?? 0) >= classes} onClick={() => game.run((s) => toggleStream(s, d.id))}>{d.name}</button>; })}
+        </div>
+      )}
       <div className="button-row"><button type="button" className="btn btn-primary" onClick={() => game.run((s) => holdEntranceExam(s, draft, quota))}>Công bố điểm sàn và tổ chức thi</button></div>
     </div>
   );
@@ -66,7 +73,7 @@ function EntranceExam({ school }: { school: SchoolState }) {
 function ExamResults({ school, cutoff, seats }: { school: SchoolState; cutoff: number; seats: number }) {
   const { list, accepted, above, direct } = useMemo(() => entranceResults(school), [school]);
   const fee = accepted.reduce((sum, s) => sum + s.monthlyTuition, 0) * GAME_CONFIG.enrollmentFeeMonths;
-  const lower = Math.max(0, cutoff - 1);
+  const lower = Math.max(0, cutoff - 1), streams = openStreams(school), places = useMemo(() => streamPlaces(school, list), [school, list]);
   return (
     <>
       <div className="admission-bar">
@@ -76,7 +83,7 @@ function ExamResults({ school, cutoff, seats }: { school: SchoolState; cutoff: n
       </div>
       <div className="table-scroll exam-table">
         <table>
-          <thead><tr><th>Hạng</th><th>Thí sinh</th><th>Toán</th><th>Ngữ văn</th><th>Ngoại ngữ</th><th>Ưu tiên</th><th>Khuyến khích</th><th>Điểm thi</th><th>Kết quả</th></tr></thead>
+          <thead><tr><th>Hạng</th><th>Thí sinh</th><th>Toán</th><th>Ngữ văn</th><th>Ngoại ngữ</th><th>Ưu tiên</th><th>Khuyến khích</th><th>Điểm thi</th>{streams.length > 0 && <th>Bài mũi nhọn</th>}<th>Kết quả</th></tr></thead>
           <tbody>
             {list.slice(0, 400).map(({ student, scores, passed, rival }, i) => {
               const { direct: straight, priority, prize } = scores.claims, why = straight ? [straight.label] : [priority?.label, prize?.label].filter(Boolean), mark = (n: number) => <td className="num">{straight ? '' : cutoffText(n)}</td>;
@@ -87,6 +94,7 @@ function ExamResults({ school, cutoff, seats }: { school: SchoolState; cutoff: n
                   {mark(scores.toan)}{mark(scores.van)}{mark(scores.anh)}
                   <td className="num">{straight ? '' : plus(scores.priority)}</td><td className="num">{straight ? '' : plus(scores.bonus)}</td>
                   <td className={straight ? '' : 'num is-strong'}>{straight ? <b>Tuyển thẳng</b> : cutoffText(scores.total)}</td>
+                  {streams.length > 0 && <td>{places.has(student.id) ? <><b className="num">{cutoffText(places.get(student.id)?.paper ?? 0)}</b><small className="cell-note">{getStream(places.get(student.id)?.stream ?? 'toan_tin').name}</small></> : <span className="num">{cutoffText(Math.max(...streams.map((id) => streamPaper(student, id))))}</span>}</td>}
                   <td>{passed ? 'Trúng tuyển' : rival ? `Chọn ${rival}` : straight || scores.total >= cutoff ? 'Hết chỗ' : 'Dưới sàn'}</td>
                 </tr>
               );

@@ -10,10 +10,10 @@ const GIRL: Appearance = { gender: 'nu', hairStyle: 'nu_dai_thang', fringe: 'mai
 const BOY: Appearance = { gender: 'nam', hairStyle: 'nam_ngoi_7_3', fringe: 'mai_nam_cheo', hairColor: 'den', skin: 'vang', outfit: 'so_mi_quan_tay', outfitColor: 'blue', accessories: [] };
 
 export type IconName =
-  | 'tu_cup' | 'ngay_nghi' | 'xay_dung' | 'nhan_su' | 'hoc_sinh' | 'tuyen_sinh' | 'hoc_ba' | 'lop_hoc' | 'thoi_khoa_bieu' | 'nang_cap' | 'tai_chinh' | 'goc_tam_su' | 'lich' | 'cuu_hs' | 'quan_ly' | 'cai_dat'
+  | 'tu_cup' | 'ngay_nghi' | 'xay_dung' | 'nhan_su' | 'hoc_sinh' | 'tuyen_sinh' | 'hoc_ba' | 'lop_hoc' | 'thoi_khoa_bieu' | 'nang_cap' | 'tai_chinh' | 'goc_tam_su' | 'lich' | 'cuu_hs' | 'quan_ly' | 'cai_dat' | 'ky_tuc'
   | 'sao' | 'tien' | 'lop' | 'thi' | 'tin' | 'le' | 'gv' | 'vui' | 'truyen_mieng' | 'nang' | 'may' | 'mua' | 'giong' | 'lanh' | 'suong' | 'cau_vong';
 export const ICON_NAMES: readonly IconName[] = [
-  'tu_cup', 'ngay_nghi', 'xay_dung', 'nhan_su', 'hoc_sinh', 'tuyen_sinh', 'hoc_ba', 'lop_hoc', 'thoi_khoa_bieu', 'nang_cap', 'tai_chinh', 'goc_tam_su', 'lich', 'cuu_hs', 'quan_ly', 'cai_dat',
+  'tu_cup', 'ngay_nghi', 'xay_dung', 'nhan_su', 'hoc_sinh', 'tuyen_sinh', 'hoc_ba', 'lop_hoc', 'thoi_khoa_bieu', 'nang_cap', 'tai_chinh', 'goc_tam_su', 'lich', 'cuu_hs', 'quan_ly', 'cai_dat', 'ky_tuc',
   'sao', 'tien', 'lop', 'thi', 'tin', 'le', 'gv', 'vui', 'truyen_mieng', 'nang', 'may', 'mua', 'giong', 'lanh', 'suong', 'cau_vong',
 ];
 
@@ -97,6 +97,10 @@ export function paintIcon(name: IconName): Px {
       break;
     case 'cuu_hs':
       px.part(INK, (p) => { p.poly([[18, 4], [34, 12], [18, 20], [2, 12]], R.navy[2]); p.rect(9, 16, 18, 8, R.navy[3]); }); px.path([[18, 12], [30, 14], [30, 24]], R.gold[1], 2); px.rect(28, 23, 4, 5, R.gold[1]);
+      break;
+    case 'ky_tuc':
+      for (const x of [4, 30]) px.box(x, 4, 3, 25, R.steelBlue[2], INK);
+      for (const [y, c] of [[14, R.blue], [26, R.red]] as const) { px.box(6, y - 5, 25, 4, 0xffffff, INK); px.box(14, y - 6, 17, 5, c[1], INK); px.box(6, y - 1, 25, 3, R.steelBlue[1], INK); px.box(7, y - 8, 7, 4, 0xffffff, INK); }
       break;
     case 'cai_dat':
       px.part(INK, (p) => { for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; p.rect(18 + Math.cos(a) * 11 - 2, 16 + Math.sin(a) * 11 - 2, 5, 5, R.metal[1]); } p.ellipse(18, 16, 9, 9, R.metal[1]); }); px.ellipse(18, 16, 4, 4, R.navy[3], INK);

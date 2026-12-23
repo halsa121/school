@@ -2,10 +2,11 @@ import { useState, type ReactNode } from 'react';
 import { ethnicityLabel } from '../data/ethnicities';
 import { getFamilyBackground } from '../data/families';
 import { FIELD_LABEL, MARK_KINDS, PASS_SUBJECTS, POTENTIAL_LABEL, SCORED_SUBJECTS, getSubject } from '../data/subjects';
+import { bandText } from '../data/elite';
 import { academicStartYear } from '../data/calendarVN';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { BLOCK_NAME, getMajor, getUniversity, groupName } from '../data/universities';
-import { ADVICE, LIGHT_LABEL, adviceProblem, adviseWishes, blockTotal, cutoffOf, estimate, examYear, lightOf, overallLight, wishGroup, wishName, type Light } from '../engine/wishes';
+import { ADVICE, LIGHT_LABEL, adviceProblem, adviseWishes, cutoffOf, estimate, examYear, lightOf, overallLight, wishGroup, wishName, type Light } from '../engine/wishes';
 import { CONDUCT_LABEL, RANKS, RANK_LABEL, RANK_NOTE, conductOf, formatMark, mean, overallAverage, standingOf, subjectResults } from '../engine/grades';
 import { game, useGame } from '../state/store';
 import type { AcademicRank, Alumni, Appearance, Conduct, Grade, Potential, SchoolState, SemesterBook, Student, Wish, YearRecord } from '../types';
@@ -13,6 +14,7 @@ import { formatDate } from '../utils/date';
 import { ClassPicker, useClass } from './ClassPicker';
 import { Logo } from './LogoPicker';
 import { insightText } from '../engine/insight';
+import { bonusOf, totalWith } from '../engine/advantage';
 import { homeText } from '../engine/lodging';
 import { Modal, Portrait, TraitTag } from './common';
 import { InfoButton } from './Info';
@@ -200,7 +202,7 @@ interface Owner {
   family: Student['family'] | null; records: readonly YearRecord[]; potential: string; traits: readonly string[]; cohort: string;
   /** Năm học đang mở sổ; cựu học sinh không có. */
   now: { classId: string; year: number; books: [SemesterBook, SemesterBook]; average: number; fromMarks: boolean; rank: AcademicRank; conduct: Conduct; homeroom: string } | null;
-  after: { label: string; value: string }[];
+  after: { label: string; value: string }[]; certs: NonNullable<Student['certs']>;
 }
 const describePotential = (p: Potential | null) => (p ? `${POTENTIAL_LABEL[p.tier]}, thiên hướng ${FIELD_LABEL[p.lean]}` : 'Không ghi lại');
 function ownerOf(school: SchoolState, id: string): Owner | null {
@@ -209,14 +211,14 @@ function ownerOf(school: SchoolState, id: string): Owner | null {
     const { average, fromMarks, rank } = standingOf(s);
     return {
       fullName: s.fullName, code: s.code, gender: s.gender, birthDate: s.birthDate, ethnicity: s.ethnicity, hometown: s.hometown, look: s.appearance, family: s.family, records: s.records,
-      potential: '', traits: s.traits, cohort: `${s.cohort}–${s.cohort + 3}`, after: [],
+      potential: '', traits: s.traits, cohort: `${s.cohort}–${s.cohort + 3}`, after: [], certs: s.certs ?? [],
       now: { classId: s.classId ?? '', year: academicStartYear(school.date), books: s.books, average, fromMarks, rank, conduct: conductOf(s.conduct), homeroom: school.teachers.find((t) => t.homeroomClass === s.classId)?.fullName ?? 'Đang thiếu' },
     };
   }
   const a: Alumni | undefined = school.alumni.find((x) => x.studentId === id);
   return a ? {
     fullName: a.fullName, code: a.code, gender: a.gender, birthDate: a.birthDate, ethnicity: a.ethnicity, hometown: a.hometown, look: a.appearance, family: a.family, records: a.records,
-    potential: a.unseen ? 'Chưa bộc lộ' : describePotential(a.potential), traits: [], cohort: `${a.graduationYear - 3}–${a.graduationYear}`, now: null,
+    potential: a.unseen ? 'Chưa bộc lộ' : describePotential(a.potential), traits: [], cohort: `${a.graduationYear - 3}–${a.graduationYear}`, now: null, certs: a.certs ?? [],
     after: [{ label: 'Tốt nghiệp', value: `${a.passed ? 'Đỗ' : 'Chưa đỗ'}, trung bình ${formatMark(a.graduationScore)}` }, { label: 'Đại học', value: a.pending ? 'Chờ kết quả ngày 20/07' : a.admitted ? `Đỗ nguyện vọng ${a.admitted.wish}, ${wishName(a.admitted)}` : a.topUniversity ? `Đỗ ${a.topUniversity}` : a.universityAdmitted ? 'Trúng tuyển' : 'Không theo học' }, { label: 'Hiện nay', value: `${a.career}${a.successful ? ', thành đạt' : ''}` }],
   } : null;
 }
@@ -234,10 +236,12 @@ function SeniorCells({ student, year }: { student: Student; year: number }) {
 function WishPage({ school, id }: { school: SchoolState; id: string }) {
   const s = school.students.find((x) => x.id === id), a = s ? undefined : school.alumni.find((x) => x.studentId === id), year = a?.graduationYear ?? examYear(school.date);
   const wishes = s?.wishes?.picks ?? a?.wishes ?? [], mocks = s?.mocks ?? a?.mocks ?? [], problem = s ? adviceProblem(school, s) : null;
-  const total = (w: Wish) => (s ? estimate(s, w) : blockTotal(a?.examMarks ?? [], getMajor(w.major)?.field ?? 'toan_dien'));
+  const total = (w: Wish) => (s ? estimate(s, w) : totalWith(a?.examMarks ?? [], getMajor(w.major)?.field ?? 'toan_dien', a?.bonus, wishGroup(w) === 'top'));
+  const direct = s?.direct ?? a?.direct, bonus = s ? bonusOf(school, s) : a?.bonus;
   return (
     <>
       <h3>Thi thử và nguyện vọng đại học</h3>
+      {direct && <section className="certificate direct-letter"><div><h2>Giấy báo Tuyển thẳng</h2><p><b>{wishName(direct.wish)}</b></p><p>{direct.reason}. Báo ngày {formatDate(direct.on)}{a && !a.passed ? ', hết hiệu lực vì chưa đỗ tốt nghiệp' : s ? ', có hiệu lực khi đỗ tốt nghiệp' : ''}.</p></div></section>}
       <dl className="facts">
         {[0, 1].map((i) => <div key={i}><dt>Thi thử {i === 0 ? 'tháng 3' : 'tháng 5'}</dt><dd>{mocks[i] ? <>trung bình <b className="num">{formatMark(mean(mocks[i].marks))}</b></> : school.level < GAME_CONFIG.wishes.mockLevel && s ? `Mở khóa ở Cấp ${GAME_CONFIG.wishes.mockLevel}` : 'Chưa thi'}</dd></div>)}
       </dl>
@@ -247,7 +251,7 @@ function WishPage({ school, id }: { school: SchoolState; id: string }) {
           <tbody>
             {wishes.map((w, i) => (
               <tr key={`${w.school}${w.major}`} className={a?.admitted?.wish === i + 1 ? 'is-pass' : ''}>
-                <td>{['Mơ ước', 'Vừa sức', 'An toàn'][i]}<small className="cell-note">{s ? <LightDot light={lightOf(s, w, year)} /> : a?.pending ? 'Chờ 20/07' : a?.admitted?.wish === i + 1 ? 'Trúng tuyển' : a?.admitted && a.admitted.wish < i + 1 ? 'Không xét' : 'Trượt'}</small></td>
+                <td>{['Mơ ước', 'Vừa sức', 'An toàn'][i]}<small className="cell-note">{s ? <LightDot light={lightOf(s, w, year)} /> : a?.pending ? 'Chờ 20/07' : a?.admitted?.wish === i + 1 ? (a.admitted.via === 'tuyen_thang' ? 'Tuyển thẳng' : a.admitted.via === 'ket_hop' ? 'Đỗ xét tuyển kết hợp' : 'Trúng tuyển') : a?.admitted && a.admitted.wish < i + 1 ? 'Không xét' : 'Trượt'}</small></td>
                 <td><b>{getMajor(w.major)?.name}</b><small className="cell-note">{getUniversity(w.school)?.name}, {groupName(wishGroup(w)).toLocaleLowerCase('vi')}</small></td>
                 <td>{BLOCK_NAME[getMajor(w.major)?.field ?? 'toan_dien']}</td>
                 <td className="num">{formatTotal(cutoffOf(w, s ? year - 1 : year))}</td><td className="num">{formatTotal(total(w))}</td>
@@ -256,6 +260,7 @@ function WishPage({ school, id }: { school: SchoolState; id: string }) {
           </tbody>
         </table>
       </div>
+      {bonus && bonus.parts.length > 0 && <p>Xét tuyển kết hợp: {bonus.parts.join('; ')}.</p>}
       {s && problem === null && <div className="button-row">{ADVICE.map((x) => <button key={x.id} type="button" className="btn btn-small" onClick={() => game.run((st) => adviseWishes(st, s.id, x.id))}>{x.name}</button>)}</div>}
       {s?.wishes?.advised && <p className="muted">Hiệu trưởng đã khuyên: {ADVICE.find((x) => x.id === s.wishes?.advised)?.name.toLocaleLowerCase('vi')}.</p>}
     </>
@@ -301,6 +306,7 @@ function Book({ id, owner, school }: { id: string; owner: Owner; school: SchoolS
                 <div><dt>Tiềm năng</dt><dd>{talent ? <><b>{talent.label}{talent.line && '.'}</b>{talent.line && <span className="light"> {talent.line}</span>}</> : owner.potential}</dd></div>
                 {talent?.best && <div><dt>Môn giỏi nhất</dt><dd>{talent.best}</dd></div>}
                 {talent?.side && <div><dt>Môn phụ trợ</dt><dd>{talent.side}</dd></div>}
+                {owner.certs.map((c) => <div key={c.on}><dt>Chứng chỉ Ngoại ngữ</dt><dd>Bậc <b className="num">{bandText(c.band)}</b>, ngày {formatDate(c.on)}</dd></div>)}
                 {person?.unionSince && <div><dt>Đoàn viên</dt><dd>Kết nạp ngày {formatDate(person.unionSince)}</dd></div>}
                 {person?.discipline?.map((d) => <div key={`${d.on}${d.text}`}><dt>Kỷ luật</dt><dd>{d.text}, {formatDate(d.on)}</dd></div>)}
                 <div><dt>Gia cảnh</dt><dd>{family && owner.family ? <><b>{family.label}.</b> <span className="light">{owner.family.detail}.</span></> : 'Không ghi lại'}</dd></div>

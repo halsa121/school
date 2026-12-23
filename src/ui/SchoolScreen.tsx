@@ -7,7 +7,9 @@ import { ROOM_DEFS, getRoomTitle } from '../data/rooms';
 import { getSchoolLevel } from '../data/schoolLevels';
 import { TIERS } from '../data/festivals';
 import { daysTo, prepCost, prepOpen, prepareFestival } from '../engine/festive';
+import { CAMPUS_LEVEL } from '../data/campus';
 import { bellsOf } from '../engine/bells';
+import { siteById } from '../engine/campusCore';
 import { chooseSpeech, clubMembers, clubTime, rulesPending, speechPending } from '../engine/classLife';
 import { blockReason, todayKind } from '../engine/dayEngine';
 import { describeEffects, fillEventText, getEvent } from '../engine/eventsEngine';
@@ -29,6 +31,7 @@ import { formatSignedVND, formatVND, shortMoney } from '../utils/format';
 import { Icon, Modal, Portrait } from './common';
 import { InfoButton } from './Info';
 import { AdmissionPanel } from './AdmissionPanel';
+import { AreaSwitch, CampusPanel, campusBadge } from './CampusPanel';
 import { ClassPanel } from './ClassPanel';
 import { BookPanel } from './HocBa';
 import { Logo } from './LogoPicker';
@@ -81,14 +84,14 @@ function Clock({ school }: { school: SchoolState }) {
   );
 }
 
-interface StatItem { icon: IconName; label: string; short: string; full: string; tone?: string; main?: boolean }
+interface StatItem { icon: IconName; label: string; short: string; full: string; cap?: string; tone?: string; main?: boolean }
 /** Thanh chỉ số gọn: bốn số hay nhìn nhất, bấm vào thì xổ đủ bảy mục kèm tên. */
 function Stats({ items }: { items: readonly StatItem[] }) {
   const { open, setOpen, ref } = useMenu();
   return (
     <div className="hud-stats" ref={ref}>
       <button type="button" className="hud-box" aria-expanded={open} aria-label={`Chỉ số của trường: ${items.filter((i) => i.main).map((i) => `${i.label} ${i.full}`).join(', ')}`} onClick={() => setOpen(!open)}>
-        {items.filter((i) => i.main).map((i) => <span key={i.icon} className={`hud-stat ${i.tone ?? ''}`} title={i.label}><Icon name={i.icon} /><span className="num">{i.short}</span></span>)}
+        {items.filter((i) => i.main).map((i) => <span key={i.icon} className={`hud-stat ${i.tone ?? ''}`} title={i.label}><Icon name={i.icon} /><span className="num">{i.short}{i.cap && <span className="hud-cap">{i.cap}</span>}</span></span>)}
         <span className="hud-more" aria-hidden>{open ? '▴' : '▾'}</span>
       </button>
       {open && (
@@ -125,7 +128,7 @@ function Hud({ school }: { school: SchoolState }) {
         { icon: 'tien', label: 'Ngân quỹ', short: shortMoney(school.fund), full: formatVND(school.fund), tone: school.fund < 0 ? 'is-bad' : 'is-money', main: true },
         { icon: 'sao', label: 'Uy tín', short: String(Math.round(school.reputation)), full: `${formatMark(school.reputation)}/100`, main: true },
         { icon: 'vui', label: 'Hạnh phúc', short: String(Math.round(happiness)), full: `${Math.round(happiness)}/100`, main: true },
-        { icon: 'hoc_sinh', label: 'Sĩ số', short: `${school.students.length}/${seats}`, full: `${school.students.length}/${seats} học sinh`, main: true },
+        { icon: 'hoc_sinh', label: 'Sĩ số', short: String(school.students.length), cap: `/${seats}`, full: `${school.students.length}/${seats} học sinh`, main: true },
         { icon: 'gv', label: 'Giáo viên', short: String(school.teachers.length), full: `${school.teachers.length} thầy cô` },
         { icon: 'thi', label: 'Thành tích', short: achievement === null ? 'Chưa thi' : formatMark(achievement), full: achievement === null ? 'Chưa thi' : `${formatMark(achievement)}/10` },
         { icon: 'truyen_mieng', label: 'Truyền miệng', short: String(Math.round(school.wordOfMouth)), full: `${Math.round(school.wordOfMouth)}/100` },
@@ -163,6 +166,7 @@ const MAIN: readonly { id: PanelId; label: string }[] = [
 ];
 /** Những mục ít mở hơn, gom trong nút "Thêm". */
 const MORE: readonly { id: PanelId; label: string }[] = [
+  { id: 'ky_tuc', label: 'Đất đai & Ký túc xá' },
   { id: 'tai_chinh', label: 'Tài chính' },
   { id: 'lich', label: 'Lịch và thời tiết' },
   { id: 'ngay_nghi', label: 'Ngày nghỉ & Học thêm tối' },
@@ -182,6 +186,7 @@ function badgesOf(school: SchoolState): ReadonlySet<PanelId> {
   if (allRoles(school).some((r) => r.mood === 'thieu') || openPosts(school).length > 0) on.add('nhan_su');
   if (speechPending(school) || rulesPending(school)) on.add('lop_hoc');
   if (school.fund < 0) on.add('tai_chinh');
+  if (campusBadge(school)) on.add('ky_tuc');
   return on;
 }
 const Badge = () => <span className="badge num">!</span>;
@@ -208,7 +213,7 @@ function Toolbar({ school }: { school: SchoolState }) {
       </button>
       {open && (
         <div className="more-menu">
-          {MORE.map((item) => (
+          {MORE.filter((item) => item.id !== 'ky_tuc' || school.level >= CAMPUS_LEVEL).map((item) => (
             <button key={item.id} type="button" aria-pressed={panel === item.id} onClick={() => toggle(item.id)}>
               <Icon name={item.id} />
               <span>{item.label}</span>
@@ -223,7 +228,7 @@ function Toolbar({ school }: { school: SchoolState }) {
 
 const PANELS: Record<PanelId, (props: { school: SchoolState }) => ReactNode> = {
   xay_dung: BuildPanel, nhan_su: StaffPanel, tuyen_sinh: AdmissionPanel, hoc_ba: BookPanel, lop_hoc: ClassPanel, thoi_khoa_bieu: TimetablePanel, nang_cap: LevelPanel, tai_chinh: FinancePanel,
-  lich: CalendarPanel, goc_tam_su: WhisperPanel, cuu_hs: AlumniPanel, tu_cup: TrophyPanel, ngay_nghi: DayOffPanel, quan_ly: ManagePanel, cai_dat: SettingsPanel,
+  lich: CalendarPanel, goc_tam_su: WhisperPanel, cuu_hs: AlumniPanel, tu_cup: TrophyPanel, ngay_nghi: DayOffPanel, quan_ly: ManagePanel, cai_dat: SettingsPanel, ky_tuc: CampusPanel,
 };
 
 function PanelWindow({ school }: { school: SchoolState }) {
@@ -419,12 +424,15 @@ export function SchoolScreen({ school }: { school: SchoolState }) {
   const sightId = useGame((s) => s.openSightId);
   const placing = useGame((s) => s.placing);
   const showReport = useGame((s) => s.showReport);
+  const areaId = useGame((s) => s.areaId), cellKey = useGame((s) => s.cellKey);
+  const area = areaId !== null && siteById(school, areaId) ? areaId : null;
   useShortcuts();
   const blocked = blockReason(school), countdown = deadlineCountdown(school);
   useEffect(() => { if (blocked === 'admission') game.openPanel('tuyen_sinh'); }, [blocked]);
-  const selected: HitTarget | null = personId ? { type: 'person', id: personId } : roomId ? { type: 'room', id: roomId } : slotId ? { type: 'slot', id: slotId } : sightId ? { type: 'sight', id: sightId } : null;
+  const selected: HitTarget | null = personId ? { type: 'person', id: personId } : roomId ? { type: 'room', id: roomId } : slotId ? { type: 'slot', id: slotId } : sightId ? { type: 'sight', id: sightId } : area && cellKey ? { type: 'dorm', id: cellKey } : null;
   const onPick = (target: HitTarget) => {
     if (target.type === 'person') game.openPerson(target.id);
+    else if (target.type === 'dorm') game.openCampus('nha', target.id);
     else if (target.type === 'room') game.openRoom(target.id);
     else if (target.type === 'sight') game.openSight(target.id);
     else if (target.type === 'stall') game.openDialogue({ kind: 'hang_quan', vendorId: target.id });
@@ -433,8 +441,9 @@ export function SchoolScreen({ school }: { school: SchoolState }) {
   };
   return (
     <main className="school">
-      <SceneCanvas interactive actors={actorSystem} read={readLive} speed={liveSpeed} onTick={game.tick} selected={selected} placing={placing} onPick={onPick} label={`Khuôn viên ${school.name}, ${school.rooms.map(getRoomTitle).join(', ')}`} />
+      <SceneCanvas interactive campus={area} actors={actorSystem} read={readLive} speed={liveSpeed} onTick={game.tick} selected={selected} placing={placing} onPick={onPick} label={`Khuôn viên ${school.name}, ${school.rooms.map(getRoomTitle).join(', ')}`} />
       <Hud school={school} />
+      <AreaSwitch school={school} area={area} />
       {placing && <div className="hud-box placing-bar"><span>Đặt <b>{ROOM_DEFS[placing].name}</b></span><button type="button" className="hud-btn" onClick={game.cancelPlacing}>Hủy đặt</button></div>}
       {school.fund < 0 && <button type="button" className="alert-bar" onClick={() => game.openPanel('tai_chinh')}>Quỹ âm {Math.max(1, school.counters.consecutiveNegativeDays)}/{GAME_CONFIG.bankruptcyDays} ngày. Trường có thể phải đóng cửa.</button>}
       {blocked === 'admission' && <div className="alert-bar">Ngày cuối hè: hãy chốt danh sách lớp 10 trước khi vào năm học mới.</div>}

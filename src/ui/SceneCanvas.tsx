@@ -8,6 +8,8 @@ import { WORLD } from '../engine/worldLayout';
 import { clearTextCache } from '../render/assets';
 import { ZOOM_STEPS } from '../render/camera';
 import { crewName } from '../engine/crew';
+import { CampusRenderer } from '../render/campusRenderer';
+import { PLAN, planWidth } from '../engine/campusScene';
 import { SchoolRenderer, type HitTarget } from '../render/schoolRenderer';
 import type { RoomTypeId, SchoolState } from '../types';
 
@@ -26,15 +28,17 @@ interface Props {
   selected?: HitTarget | null;
   placing?: RoomTypeId | null;
   onPick?: (target: HitTarget) => void;
+  /** Đang xem khu Ký túc xá nào; để trống là trường chính. */
+  campus?: string | null;
   label: string;
 }
 
 const DRAG_THRESHOLD = 5;
 
-export function SceneCanvas({ actors, read, speed, onTick, interactive = false, selected = null, placing = null, onPick, label }: Props) {
+export function SceneCanvas({ actors, read, speed, onTick, interactive = false, selected = null, placing = null, onPick, campus = null, label }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const rendererRef = useRef<SchoolRenderer | null>(null);
+  const rendererRef = useRef<SchoolRenderer | CampusRenderer | null>(null);
   const calls = useRef({ read, speed, onTick });
   calls.current = { read, speed, onTick };
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
@@ -45,11 +49,13 @@ export function SceneCanvas({ actors, read, speed, onTick, interactive = false, 
     const canvas = canvasRef.current;
     const wrap = wrapRef.current;
     if (!canvas || !wrap) return;
-    const renderer = new SchoolRenderer(canvas);
+    const renderer = campus ? new CampusRenderer(canvas, campus) : new SchoolRenderer(canvas);
+    setStep(renderer.camera.step);
     rendererRef.current = renderer;
     const fit = () => renderer.resize(wrap.clientWidth, wrap.clientHeight, devicePixelRatio || 1);
     fit();
-    renderer.camera.x = renderer.camera.viewWidth >= 1150 ? 0 : interactive ? WORLD.corridorX : 90;
+    if (campus) { renderer.camera.fitWorld(0, planWidth); renderer.camera.x = renderer.camera.viewWidth >= 1150 ? 400 : PLAN.stairX; }
+    else renderer.camera.x = renderer.camera.viewWidth >= 1150 ? 0 : interactive ? WORLD.corridorX : 90;
     renderer.camera.clampToWorld();
     // Khung vẽ không tự gọi phông chữ như trang web nên phải tải trước rồi vẽ lại các biển tên.
     void Promise.all(['400 16px VT323', '400 14px "Space Mono"'].map((font) => document.fonts.load(font, 'Trường học ế 1'))).catch(() => []).then(() => { clearTextCache(); renderer.fontsReady = true; });
@@ -104,7 +110,7 @@ export function SceneCanvas({ actors, read, speed, onTick, interactive = false, 
       canvas.removeEventListener('touchend', noGhostClick);
       rendererRef.current = null;
     };
-  }, [actors, interactive]);
+  }, [actors, interactive, campus]);
 
   useEffect(() => {
     if (rendererRef.current) rendererRef.current.selected = selected;
@@ -126,6 +132,7 @@ export function SceneCanvas({ actors, read, speed, onTick, interactive = false, 
     if (target.type === 'person') return [...state.students, ...state.teachers].find((p) => p.id === target.id)?.fullName ?? crewName(state, target.id);
     if (target.type === 'stall') return visitStall(state, target.id).name;
     if (target.type === 'sight') return getSight(target.id).name;
+    if (target.type === 'dorm') return rendererRef.current instanceof CampusRenderer ? rendererRef.current.describe(target) : '';
     if (target.type === 'slot') return placing ? 'Xây ở đây' : 'Ô trống, bấm để xây';
     const room = state.rooms.find((r) => r.id === target.id);
     return room ? `${getRoomTitle(room)}, bậc ${room.level}` : '';
