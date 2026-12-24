@@ -1,7 +1,7 @@
 import type { SchoolState } from '../types';
 import { bellsOf } from './bells';
 import { GATHER, bigDay, tripToday } from './dayOff';
-import { hasNight, NIGHT_EARLY } from './night';
+import { hasNight, nightsToday, NIGHT_EARLY } from './night';
 import { isFestivalDay } from './festive';
 import { teamDay } from './teamCore';
 import { NATIONAL_FROM, NATIONAL_TO } from './teamTable';
@@ -14,7 +14,7 @@ export interface AutoSpeed { /** Đổi khi sang quãng khác, để biết ngư
 /** Ngày nghỉ trống thì lướt qua x100, buổi tối trống x16, tối có lớp học thì tự về x1; `null` = theo tốc độ người chơi chọn. */
 export function autoSpeed(state: SchoolState, minute: number): AutoSpeed | null {
   const kind = dayKindFor(state, state.date), free = kind === 'off' || kind === 'summer', trip = tripToday(state);
-  if (minute >= bellsOf(state).night - NIGHT_EARLY && hasNight(state)) return { key: `${state.date}|hoc_toi`, speed: 1, label: 'Học thêm buổi tối' };
+  if (minute >= bellsOf(state).night - NIGHT_EARLY && hasNight(state)) return { key: `${state.date}|hoc_toi`, speed: 1, label: nightsToday(state).every((n) => n.team) ? 'Đội tuyển học tối' : 'Học thêm buổi tối' };
   if (free) {
     // Ngày thi Quốc gia: đợi các em làm bài xong rồi mới lướt.
     if (minute >= NATIONAL_FROM - 45 && minute < NATIONAL_TO && nationalExamOn(state, state.date)) return null;
