@@ -215,7 +215,7 @@ export const congPhu: Painter = (px, w, lv, art, level) => {
   if (level >= 4 && level < 10) { px.poly([[92, 140], [100, 128], [108, 140]], 0xffffff); px.rect(98, 140, 4, 10, 0xffffff); }
   if (level === 1) F.bareBulb(px, 100, 10); else if (level < 5) F.lamp(px, 100, 10, R.steelBlue); else if (level === 5) for (const x of [36, 130]) F.tubeLight(px, x, 14);
   if (level >= 5) { px.ellipse(36, 44, 8, 8, R.glass[0], 0xf9693a); px.line(31, 47, 38, 39, 0xffffff); }
-  if (level >= 6) { F.ceiling(px, w, level >= 8 ? 0xbfe6f4 : null); art.fixtures.push({ kind: 'wall_fan', x: 166, y: 34 }); }
+  if (level >= 6) { F.ceiling(px, w, level >= 8 ? 0xbfe6f4 : null); art.fixtures.push({ kind: 'wall_fan', x: 44, y: 34, fixed: true }); }
   if (level >= 8) { px.part(INK, (p) => p.slab(25, 57, 23, 11, 3, 0x5f6b78)); for (let i = 0; i < 4; i++) px.rect(28.5 + i * 4 + (i > 1 ? 1 : 0), 60, 3, 5, 0x7fe08e); }
   // Bàn trực, rồi trụ quẹt thẻ.
   prop(art, 12, 106, 44, 46, 141, (p) => { F.table(p, 18, 146, 28, 22, 9, lv === 3 ? R.white : R.wood, 0); p.box(24, 119, 13, 4, 0x7fb2dc, INK_SOFT); p.box(39, 116, 5, 7, 0xdc4a3a, INK_SOFT); });

@@ -79,7 +79,7 @@ function define(id: RoomTypeId, plan: Plan): RoomDef {
 
 export const ROOM_DEFS: Record<RoomTypeId, RoomDef> = {
   phong_hoc: define('phong_hoc', {
-    name: 'Phòng học', sign: 'LỚP', size: 'L', functional: false, opens: 1, build: 60, upgrades: 420, upkeep: [1, 1.9, 4.2], capacity: [20, 22, 24], stages: ['', '', ''],
+    name: 'Phòng học', sign: 'LỚP', size: 'L', functional: false, opens: 1, build: 60, upgrades: 420, upkeep: [1, 1.9, 4.2], capacity: [24, 24, 24], stages: ['', '', ''],
     description: 'Nơi diễn ra các tiết học chính khóa. Mỗi lớp cần một phòng riêng.',
     effect: (lv, seats) => lv === 1 ? `Đủ bàn cho ${seats} em, chưa có gì hơn` : `Tiến bộ nhanh hơn ${percent(E.classroom, lv)}, giáo viên đỡ mệt ${percent(E.classroomStamina, lv)}${lv >= 3 ? ', bớt nghỉ ốm' : ''}${lv >= GAME_CONFIG.cooling.from ? ', có điều hòa' : ''}`,
     requires: [1, 1, 2, 3, 4, 6, 8, 11, 14, 17],

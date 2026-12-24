@@ -161,7 +161,7 @@ export function phaseLabel(minute: number, kind: DayKind, freeAfternoon: boolean
     case 'break': return 'RA CHƠI';
     case 'lunch': return 'NGHỈ TRƯA';
     case 'ceremony': return 'NGÀY LỄ';
-    case 'dismiss': return minute < (kind === 'school' ? bells.leave : bells.noon) + 45 ? 'TAN HỌC' : 'BUỔI TỐI';
+    case 'dismiss': return minute < (kind === 'school' ? bells.leave : bells.noon) + 45 ? 'TAN HỌC' : minute < 18 * 60 ? 'BUỔI CHIỀU' : 'BUỔI TỐI';
     case 'closed': return kind === 'summer' ? 'NGHỈ HÈ' : 'NGÀY NGHỈ';
   }
 }

@@ -21,6 +21,8 @@ export interface Fixture {
   kind: 'fan' | 'wall_fan' | 'screen' | 'steam';
   x: number;
   y: number;
+  /** Đã đặt theo chỗ thật của phòng, không giãn theo đồ đạc nữa. */
+  fixed?: boolean;
 }
 export interface RoomArt {
   /** Đổi tọa độ khung cũ của phòng (nơi đặt người, hơi nước, khói bếp) sang chỗ thật. */
@@ -93,10 +95,10 @@ function paintShell(px: Px, w: number, era: Era, level: RoomLevel, t: Theme): vo
 const MARBLE: Ramp = [0xfdfaf2, 0xf0ebdf, 0xdfd6c4, 0xc7b99f, 0xa8967a];
 
 /** Món sắm thêm ở từng bậc của phòng chức năng; phòng học, lán xe và nhà vệ sinh có cách bày riêng. */
-function upgrades(px: Px, w: number, level: RoomLevel, art: RoomArt, type: RoomTypeId): void {
-  F.inPlace(px, () => sharedSteps(px, w, level, art, type));
+function upgrades(px: Px, w: number, level: RoomLevel, art: RoomArt, type: RoomTypeId, club?: SocietyId): void {
+  F.inPlace(px, () => sharedSteps(px, w, level, art, type, club));
 }
-function sharedSteps(px: Px, w: number, level: RoomLevel, art: RoomArt, type: RoomTypeId): void {
+function sharedSteps(px: Px, w: number, level: RoomLevel, art: RoomArt, type: RoomTypeId, club?: SocietyId): void {
   const floor = F.FLOOR_LINE + 27, windowed = !['can_tin', 'lab_tin', 'hoi_truong', 'vuon_sinh_hoc', 'nha_the_chat'].includes(type);
   const at = (x: number) => Math.round((x * w) / 300);
   if (level >= 3 && type === 'vuon_sinh_hoc') F.plant(px, 14, floor, level >= 7 ? 0.95 : 0.7, level >= 7 ? R.white : R.brick, 5);
@@ -105,7 +107,12 @@ function sharedSteps(px: Px, w: number, level: RoomLevel, art: RoomArt, type: Ro
     F.plant(px, 14, floor, level >= 7 ? 0.95 : 0.7, level >= 7 ? R.white : R.brick, 5);
   }
   if (level >= 6) F.aircon(px, 52, 15, w < 300 ? 30 : 40);
-  if (level >= 5) { if (level < 8) art.fixtures.push({ kind: 'wall_fan', x: 40, y: 27 }); if (windowed) F.curtains(px, w, level >= 9 ? R.gold : level >= 7 ? R.red : R.leafCool); }
+  if (level >= 5) {
+    // Quạt treo vào khoảng trống giữa biển phòng và đồng hồ; Hội trường thì cạnh màn sân khấu.
+    const planets = club === 'thien_van';
+    if (level < 8 && !['can_tin', 'lab_tin', 'vuon_sinh_hoc'].includes(type) && !(planets && level > 5)) art.fixtures.push({ kind: 'wall_fan', x: type === 'hoi_truong' || planets ? 40 : w >= 300 ? 254 : 192, y: type === 'hoi_truong' ? 42 : 25, fixed: true });
+    if (windowed) F.curtains(px, w, level >= 9 ? R.gold : level >= 7 ? R.red : R.leafCool);
+  }
   if (level >= 6) { px.box(F.INSET + 4, 15, 10, 8, R.white[1], INK_SOFT); px.ellipse(F.INSET + 9, 19, 2, 2, R.metal[2]); }
   if (level >= 8) { F.sideScreen(px, w, 'left', 0.14, 0.9, 42, 80); }
   if (level >= 10 && type !== 'phong_hieu_truong') F.plant(px, w - 13, floor, 1, R.gold, 8);
@@ -479,7 +486,7 @@ export function paintRoom(type: RoomTypeId, level: RoomLevel, club?: SocietyId):
   const lay = (base: Px): RoomArt => {
     const art: RoomArt = { base, props: [], fixtures: [], at: (x, y) => [x, y] };
     (type === 'phong_clb' ? clubPainter(club) : PAINTERS[type])?.(base, w, level >= third ? 3 : level >= second ? 2 : 1, art, level);
-    if (!OWN_STEPS.includes(type)) upgrades(base, w, level, art, type);
+    if (!OWN_STEPS.includes(type)) upgrades(base, w, level, art, type, club);
     return art;
   };
   let art: RoomArt;
@@ -492,7 +499,7 @@ export function paintRoom(type: RoomTypeId, level: RoomLevel, club?: SocietyId):
     art = {
       base: drawn.base, at,
       props: drawn.props.map((p) => { const b = p.sprite.bounds(), [dx, dy] = shiftOf(type, p.x + (b ? (b.x0 + b.x1) / 2 : p.sprite.w / 2), p.baseline); return { ...p, x: p.x + dx, y: p.y + dy, baseline: p.baseline + dy }; }),
-      fixtures: drawn.fixtures.map((f) => { const [x, y] = f.kind === 'fan' ? [f.x + Math.round(f.x * SPREAD), f.y] : at(f.x, f.kind === 'steam' ? f.y + 5 : f.y); return { ...f, x, y: f.kind === 'steam' ? y - 5 : y }; }),
+      fixtures: drawn.fixtures.map((f) => { if (f.fixed) return f; const [x, y] = f.kind === 'fan' ? [f.x + Math.round(f.x * SPREAD), f.y] : at(f.x, f.kind === 'steam' ? f.y + 5 : f.y); return { ...f, x, y: f.kind === 'steam' ? y - 5 : y }; }),
     };
   }
   return finishRoom(art, w);

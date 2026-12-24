@@ -77,7 +77,7 @@ kbd { font: 400 12px var(--mono); opacity: .75; }
 
 .segmented { display: inline-flex; gap: 5px; }
 .segmented-wrap { flex-wrap: wrap; }
-.segmented button { min-height: 40px; padding: 3px 14px 5px; border-image: var(--fr-btn); font: 400 19px/1.1 var(--pixel); }
+.segmented button { position: relative; min-height: 40px; padding: 3px 14px 5px; border-image: var(--fr-btn); font: 400 19px/1.1 var(--pixel); }
 .segmented button:hover { border-image: var(--fr-btn-hover); }
 .segmented button[aria-pressed='true'] { border-image: var(--fr-primary); color: #fffaf0; }
 
@@ -699,6 +699,8 @@ body:has(.countdown) .toasts { top: 102px; }
   .guide-rows > div { grid-template-columns: minmax(0, 1fr); }
   .window-tabs { padding-inline: 6px; gap: 2px; }
   .window-tabs button { flex: 1 1 auto; font-size: 15px; padding-inline: 0; }
+  .window-tabs .badge { top: -10px; right: -3px; min-width: 15px; padding: 0 2px 1px; font-size: 11px; }
+  .desk-seat span { white-space: normal; text-align: center; }
   .book-page { padding: 14px 10px 16px 22px; }
   .seating { padding: 8px 4px; }
   .desks { grid-template-columns: 1fr 1fr; gap: 14px 8px; }
@@ -845,7 +847,8 @@ body:has(.countdown) .toasts { top: 102px; }
 @media (max-width: 640px) { .role-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .staff-tabs { display: flex; } .staff-tabs button { flex: 1 1 auto; padding-inline: 4px; font-size: 17px; } }
 .sub-tabs { display: flex; flex-wrap: wrap; gap: 4px 16px; }
-.sub-tabs .link { font: 400 19px/1.2 var(--pixel); padding: 6px 0; }
+.segmented .badge, .sub-tabs .badge { top: -10px; right: -5px; min-width: 15px; padding: 0 2px 1px; font-size: 11px; }
+.sub-tabs .link { position: relative; font: 400 19px/1.2 var(--pixel); padding: 6px 0; }
 .sub-tabs .link[aria-pressed='true'] { color: var(--ink); text-decoration: none; box-shadow: inset 0 -3px 0 #47759f; }
 .combo-pick { display: flex; align-items: center; gap: 8px; }
 .exam-setup { max-width: 640px; }
@@ -885,7 +888,7 @@ body:has(.countdown) .toasts { top: 102px; }
 /* Bình luận, tủ cúp */
 .comments { display: grid; gap: 4px; padding: 6px 0 2px 12px; border-left: 2px solid var(--paper-3); font-size: 13.5px; }
 .comments ul { display: grid; gap: 5px; }
-.comments li { padding: 0; border: 0; background: none; }
+.comments li { display: block; padding: 0; border: 0; background: none; }
 .comments .link { min-height: 0; font-weight: 500; }
 .comment-reply { padding-left: 14px; color: var(--ink-soft); }
 .criteria { display: grid; gap: 6px; }
@@ -906,6 +909,7 @@ body:has(.countdown) .toasts { top: 102px; }
 .night-form { display: grid; gap: 10px; }
 .comments { text-align: left; }
 .comments .link { display: inline; }
+.comments > .link { justify-self: start; }
 @media (max-width: 720px) { .trips { grid-template-columns: minmax(0, 1fr); } .hud-date { display: none; } }
 
 /* --- Việc của phòng học, sổ đầu bài --- */

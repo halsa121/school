@@ -91,7 +91,7 @@ const shed = (staff: boolean): Painter => (px, w, lv, art, level) => {
   }
   if (level >= 9) F.plant(px, 14, FL + 28, 0.9, R.white, 5);
   if (level >= 10) { px.slab(F.INSET, 19.5, w - F.INSET * 2, 1.5, 0.7, R.gold[1]); F.plant(px, w - 12, FL + 28, 0.95, R.gold, 8); px.slab(30, 24, w - 60, 1, 0.5, 0xc6effa); }
-  if (level === 5 || level === 6) art.fixtures.push({ kind: 'wall_fan', x: 48, y: 34 });
+  if (level === 5 || level === 6) art.fixtures.push({ kind: 'wall_fan', x: 62, y: 30 });
 };
 export const studentShed = shed(false), staffShed = shed(true);
 
