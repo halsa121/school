@@ -86,34 +86,48 @@ export function roomChoices(state: SchoolState, squad: Squad, day: number, half:
   const claimed = new Set(live(state).filter((q) => q.id !== squad.id).flatMap((q) => q.slots.filter((s) => s.day === day && s.half === half && s.room).map((s) => s.room)));
   return [...(lab ? [lab] : []), ...emptyClassrooms(state, date, half)].filter((r) => !claimed.has(r.id));
 }
-/** Vì sao đội chưa học được vào ca này; `null` là được. */
-export function slotProblem(state: SchoolState, squad: Pick<Squad, 'id' | 'coachId' | 'entries'>, day: number, half: TeamHalf): string | null {
+/** Bao nhiêu em của đội cũng có buổi của đội khác vào ca này; các em đó theo đội được xếp phòng trước. */
+export function sharedAt(state: SchoolState, squad: Pick<Squad, 'id' | 'entries'>, day: number, half: TeamHalf): number {
+  const others = new Set(state.teams.squads.filter((q) => q.id !== squad.id && !q.done && q.slots.some((s) => s.day === day && s.half === half)).flatMap(membersOf));
+  return membersOf(squad as Squad).filter((id) => others.has(id)).length;
+}
+/** Thầy cô bồi dưỡng vướng việc gì vào ca này; `null` là rảnh. */
+function coachProblem(state: SchoolState, squad: Pick<Squad, 'id' | 'coachId' | 'entries'>, day: number, half: TeamHalf): string | null {
   const coach = state.teachers.find((t) => t.id === squad.coachId);
   if (coach && half === 'chieu' && day < 5) for (const p of TUTOR_PERIODS) { const at = state.afternoonMode === 'tu_do' ? null : clashAt(state, coach.id, slotOf(day, p), '' as never); if (at) return `${coach.fullName} đang phụ đạo lớp ${at} chiều hôm đó.`; }
   if (coach && half === 'toi' && state.nightClasses.some((n) => n.teacherId === coach.id && NIGHT_DAYS[n.days].days.includes(day))) return `${coach.fullName} có lớp học thêm tối hôm đó.`;
-  const mine = new Set(membersOf(squad as Squad));
-  for (const q of state.teams.squads) {
-    if (q.id === squad.id || q.done || !q.slots.some((s) => s.day === day && s.half === half)) continue;
-    if (coach && q.coachId === coach.id) return `${coach.fullName} đang dạy đội ${getSubject(q.subject).name} vào ca này.`;
-    const both = membersOf(q).filter((id) => mine.has(id)).length;
-    if (both > 0) return `${both} em cũng ở đội ${getSubject(q.subject).name} học ca này.`;
-  }
+  if (half === 'toi' && (!coach || coach.suspended)) return 'Buổi tối phải có thầy cô bồi dưỡng.';
+  if (coach) { const other = state.teams.squads.find((q) => q.id !== squad.id && !q.done && q.coachId === coach.id && q.slots.some((s) => s.day === day && s.half === half)); if (other) return `${coach.fullName} đang dạy đội ${getSubject(other.subject).name} vào ca này.`; }
   return null;
+}
+/** Vì sao đội chưa học được vào ca này; `null` là được. Vài em bận đội khác thì đội vẫn học, quá nửa đội bận thì thôi. */
+export function slotProblem(state: SchoolState, squad: Pick<Squad, 'id' | 'coachId' | 'entries'>, day: number, half: TeamHalf): string | null {
+  const shared = sharedAt(state, squad, day, half);
+  return coachProblem(state, squad, day, half) ?? (shared * 2 > membersOf(squad as Squad).length ? `${shared} em cũng ở đội khác học ca này.` : null);
 }
 /** Trường tự xếp lịch cho đội mới: ưu tiên các chiều rải đều trong tuần, kẹt thì chuyển sang buổi tối, cuối cùng mới tới Thứ 7. */
 export function planSlots(state: SchoolState, squad: Squad, count = 3): TeamSlot[] {
   const seed = TEAM_KINDS.indexOf(squad.kind) + squad.subject.length, days = seed % 2 ? [1, 3, 0, 2, 4, 5] : [0, 2, 4, 1, 3, 5], out: TeamSlot[] = [];
   const monday = mondayOf(state.date), taken = (day: number, half: TeamHalf) => state.teams.squads.filter((q) => q.id !== squad.id && !q.done && q.slots.some((s) => s.day === day && s.half === half)).length;
-  for (const half of ['chieu', 'toi'] as const) for (const day of days) {
+  // Lượt đầu tìm ca cả đội cùng rảnh; không đủ buổi mới nhận ca có vài em bận đội khác.
+  for (const whole of [true, false]) for (const half of ['chieu', 'toi'] as const) for (const day of days) {
+    if (whole && sharedAt(state, squad, day, half) > 0) continue;
     if (out.length >= count || out.some((s) => s.day === day)) continue;
     if (slotProblem(state, squad, day, half) === null && emptyClassrooms(state, addDays(monday, day), half).length > taken(day, half)) out.push({ day, half, room: null });
   }
+  // Kẹt hết thì vẫn giữ một buổi vào ca ít em bận nhất, để đội không bỏ trống cả mùa.
+  if (out.length === 0) {
+    const least = (['chieu', 'toi'] as const).flatMap((half) => days.map((day) => ({ day, half, room: null, shared: sharedAt(state, squad, day, half) }))).filter((s) => coachProblem(state, squad, s.day, s.half) === null).sort((a, b) => a.shared - b.shared)[0];
+    if (least) out.push({ day: least.day, half: least.half, room: null });
+  }
   return out.sort((a, b) => a.day - b.day);
 }
-/** Đội nào đang vướng giờ thì tìm giờ khác cho đội đó, giữ nguyên số buổi. */
+/** Đội nào đang vướng giờ thì tìm giờ khác cho đội đó, giữ nguyên số buổi; đội cấp dưới nhường giờ trước. */
 export function settleSquads(state: SchoolState): SchoolState {
   let next = state;
-  for (const { id } of state.teams.squads) {
+  const order = [...state.teams.squads].sort((a, b) => RANK[b.kind] - RANK[a.kind]);
+  // Đội sau dời giờ có thể lại chạm đội trước, nên dò thêm một lượt.
+  for (const { id } of [...order, ...order]) {
     const squad = next.teams.squads.find((q) => q.id === id);
     if (!squad || squad.done || squad.slots.every((s) => slotProblem(next, squad, s.day, s.half) === null)) continue;
     const slots = planSlots(next, squad, squad.slots.length);

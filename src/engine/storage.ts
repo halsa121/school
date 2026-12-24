@@ -197,7 +197,7 @@ const record = <T extends object>(value: unknown, fallback: T): T => (isObject(v
 
 /** Bản cũ có thêm lớp phó lao động; ban cán sự nay chỉ còn ba vai. */
 const officersOf = (officers: SchoolState['officers']): SchoolState['officers'] => Object.fromEntries(Object.entries(officers).map(([id, roles]) => [id, Object.fromEntries(Object.entries(roles ?? {}).filter(([role]) => OFFICER_ROLES.some((r) => r.id === role)))]));
-const validMeeting = (raw: unknown): boolean => isObject(raw) && isList(raw.speakers) && raw.speakers.every((s) => isObject(s) && isText(s.studentId) && CONCERNS.some((c) => c.id === s.concern)) && typeof raw.closed === 'boolean' && isNumber(raw.reputation) && isNumber(raw.wordOfMouth);
+const validMeeting = (raw: unknown): boolean => isObject(raw) && isList(raw.speakers) && raw.speakers.every((s) => isObject(s) && isText(s.studentId) && CONCERNS.some((c) => c.id === s.concern)) && typeof raw.closed === 'boolean' && isNumber(raw.reputation);
 
 /** Trường cũ chưa có phòng Hiệu trưởng: đặt vào ô rộng còn trống, tầng thấp trước. Kín chỗ thì người chơi tự xây sau. */
 function withOffice(rooms: Room[], grounds: SchoolState['grounds'], date: string): Room[] {
@@ -297,7 +297,7 @@ function upgrade(data: SaveData): SaveData {
     teachers: school.teachers.map(teacher),
     alumni: school.alumni.map(upgradeAlumni),
     teacherMarket: { ...school.teacherMarket, candidates: school.teacherMarket.candidates.map(teacher) },
-    admission: school.admission && { ...school.admission, ...(school.admission.basis ? { basis: { ...school.admission.basis, reputation: fame.reputation, wordOfMouth: fame.wordOfMouth } } : {}), ...toThirty(school.admission), accepted: school.admission.accepted.map((s) => repairTraits(settleHome(upgradeStudent(s, school.date, false), place, school.date), school.date)) },
+    admission: school.admission && { ...school.admission, ...(school.admission.basis && school.termAverage === undefined ? { basis: { ...school.admission.basis, reputation: fame.reputation, wordOfMouth: fame.wordOfMouth } } : {}), ...toThirty(school.admission), accepted: school.admission.accepted.map((s) => repairTraits(settleHome(upgradeStudent(s, school.date, false), place, school.date), school.date)) },
     counters: { ...counters, cohorts: counters.cohorts.map((c) => (c.averageScore > 10 ? { ...c, averageScore: toTen(c.averageScore) } : c)) },
     timetables: record(school.timetables, {}), seating: record(school.seating, {}), officers: officersOf(record(school.officers, {})), clubs: Array.isArray(school.clubs) ? school.clubs.filter((id) => CLUBS.some((c) => c.id === id)) : [],
     meeting: validMeeting(school.meeting) ? school.meeting : null, romances: Array.isArray(school.romances) ? school.romances.filter((r) => isObject(r) && isText(r.a) && isText(r.b) && [1, 2, 3, 4].includes(r.stage)) : [],

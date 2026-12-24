@@ -13,7 +13,7 @@ import * as Ride from '../art/vehicles';
 import { ROOM_DEFS, countsAs, getRoomSign } from '../data/rooms';
 import type { SnackId, VendorDef } from '../data/vendors';
 import type { Actor, ActorSystem } from '../engine/actors';
-import { placementProblem } from '../engine/building';
+import { placesFor } from '../engine/building';
 
 import { GAMES, HOOP, PASS, handsOf, passOf, tugOf, type PlayGame } from '../engine/play';
 import { adultLook, hashId, ownVehicleOf, type OwnVehicle, type Vehicle } from '../engine/traffic';
@@ -28,7 +28,7 @@ import { STOWED, paintStowedBag } from '../art/stowed';
 import { LION } from '../engine/festivalScene';
 import type { Stall } from '../engine/vendors';
 import { isRaining, weatherToday } from '../engine/weather';
-import { roofBase, bagSpot, EDGE, FLOOR_STRIDE, NOTICE_BOARD, ROOM_H, ROOM_SPOTS, SHED_DOOR, shedDoorX, BOARD, LOBBY_SLOT, SLOT_WIDTH, SLAB, SLOTS, WALKWAY, WASH_TROUGH, WORLD, YARD_SLOT, frameRight, frameTop, getSlot, inFrame, roomRect, stairBays, worldWidth, type Rect, type Slot } from '../engine/worldLayout';
+import { roofBase, bagSpot, EDGE, FLOOR_STRIDE, NOTICE_BOARD, ROOM_H, ROOM_SPOTS, SHED_DOOR, shedDoorX, BOARD, LOBBY_SLOT, SLOT_WIDTH, SLAB, SLOTS, WALKWAY, WASH_TROUGH, WORLD, frameRight, frameTop, getSlot, inFrame, roomRect, stairBays, worldWidth, type Rect, type Slot } from '../engine/worldLayout';
 import type { ClassId, Appearance, Person, Room, RoomLevel, RoomTypeId, SchoolState, SocietyId } from '../types';
 import { todayKind } from '../engine/dayEngine';
 import { bellsOf } from '../engine/bells';
@@ -1121,7 +1121,7 @@ export class SchoolRenderer {
 
   /** Các ô đặt được loại phòng đang chọn. */
   private freeSlots(state: SchoolState, type: RoomTypeId): Slot[] {
-    if (this.spots?.state !== state || this.spots.type !== type) this.spots = { state, type, slots: [YARD_SLOT, ...SLOTS.filter((s) => inFrame(s, state.grounds))].filter((s) => placementProblem(state, type, s) === null) };
+    if (this.spots?.state !== state || this.spots.type !== type) this.spots = { state, type, slots: placesFor(state, type) };
     return this.spots.slots;
   }
 
