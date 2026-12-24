@@ -19,6 +19,7 @@ import { isAbsent } from '../engine/learning';
 import { levelUpStatus } from '../engine/progression';
 import { deadlineCountdown } from '../engine/summer';
 import { isFlagPeriod, lessonsAt, papersOn, periodAt, phaseAt, phaseLabel, schoolWeek } from '../engine/timetable';
+import { hourName } from '../engine/weekPlan';
 import { phenomenaAt, skyNow } from '../engine/phenomena';
 import { weatherToday } from '../engine/weather';
 import { openPosts } from '../engine/posts';
@@ -77,7 +78,7 @@ function Clock({ school }: { school: SchoolState }) {
       <Logo id={school.logo} />
       <span>
         <b>{weekdayName(school.date)}, <span className="num">{formatMinute(minute)}</span></b>
-        <span className="hud-sub"><span className="hud-phase">{doing ?? phaseLabel(minute, kind, bellsOf(school), school.date)}</span><span className={doing ? 'hud-date' : undefined}> | <span className="num">{formatDate(school.date)}</span></span></span>
+        <span className="hud-sub"><span className="hud-phase">{doing ?? hourName(school, minute) ?? phaseLabel(minute, kind, bellsOf(school), school.date)}</span><span className={doing ? 'hud-date' : undefined}> | <span className="num">{formatDate(school.date)}</span></span></span>
       </span>
       <span className="hud-weather" title={`${sky.label}, ${weather.temp}°C`}><Icon name={sky.icon} /><b className="num">{weather.temp}°C</b><span className="visually-hidden">{sky.label}</span></span>
     </div>

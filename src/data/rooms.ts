@@ -190,7 +190,7 @@ export const ROOM_DEFS: Record<RoomTypeId, RoomDef> = {
     effect: (lv) => `Chuyện xích mích, vi phạm ít đi ${percent(E.counsel, lv)}, Hạnh phúc +${plus(E.counselJoy, lv)}`,
   }),
   phong_doi_tuyen: define('phong_doi_tuyen', {
-    name: 'Phòng Ôn luyện Đội tuyển', sign: 'ĐỘI TUYỂN', size: 'L', functional: true, opens: 11, build: 120, upgrades: 640, upkeep: [1.8, 3.8, 7.6], capacity: [10, 24, 60], stages: ['Bảng xanh, đề photo', 'Tủ sách chuyên', 'Lò luyện huy chương'],
+    name: 'Phòng Ôn luyện Đội tuyển', sign: 'ĐỘI TUYỂN', size: 'L', functional: true, opens: 11, build: 120, upgrades: 640, upkeep: [1.8, 3.8, 7.6], capacity: [24, 40, 80], stages: ['Bàn dài, đề photo', 'Tủ sách chuyên', 'Lò luyện huy chương'],
     description: 'Bảng chưa bao giờ sạch phấn. Sáu giờ tối đèn vẫn sáng.',
     effect: (lv) => `Mỗi bài thi Học sinh Giỏi cộng ${plus2(E.coach, lv)} điểm`,
   }),

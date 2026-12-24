@@ -100,9 +100,9 @@ export function slotProblem(state: SchoolState, squad: Pick<Squad, 'id' | 'coach
   }
   return null;
 }
-/** Trường tự xếp lịch cho đội mới: ưu tiên các chiều rải đều trong tuần, kẹt thì chuyển sang buổi tối. */
+/** Trường tự xếp lịch cho đội mới: ưu tiên các chiều rải đều trong tuần, kẹt thì chuyển sang buổi tối, cuối cùng mới tới Thứ 7. */
 export function planSlots(state: SchoolState, squad: Squad, count = 3): TeamSlot[] {
-  const seed = TEAM_KINDS.indexOf(squad.kind) + squad.subject.length, days = seed % 2 ? [1, 3, 0, 2, 4] : [0, 2, 4, 1, 3], out: TeamSlot[] = [];
+  const seed = TEAM_KINDS.indexOf(squad.kind) + squad.subject.length, days = seed % 2 ? [1, 3, 0, 2, 4, 5] : [0, 2, 4, 1, 3, 5], out: TeamSlot[] = [];
   const monday = mondayOf(state.date), taken = (day: number, half: TeamHalf) => state.teams.squads.filter((q) => q.id !== squad.id && !q.done && q.slots.some((s) => s.day === day && s.half === half)).length;
   for (const half of ['chieu', 'toi'] as const) for (const day of days) {
     if (out.length >= count || out.some((s) => s.day === day)) continue;

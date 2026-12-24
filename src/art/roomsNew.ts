@@ -98,17 +98,30 @@ export const phongTamLy: Painter = (px, w, lv, art, level) => {
   if (lv >= 2) F.floorLamp(px, 27, 130, 70);
 };
 
+const TEAM_ROWS = [{ y: 116, xs: [36, 156], long: 108 }, { y: 135, xs: [27, 159], long: 114 }, { y: 154, xs: [18, 162], long: 120 }] as const;
 export const phongDoiTuyen: Painter = (px, w, lv, art, level) => {
   shell(px, w, lv, level, { walls: [R.wallCream, R.wallBlue, R.wallCream], accents: [R.wood, R.navy, R.woodDark], floors: [R.floorTan, R.floorGrey, R.wood] });
   F.blackboard(px, 92, 34, 116, 44, lv === 3);
   F.scribble(px, 104, 69, 34, 12, 0xffe58a);
   F.bookcase(px, 32, 106, 50, 66, lv === 1 ? R.wood : R.woodDark, 7, 4);
-  F.group(px, () => { px.part(INK, (p) => p.slab(214, 62, 46, 3, 1.4, R.wood[1])); for (let i = 0; i <= lv; i++) F.trophy(px, 221 + i * 11, 62, 0.75); });
-  F.poster(px, 218, 70, 34, 24, 'cert'); F.sideWindow(px, w, 'right', 0.14, 0.8, 32, 74, 'sky');
-  if (lv >= 2) F.poster(px, 220, 27, 28, 18, 'chart');
-  for (const x of [72, 188]) {
-    prop(art, x - 32, 104, 26, 46, 142, (p) => F.chairSide(p, x - 26, 146, 1, R.wood)); prop(art, x + 58, 104, 26, 46, 142, (p) => F.chairSide(p, x + 64, 146, -1, R.wood));
-    prop(art, x - 6, 102, 66, 56, 148, (p) => { F.table(p, x, 152, 50, 22, 15, lv === 3 ? R.wood : R.woodPale, 2); pile(p, x + 6, 127, 3, [0x7fb2dc, 0xfbfaf4, 0xf6b3bd]); pile(p, x + 30, 127, 2 + lv, [0xfbfaf4]); });
+  F.group(px, () => { px.part(INK, (p) => p.slab(214, 59, 46, 3, 1.4, R.wood[1])); for (let i = 0; i <= lv; i++) F.trophy(px, 221 + i * 11, 59, 0.75); });
+  F.poster(px, 222, 65, 28, 20, 'cert'); F.sideWindow(px, w, 'right', 0.14, 0.8, 32, 74, 'sky');
+  if (lv >= 2) F.poster(px, 222, 26, 28, 17, 'chart');
+  // Ba dãy bàn dài hướng lên bảng, mỗi dãy hai bàn, mỗi bàn bốn chỗ.
+  for (const [r, { y, xs, long }] of TEAM_ROWS.entries()) for (const [side, x] of xs.entries()) {
+    const step = long / 4, n = r * 2 + side;
+    prop(art, x - 5, y - 42, long + 12, 48, y - 1, (p) => {
+      F.table(p, x, y, long, 20, 10, lv === 3 ? R.wood : R.woodPale, 0);
+      for (let i = 0; i < 4; i++) {
+        const u = x + 5 + i * step;
+        p.part(INK_SOFT, (q) => { q.slab(u + 1, y - 27, 10, 6, 1, 0xfbfaf4); }); p.slab(u + 2.5, y - 25.5, 6, 0.8, 0.4, 0x9fb4c8); p.slab(u + 2.5, y - 23.6, 4.5, 0.8, 0.4, 0x9fb4c8);
+        p.curve([[u + 13, y - 22], [u + 16.5, y - 26]], [0xe2553f, 0x4a78b4, 0xf0a92e, 0x5b9a56][(i + n) % 4] as Hex, 1.1);
+      }
+      pile(p, x + long / 2 - 5, y - 22, 2 + ((n + level) % 3), [0x7fb2dc, 0xfbfaf4, 0xf6b3bd]);
+      if (level >= 3) for (const [i, u] of [x + 1.5, x + long - 5].entries()) if (n % 2 === i || level >= 6) { p.part(INK_SOFT, (q) => q.slab(u, y - 32, 4.4, 10, 1.8, [0x8fd2ec, 0xf6b3bd, 0xa9dcb0][(n + i) % 3] as Hex)); p.slab(u + 0.9, y - 34, 2.6, 2.4, 0.8, 0xffffff); }
+      if (lv >= 2 && (level >= 5 || r === 0)) { const u = x + long / 2 + 11; p.part(INK, (q) => { q.slab(u - 4, y - 23, 8, 2.2, 1.1, R.navy[1] as Hex); q.slab(u - 0.9, y - 33, 1.8, 10.5, 0.9, R.navy[1] as Hex); }); p.part(INK, (q) => q.poly([[u - 5.5, y - 31], [u + 5.5, y - 31], [u + 3, y - 38], [u - 3, y - 38]], R.gold[1] as Hex)); p.slab(u - 4.5, y - 32.4, 9, 1.4, 0.7, 0xfff3b0); }
+    });
+    for (let i = 0; i < 4; i++) { const u = x + step / 2 + i * step; prop(art, u - 11, y - 23, 22, 31, y + 6.6, (p) => (lv === 1 ? F.stool(p, u, y + 5, R.wood) : F.chairBack(p, u - 8, y + 5, 16, lv === 3 ? R.red : R.woodPale))); }
   }
 };
 

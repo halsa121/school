@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { getSubject } from '../data/subjects';
+import { TEAM_DEFS } from '../data/teams';
 import { bellsOf } from '../engine/bells';
 import { NIGHT_DAYS, NIGHT_PATTERNS, NIGHT_SUBJECTS, closeNight, nightKeen, nightProblem, nightTeachers, nightTitle, openNight } from '../engine/night';
 import { WEEKDAY_NAMES } from '../engine/scheduler';
-import { weekdayIndex } from '../engine/timetable';
+import { isActive } from '../engine/teamCore';
+import { squadWeek } from '../engine/teamTable';
+import { mondayOf, weekdayIndex } from '../engine/timetable';
 import { game } from '../state/store';
 import type { Grade, NightClass, NightDays, SchoolState, ScoredSubjectId } from '../types';
 import { formatMinute } from '../utils/date';
@@ -66,7 +69,8 @@ function OpenNight({ school, night, onDone }: { school: SchoolState; night: Nigh
 
 /** Lịch học thêm tối, kẻ như thời khóa biểu: mỗi khối một hàng, mỗi tối một cột, mỗi ô một lớp. */
 export function NightTable({ school }: { school: SchoolState }) {
-  const [pick, setPick] = useState<Pick | null>(null), today = weekdayIndex(school.date);
+  const [pick, setPick] = useState<Pick | null>(null), today = weekdayIndex(school.date), monday = mondayOf(school.date);
+  const teams = school.teams.squads.filter((q) => isActive(q) && q.slots.some((s) => s.half === 'toi'));
   const grades = GRADES.filter((g) => school.students.some((s) => s.classId?.startsWith(String(g))) || school.nightClasses.some((n) => n.grade === g));
   const night = pick?.open ? school.nightClasses.find((n) => n.id === pick.open) : undefined;
   return (
@@ -96,6 +100,14 @@ export function NightTable({ school }: { school: SchoolState }) {
                 })}
               </tr>
             ))}
+            {teams.length > 0 && (
+              <tr>
+                <th scope="row">Đội tuyển</th>
+                {Array.from({ length: DAYS }, (_, day) => (
+                  <td key={day}>{teams.flatMap((q) => squadWeek(school, q, monday).filter((w) => w.slot.half === 'toi' && w.slot.day === day).map((w) => <div key={q.id} className={`cell cell-${getSubject(q.subject).field}`}><b>{getSubject(q.subject).short}</b><small>{TEAM_DEFS[q.kind].short}</small><small>{w.room ? w.name : 'Thiếu phòng'}</small></div>))}</td>
+                ))}
+              </tr>
+            )}
           </tbody>
         </table>
       </div>

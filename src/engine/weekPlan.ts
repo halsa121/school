@@ -6,8 +6,10 @@ import { addDays } from '../utils/date';
 import { CELLS, inWeek, isTutorSlot, slotActive } from './scheduler';
 import { festivalOn } from './festive';
 import { contestsFor } from './contests';
-import { FLAG_SLOT, PERIODS_PER_DAY, classHourSlot, commonTestOn, dayKindFor, entriesOn, nationalExamOn, papersOn, slotOf, testsAt, type DayKind } from './timetable';
+import { FLAG_SLOT, PERIODS_PER_DAY, classHourSlot, commonTestOn, dayKindFor, entriesOn, nationalExamOn, papersOn, periodAt, slotOf, testsAt, weekdayIndex, type DayKind } from './timetable';
 import { teamDay } from './teamCore';
+import { nationalStage } from './teamTable';
+import { bellsOf } from './bells';
 import { labourClass, unionPlan } from './union';
 import { fairDay } from './societies';
 
@@ -78,3 +80,13 @@ export function weekView(school: SchoolState, classId: ClassId, monday: ISODate)
 }
 /** Còn xem trước được bao nhiêu tuần, tính từ tuần này. */
 export const WEEKS_AHEAD = 8;
+
+/** Tên riêng của giờ đang diễn ra, viết lên đồng hồ; `null` = giờ bình thường. */
+export function hourName(state: SchoolState, minute: number): string | null {
+  const national = nationalStage(state, minute);
+  if (national) return national === 'tap_trung' ? 'TẬP TRUNG ĐI THI' : 'THI HSG QUỐC GIA';
+  const kind = dayKindFor(state, state.date), period = kind === 'school' || kind === 'half' ? periodAt(minute, kind, bellsOf(state)) : null;
+  if (period === null || papersOn(state.date)) return null;
+  if (testsAt(state, state.date, period).length > 0) return 'KIỂM TRA 45 PHÚT';
+  return slotOf(weekdayIndex(state.date), period) === classHourSlot(state) ? 'SINH HOẠT LỚP' : null;
+}

@@ -135,6 +135,8 @@ function StudyTable({ school }: { school: SchoolState }) {
     setSlot(target === slot ? null : target);
   };
   const whole = (d: WeekDay) => d.off !== null;
+  /** Mấy ngày nghỉ liền nhau vì cùng một lý do thì gộp chung một ô. */
+  const run = (from: number) => { let n = 1; while (days[from + n]?.off === days[from]?.off && from + n < days.length) n++; return n; };
   return (
     <>
       <div className="class-bar">
@@ -166,7 +168,7 @@ function StudyTable({ school }: { school: SchoolState }) {
             {rows.map((p, i) => (
               <tr key={p} className={p === 5 ? 'is-afternoon' : ''}>
                 <th scope="row">{p < 5 ? '' : 'Chiều '}{PERIOD_LABEL[p]}</th>
-                {days.map((d) => (whole(d) ? (i === 0 ? <td key={d.date} rowSpan={rows.length} className="cell-off day-off"><b>{d.off}</b></td> : null)
+                {days.map((d, n) => (whole(d) ? (i === 0 && days[n - 1]?.off !== d.off ? <td key={d.date} rowSpan={rows.length} colSpan={run(n)} className="cell-off day-off"><b>{d.off}</b></td> : null)
                   : <Cell key={d.date} school={school} classId={classId} cell={d.cells[p] as WeekCell} clash={bad.has(d.cells[p]?.slot ?? -1)} picked={slot} swapping={swapping} week={week} onPick={pick} />))}
               </tr>
             ))}
