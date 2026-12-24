@@ -119,6 +119,8 @@ export function SceneCanvas({ actors, read, speed, onTick, interactive = false, 
     const renderer = rendererRef.current;
     if (!renderer) return;
     renderer.placing = placing;
+    renderer.hovered = null;
+    setTip(null);
     const live = calls.current.read();
     if (live) renderer.focusPlacement(live.state);
   }, [placing]);
