@@ -41,8 +41,8 @@ describe('lời thoại hợp bối cảnh', () => {
     expect(TIME_CHATS.cuoi_nam.some((c) => has(talk(at('2027-05-12', 545), null), c))).toBe(true); expect(TIME_CHATS.cuoi_nam.some((c) => has(talk(s, null), c))).toBe(false);
     expect(TIME_CHATS.thu_sau.some((c) => has(talk(at('2026-10-09', 545), null), c))).toBe(true);
   });
-  it('mỗi môn mỗi khối có từ hai bài giảng, câu mở bài và nói thầm riêng theo môn', () => {
-    for (const [id, list] of Object.entries(LECTURES)) for (const grade of [10, 11, 12]) expect(list.filter((l) => l.grade === grade).length, `${id} ${grade}`).toBeGreaterThan(1);
+  it('mỗi môn mỗi khối có từ ba bài giảng, câu mở bài và nói thầm riêng theo môn', () => {
+    for (const [id, list] of Object.entries(LECTURES)) for (const grade of [10, 11, 12]) expect(list.filter((l) => l.grade === grade).length, `${id} ${grade}`).toBeGreaterThan(2);
     expect(new Set(Object.values(LECTURES).flat().map((l) => l.title)).size).toBe(Object.values(LECTURES).flat().length);
     let own = 0, total = 0; const titles = new Set<string>();
     for (let d = 0; d < 21; d++) { const date = addDays('2026-10-05', d), s = at(date, 480); for (let p = 0; p < 5; p++) for (const lesson of lessonsAt(s, date, p)) {

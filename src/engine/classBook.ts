@@ -1,5 +1,6 @@
 import { GAME_CONFIG } from '../config/gameConfig';
 import { GRADES, LESSON_NOTES, TEST_NOTES } from '../data/classBook';
+import { eventCodes, subjectCodes, yearCodes, type NoteEvent } from '../data/lessonNotes';
 import type { BookLine, BookWeek, ClassId, FeedItem, LessonGrade, OffenceId, SchoolState, Student, SubjectId, Teacher } from '../types';
 import { addDays } from '../utils/date';
 import { clamp } from '../utils/format';
@@ -7,7 +8,8 @@ import type { ActionResult } from './actions';
 import { bellsOf } from './bells';
 import { enqueueEvent } from './eventQueue';
 import { hashId } from './hash';
-import { mondayOf, weekdayIndex } from './timetable';
+import { calendarOf, mondayOf, weekdayIndex } from './timetable';
+import { isCold, isHot, isRaining, weatherToday } from './weather';
 
 const B = GAME_CONFIG.classBook;
 export { mondayOf };
@@ -26,6 +28,39 @@ function offenceIn(state: SchoolState, s: Student, period: number, sleepy: boole
 }
 
 export interface LessonFacts { classId: ClassId; subject: SubjectId; teacher: Teacher | null; period: number; mates: readonly Student[]; present: readonly Student[]; calm: number; hot: boolean; sleepy: (s: Student) => boolean }
+/** Chọn một câu mà sổ của lớp tuần này và tuần trước chưa ghi; ghi hết rồi thì mới lặp lại. */
+function fresh(state: SchoolState, classId: ClassId, pool: readonly number[], salt: string, test = false, spare: readonly number[] = []): number {
+  const used = new Set((state.classBooks[classId] ?? []).slice(0, 2).flatMap((w) => w.lines.filter((l) => Boolean(l.p45) === test).map((l) => l.nx))), unused = (list: readonly number[]) => list.filter((n) => !used.has(n)), from = [unused(pool), unused(spare), pool].find((l) => l.length > 0) ?? pool;
+  return from[Math.floor(hashId(salt, 72) * from.length)] ?? 0;
+}
+/** Hôm nay có chuyện gì đáng ghi vào sổ. */
+function eventsNow(state: SchoolState, f: LessonFacts): Set<NoteEvent> {
+  const out = new Set<NoteEvent>(), away = f.mates.length - f.present.length, day = weekdayIndex(state.date), weather = weatherToday(state), last = bellsOf(state).morning.length - 1;
+  if (away === 0) out.add('du_si_so');
+  if (f.mates.length > 0 && away / f.mates.length >= 0.15) out.add('vang_nhieu');
+  if (f.period === 0) out.add('tiet_dau');
+  if (f.period === last) out.add('tiet_cuoi');
+  if (f.period >= 5) out.add('phu_dao');
+  if (isHot(weather)) out.add('nong');
+  if (isCold(weather)) out.add('ret');
+  if (weather.heavy && isRaining(weather, state.minuteOfDay)) out.add('mua');
+  if (day === 0) out.add('thu_hai');
+  if (day === 5) out.add('thu_bay');
+  if (f.teacher && !f.teacher.assignedClasses.includes(f.classId)) out.add('hoc_thay');
+  const soon = calendarOf(addDays(state.date, 7)).filter((e) => e.start > state.date && e.start <= addDays(state.date, 7));
+  if (soon.some((e) => e.kind === 'thi')) out.add('sap_thi');
+  if (soon.some((e) => e.kind === 'nghi' && e.start <= addDays(state.date, 3))) out.add('sap_nghi');
+  return out;
+}
+/** Nhận xét của tiết: theo môn, theo khối, theo chuyện hôm đó, hoặc câu chung; mười phần thì bốn phần nói về môn học. */
+function noteFor(state: SchoolState, f: LessonFacts, xl: LessonGrade, salt: string): number {
+  const roll = hashId(salt, 73), grade = Number(f.classId.slice(0, 2)), events = eventsNow(state, f);
+  // Tiết Khá chỉ nhắc chuyện vắng và sắp nghỉ lễ, tiết kém thì nói thẳng vào lỗi của lớp.
+  for (const e of [...events]) if (xl !== 'A' && !(xl === 'B' && (e === 'sap_nghi' || e === 'vang_nhieu'))) events.delete(e);
+  const own = roll < 0.42 ? subjectCodes(f.subject, xl) : roll < 0.6 ? yearCodes(grade, xl) : roll < 0.74 ? eventCodes(events) : [];
+  const common = LESSON_NOTES[xl].map((_, i) => i);
+  return fresh(state, f.classId, own.length > 0 ? own : common, salt, false, [...common, ...yearCodes(grade, xl), ...subjectCodes(f.subject, xl)]);
+}
 /** Một dòng Sổ đầu bài, thầy cô ghi ngay khi hết tiết. */
 export function writeLine(state: SchoolState, f: LessonFacts): BookLine {
   const salt = `${f.classId}-${state.date}-${f.period}`;
@@ -34,12 +69,12 @@ export function writeLine(state: SchoolState, f: LessonFacts): BookLine {
   const t = f.teacher?.stats, skill = t ? (t.kyLuat * 0.4 + t.truyenCamHung * 0.3 + t.chuyenMon * 0.3) / 100 : 0.1, order = f.mates.reduce((sum, s) => sum + s.conduct, 0) / Math.max(1, f.mates.length) / 100;
   const trouble = clamp(0.55 - skill * 0.35 - order * 0.35 - f.calm * 0.08 + ten.length * 0.22 + kp * 0.05 + (f.hot ? 0.05 : 0), 0.004, 0.7), roll = hashId(salt, 71);
   const xl: LessonGrade = roll < trouble * 0.05 ? 'D' : roll < trouble * 0.24 ? 'C' : roll < trouble ? 'B' : 'A';
-  return { o: weekdayIndex(state.date) * 8 + f.period, mon: f.subject, gv: f.teacher?.id ?? null, xl, cp: away - kp, kp, nx: Math.floor(hashId(salt, 72) * LESSON_NOTES[xl].length), ...(ten.length ? { ten } : {}) };
+  return { o: weekdayIndex(state.date) * 8 + f.period, mon: f.subject, gv: f.teacher?.id ?? null, xl, cp: away - kp, kp, nx: noteFor(state, f, xl, salt), ...(ten.length ? { ten } : {}) };
 }
 /** Dòng của tiết kiểm tra 45 phút: chỉ ghi sĩ số và nhận xét buổi làm bài. */
 export function testLine(state: SchoolState, f: Pick<LessonFacts, 'classId' | 'subject' | 'teacher' | 'period' | 'mates' | 'present'>): BookLine {
   const salt = `${f.classId}-${state.date}-${f.period}`;
-  return { o: weekdayIndex(state.date) * 8 + f.period, mon: f.subject, gv: f.teacher?.id ?? null, xl: 'A', cp: f.mates.length - f.present.length, kp: 0, nx: Math.floor(hashId(salt, 72) * TEST_NOTES.length), p45: true };
+  return { o: weekdayIndex(state.date) * 8 + f.period, mon: f.subject, gv: f.teacher?.id ?? null, xl: 'A', cp: f.mates.length - f.present.length, kp: 0, nx: fresh(state, f.classId, TEST_NOTES.map((_, i) => i), salt, true), p45: true };
 }
 /** Thêm các dòng vừa ghi; mỗi lớp giữ tuần này và bốn tuần trước. Em bị ghi tên lần thứ ba trong tháng thì mất điểm Hạnh kiểm. */
 export function fileLines(state: SchoolState, lines: readonly (readonly [ClassId, BookLine])[]): SchoolState {

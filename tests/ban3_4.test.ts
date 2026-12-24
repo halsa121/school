@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LESSON_NOTES } from '../src/data/classBook';
+import { lessonNote } from '../src/data/classBook';
 import { DISCIPLINE_EVENTS, FIT, METHODS, SEVERITY_OF } from '../src/data/discipline';
 import { DEFAULT_POLICIES, POLICIES } from '../src/data/policies';
 import { fileLines, isCleanWeek, mondayOf, signBooks, signProblem, signingHabit, weekPoints } from '../src/engine/classBook';
@@ -21,7 +21,7 @@ describe('Sổ đầu bài', () => {
   it('mỗi tiết một dòng, giữ tối đa năm tuần, ô nào cũng chỉ ghi một lần', () => {
     const weeks = autumn.classBooks[A1]!;
     expect(weeks).toHaveLength(5); expect(weeks[0]!.monday).toBe(mondayOf('2026-10-16'));
-    for (const w of weeks) { expect(new Set(w.lines.map((l) => l.o)).size).toBe(w.lines.length); expect(w.lines.length).toBeGreaterThan(20); for (const l of w.lines) expect(LESSON_NOTES[l.xl][l.nx]).toBeTruthy(); }
+    for (const w of weeks) { expect(new Set(w.lines.map((l) => l.o)).size).toBe(w.lines.length); expect(w.lines.length).toBeGreaterThan(20); for (const l of w.lines) expect(lessonNote(l)).toBeTruthy(); }
     expect(new Set(weeks.flatMap((w) => w.lines.map((l) => l.xl))).size).toBeGreaterThan(1);
     expect(JSON.stringify(weeks).length / weeks.reduce((n, w) => n + w.lines.length, 0)).toBeLessThan(110);
   });
