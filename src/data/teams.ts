@@ -19,6 +19,14 @@ export const TEAM_DEFS: Readonly<Record<TeamKind, TeamDef>> = {
   cum: { id: 'cum', name: 'Đội tuyển Cụm Chuyên', short: 'Cụm Chuyên', level: 13, select: '01-27', train: '02-03', floor: 7.8, sessions: 32, lift: 0.66 },
   quoc_gia: { id: 'quoc_gia', name: 'Đội tuyển Quốc gia', short: 'Quốc gia', level: 16, select: '09-14', train: '09-28', floor: 8.1, sessions: 62, lift: 1.05 },
 };
+/** Từ cấp trường nào thì được giữ cùng lúc bao nhiêu môn của mỗi loại đội; đội Cụm Chuyên tính cả hai khối là một môn. */
+const LIMITS: Readonly<Record<TeamKind, readonly (readonly [level: number, count: number])[]>> = {
+  tinh: [[6, 2], [8, 3], [10, 4], [12, 5], [14, 6], [17, 7], [19, 8]], cum: [[13, 2], [15, 3], [17, 4], [19, 5]], quoc_gia: [[16, 2], [18, 3], [19, 4], [20, 5]],
+};
+export const teamLimit = (kind: TeamKind, level: number): number => LIMITS[kind].reduce((n, [from, count]) => (level >= from ? count : n), 0);
+/** Nhiều nhất bấy nhiêu buổi mỗi tuần cho một đội. */
+export const MAX_SLOTS = 6;
+export const HALF_LABEL = { chieu: 'Chiều', toi: 'Tối' } as const;
 export const TEAM_KINDS = Object.keys(TEAM_DEFS) as TeamKind[];
 /** Thi cuối tháng 7 nên chọn sau Cuối kỳ II, ôn tập trung trong hè. */
 export const HUNG_VUONG = { select: '05-28', train: '06-02' } as const;
@@ -54,7 +62,7 @@ export const RANK_FROM = [1, 13, 16] as const;
 export const STATUS_LABEL = { dau: 'Đậu chính thức', du_bi: 'Dự bị', truot: 'Chưa đạt ngưỡng' } as const;
 export const LEAVE_LABEL = { 1: 'Không đặc cách', 2: 'Một phần', 3: 'Toàn phần' } as const;
 export const LEAVE_NOTE = {
-  1: 'Sáng học đủ ở lớp, chiều ôn', 2: 'Sáng chỉ học Ngữ văn, Toán, Ngoại ngữ', 3: 'Tách khỏi lớp cả ngày để luyện đề',
+  1: 'Sáng học đủ ở lớp, tới giờ đội tuyển thì tách riêng', 2: 'Sáng chỉ học Ngữ văn, Toán, Ngoại ngữ', 3: 'Tách khỏi lớp cả ngày để luyện đề',
 } as const;
 /** Nhãn ghi trong Sổ đầu bài. */
 export const LEAVE_SIGN = 'Nghỉ ôn Đội tuyển (đặc cách)', TRAIN_SIGN = 'Nghỉ ôn Đội tuyển';

@@ -148,6 +148,10 @@ Bản lưu cũ tự nâng cấp khi mở: em ở xa chuyển sang ở trọ, cá
 | Thi lớp 10, trường đối thủ, xếp hạng toàn tỉnh | `academicYear.ts`, `localSchools.ts`, `region.ts` |
 | Tổ hợp môn, thi thử, ba nguyện vọng lớp 12, Bảng Vàng | `wishes.ts`, `fame.ts` |
 | Đoàn trường, lao động, Sổ đầu bài, nội quy, kỷ luật | `union.ts`, `classBook.ts`, `policies.ts` |
+| Thời khóa biểu theo từng tuần: ngày nghỉ, thi học kỳ, 45 phút, sự kiện; đổi tiết riêng một tuần | `weekPlan.ts`, `timetable.ts`, `ui/TimetablePanel.tsx` |
+| Lịch riêng của đội tuyển, chọn phòng, lập đội, Phòng Đội tuyển | `teams.ts`, `teamTable.ts`, `ui/TeamsPanel.tsx` |
+| Nhận xét Sổ đầu bài theo môn, khối và chuyện trong ngày; lời giảng, lời thoại theo khối | `data/lessonNotes.ts`, `data/lecturesThird.ts`, `data/gradeTalk.ts` |
+| Mốc giải, số suất và thí sinh trường khác của từng kỳ thi | `data/contests.ts`, `contests.ts` |
 | Giao lưu liên trường, lộ trình Học sinh Giỏi | `friendly.ts`, `contests.ts` |
 | Ngày nghỉ, lớp học thêm tối, tự chỉnh tốc độ | `dayOff.ts`, `night.ts`, `autoSpeed.ts` |
 | Dồn ứ cổng trường, Cổng phụ | `gates.ts` |

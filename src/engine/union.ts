@@ -15,7 +15,7 @@ import { postPower } from './posts';
 import { didDeed, societyPower } from './societyCore';
 import { newRng } from './rng';
 import { compareClass } from './scheduler';
-import { calendarOf, dayKindOf, weekdayIndex } from './timetable';
+import { calendarOf, dayKindFor, nationalExamOn, weekdayIndex } from './timetable';
 import { service } from './workers';
 
 const U = GAME_CONFIG.union;
@@ -117,12 +117,12 @@ export function bigCleaning(state: SchoolState): Out {
 export const labourSaving = (state: Pick<SchoolState, 'labour' | 'posts' | 'teachers' | 'level'>): number => Math.min(U.savingMax, state.labour.sessions * U.saving * (1 + postPower(state, 'doan') * 0.5));
 
 /** Việc của Đoàn trong một ngày, xếp theo giờ. */
-export function unionPlan(state: Pick<SchoolState, 'date' | 'saturdayMorningClasses'>): { branch: boolean; labour: boolean; cleaning: boolean; youth: 'bao_tuong' | 'dan_gian' | null; admit: boolean } {
-  const { date } = state, kind = dayKindOf(date, state.saturdayMorningClasses), weekday = weekdayIndex(date), day = Number(date.slice(8)), md = date.slice(5), school = kind === 'school';
+export function unionPlan(state: Pick<SchoolState, 'date' | 'saturdayMorningClasses'> & Partial<Pick<SchoolState, 'teams'>>): { branch: boolean; labour: boolean; cleaning: boolean; youth: 'bao_tuong' | 'dan_gian' | null; admit: boolean } {
+  const { date } = state, kind = dayKindFor(state, date), weekday = weekdayIndex(date), day = Number(date.slice(8)), md = date.slice(5), school = kind === 'school';
   const nextLeaves = (id: string, before: number) => calendarOf(date).some((e) => e.id === id && e.start === addDays(date, before));
   return {
     branch: school && weekday === 4 && day <= 7,
-    labour: weekday === 5 && (kind === 'half' || kind === 'off') && !calendarOf(date).some((e) => ['nghi', 'le', 'he'].includes(e.kind) && date >= e.start && date <= e.end),
+    labour: weekday === 5 && !nationalExamOn(state, date) && (kind === 'half' || kind === 'off') && !calendarOf(date).some((e) => ['nghi', 'le', 'he'].includes(e.kind) && date >= e.start && date <= e.end),
     cleaning: school && (nextLeaves('nha_giao', 1) || nextLeaves('nha_giao', 3) || nextLeaves('tet_nguyen_dan', 1) || md === '04-28'),
     youth: school && md.startsWith('03') && weekday === 4 ? (day >= 8 && day <= 14 ? 'bao_tuong' : day >= 15 && day <= 21 ? 'dan_gian' : null) : null,
     admit: md === '03-26' || md === '05-19',

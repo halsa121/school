@@ -14,7 +14,7 @@ import { game, useGame } from '../state/store';
 import { mondayOf } from '../engine/classBook';
 import { activeClasses } from '../engine/indicators';
 import { WEEKDAY_NAMES } from '../engine/scheduler';
-import { dayKindOf } from '../engine/timetable';
+import { dayKindFor } from '../engine/timetable';
 import { addDays, formatDate } from '../utils/date';
 import type { ClassId, GateMode, Room, RoomLevel, RoomTypeId, SchoolState, SocietyId } from '../types';
 import { formatVND } from '../utils/format';
@@ -52,7 +52,7 @@ function GateControls({ school, id }: { school: SchoolState; id: string }) {
 /** Lịch trực nhật tuần này của một lớp. */
 function DutyRoster({ school, classId }: { school: SchoolState; classId: ClassId }) {
   const monday = mondayOf(school.date), mates = school.students.filter((s) => s.classId === classId);
-  const week = WEEKDAY_NAMES.flatMap((label, i) => { const date = addDays(monday, i), kind = dayKindOf(date, school.saturdayMorningClasses); return kind === 'school' || kind === 'half' ? [{ label, date, pair: dutyPair({ ...school, date }, mates) }] : []; });
+  const week = WEEKDAY_NAMES.flatMap((label, i) => { const date = addDays(monday, i), kind = dayKindFor(school, date); return kind === 'school' || kind === 'half' ? [{ label, date, pair: dutyPair({ ...school, date }, mates) }] : []; });
   if (week.length === 0) return <p>Tuần này cả trường nghỉ, không có phiên trực nhật.</p>;
   return (
     <table className="book-table duty-table">

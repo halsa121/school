@@ -150,7 +150,7 @@ const CLUSTERS: Partial<Record<RoomTypeId, readonly Cluster[]>> = {
   phong_ngoai_ngu: ([[0, 140, 132], [140, 200, 158]] as const).flatMap(([from, to, base]) => ([[16, 82], [82, 150], [150, 217], [217, 288]] as const).map(([a, b]): Cluster => [a, b, base, from, to])),
   ky_tuc_xa: [[46, 108, 144], [206, 240, 146]], hoi_truong: [[0, 300, 126, 0, 130], [0, 300, 142, 130, 148], [0, 300, 158, 148, 200]],
   phong_doan: [[60, 230, 148]], phong_giao_vu: [[14, 66, 150], [66, 129, 140], [129, 180, 140]], phong_quoc_phong: [[86, 214, 148]], phong_phat_thanh: [[54, 164, 146]], phong_tam_ly: [[50, 168, 147]],
-  phong_doi_tuyen: [[42, 157, 148], [160, 274, 148]], xuong_cong_nghe: [[54, 143, 148], [144, 164, 152], [172, 256, 148]], phong_truyen_thong: [[84, 218, 150]], cong_phu: [[64, 136, 150]],
+  phong_doi_tuyen: ([[0, 131, 122], [131, 150, 141], [150, 220, 160]] as const).flatMap(([from, to, base]) => ([[0, 150], [150, 300]] as const).map(([a, b]): Cluster => [a, b, base, from, to])), xuong_cong_nghe: [[54, 143, 148], [144, 164, 152], [172, 256, 148]], phong_truyen_thong: [[84, 218, 150]], cong_phu: [[64, 136, 150]],
 };
 /** Dời một điểm từ khung cũ sang phòng thật: phần cộng thêm theo chiều ngang và chiều dọc. */
 export function shiftOf(type: RoomTypeId, x: number, y: number): readonly [number, number] {
@@ -260,9 +260,10 @@ const OLD_SPOTS: Record<RoomTypeId, readonly Spot[]> = {
   phong_quoc_phong: [{ x: 92, y: 150, pose: 'idle', facing: 1 }, { x: 208, y: 150, pose: 'idle', facing: -1 }, { x: 250, y: 124, pose: 'read', facing: -1 }, { x: 60, y: 126, pose: 'read', facing: 1 }],
   phong_phat_thanh: [{ x: 74, y: 140, pose: 'sit_side', facing: 1 }, { x: 158, y: 146, pose: 'read', facing: -1 }],
   phong_tam_ly: [{ x: 60, y: 146, pose: 'sit_side', facing: 1 }, { x: 140, y: 146, pose: 'sit_side', facing: -1 }],
+  // Ba dãy bàn dài, 24 chỗ, hàng đầu ngồi trước; chỗ cuối là của thầy cô đứng bảng.
   phong_doi_tuyen: [
-    { x: 62, y: 146, pose: 'sit_side', facing: 1 }, { x: 128, y: 146, pose: 'sit_side', facing: -1 }, { x: 178, y: 146, pose: 'sit_side', facing: 1 }, { x: 244, y: 146, pose: 'sit_side', facing: -1 },
-    { x: 150, y: 116, pose: 'write', facing: 1 },
+    ...([[121, 36, 156, 108], [140, 27, 159, 114], [159, 18, 162, 120]] as const).flatMap(([y, left, right, long]) => [left, right].flatMap((x) => [0, 1, 2, 3].map((i): Spot => ({ x: x + long / 8 + (i * long) / 4, y, pose: 'sit_back', facing: 1 })))),
+    { x: 150, y: 114, pose: 'write', facing: 1 },
   ],
   xuong_cong_nghe: [{ x: 60, y: 152, pose: 'idle', facing: 1 }, { x: 150, y: 156, pose: 'talk', facing: 1 }, { x: 176, y: 154, pose: 'idle', facing: -1 }, { x: 250, y: 152, pose: 'read', facing: -1 }],
   vuon_sinh_hoc: [{ x: 100, y: 150, pose: 'read', facing: 1 }, { x: 170, y: 154, pose: 'talk', facing: 1 }, { x: 196, y: 152, pose: 'idle', facing: -1 }, { x: 60, y: 126, pose: 'idle', facing: -1 }],

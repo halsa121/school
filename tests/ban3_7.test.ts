@@ -20,9 +20,9 @@ import { isHot, isRaining, weatherToday } from '../src/engine/weather';
 import { SLOTS, YARD_SLOT, columnX, getSlot, stairBays, worldWidth } from '../src/engine/worldLayout';
 import type { ClassId, Room, RoomLevel, RoomTypeId, SchoolState, Student, Worker } from '../src/types';
 import { addDays } from '../src/utils/date';
-import { makeSchool } from './helpers';
+import { fullDays, makeSchool } from './helpers';
 
-const base: SchoolState = { ...makeSchool(), date: '2026-09-09' };
+const base: SchoolState = { ...fullDays(makeSchool()), date: '2026-09-09' };
 const guard = (i: number): Worker => ({ id: `bv${i}`, fullName: 'Trần Văn Bền', surname: 'Trần', givenName: 'Bền', gender: 'nam', birthDate: '1980-01-01', role: 'bao_ve', skill: 70, attitude: 'nhiet_tinh', monthlySalary: 6e6, joinedOn: '2026-08-01' }) as unknown as Worker;
 const room = (type: RoomTypeId, slot: string, level: RoomLevel = 1): Room => ({ id: `${type}-${slot}`, type, level, slot, classId: null, builtOn: '2026-08-01' });
 const crowd = (s: SchoolState, n: number): SchoolState => ({ ...s, students: Array.from({ length: n }, (_, i): Student => { const m = s.students[i % s.students.length] as Student; return { ...m, id: `${m.id}_${i}` }; }) });
@@ -34,6 +34,7 @@ const wide: SchoolState = (() => {
     ...base, level: 16, fund: 9e9, grounds: { floors: 4, columns: 16 }, workers: [guard(1), guard(2), guard(3)],
     rooms: [...base.rooms, ...copies.map(({ slot, n, classId }) => ({ ...model, id: `lop_${n}`, slot, classId })), room('cong_phu', 't1-8', 5), room('cong_phu', 't1-12', 5)],
     students: [...base.students, ...copies.flatMap(({ n, classId }) => base.students.map((s) => ({ ...s, id: `${s.id}_${n}`, classId })))],
+    timetables: { ...base.timetables, ...Object.fromEntries(copies.map(({ classId }) => [classId, base.timetables[model.classId as ClassId] ?? []])) },
     seating: { ...base.seating, ...Object.fromEntries(copies.map(({ n, classId }) => [classId, seats.map((id) => (id ? `${id}_${n}` : id))])) },
   };
 })();

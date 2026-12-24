@@ -529,7 +529,9 @@ export type LevelCondition =
   | { metric: 'provinceFlag' }
   | { metric: 'alumniDonors'; min: number }
   | { metric: 'successfulAlumni'; min: number }
-  | { metric: 'excellentStudents'; min: number };
+  | { metric: 'excellentStudents'; min: number }
+  /** Số giải Học sinh Giỏi từ trước tới nay: cấp Tỉnh trở lên, huy chương cụm chuyên, hoặc cấp Quốc gia trở lên. */
+  | { metric: 'contestPrizes'; scope: 'tinh' | 'cum' | 'quoc_gia'; min: number };
 
 export type SchoolFeatureId =
   | 'hoc_bong'
@@ -1016,7 +1018,7 @@ export interface TimetableCell {
 
 export type OfficerRole = 'lop_truong' | 'bi_thu' | 'lop_pho_hoc_tap' | 'lop_pho_van_the';
 export type ClassOfficers = Partial<Record<OfficerRole, string>>;
-export type RuleId = 'bo_tro_t7' | 'quy_vuot_kho' | 'phu_cap_gv';
+export type RuleId = 'quy_vuot_kho' | 'phu_cap_gv';
 /** Tám nội quy nhà trường, mỗi điều đang chọn một mức. */
 export interface Policies {
   ao_khoac: 'cho_phep' | 'cam';
@@ -1053,6 +1055,8 @@ export interface BookLine {
   mieng?: [string, number][];
   /** Cả lớp làm bài 15 phút. */
   p15?: true;
+  /** Tiết này cả lớp làm bài kiểm tra 45 phút. */
+  p45?: true;
 }
 export interface BookWeek { monday: ISODate; lines: BookLine[] }
 /** Nhóm sinh hoạt tự phát buổi chiều. */
@@ -1122,6 +1126,9 @@ export interface TeamEntry {
   /** Tiến độ ôn luyện 0–1. */
   prep: number;
 }
+export type TeamHalf = 'chieu' | 'toi';
+/** Một buổi học của đội tuyển: `day` 0 = Thứ 2 … 5 = Thứ 7; `room` là phòng người chơi chọn, `null` thì trường tự xếp. */
+export interface TeamSlot { day: number; half: TeamHalf; room: string | null }
 export interface Squad {
   id: string;
   kind: TeamKind;
@@ -1142,7 +1149,8 @@ export interface Squad {
   round: 1 | 2;
   entries: TeamEntry[];
   coachId: string | null;
-  perWeek: 3 | 4 | 5;
+  /** Thời khóa biểu riêng của đội. */
+  slots: TeamSlot[];
   leave: LeaveLevel;
   sessions: number;
   done?: true;
@@ -1155,6 +1163,10 @@ export interface Teams {
   makeup: Record<string, number>;
   /** Bật phụ đạo bù cho các em vừa thi Quốc gia về. */
   tutor: boolean;
+  /** Đội được giao Phòng Ôn luyện Đội tuyển; `null` thì đội Quốc gia, rồi đội Cụm Chuyên được trước. */
+  home: string | null;
+  /** Các môn Hiệu trưởng muốn lập đội; chưa chọn thì trường tự chọn môn mạnh nhất. */
+  picks: Partial<Record<TeamKind, ScoredSubjectId[]>>;
 }
 
 /** Bốn hướng lớp chọn mũi nhọn. */
@@ -1267,6 +1279,12 @@ export interface SchoolState {
   /** Hiệu trưởng là thầy hay cô. */
   principal: Gender;
   saturdayMorningClasses: boolean;
+  /** Những tiết đổi riêng cho một tuần: lớp → ngày Thứ 2 → ô giờ. */
+  weekCells: Partial<Record<ClassId, Record<ISODate, Record<number, TimetableCell>>>>;
+  /** Chốt lúc mở cổng: hôm nay cả trường có nghỉ chiều không, để đổi lịch giữa ngày không làm xáo giờ giấc. */
+  dayFree?: { date: ISODate; free: boolean };
+  /** 2 = khung lịch có Sinh hoạt lớp sáng Thứ 7, buổi chiều chỉ phụ đạo. */
+  schedule: 2;
   afternoonMode: AfternoonMode;
   rooms: Room[];
   students: Student[];

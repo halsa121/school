@@ -10,7 +10,7 @@ import { reputationChange, withReputation } from './fame';
 import { bellsOf } from './bells';
 import { placeInfo } from './place';
 import { festivalDiscount } from './posts';
-import { dayKindOf } from './timetable';
+import { dayKindFor } from './timetable';
 
 /** Rằm tháng Tám âm lịch theo năm dương lịch. */
 const MID_AUTUMN: Readonly<Record<number, ISODate>> = {
@@ -21,7 +21,7 @@ const MID_AUTUMN: Readonly<Record<number, ISODate>> = {
 /** Trùng ngày nghỉ thì tổ chức vào buổi học gần nhất trước đó. */
 function schoolDayBefore(date: ISODate): ISODate {
   let day = date;
-  for (let i = 0; i < 40 && dayKindOf(day, false) !== 'school'; i++) day = addDays(day, -1);
+  for (let i = 0; i < 40 && dayKindFor({ saturdayMorningClasses: false }, day) !== 'school'; i++) day = addDays(day, -1);
   return day;
 }
 
@@ -80,7 +80,7 @@ export function bandOn(state: FestState): { drum: { x: number; y: number }; cymb
 export function showAt(state: Pick<SchoolState, 'seed' | 'place' | 'date' | 'saturdayMorningClasses'>, minute: number): { kind: ShowKind; festival: FestivalDate; from: number } | null {
   const festival = festivalOn(state.date);
   if (!festival?.def.show || festival.day !== state.date) return null;
-  const kind = dayKindOf(state.date, state.saturdayMorningClasses), { recess, noon, leave } = bellsOf(state), [from, to] = kind === 'ceremony' ? [recess[1], noon] : [leave, leave + (festival.def.id === 'trung_thu' ? 135 : 75)];
+  const kind = dayKindFor(state, state.date), { recess, noon, leave } = bellsOf(state), [from, to] = kind === 'ceremony' ? [recess[1], noon] : [leave, leave + (festival.def.id === 'trung_thu' ? 135 : 75)];
   return minute >= from && minute < to ? { kind: festival.def.show, festival, from } : null;
 }
 /** Hiệu trưởng đứng dưới cột cờ nói chuyện với cả trường. */

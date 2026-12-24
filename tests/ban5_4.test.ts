@@ -13,15 +13,16 @@ import { fits } from '../src/engine/moments';
 import { isCold, isRaining, weatherToday } from '../src/engine/weather';
 import type { Room, SchoolState, Student, WorkerRole } from '../src/types';
 import { addDays } from '../src/utils/date';
-import { makeSchool } from './helpers';
+import { fullDays, makeSchool } from './helpers';
 
-const base = makeSchool(4242), room = (type: Room['type'], slot: string, classId: Room['classId'] = null): Room => ({ ...base.rooms[0]!, id: `${type}_${slot}`, type, slot, classId });
+const base = fullDays(makeSchool(4242)), room = (type: Room['type'], slot: string, classId: Room['classId'] = null): Room => ({ ...base.rooms[0]!, id: `${type}_${slot}`, type, slot, classId });
 const roles: WorkerRole[] = ['bao_ve', 'lao_cong', 'can_tin', 'thu_thu', 'y_te'];
 const workers = roles.flatMap((role) => [0, 1, 2].map((i) => ({ birthDate: '1980-02-03', ethnicity: 'kinh', hometown: '01', skill: 60, attitude: 'tan_tuy' as const, monthlySalary: 6_000_000, joinedOn: '2026-08-05', id: `nv_${role}_${i}`, role, fullName: 'Trần Văn Hòa', gender: i % 2 ? 'nu' as const : 'nam' as const })));
 /** Trường đủ phòng, ba lớp, 72 em. */
 const CLASS_OF = ['10A1', '10A2', '10A3', '10A2'] as const;
 const more: Student[] = Array.from({ length: 4 }, (_, k) => base.students.map((s) => ({ ...s, id: `${s.id}_${k}`, classId: CLASS_OF[k]! }))).flat();
-const big = { ...base, students: more, workers, rooms: [...base.rooms, room('phong_hoc', 't2-3', '10A2'), room('phong_hoc', 't3-1', '10A3'), room('can_tin', 't2-5'), room('thu_vien', 't3-3'), room('phong_y_te', 't2-7'), room('phong_nghe_thuat', 't3-5'), room('phong_doi_tuyen', 't3-7'), room('phong_doan', 't3-9')], dayOpened: true, seating: Object.fromEntries((['10A1', '10A2', '10A3'] as const).map((c) => [c, Array.from({ length: 24 }, (_, i) => more.filter((s) => s.classId === c)[i]?.id ?? null)])) } as SchoolState;
+const plan = base.timetables['10A1']!;
+const big = { ...base, timetables: { '10A1': plan, '10A2': plan, '10A3': plan }, students: more, workers, rooms: [...base.rooms, room('phong_hoc', 't2-3', '10A2'), room('phong_hoc', 't3-1', '10A3'), room('can_tin', 't2-5'), room('thu_vien', 't3-3'), room('phong_y_te', 't2-7'), room('phong_nghe_thuat', 't3-5'), room('phong_doi_tuyen', 't3-7'), room('phong_doan', 't3-9')], dayOpened: true, seating: Object.fromEntries((['10A1', '10A2', '10A3'] as const).map((c) => [c, Array.from({ length: 24 }, (_, i) => more.filter((s) => s.classId === c)[i]?.id ?? null)])) } as SchoolState;
 const on = (date: string, ok: (s: SchoolState) => boolean = () => true): SchoolState => { for (let seed = 1; seed < 400; seed++) { const s = { ...big, date, seed }; if (ok(s)) return s; } throw new Error('không có ngày hợp'); };
 const dry = (s: SchoolState) => weatherToday(s).rain === null;
 

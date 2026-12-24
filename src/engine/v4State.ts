@@ -1,10 +1,10 @@
 import { isSociety } from '../data/societies';
 import { isHall, isRank } from '../data/campus';
-import { TEAM_KINDS, TEAM_SUBJECTS } from '../data/teams';
+import { MAX_SLOTS, TEAM_KINDS, TEAM_SUBJECTS } from '../data/teams';
 import { freshCampus } from './campusCore';
 import { getTopic, isStream } from '../data/elite';
 import { freshTeams } from './teamCore';
-import type { Campus, DeedId, DormRoom, DormSite, Land, Project, SchoolBus, SchoolState, Society, SocietyId, Squad, TeamEntry, TeamKind, Teams } from '../types';
+import type { Campus, DeedId, DormRoom, DormSite, Land, Project, SchoolBus, SchoolState, Society, SocietyId, Squad, TeamEntry, TeamKind, TeamSlot, Teams } from '../types';
 
 /** Những phần chỉ có từ Bản 4: câu lạc bộ, khu Ký túc xá, đội tuyển, quỹ học bổng. */
 export const freshResearch = (): SchoolState['research'] => ({ year: 0, projects: [] });
@@ -55,17 +55,24 @@ function cleanCampus(raw: unknown, date: string): Campus {
 }
 const pickOf = <V>(value: unknown, options: readonly V[], fallback: V): V => (options.includes(value as V) ? (value as V) : fallback);
 const num = (v: unknown, fallback = 0): number => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
+/** Bản cũ chỉ ghi số chiều ôn mỗi tuần. */
+const OLD_DAYS: Readonly<Record<number, readonly number[]>> = { 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4] };
+function cleanSlots(q: Record<string, unknown>): TeamSlot[] {
+  if (!Array.isArray(q.slots)) return (OLD_DAYS[num(q.perWeek, 3)] ?? [0, 2, 4]).map((day) => ({ day, half: 'chieu', room: null }));
+  return rows(q.slots).slice(0, MAX_SLOTS).map((s): TeamSlot => ({ day: count(s.day, 5), half: s.half === 'toi' ? 'toi' : 'chieu', room: text(s.room) }));
+}
 function cleanTeams(raw: unknown, date: string): Teams {
   if (!isObject(raw)) return freshTeams();
   const squads = rows(raw.squads).flatMap((q): Squad[] => {
     const id = text(q.id), subject = pickOf(q.subject, TEAM_SUBJECTS, null as never);
     if (!id || !subject || !(TEAM_KINDS as readonly unknown[]).includes(q.kind)) return [];
     const entries = rows(q.entries).flatMap((e): TeamEntry[] => { const who = text(e.id); return who ? [{ id: who, score: num(e.score), status: pickOf(e.status, ['dau', 'du_bi', 'truot'] as const, 'truot'), prep: Math.max(0, Math.min(1, num(e.prep))) }] : []; });
-    return [{ id, kind: q.kind as TeamKind, grade: pickOf(q.grade, [10, 11, null] as const, null), subject, year: num(q.year), on: text(q.on) ?? date, quota: count(q.quota, 40), ...(typeof q.province === 'number' ? { province: q.province } : {}), floor: num(q.floor, 15), ...(typeof q.cut === 'number' ? { cut: q.cut } : {}), round: q.round === 2 ? 2 : 1, entries, coachId: text(q.coachId), perWeek: pickOf(q.perWeek, [3, 4, 5] as const, 3), leave: pickOf(q.leave, [1, 2, 3] as const, 1), sessions: num(q.sessions), ...(q.done === true ? { done: true as const } : {}) }];
+    return [{ id, kind: q.kind as TeamKind, grade: pickOf(q.grade, [10, 11, null] as const, null), subject, year: num(q.year), on: text(q.on) ?? date, quota: count(q.quota, 40), ...(typeof q.province === 'number' ? { province: q.province } : {}), floor: num(q.floor, 15), ...(typeof q.cut === 'number' ? { cut: q.cut } : {}), round: q.round === 2 ? 2 : 1, entries, coachId: text(q.coachId), slots: cleanSlots(q), leave: pickOf(q.leave, [1, 2, 3] as const, 1), sessions: num(q.sessions), ...(q.done === true ? { done: true as const } : {}) }];
   });
   const held = Object.fromEntries(Object.entries(isObject(raw.held) ? raw.held : {}).filter(([k, v]) => (TEAM_KINDS as readonly string[]).includes(k) && typeof v === 'number')) as Teams['held'];
   const makeup = Object.fromEntries(Object.entries(isObject(raw.makeup) ? raw.makeup : {}).filter(([, v]) => typeof v === 'number')) as Teams['makeup'];
-  return { squads, held, makeup, tutor: raw.tutor === true };
+  const picks = Object.fromEntries(Object.entries(isObject(raw.picks) ? raw.picks : {}).flatMap(([k, v]) => ((TEAM_KINDS as readonly string[]).includes(k) && Array.isArray(v) ? [[k, TEAM_SUBJECTS.filter((id) => v.includes(id))]] : []))) as Teams['picks'];
+  return { squads, held, makeup, tutor: raw.tutor === true, home: text(raw.home), picks };
 }
 function cleanElite(school: OldSchool): Pick<V4State, 'streams' | 'research' | 'language'> {
   const streams = Object.fromEntries(Object.entries(isObject(school.streams) ? school.streams : {}).filter(([c, id]) => /^1[0-2]A\d+$/.test(c) && isStream(id))) as V4State['streams'];

@@ -75,12 +75,12 @@ describe('sự kiện', () => {
 
 describe('nội quy, nhóm chiều, họp phụ huynh, ngày hội', () => {
   it('nội quy mở từ Cấp 2, chốt rồi thì giữ hết học kỳ', () => {
-    expect(RULES).toHaveLength(3);
+    expect(RULES).toHaveLength(2);
     expect(setRules(school, ['phu_cap_gv']).ok).toBe(false);
     const two = { ...school, level: 2 };
     expect(setRules(two, ['quy_vuot_kho']).state.rules).not.toContain('quy_vuot_kho');
-    const set = setRules(two, ['bo_tro_t7', 'phu_cap_gv']).state;
-    expect(set.saturdayMorningClasses).toBe(true);
+    const set = setRules(two, ['phu_cap_gv']).state;
+    expect(set.rules).toEqual(['phu_cap_gv']);
     expect(rulesProblem(set)).not.toBeNull();
     expect(rulesProblem({ ...set, date: '2027-01-12' })).toBeNull();
   });

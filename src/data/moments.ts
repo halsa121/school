@@ -116,7 +116,7 @@ const LIST = [
     lines: [['Viết gì đấy? Đừng viết bậy nhé!', 'Đứng yên. "Đi đâu cũng nhớ bàn ba nhé."'], ['Áo này tớ không giặt nữa đâu.', 'Mẹ cậu giặt mất cho xem.'], ['Còn chỗ trống bên vai trái đây này.']] },
 
   // --- Sau giờ học ---
-  { id: 'luyen_doi_tuyen', name: 'Luyện đội tuyển', place: 'phong_doi_tuyen', when: ['tan'], at: [[0, 0]], teacher: me(170, 146, 'teach', 1), players: [me(92, 176, 'sit_side', 1), me(156, 176, 'sit_side', -1), me(240, 176, 'sit_side', 1), me(306, 176, 'sit_side', -1)],
+  { id: 'luyen_doi_tuyen', name: 'Luyện đội tuyển', place: 'phong_doi_tuyen', when: ['tan'], at: [[0, 0]], teacher: me(192, 137, 'teach', 1), players: [me(84, 192, 'sit_back', 1), me(144, 192, 'sit_back', 1), me(240, 192, 'sit_back', 1), me(300, 192, 'sit_back', 1)],
     lines: [['Bài này đề tỉnh năm ngoái. Mười lăm phút, bắt đầu.'], ['Cách này ngắn hơn cách của {thay} đấy. Lên bảng đi em.'], ['Em nghĩ mãi mà chỉ ra được một nghiệm.', 'Thế là đi đúng nửa đường rồi.']] },
   { id: 'lam_bai_nhom', name: 'Ở lại làm bài nhóm', place: 'ban', when: ['tan'], at: [[5, 0], [1, 0], [8, 0]], players: [at(0, 'sit_chat', { tool: 'tap_de', hold: [14, -17] }), at(1, 'sit_chat'), me(-20, 0, 'talk', 1, { seat: 0 })],
     lines: [['Ai làm phần kết luận?', 'Người vừa hỏi.'], ['Mai thuyết trình rồi mà mới có mỗi cái tên nhóm.']] },

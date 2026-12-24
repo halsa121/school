@@ -66,7 +66,7 @@ export function buildAcademicCalendar(startYear: number): CalendarEntry[] {
   const entries: CalendarEntry[] = [
     { id: 'chuan_bi', name: 'Chuẩn bị năm học mới', kind: 'su_kien', start: `${y}-09-01`, end: `${y}-09-04`, schoolOpen: false, mandatory: false, description: 'Tuyển sinh, tuyển giáo viên và tập trung học sinh đầu khóa.' },
     { id: 'khai_giang', name: 'Lễ Khai giảng', kind: 'le', start: `${y}-09-05`, end: `${y}-09-05`, schoolOpen: true, mandatory: true, description: 'Đánh trống khai trường, diễn ra kể cả khi trùng cuối tuần.' },
-    { id: 'hoc_ky_1', name: 'Học kỳ I', kind: 'hoc_ky', start: `${y}-09-05`, end: `${y}-12-31`, schoolOpen: true, mandatory: false, description: 'Học chính khóa Thứ 2 đến Thứ 6.' },
+    { id: 'hoc_ky_1', name: 'Học kỳ I', kind: 'hoc_ky', start: `${y}-09-05`, end: `${y}-12-31`, schoolOpen: true, mandatory: false, description: 'Học chính khóa các buổi sáng, sinh hoạt lớp cuối sáng Thứ 7.' },
     { id: 'giua_ky_1', name: 'Kiểm tra 45 phút chung, Học kỳ I', kind: 'thi', start: midterm1, end: addDays(midterm1, 4), schoolOpen: true, mandatory: true, description: 'Cả trường làm bài 45 phút cùng một giờ, mỗi ngày vài môn, hệ số 2.' },
     { id: 'nha_giao', name: 'Ngày Nhà giáo Việt Nam', kind: 'le', start: `${y}-11-20`, end: `${y}-11-20`, schoolOpen: true, mandatory: true, description: 'Lễ tri ân thầy cô, văn nghệ và tài trợ từ phụ huynh.' },
     { id: 'cuoi_ky_1', name: 'Thi Cuối học kỳ I', kind: 'thi', start: `${y}-12-18`, end: examEnd(`${y}-12-18`), schoolOpen: true, mandatory: true, description: 'Mỗi sáng thi nhiều nhất hai môn, chiều nghỉ. Hệ số 3, chốt điểm Học kỳ I.' },

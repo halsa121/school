@@ -132,8 +132,8 @@ export class CampusRenderer {
 
   private building(ctx: CanvasRenderingContext2D, floors: number, top: number, seen: (r: Box) => boolean): void {
     const wall = PLAN.stairX - 16, right = planRight;
-    ctx.fillStyle = '#7a5a63'; ctx.fillRect(PLAN.roomsX - 9, top - 4, right - PLAN.roomsX + 17, WORLD.baseY - top + 8);
-    ctx.fillStyle = '#553c45'; ctx.fillRect(right + 5, top - 4, 3, WORLD.baseY - top + 8);
+    ctx.fillStyle = '#e9d5ad'; ctx.fillRect(PLAN.roomsX - 9, top - 4, right - PLAN.roomsX + 17, WORLD.baseY - top + 8);
+    for (let f = 1; f <= floors; f++) for (let i = 0; i <= PLAN.slots; i++) { const x = PLAN.roomsX + i * PLAN.step - 9, y = WORLD.baseY - (f - 1) * FLOOR_STRIDE - ROOM_H; if (seen({ x, y, w: 11, h: ROOM_H })) stamp(ctx, asset('canh/tru_phong', Art.paintPillar), x - 1, y); }
     for (let f = 1; f <= floors; f++) {
       const y = WORLD.baseY - (f - 1) * FLOOR_STRIDE - ROOM_H;
       if (seen({ x: wall, y, w: 215, h: 230 })) stamp(ctx, asset(`canh/hanh_lang_${f % 3}`, () => Art.paintCorridor(f % 3)), wall, y);
@@ -148,15 +148,9 @@ export class CampusRenderer {
   }
   /** Cổng, bảng tên, cây và khoảng sân bên trái; hai khu ngoài trời. */
   private yard(ctx: CanvasRenderingContext2D, name: string, state: SchoolState, time: number, seen: (r: Box) => boolean, floors: number): void {
-    const board = (x: number, y: number, bw: number, text: string, sub: string) => {
-      ctx.fillStyle = '#4a3530'; ctx.fillRect(x - 2, y - 2, bw + 4, 44); ctx.fillStyle = '#8d3a29'; ctx.fillRect(x, y, bw, 40); ctx.fillStyle = '#f9c846'; ctx.fillRect(x + 2, y + 2, bw - 4, 1); ctx.fillRect(x + 2, y + 37, bw - 4, 1);
-      this.signs.push({ text, cx: x + bw / 2, base: baselineIn(y + 2, 20, 20), size: 20, color: '#ffe58a' }, { text: sub, cx: x + bw / 2, base: baselineIn(y + 20, 17, 14), size: 14, color: '#fff6e0' });
-    };
-    const gate = PLAN.gateX;
-    for (const x of [gate - 30, gate + 118]) { ctx.fillStyle = '#4a3530'; ctx.fillRect(x - 1, 588, 20, 114); ctx.fillStyle = '#e8ca80'; ctx.fillRect(x, 589, 18, 112); ctx.fillStyle = '#d6b268'; ctx.fillRect(x + 13, 589, 5, 112); ctx.fillStyle = '#b04c32'; ctx.fillRect(x - 4, 582, 26, 8); }
-    board(gate - 24, 552, 136, 'KÝ TÚC XÁ', name.replace('KTX ', '').toLocaleUpperCase('vi'));
-    // Rào thấp từ cổng tới nhà.
-    ctx.fillStyle = '#5e8093'; for (let x = gate + 140; x < PLAN.stairX - 24; x += 12) ctx.fillRect(x, 634, 2, 22); ctx.fillRect(gate + 138, 638, PLAN.stairX - gate - 164, 2); ctx.fillRect(gate + 138, 650, PLAN.stairX - gate - 164, 2);
+    const gate = PLAN.gateX, reach = PLAN.stairX - 24 - gate, mid = gate + 53;
+    if (seen({ x: gate + Art.DORM_GATE.dx, y: Art.DORM_GATE.y, w: reach + 44, h: 170 })) stamp(ctx, asset('ktx/cong', () => Art.paintDormGate(reach)), gate + Art.DORM_GATE.dx, Art.DORM_GATE.y);
+    this.signs.push({ text: 'KÝ TÚC XÁ', cx: mid, base: baselineIn(554, 20, 20), size: 20, color: '#ffe58a' }, { text: name.replace('KTX ', '').toLocaleUpperCase('vi'), cx: mid, base: baselineIn(572, 17, 14), size: 14, color: '#fff6e0' });
     const lean = Math.sin(time * 1.2) * 0.008;
     for (const [x, seed] of [[gate - 120, 3], [planRight + 110, 5]] as const) { const tree = asset(`canh/cay_pho_${seed}`, () => Art.paintStreetTree(seed)), tw = widthOf(tree), th = tree.height / densityOf(tree), y = 668 - th; if (!seen({ x: x - tw / 2, y, w: tw, h: th })) continue; ctx.save(); ctx.transform(1, 0, -lean, 1, lean * 668, 0); stamp(ctx, tree, x - tw / 2, y); ctx.restore(); }
     for (const { what, rect } of this.cells) {

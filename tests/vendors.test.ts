@@ -12,9 +12,9 @@ import { STALL_SPOTS, accent, stallCount, stallsAt, treatClass, treatOffer, visi
 import { isRaining, weatherToday } from '../src/engine/weather';
 import type { SchoolState } from '../src/types';
 import { addDays } from '../src/utils/date';
-import { makeSchool } from './helpers';
+import { fullDays, makeSchool } from './helpers';
 
-const base = makeSchool();
+const base = fullDays(makeSchool());
 const on = (date: string, more: Partial<SchoolState> = {}): SchoolState => ({ ...base, date, ...more });
 const days = Array.from({ length: 270 }, (_, i) => addDays('2026-09-05', i));
 const names = (s: SchoolState, minute: number) => stallsAt(s, minute).map((x) => x.vendor.id);

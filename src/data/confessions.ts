@@ -94,7 +94,7 @@ export const CONFESSION_TEMPLATES: readonly ConfessionTemplate[] = [
   { id: 'doi_ban', condition: { kind: 'romance', stage: 3 }, texts: ['{hs1} với {hs2} học nhóm riết, điểm hai bạn lên cùng lúc luôn. Xin bí quyết!'] },
   { id: 'tri_an', condition: { kind: 'fondness', value: 62 }, texts: ['{gv} nhớ tên cả lớp, nhớ luôn ai dị ứng tôm. Em nghĩ thầy cô như vậy hiếm lắm.', 'Cuối năm em sẽ khóc mất, vì phải xa tiết của {gv}.'] },
   { id: 'thu_dien_thoai', condition: { kind: 'policy', is: ['dien_thoai', 'thu'] }, texts: ['Từ ngày cất điện thoại vào hộp gỗ, em phát hiện bàn bên có tới hai lúm đồng tiền.'] },
-  { id: 'hoc_thu_bay', condition: { kind: 'rule', rule: 'bo_tro_t7' }, texts: ['Sáng Thứ 7 mà vẫn mặc đồng phục, chú xe ôm đầu ngõ hỏi em có bị lộn ngày không.'] },
+  { id: 'hoc_thu_bay', condition: { kind: 'always' }, texts: ['Sáng Thứ 7 mà vẫn mặc đồng phục, chú xe ôm đầu ngõ hỏi em có bị lộn ngày không.'] },
   { id: 'clb_thanh_lap', condition: { kind: 'called' }, texts: ['{clb} thành lập rồi! {hs1} đứng đọc lời ra mắt mà quên mất nửa sau, cả phòng vỗ tay cho qua.', 'Chiều nay {gv} mở cửa phòng {clb}. Trong phòng có mùi sơn mới và rất nhiều kế hoạch lớn.'] },
   { id: 'clb_tam_ngung', condition: { kind: 'called' }, texts: ['{clb} tạm nghỉ rồi. Đi ngang cửa phòng thấy tối đèn mà buồn ghê.', 'Có ai biết khi nào {clb} họp lại không? Em còn để quên cái áo khoác trong đó.'] },
   { id: 'clb_ngay_hoi', condition: { kind: 'called' }, texts: ['Ngày hội Câu lạc bộ có {so} bạn ghi tên. Bàn của {clb} hết bút trước tiên.', '{hs1} đứng mời tới khản tiếng cho {clb}. Em ghi tên vì thương, giờ thì thấy thích thật.'] },

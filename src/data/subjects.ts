@@ -6,28 +6,28 @@ export interface SubjectDef {
   short: string;
   group: SubjectGroup;
   field: LearnField;
-  /** Số tiết chuẩn mỗi tuần: buổi sáng, buổi chiều chính khóa, thêm khi học tăng cường, thêm sáng Thứ 7. */
-  weekly: readonly [number, number, number, number];
+  /** Số tiết chính khóa mỗi tuần: các sáng Thứ 2 đến Thứ 6, và sáng Thứ 7. */
+  weekly: readonly [number, number];
 }
 
 const def = (id: SubjectId, name: string, short: string, group: SubjectGroup, field: LearnField, weekly: SubjectDef['weekly']): SubjectDef => ({ id, name, short, group, field, weekly });
 
-/** Sáng 24 tiết (Tiết 1 Thứ 2 là chào cờ), chiều 10 tiết, tăng cường thêm 5, sáng Thứ 7 thêm 5. */
+/** Thứ 2 đến Thứ 6 có 24 tiết sáng (Tiết 1 Thứ 2 là chào cờ), sáng Thứ 7 thêm 4 tiết rồi tới Sinh hoạt lớp. Buổi chiều chỉ có phụ đạo. */
 export const SUBJECTS: readonly SubjectDef[] = [
-  def('toan', 'Toán', 'Toán', 'toan', 'tu_nhien', [4, 1, 1, 1]),
-  def('van', 'Ngữ văn', 'Văn', 'van', 'xa_hoi', [3, 1, 1, 1]),
-  def('anh', 'Tiếng Anh', 'Anh', 'ngoai_ngu', 'xa_hoi', [3, 1, 1, 1]),
-  def('ly', 'Vật lý', 'Lý', 'khtn', 'tu_nhien', [2, 1, 1, 1]),
-  def('hoa', 'Hóa học', 'Hóa', 'khtn', 'tu_nhien', [2, 1, 1, 1]),
-  def('sinh', 'Sinh học', 'Sinh', 'khtn', 'tu_nhien', [1, 1, 0, 0]),
-  def('su', 'Lịch sử', 'Sử', 'khxh', 'xa_hoi', [1, 1, 0, 0]),
-  def('dia', 'Địa lý', 'Địa', 'khxh', 'xa_hoi', [1, 1, 0, 0]),
-  def('ktpl', 'Giáo dục Kinh tế & Pháp luật', 'KT&PL', 'khxh', 'xa_hoi', [1, 0, 0, 0]),
-  def('tin', 'Tin học', 'Tin', 'tin_cn', 'sang_tao', [1, 1, 0, 0]),
-  def('cong_nghe', 'Công nghệ', 'C.nghệ', 'tin_cn', 'sang_tao', [1, 1, 0, 0]),
-  def('the_chat', 'Giáo dục Thể chất', 'T.chất', 'the_chat', 'the_chat', [2, 0, 0, 0]),
-  def('quoc_phong', 'Giáo dục Quốc phòng & An ninh', 'QP&AN', 'the_chat', 'the_chat', [1, 0, 0, 0]),
-  def('trai_nghiem', 'Hoạt động trải nghiệm / Nghệ thuật', 'T.nghiệm', 'tin_cn', 'sang_tao', [1, 0, 0, 0]),
+  def('toan', 'Toán', 'Toán', 'toan', 'tu_nhien', [4, 0]),
+  def('van', 'Ngữ văn', 'Văn', 'van', 'xa_hoi', [3, 0]),
+  def('anh', 'Tiếng Anh', 'Anh', 'ngoai_ngu', 'xa_hoi', [3, 0]),
+  def('ly', 'Vật lý', 'Lý', 'khtn', 'tu_nhien', [2, 0]),
+  def('hoa', 'Hóa học', 'Hóa', 'khtn', 'tu_nhien', [2, 0]),
+  def('sinh', 'Sinh học', 'Sinh', 'khtn', 'tu_nhien', [1, 1]),
+  def('su', 'Lịch sử', 'Sử', 'khxh', 'xa_hoi', [1, 1]),
+  def('dia', 'Địa lý', 'Địa', 'khxh', 'xa_hoi', [1, 1]),
+  def('ktpl', 'Giáo dục Kinh tế & Pháp luật', 'KT&PL', 'khxh', 'xa_hoi', [1, 0]),
+  def('tin', 'Tin học', 'Tin', 'tin_cn', 'sang_tao', [1, 1]),
+  def('cong_nghe', 'Công nghệ', 'C.nghệ', 'tin_cn', 'sang_tao', [1, 0]),
+  def('the_chat', 'Giáo dục Thể chất', 'T.chất', 'the_chat', 'the_chat', [2, 0]),
+  def('quoc_phong', 'Giáo dục Quốc phòng & An ninh', 'QP&AN', 'the_chat', 'the_chat', [1, 0]),
+  def('trai_nghiem', 'Hoạt động trải nghiệm / Nghệ thuật', 'T.nghiệm', 'tin_cn', 'sang_tao', [1, 0]),
 ];
 export const SCORED_SUBJECTS = SUBJECTS.slice(0, 11).map((s) => s.id) as readonly ScoredSubjectId[];
 export const PASS_SUBJECTS = SUBJECTS.slice(11).map((s) => s.id) as readonly PassSubjectId[];

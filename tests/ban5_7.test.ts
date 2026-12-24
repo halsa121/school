@@ -7,9 +7,9 @@ import { NOTICE_BOARD, WALKWAY, WORLD, hallLine } from '../src/engine/worldLayou
 import { stallsAt } from '../src/engine/vendors';
 import { isRaining, weatherToday } from '../src/engine/weather';
 import { addDays } from '../src/utils/date';
-import { makeSchool } from './helpers';
+import { fullDays, makeSchool } from './helpers';
 
-const base = makeSchool();
+const base = fullDays(makeSchool());
 
 describe('sân trường cân giữa, rào liền tòa nhà', () => {
   it('trụ cuối của hàng rào là trụ đầu của lan can hành lang Tầng 1, chân hai bên thẳng hàng', () => {

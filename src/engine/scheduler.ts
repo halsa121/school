@@ -1,12 +1,13 @@
 import { GAME_CONFIG } from '../config/gameConfig';
 import { COMBOS, getCombo, planOf } from '../data/combos';
-import { fieldIndexes, getSubject, isNearGroup, type SubjectDef } from '../data/subjects';
+import { SCORED_SUBJECTS, fieldIndexes, getSubject, isNearGroup, scoredIndex, type SubjectDef } from '../data/subjects';
 import { mean } from './grades';
-import type { AfternoonMode, ClassId, ComboId, SchoolState, Student, SubjectId, Teacher, TimetableCell } from '../types';
+import type { AfternoonMode, ClassId, ComboId, ISODate, SchoolState, ScoredSubjectId, Student, SubjectId, Teacher, TimetableCell } from '../types';
 import type { ActionResult } from './actions';
 import { groupByClass } from './classLife';
 import { Rng } from './rng';
-import { FLAG_SLOT, PERIODS_PER_DAY, classHourSlot, slotOf } from './timetable';
+import { coachSlots } from './teamCore';
+import { FLAG_SLOT, PERIODS_PER_DAY, TUTOR_PERIODS, classHourSlot, mondayOf, slotOf } from './timetable';
 
 export const CELLS = 6 * PERIODS_PER_DAY;
 export const WEEKDAY_NAMES = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'] as const;
@@ -17,23 +18,26 @@ export const slotLabel = (slot: number): string => {
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 const weekdaySlots = (days: readonly number[], periods: readonly number[]) => days.flatMap((d) => periods.map((p) => slotOf(d, p)));
-/** Bốn khối giờ xếp riêng, khớp với bốn cột `weekly` của môn học. */
+/** Hai khối giờ chính khóa xếp riêng, khớp với hai cột `weekly` của môn học. */
 const SECTIONS: readonly (readonly number[])[] = [
   weekdaySlots(range(5), range(5)).filter((s) => s !== FLAG_SLOT),
-  weekdaySlots(range(5), [5, 6]),
-  weekdaySlots(range(5), [7]),
-  weekdaySlots([5], range(5)),
+  weekdaySlots([5], range(4)),
 ];
+/** Các ô buổi chiều có thể mở phụ đạo. */
+const TUTOR_SLOTS = weekdaySlots(range(5), TUTOR_PERIODS);
+export const isTutorSlot = (slot: number): boolean => TUTOR_SLOTS.includes(slot);
 /** Ô có thật sự được dạy với cách tổ chức hiện tại không. */
 export function slotActive(slot: number, mode: AfternoonMode, saturday: boolean): boolean {
-  if (slot === FLAG_SLOT || slot === classHourSlot({ afternoonMode: mode, saturdayMorningClasses: saturday })) return false;
+  if (slot === FLAG_SLOT || slot === classHourSlot({ saturdayMorningClasses: saturday })) return false;
   const weekday = Math.floor(slot / PERIODS_PER_DAY), period = slot % PERIODS_PER_DAY;
-  if (weekday === 5) return saturday && period < 5;
-  return period < 5 || (mode === 'chinh_khoa' && period < 7) || mode === 'tang_cuong';
+  return weekday === 5 ? saturday && period < 5 : period < 5 || (mode !== 'tu_do' && period < 7);
 }
+/** Số buổi phụ đạo mỗi tuần của một lớp theo từng chế độ. */
+export const TUTOR_DAYS: Record<AfternoonMode, number> = { tu_do: 0, chinh_khoa: 3, tang_cuong: 5 };
 
 /** Thỉnh giảng và Hiệu phó chỉ dạy ít tiết mỗi tuần. */
 export const periodCap = (t: Pick<Teacher, 'id' | 'contract'>, posts: SchoolState['posts'] = {}): number => (t.contract.kind === 'thinh_giang' ? GAME_CONFIG.career.guestPeriods : posts.hieu_pho_cm === t.id || posts.hieu_pho_pt === t.id ? GAME_CONFIG.posts.deputyPeriods : CELLS);
+export type Needs = Partial<Record<ClassId, readonly ScoredSubjectId[]>>;
 interface Lesson { classId: ClassId; subject: SubjectId; teacherId: string | null }
 
 /**
@@ -41,11 +45,11 @@ interface Lesson { classId: ClassId; subject: SubjectId; teacherId: string | nul
  * Chia người dạy theo tải trước, rồi tô màu cạnh đồ thị hai phía lớp – giáo viên: mỗi màu là một tiết,
  * đổi màu theo đường xen kẽ nên luôn xếp vừa khi không ai quá số tiết của tuần.
  */
-export function buildTimetables(classes: readonly ClassId[], teachers: readonly Teacher[], seed: number, { posts = {}, combos = {} }: Partial<Pick<SchoolState, 'posts' | 'combos'>> = {}): Partial<Record<ClassId, TimetableCell[]>> {
+export function buildTimetables(classes: readonly ClassId[], teachers: readonly Teacher[], seed: number, { posts = {}, combos = {}, afternoonMode = 'chinh_khoa', needs = {}, away = new Set() }: Partial<Pick<SchoolState, 'posts' | 'combos' | 'afternoonMode'>> & { needs?: Needs; away?: ReadonlySet<string> } = {}): Partial<Record<ClassId, TimetableCell[]>> {
   const rng = new Rng(seed ^ 0x51ab3c7);
   const out: Partial<Record<ClassId, TimetableCell[]>> = {};
   for (const c of classes) out[c] = range(CELLS).map(() => ({ subject: null, teacherId: null }));
-  const load = new Map<string, number[]>(teachers.map((t) => [t.id, [0, 0, 0, 0]]));
+  const load = new Map<string, number[]>(teachers.map((t) => [t.id, [0, 0]]));
   const total = (t: Teacher) => (load.get(t.id) ?? []).reduce((a, b) => a + b, 0);
   const sections: Lesson[][] = SECTIONS.map(() => []);
 
@@ -71,8 +75,51 @@ export function buildTimetables(classes: readonly ClassId[], teachers: readonly 
   }
   sections.forEach((lessons, i) => colorLessons(out, rng.shuffle(lessons), SECTIONS[i] as readonly number[]));
   polish(out, rng);
+  planTutoring(out, teachers, { posts, afternoonMode, needs, away });
   return out;
 }
+
+/** Thứ tự ưu tiên phụ đạo của một lớp: môn nào cả lớp đang yếu thì trước, ba môn thi chung nhỉnh hơn một chút. */
+export function tutorNeeds(state: Pick<SchoolState, 'students' | 'combos'>): Needs {
+  const out: Needs = {};
+  for (const [classId, mates] of groupByClass(state.students)) {
+    const field = state.combos[classId] ? getCombo(state.combos[classId] as ComboId).field : null;
+    const lack = (id: ScoredSubjectId) => mean(mates.map((s) => s.mastery[scoredIndex(id)] ?? 5)) - (id === 'toan' || id === 'van' || id === 'anh' ? 1.1 : getSubject(id).field === field ? 0.6 : 0);
+    out[classId] = [...SCORED_SUBJECTS].map((id) => ({ id, n: lack(id) })).sort((a, b) => a.n - b.n).map((x) => x.id);
+  }
+  return out;
+}
+/** Xếp phụ đạo buổi chiều: mỗi buổi một môn, hai tiết liền; các lớp lệch ngày nhau để thầy cô xoay được. */
+function planTutoring(out: Partial<Record<ClassId, TimetableCell[]>>, teachers: readonly Teacher[], { posts, afternoonMode, needs, away }: { posts: SchoolState['posts']; afternoonMode: AfternoonMode; needs: Needs; away: ReadonlySet<string> }): void {
+  const count = TUTOR_DAYS[afternoonMode], load = new Map<string, number>(), taken = new Set<string>();
+  if (count === 0) return;
+  for (const cells of Object.values(out)) for (const c of cells ?? []) if (c.teacherId) load.set(c.teacherId, (load.get(c.teacherId) ?? 0) + 1);
+  (Object.keys(out) as ClassId[]).sort(compareClass).forEach((classId, i) => {
+    const cells = out[classId] as TimetableCell[], days = count === 5 ? range(5) : (i % 2 === 0 ? [0, 2, 4] : [1, 3, 4]).slice(0, count);
+    const staff = teachers.filter((t) => t.assignedClasses.includes(classId)), left = [...(needs[classId] ?? (['toan', 'anh', 'van', 'ly', 'hoa'] as const))];
+    for (const day of days) {
+      const slots = TUTOR_PERIODS.map((p) => slotOf(day, p)), free = (t: Teacher) => slots.every((s) => !taken.has(`${t.id}|${s}`) && !away.has(`${t.id}|${s}`)) && (load.get(t.id) ?? 0) + slots.length <= periodCap(t, posts);
+      const pick = left.slice(0, 7).flatMap((id) => { const t = staff.filter((x) => x.subjectGroup === getSubject(id).group && free(x)).sort((a, b) => (load.get(a.id) ?? 0) - (load.get(b.id) ?? 0))[0]; return t ? [{ id, t }] : []; })[0];
+      if (!pick) continue;
+      left.splice(left.indexOf(pick.id), 1);
+      load.set(pick.t.id, (load.get(pick.t.id) ?? 0) + slots.length);
+      for (const s of slots) { cells[s] = { subject: pick.id, teacherId: pick.t.id }; taken.add(`${pick.t.id}|${s}`); }
+    }
+  });
+}
+/** Mọi thứ cần để xếp lịch cho trường này. */
+const planFor = (state: SchoolState) => ({ posts: state.posts, combos: state.combos, afternoonMode: state.afternoonMode, needs: tutorNeeds(state), away: coachSlots(state) });
+export const freshTimetables = (state: SchoolState, seed: number, classes: readonly ClassId[] = activeClassIds(state)): SchoolState['timetables'] => buildTimetables(classes, state.teachers, seed, planFor(state));
+/** Đổi chế độ buổi chiều: chỉ xếp lại phụ đạo, các tiết sáng giữ nguyên. */
+export function setAfternoon(state: SchoolState, mode: AfternoonMode): ActionResult {
+  if (mode === state.afternoonMode) return { state, ok: true, message: 'Buổi chiều vẫn như cũ.' };
+  const next = { ...state, afternoonMode: mode }, timetables: SchoolState['timetables'] = {};
+  for (const [classId, cells] of Object.entries(state.timetables) as [ClassId, TimetableCell[]][]) timetables[classId] = cells.map((c, s) => (s % PERIODS_PER_DAY >= 5 ? { subject: null, teacherId: null } : c));
+  planTutoring(timetables, state.teachers, planFor(next));
+  return { state: { ...next, timetables, weekCells: {} }, ok: true, message: mode === 'tu_do' ? 'Buổi chiều các lớp được nghỉ.' : `Mỗi lớp phụ đạo ${TUTOR_DAYS[mode]} buổi chiều mỗi tuần.` };
+}
+/** Học hoặc nghỉ sáng Thứ 7; nghỉ thì Sinh hoạt lớp dời về tiết cuối sáng Thứ 6. */
+export const setSaturday = (state: SchoolState, on: boolean): ActionResult => ({ state: repairTimetables({ ...state, saturdayMorningClasses: on }), ok: true, message: on ? 'Thứ 7 học buổi sáng, tiết cuối là Sinh hoạt lớp.' : 'Thứ 7 được nghỉ, Sinh hoạt lớp dời về tiết 5 Thứ 6.' });
 
 /** Tô màu cạnh: mỗi tiết học là cạnh nối lớp với giáo viên, màu là ô giờ. */
 function colorLessons(out: Partial<Record<ClassId, TimetableCell[]>>, lessons: readonly Lesson[], slots: readonly number[]): void {
@@ -139,7 +186,7 @@ function polish(tables: Partial<Record<ClassId, TimetableCell[]>>, rng: Rng): vo
     if (!cells) continue;
     let score = penalty(cells);
     for (let i = 0; i < 500 && score > 0; i++) {
-      const section = SECTIONS[rng.chance(0.75) ? 0 : 1] as readonly number[];
+      const section = SECTIONS[0] as readonly number[];
       const s = rng.pick(section), t = rng.pick(section), x = cells[s] as TimetableCell, y = cells[t] as TimetableCell;
       if (s === t || x.subject === y.subject) continue;
       if ((x.teacherId !== y.teacherId) && ((x.teacherId && busy.has(`${x.teacherId}|${t}`)) || (y.teacherId && busy.has(`${y.teacherId}|${s}`)))) continue;
@@ -160,6 +207,15 @@ function polish(tables: Partial<Record<ClassId, TimetableCell[]>>, rng: Rng): vo
 // ---------------------------------------------------------------------------
 
 type Tables = Pick<SchoolState, 'timetables'>;
+/** Thời khóa biểu của mọi lớp trong tuần bắt đầu từ `monday`, đã gộp những tiết chỉ đổi riêng tuần ấy. */
+export function weekTables(state: Pick<SchoolState, 'timetables' | 'weekCells'>, monday: ISODate): SchoolState['timetables'] {
+  const out = { ...state.timetables };
+  for (const [classId, weeks] of Object.entries(state.weekCells) as [ClassId, Record<ISODate, Record<number, TimetableCell>>][]) {
+    const own = weeks[monday], base = out[classId];
+    if (own && base) out[classId] = base.map((c, s) => own[s] ?? c);
+  }
+  return out;
+}
 /** Lớp khác đang có giáo viên này ở đúng ô giờ đó. */
 export function clashAt(state: Tables, teacherId: string, slot: number, exceptClass: ClassId): ClassId | null {
   for (const [classId, cells] of Object.entries(state.timetables) as [ClassId, TimetableCell[]][]) if (classId !== exceptClass && cells[slot]?.teacherId === teacherId) return classId;
@@ -172,53 +228,71 @@ export function allClashes(state: Tables): { teacherId: string; slot: number; cl
   return [...seen].filter(([, list]) => list.length > 1).map(([key, classes]) => { const [teacherId = '', slot = '0'] = key.split('|'); return { teacherId, slot: Number(slot), classes }; });
 }
 
-const withCells = (state: SchoolState, classId: ClassId, patch: (cells: TimetableCell[]) => void): SchoolState => {
-  const cells = [...(state.timetables[classId] ?? range(CELLS).map((): TimetableCell => ({ subject: null, teacherId: null })))];
-  patch(cells);
-  return { ...state, timetables: { ...state.timetables, [classId]: cells } };
-};
+const EMPTY: TimetableCell = { subject: null, teacherId: null };
+/** Ghi các ô mới: `monday` là tuần chỉ đổi riêng, bỏ trống là đổi mọi tuần. */
+function withCells(state: SchoolState, classId: ClassId, changes: ReadonlyMap<number, TimetableCell>, monday?: ISODate): SchoolState {
+  if (monday) { const weeks = state.weekCells[classId] ?? {}; return { ...state, weekCells: { ...state.weekCells, [classId]: { ...weeks, [monday]: { ...weeks[monday], ...Object.fromEntries(changes) } } } }; }
+  const cells = [...(state.timetables[classId] ?? range(CELLS).map(() => EMPTY))], weekCells = { ...state.weekCells };
+  for (const [slot, cell] of changes) cells[slot] = cell;
+  // Đổi cho mọi tuần thì những chỗ đổi riêng ở đúng ô ấy hết hiệu lực.
+  if (weekCells[classId]) weekCells[classId] = Object.fromEntries(Object.entries(weekCells[classId] ?? {}).map(([week, own]) => [week, Object.fromEntries(Object.entries(own).filter(([slot]) => !changes.has(Number(slot))))]));
+  return { ...state, timetables: { ...state.timetables, [classId]: cells }, weekCells };
+}
+/** Bỏ các tuần đã qua. */
+export function pruneWeeks(state: SchoolState): SchoolState {
+  const monday = mondayOf(state.date), all = Object.entries(state.weekCells) as [ClassId, Record<ISODate, Record<number, TimetableCell>>][];
+  if (!all.some(([, weeks]) => Object.keys(weeks).some((w) => w < monday))) return state;
+  return { ...state, weekCells: Object.fromEntries(all.map(([id, weeks]) => [id, Object.fromEntries(Object.entries(weeks).filter(([w]) => w >= monday))])) };
+}
 const teacherName = (state: SchoolState, id: string | null) => state.teachers.find((t) => t.id === id)?.fullName ?? 'Giáo viên';
+/** Nhìn lịch theo một tuần: các hàm kiểm tra trùng giờ đọc đúng tuần đó. */
+export const inWeek = (state: SchoolState, monday?: ISODate): SchoolState => (monday && Object.keys(state.weekCells).length > 0 ? { ...state, timetables: weekTables(state, monday) } : state);
 
 /** Đặt môn và người dạy vào một ô. Trùng giờ thì chặn và nói rõ trùng với lớp nào. */
-export function setCell(state: SchoolState, classId: ClassId, slot: number, cell: TimetableCell): ActionResult {
+export function setCell(state: SchoolState, classId: ClassId, slot: number, cell: TimetableCell, monday?: ISODate): ActionResult {
   if (slot === FLAG_SLOT) return { state, ok: false, message: 'Tiết 1 Thứ 2 dành cho chào cờ, không xếp môn khác được.' };
   if (slot === classHourSlot(state)) return { state, ok: false, message: 'Tiết cuối tuần dành cho Sinh hoạt lớp với chủ nhiệm.' };
   if (cell.teacherId) {
-    const clash = clashAt(state, cell.teacherId, slot, classId);
+    const clash = clashAt(inWeek(state, monday), cell.teacherId, slot, classId);
     if (clash) return { state, ok: false, message: `${teacherName(state, cell.teacherId)} đang dạy lớp ${clash} vào ${slotLabel(slot)}.` };
+    if (coachSlots(state).has(`${cell.teacherId}|${slot}`)) return { state, ok: false, message: `${teacherName(state, cell.teacherId)} đang ôn đội tuyển vào ${slotLabel(slot)}.` };
   }
-  return { state: withCells(state, classId, (cells) => { cells[slot] = cell; }), ok: true, message: cell.subject ? `${slotLabel(slot)}: ${getSubject(cell.subject).name}.` : `${slotLabel(slot)}: tự học.` };
+  return { state: withCells(state, classId, new Map([[slot, cell]]), monday), ok: true, message: `${slotLabel(slot)}: ${cell.subject ? getSubject(cell.subject).name : isTutorSlot(slot) ? 'nghỉ' : 'tự học'}${monday ? ', riêng tuần này' : ''}.` };
 }
 /** Lý do không đổi được hai tiết của một lớp; `null` = đổi được. */
-export function swapProblem(state: SchoolState, classId: ClassId, a: number, b: number): string | null {
+export function swapProblem(input: SchoolState, classId: ClassId, a: number, b: number, monday?: ISODate): string | null {
+  const state = inWeek(input, monday);
   if (a === FLAG_SLOT || b === FLAG_SLOT) return 'Tiết chào cờ không đổi được.';
   if ([a, b].includes(classHourSlot(state))) return 'Tiết Sinh hoạt lớp không đổi được.';
-  const cells = state.timetables[classId];
+  const cells = state.timetables[classId], coaching = coachSlots(state);
   for (const [from, to] of [[a, b], [b, a]] as const) {
     const id = cells?.[from]?.teacherId;
     const clash = id ? clashAt(state, id, to, classId) : null;
     if (id && clash) return `${teacherName(state, id)} đang dạy lớp ${clash} vào ${slotLabel(to)}.`;
+    if (id && coaching.has(`${id}|${to}`)) return `${teacherName(state, id)} đang ôn đội tuyển vào ${slotLabel(to)}.`;
   }
   return null;
 }
-export function swapCells(state: SchoolState, classId: ClassId, a: number, b: number): ActionResult {
-  const problem = swapProblem(state, classId, a, b);
+export function swapCells(state: SchoolState, classId: ClassId, a: number, b: number, monday?: ISODate): ActionResult {
+  const problem = swapProblem(state, classId, a, b, monday), cells = inWeek(state, monday).timetables[classId];
   if (problem) return { state, ok: false, message: problem };
-  return { state: withCells(state, classId, (cells) => { [cells[a], cells[b]] = [cells[b] as TimetableCell, cells[a] as TimetableCell]; }), ok: true, message: `Đã đổi ${slotLabel(a)} với ${slotLabel(b)}.` };
+  return { state: withCells(state, classId, new Map([[a, cells?.[b] ?? EMPTY], [b, cells?.[a] ?? EMPTY]]), monday), ok: true, message: `Đã đổi ${slotLabel(a)} với ${slotLabel(b)}${monday ? ', riêng tuần này' : ''}.` };
 }
 
-export interface TeacherOption { teacher: Teacher; clash: ClassId | null; own: boolean; near: boolean }
+export interface TeacherOption { teacher: Teacher; /** Lớp đang bận dạy, hoặc 'đội tuyển'. */ clash: string | null; own: boolean; near: boolean }
 /** Người dạy được môn này ở lớp này, kèm lớp đang trùng giờ nếu có; đúng chuyên môn và đang rảnh đứng trước. */
-export function teacherOptions(state: SchoolState, classId: ClassId, slot: number, subject: SubjectDef): TeacherOption[] {
+export function teacherOptions(input: SchoolState, classId: ClassId, slot: number, subject: SubjectDef, monday?: ISODate): TeacherOption[] {
+  const state = inWeek(input, monday), coaching = coachSlots(state);
   return state.teachers
     .filter((t) => t.assignedClasses.includes(classId))
-    .map((teacher) => ({ teacher, clash: clashAt(state, teacher.id, slot, classId), own: teacher.subjectGroup === subject.group, near: isNearGroup(teacher.subjectGroup, subject.group) }))
+    .map((teacher) => ({ teacher, clash: clashAt(state, teacher.id, slot, classId) ?? (coaching.has(`${teacher.id}|${slot}`) ? 'đội tuyển' : null), own: teacher.subjectGroup === subject.group, near: isNearGroup(teacher.subjectGroup, subject.group) }))
     .sort((a, b) => Number(b.own) - Number(a.own) || Number(b.near) - Number(a.near) || Number(a.clash !== null) - Number(b.clash !== null) || b.teacher.stats.chuyenMon - a.teacher.stats.chuyenMon);
 }
 /** Những ô có thể đổi với `slot` mà không ai bị trùng giờ, gợi ý tối đa `limit` ô. */
-export function swapSuggestions(state: SchoolState, classId: ClassId, slot: number, limit = 4): number[] {
+export function swapSuggestions(input: SchoolState, classId: ClassId, slot: number, monday?: ISODate, limit = 4): number[] {
+  const state = inWeek(input, monday);
   const mine = state.timetables[classId]?.[slot]?.subject;
-  return (SECTIONS.find((s) => s.includes(slot)) ?? []).filter((s) => s !== slot && state.timetables[classId]?.[s]?.subject !== mine && swapProblem(state, classId, slot, s) === null).slice(0, limit);
+  return (SECTIONS.find((s) => s.includes(slot)) ?? TUTOR_SLOTS).filter((s) => s !== slot && state.timetables[classId]?.[s]?.subject !== mine && swapProblem(state, classId, slot, s) === null).slice(0, limit);
 }
 
 /** Đổi tổ hợp môn của một lớp: chỉ thay những tiết thừa bằng môn còn thiếu, phần còn lại của lịch giữ nguyên. */
@@ -256,7 +330,7 @@ export function arrangeTimetables(state: SchoolState): ActionResult {
   const classes = activeClassIds(state);
   if (classes.length === 0) return { state, ok: false, message: 'Chưa có lớp nào để xếp.' };
   const salt = Number(state.date.replaceAll('-', '')) + Math.round(state.minuteOfDay);
-  return { state: { ...state, timetables: buildTimetables(classes, state.teachers, state.seed ^ salt, state) }, ok: true, message: `Đã xếp thời khóa biểu cho ${classes.length} lớp, không ai trùng giờ.` };
+  return { state: { ...state, timetables: freshTimetables(state, state.seed ^ salt, classes), weekCells: {} }, ok: true, message: `Đã xếp thời khóa biểu cho ${classes.length} lớp, không ai trùng giờ.` };
 }
 
 /**
@@ -265,9 +339,9 @@ export function arrangeTimetables(state: SchoolState): ActionResult {
  */
 export function repairTimetables(state: SchoolState): SchoolState {
   const classes = activeClassIds(state);
-  if (classes.some((c) => state.timetables[c]?.length !== CELLS)) return { ...state, timetables: buildTimetables(classes, state.teachers, state.seed + classes.length, state) };
+  if (classes.some((c) => state.timetables[c]?.length !== CELLS)) return { ...state, timetables: freshTimetables(state, state.seed + classes.length, classes), weekCells: {} };
   const known = new Map(state.teachers.map((t) => [t.id, t]));
-  const busy = new Set<string>();
+  const coaching = coachSlots(state), busy = new Set<string>(coaching);
   const timetables: SchoolState['timetables'] = {};
   let changed = Object.keys(state.timetables).length !== classes.length;
   const count = new Map<string, number>();
@@ -280,17 +354,19 @@ export function repairTimetables(state: SchoolState): SchoolState {
       const subject = getSubject(cell.subject), current = cell.teacherId ? known.get(cell.teacherId) : undefined;
       // Người dạy quá số tiết được giao thì nhường bớt, miễn là có người nhận.
       const over = current !== undefined && (count.get(current.id) ?? 0) > periodCap(current, state.posts);
-      if (current && !over && current.subjectGroup === subject.group && current.assignedClasses.includes(classId)) return;
+      const called = current !== undefined && coaching.has(`${current.id}|${slot}`);
+      if (current && !over && !called && current.subjectGroup === subject.group && current.assignedClasses.includes(classId)) return;
       const free = staff.filter((t) => !busy.has(`${t.id}|${slot}`) && (count.get(t.id) ?? 0) < periodCap(t, state.posts));
       const main = free.find((t) => t.subjectGroup === subject.group && cells.some((o) => o.subject === cell.subject && o.teacherId === t.id));
-      const keep = current?.assignedClasses.includes(classId) ? current : undefined, stay = over ? undefined : keep;
+      const keep = !called && current?.assignedClasses.includes(classId) ? current : undefined, stay = over ? undefined : keep;
       const near = stay && isNearGroup(stay.subjectGroup, subject.group) ? stay : free.find((t) => isNearGroup(t.subjectGroup, subject.group));
       // Quá tiết mà chỉ còn người trái tổ nhận thì vẫn để người đúng tổ dạy.
       const next = main ?? free.find((t) => t.subjectGroup === subject.group) ?? near ?? (keep?.subjectGroup === subject.group ? keep : undefined) ?? stay ?? free[0] ?? keep ?? null;
       if ((next?.id ?? null) === cell.teacherId) return;
-      if (cell.teacherId) { busy.delete(`${cell.teacherId}|${slot}`); count.set(cell.teacherId, (count.get(cell.teacherId) ?? 1) - 1); }
+      if (cell.teacherId) { if (!called) busy.delete(`${cell.teacherId}|${slot}`); count.set(cell.teacherId, (count.get(cell.teacherId) ?? 1) - 1); }
       if (next) { busy.add(`${next.id}|${slot}`); count.set(next.id, (count.get(next.id) ?? 0) + 1); }
-      cells[slot] = { subject: cell.subject, teacherId: next?.id ?? null };
+      // Buổi phụ đạo không còn ai dạy thì cho lớp nghỉ, không bắt ngồi tự học.
+      cells[slot] = next === null && isTutorSlot(slot) ? { subject: null, teacherId: null } : { subject: cell.subject, teacherId: next?.id ?? null };
       changed = true;
     });
     timetables[classId] = cells;
@@ -309,13 +385,14 @@ export function weeklyPeriods(state: Pick<SchoolState, 'timetables' | 'teachers'
   return load;
 }
 /** Số tiết từng môn của một lớp so với mức chuẩn. */
-export function subjectCounts(state: SchoolState, classId: ClassId): { subject: SubjectDef; count: number; standard: number }[] {
+export function subjectCounts(state: SchoolState, classId: ClassId): { subject: SubjectDef; count: number; standard: number; extra: number }[] {
   const active = range(CELLS).filter((s) => slotActive(s, state.afternoonMode, state.saturdayMorningClasses));
-  // Tiết cuối tuần nhường cho Sinh hoạt lớp nên môn nằm ở ô đó bớt một tiết.
+  // Thứ 7 nghỉ thì tiết 5 Thứ 6 nhường cho Sinh hoạt lớp, môn nằm ở ô đó bớt một tiết.
   const given = state.timetables[classId]?.[classHourSlot(state)]?.subject;
   return planOf(state.combos[classId]).map((subject) => ({
     subject,
-    count: active.filter((s) => state.timetables[classId]?.[s]?.subject === subject.id).length,
-    standard: subject.weekly[0] + (state.afternoonMode === 'tu_do' ? 0 : subject.weekly[1]) + (state.afternoonMode === 'tang_cuong' ? subject.weekly[2] : 0) + (state.saturdayMorningClasses ? subject.weekly[3] : 0) - (given === subject.id ? 1 : 0),
+    count: active.filter((s) => !isTutorSlot(s) && state.timetables[classId]?.[s]?.subject === subject.id).length,
+    standard: subject.weekly[0] + (state.saturdayMorningClasses ? subject.weekly[1] : 0) - (given === subject.id ? 1 : 0),
+    extra: state.afternoonMode === 'tu_do' ? 0 : TUTOR_SLOTS.filter((s) => state.timetables[classId]?.[s]?.subject === subject.id).length,
   }));
 }

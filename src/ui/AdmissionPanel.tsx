@@ -194,7 +194,7 @@ function Season({ school }: { school: SchoolState }) {
   );
   return (
     <div className="stack">
-      {admission?.status === 'done' && <p className="notice"><span>Đã nhận <b>{admission.accepted.length} em</b> cho năm học {admission.year}–{admission.year + 1}, trung bình đầu vào {formatMark(mean(admission.accepted.map((s) => s.entryAverage)))}. Các em nhập học ngày 01/09.</span></p>}
+      {admission?.status === 'done' && <p className="notice"><span>Đã nhận <b>{admission.accepted.length} em</b> cho năm học {admission.year}–{admission.year + 1}, trung bình đầu vào {formatMark(mean(admission.accepted.map((s) => s.entryAverage)))}. {school.date < `${admission.year}-09-01` ? 'Các em nhập học ngày 01/09.' : 'Các em đã vào học từ 01/09.'}</span></p>}
       {admission?.status === 'skipped' && <p className="notice">Năm nay trường không tuyển khối 10.</p>}
       {admission?.status === 'closed' && <p className="warn">Quá hạn 05/08 mà thiếu phòng học, năm nay không có khối 10 mới.</p>}
       {countdown && <div className="warn"><p><b>Còn {countdown.days} ngày để xây phòng học cho khối mới!</b> Thiếu {countdown.missing} phòng.</p><button type="button" className="btn btn-small" onClick={toBuild}>Mở bảng Xây dựng</button></div>}

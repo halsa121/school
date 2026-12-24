@@ -32,7 +32,7 @@ export const GAME_CONFIG = {
   // --- Mô phỏng học tập (thang 10) ---
   learning: {
     /** Tiến bộ tối đa của một môn trong một năm học đủ tiết chuẩn. */
-    perYear: 1.42,
+    perYear: 1.16,
     schoolWeeks: 34,
     /** Trần sức học theo bậc tiềm năng 1–5; môn thuộc thiên hướng được cộng thêm. */
     ceiling: [6.7, 7.5, 8.2, 8.9, 9.5],
@@ -43,7 +43,7 @@ export const GAME_CONFIG = {
     bestCeiling: 0.5,
     bestPace: 1.12,
     /** Giáo viên giỏi và phòng tốt nâng trần thêm tối đa chừng này. */
-    supportCeiling: 0.5,
+    supportCeiling: 0.4,
     /** Khoảng cách tới trần mà từ đó tiến bộ chậm dần. */
     easing: 2.6,
     /** Kiến thức lớp trên khó hơn nên sức học tụt lại chừng này khi lên lớp. */
@@ -109,12 +109,12 @@ export const GAME_CONFIG = {
   daily: {
     /** Nhóm chiều cộng vào sức học mỗi ngày. */
     clubLift: 0.005,
-    happiness: { base: 41, homeroomInspire: 0.12, perLevel: 0.12, noToilet: -8, teachers: 0.16, friends: 0.1, drift: 0.045, afternoon: { chinh_khoa: 0, tang_cuong: -6, tu_do: 4 }, exam: -2, hot: -2.5 },
+    happiness: { base: 36, homeroomInspire: 0.12, perLevel: 0.12, noToilet: -8, teachers: 0.16, friends: 0.1, drift: 0.045, afternoon: { chinh_khoa: 0, tang_cuong: -5, tu_do: 4 }, saturdayOff: 1.5, exam: -2, hot: -2.5 },
     /** Uy tín nhích rất chậm về mức xứng đáng: thành tích các kỳ thi, hạnh phúc, truyền miệng. Tụt thì nhanh hơn. */
     reputation: { base: 12, achievement: 0.6, happiness: 0.35, wordOfMouth: 0.25, perLevel: 0.5, competition: -2, max: 130, drift: 0.0004, fall: 0.004 },
   },
-  /** Tiết chiều: số tiết và hiệu quả so với tiết sáng. */
-  afternoonLessons: { chinh_khoa: { periods: 2, power: 0.7 }, tang_cuong: { periods: 3, power: 0.85 }, tu_do: { periods: 0, power: 0 } },
+  /** Một tiết phụ đạo buổi chiều bằng bấy nhiêu tiết sáng, chưa kể em yếu được kèm kỹ hơn. */
+  tutoring: 0.6,
   teacher: { staminaPerPeriod: 3, staminaRecover: 5, roomRecover: [8, 12, 16], growthPerDay: 0.012, quitBelow: 25, severanceMonths: 1 },
   /** Tuổi nghề, hợp đồng, nghỉ hưu và thôi việc của giáo viên. */
   career: {
@@ -198,10 +198,10 @@ export const GAME_CONFIG = {
   },
   /** Cá tính đổi theo thời gian: hai môn cao vượt `skew` điểm là học lệch; mỗi em nghỉ `rest` ngày giữa hai lần đổi; còn lại là khả năng mỗi tháng. */
   traits: { skew: 1.15, rest: 120, debate: 0.3, mentor: 0.12, closeFrom: 68, inspireFrom: 62, replace: 0.35, open: 0.05, fall: 1.2 },
-  contest: { minimum: 7.6, prizes: [9.35, 8.95, 8.6, 8.25], eliteFrom: 13, eliteBar: 0.9 },
+  contest: { minimum: 7.6, prizes: [9.7, 9.25, 8.8, 8.4], eliteFrom: 13, eliteBar: 0.45 },
   /** Đội tuyển ba cấp: điều kiện dự chọn, sức các trường bạn, ôn chiều và cái giá của đặc cách. */
   teams: {
-    mark10: 7.5, mark11: 8.2, luck: 1.1, spare: 3, early: 30, hostLevel: 14, host: 0.22, rival: [8.75, 8.3], rivalSpread: 1.5,
+    mark10: 7.8, mark11: 8.4, luck: 1.1, spare: 3, early: 30, hostLevel: 14, host: 0.22, rival: [9.15, 8.7], rivalSpread: 1.5,
     lift: 0.011, insight: 0.9, stamina: 1.6, ill: 0.012, strain: 0.012, strainMax: 0.25, leave: [1, 1.3, 1.65], gap: [0, 0.25, 0.5], catchUp: 0.02, tutorFee: 60_000,
   },
   /** Lớp chọn mũi nhọn: bài thi riêng, học nhanh hơn, năng khiếu lộ sớm hơn. */
@@ -226,7 +226,7 @@ export const GAME_CONFIG = {
   /** Phí nhập học thu một lần khi chốt danh sách, tính theo số tháng học phí. */
   enrollmentFeeMonths: 1,
   /** Trường càng lớn càng tốn học liệu, phúc lợi, thuế: % học phí, tính từ cấp `fromLevel`. */
-  operating: { fromLevel: 5, percentPerLevel: 5, maxPercent: 70 },
+  operating: { fromLevel: 5, percentPerLevel: 6, maxPercent: 76 },
   canteenIncomePerStudent: [4_000, 7_000, 11_000],
   parkingIncomePerStudent: [1_000, 2_000, 3_500],
   dormIncomePerBed: [500_000, 800_000, 1_200_000],

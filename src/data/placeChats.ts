@@ -108,6 +108,9 @@ export const TIME_CHATS: Readonly<Record<ChatTime, Chats>> = {
     ['Viết lưu bút cho tớ đi.', 'Viết mấy dòng?', 'Mấy trang cũng được, tớ chừa sẵn rồi.'],
   ],
   lop_10: [
+    ['Cậu tìm được phòng thực hành chưa?', 'Hôm qua tớ đi nhầm sang phòng giáo viên.', 'Rồi sao?', 'Tớ chào mọi người, xong đi giật lùi ra.'],
+    ['Lớp mình có mấy bạn cùng trường cũ với cậu?', 'Mỗi tớ thôi. Hôm đầu ăn trưa một mình.', 'Sao không gọi tớ?', 'Hôm đó tớ đã biết cậu là ai đâu.'],
+    ['Cậu nhớ hết tên cả lớp chưa?', 'Còn thiếu hai bạn bàn cuối.', 'Hỏi luôn đi, để cuối năm mới hỏi thì kỳ lắm.'],
     ['Học cấp ba khác cấp hai nhiều quá.', 'Khác nhất là cái cặp nặng gấp đôi.', 'Mà vui hơn. Có cậu ngồi cạnh nữa.'],
     ['Phòng thực hành ở đâu nhỉ, tớ đi lạc hai lần rồi.', 'Cứ đi theo tớ.', 'Cậu biết đường à?', 'Không, nhưng lạc hai người đỡ sợ.'],
   ],

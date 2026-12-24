@@ -9,7 +9,7 @@ import { newRng } from '../src/engine/rng';
 import { attendees } from '../src/engine/societies';
 import { parseSave, serialize } from '../src/engine/storage';
 import { excused, membersOf, onLeave, prizeOf, seasonOf, teamDay } from '../src/engine/teamCore';
-import { candidates, closeSquads, holdSelection, makeUpDay, provinceRound, quotaOf, selectionProblem, setLeave, setPerWeek, setTutor, teamMorning, trainTeams } from '../src/engine/teams';
+import { candidates, closeSquads, holdSelection, makeUpDay, provinceRound, quotaOf, selectionProblem, setLeave, setTutor, toggleSlot, teamMorning, trainTeams } from '../src/engine/teams';
 import type { SchoolState, Squad, Student } from '../src/types';
 import { addDays } from '../src/utils/date';
 import { ActorSystem } from '../src/engine/actors';
@@ -106,6 +106,7 @@ describe('vòng chọn', () => {
 function sprint(leave: 1 | 2 | 3, date = '2026-12-09'): { s: SchoolState; q: Squad; ids: string[] } {
   let s = provinceRound(at(teamMorning(at(gifted(TINH, '2026-03-12', 16, 40, 9.3), '2026-09-14')).state, '2026-09-26')).state;
   s = setLeave(s, squadOf(s, 'quoc_gia').id, leave).state;
+  s = { ...s, teams: { ...s.teams, squads: s.teams.squads.map((x) => ({ ...x, slots: [0, 2, 4].map((day) => ({ day, half: 'chieu' as const, room: null })) })) } };
   const q = squadOf(s, 'quoc_gia');
   return { s: at(s, date), q, ids: membersOf(q) };
 }
@@ -172,11 +173,11 @@ describe('ngày thi thật', () => {
 describe('bản lưu', () => {
   it('giữ nguyên đội tuyển; bản cũ chưa có thì để trống', () => {
     const { s } = sprint(2), back = parseSave(serialize(s)); expect(back.ok && back.data.school.teams).toEqual(s.teams);
-    const raw = JSON.parse(serialize(s)); delete raw.school.teams; const old = parseSave(JSON.stringify(raw)); expect(old.ok && old.data.school.teams).toEqual({ squads: [], held: {}, makeup: {}, tutor: false });
+    const raw = JSON.parse(serialize(s)); delete raw.school.teams; const old = parseSave(JSON.stringify(raw)); expect(old.ok && old.data.school.teams).toEqual({ squads: [], held: {}, makeup: {}, tutor: false, home: null, picks: {} });
   });
   it('chạy từ vòng chọn tới sau kỳ thi cấp Tỉnh, đội có tiến độ và khép lại', () => {
     const s = playUntil({ ...at(gifted(HUYEN, '2026-12-08', 8), '2027-01-04'), dayOpened: true }, '2027-03-14'), q = squadOf(s, 'tinh');
     expect(q.done).toBe(true); expect(q.sessions).toBeGreaterThan(12); expect(Math.max(...q.entries.map((e) => e.prep))).toBeGreaterThan(0.3);
-    expect(setPerWeek(s, q.id, 5).ok).toBe(false); expect(candidates(s, 'tinh', 'toan', null).length).toBeGreaterThan(0);
+    expect(toggleSlot(s, q.id, 1, 'toi').ok).toBe(false); expect(candidates(s, 'tinh', 'toan', null).length).toBeGreaterThan(0);
   });
 });

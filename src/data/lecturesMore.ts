@@ -2,7 +2,7 @@ import type { LessonId } from '../types';
 import type { Lecture } from './lectures';
 
 type Row = readonly [title: string, grade: 10 | 11 | 12, explain: readonly string[], ask: string, right: string, wrong: string, close: string];
-const rows = (list: readonly Row[]): readonly Lecture[] => list.map(([title, grade, explain, ask, right, wrong, close]) => ({ title, grade, explain, ask, right, wrong, close }));
+export const rows = (list: readonly Row[]): readonly Lecture[] => list.map(([title, grade, explain, ask, right, wrong, close]) => ({ title, grade, explain, ask, right, wrong, close }));
 
 /** Những bài giảng bổ sung, mỗi môn mỗi khối thêm một bài để cả năm không nghe đi nghe lại. */
 export const MORE_LECTURES: Record<LessonId, readonly Lecture[]> = {

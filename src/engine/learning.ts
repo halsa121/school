@@ -4,7 +4,7 @@ import { rents } from './lodging';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { academicStartYear, semesterIndex } from '../data/calendarVN';
 import { countsAs, scaled } from '../data/rooms';
-import { EXAM_TIMETABLE, SCORED_SUBJECTS, getSubject, isNearGroup, scoredIndex, type SubjectDef } from '../data/subjects';
+import { SCORED_SUBJECTS, getSubject, isNearGroup, scoredIndex, type SubjectDef } from '../data/subjects';
 import { sumEffect, sumTraitPercent } from '../data/traits';
 import type { BookLine, ClassId, FeedItem, MarkKind, RoomTypeId, SchoolState, SemesterBook, Student, SubjectId, SubjectMarks, Teacher } from '../types';
 import { addDays, diffDays } from '../utils/date';
@@ -16,7 +16,7 @@ import { eyeOf, noticeMark, setting } from './insight';
 import { inStream } from './elite';
 import { sweethearts } from './relations';
 import { newRng, type Rng } from './rng';
-import { calendarOf, dayKindOf, lessonsAt, subjectOfLesson, type Lesson, finalExamNear, papersOn } from './timetable';
+import { calendarOf, commonTestOn, lessonsAt, testsAt, subjectOfLesson, type Lesson, finalExamNear, papersOn } from './timetable';
 import { lasts } from './lasting';
 import { examLift } from './exams';
 import { isCold, isHot, isRaining, weatherToday } from './weather';
@@ -25,7 +25,7 @@ import { S as CLB, societyOn } from './societyCore';
 import { teachingLift } from './posts';
 import { excused, onLeave, teamDay } from './teamCore';
 import { service } from './workers';
-import { fileLines, writeLine } from './classBook';
+import { fileLines, testLine, writeLine } from './classBook';
 import { coldSick, policyTotal } from './policies';
 import { comboOf } from '../data/combos';
 
@@ -82,7 +82,7 @@ export function lessonGain(student: Student, subject: SubjectDef, teacher: Teach
   const { tier, lean } = student.potential;
   const talent = (L.pace[tier - 1] ?? 1) * (student.best === subject.id ? L.bestPace : 1) * (1 + (lean === subject.field ? L.leanPace : lean === 'toan_dien' ? L.leanPace * 0.4 : 0)) * (1 + sumEffect(student.traits, 'learn', (e) => (e.field === subject.field || e.field === 'toan_dien' ? e.percent : 0)) / 100 + sumEffect(student.traits, 'learnSubject', (e) => (e.subject === subject.id ? e.percent : 0)) / 100);
   const space = clamp((ceilingOf(student, subject, teacher, classroomLevel) - now) / L.easing, 0, 1);
-  const lessons = (subject.weekly[0] + subject.weekly[1]) * L.schoolWeeks;
+  const lessons = Math.max(1, subject.weekly[0] + subject.weekly[1]) * L.schoolWeeks;
   return (L.perYear / lessons) * teachingFactor(teacher, subject) * room * talent * (1 + driving * L.driveBonus) * (1 + extraPercent / 100) * space;
 }
 
@@ -167,9 +167,18 @@ export function sportPower(state: SchoolState, minute: number): number {
   if (state.rooms.some((r) => r.type === 'nha_the_chat')) return S.gym;
   return isRaining(w, minute) || isHot(w) ? (bestRoom(state, 'hoi_truong') > 0 ? S.hall : S.indoors) : 1;
 }
+/** Tiết làm bài 45 phút: chấm điểm cả trường và ghi vào Sổ đầu bài, không học bài mới. */
+function sitTest(state: SchoolState, period: number, lessons: readonly Lesson[]): PeriodResult {
+  const out = runCommonTest(state, undefined, period), mates = groupByClass(state.students);
+  const lines = lessons.flatMap((l): [ClassId, BookLine][] => { const subject = subjectOfLesson(l), list = mates.get(l.classId) ?? []; return subject && list.length > 0 ? [[l.classId, testLine(state, { classId: l.classId, subject: subject.id, teacher: l.teacher, period, mates: list, present: list.filter((s) => !isAbsent(state, s)) })]] : []; });
+  return { ...out, state: fileLines(out.state, lines) };
+}
+/** Phụ đạo giúp em yếu nhiều hơn em đã vững. */
+const tutorShare = (mastery: number): number => clamp(1.55 - (mastery - 4) * 0.17, 0.45, 1.55);
 /** Diễn ra một tiết của cả trường: học, kiểm tra miệng, 15 phút, và giáo viên tốn sức. */
 export function runPeriod(state: SchoolState, period: number, power: number): PeriodResult {
-  const lessons = lessonsAt(state, state.date, period);
+  const all = lessonsAt(state, state.date, period), lessons = all.filter((l) => !l.test);
+  if (all.length > 0 && lessons.length === 0) return sitTest(state, period, all);
   if (lessons.length === 0) return { state, feed: [] };
   const feed: FeedItem[] = [];
   const rng = newRng(state, 40 + period);
@@ -209,7 +218,7 @@ export function runPeriod(state: SchoolState, period: number, power: number): Pe
       const driving = Math.sign(driveDays(s, state.date));
       const pair = mate && (mate.mastery[index] ?? 0) - (s.mastery[index] ?? 0) >= 1 ? M.strongPair * 100 : 0;
       const conflict = mate !== undefined && inConflict(s, mate);
-      const gain = lessonGain(s, subject, lesson.teacher, level, extra + pair + (rough ? sumEffect(s.traits, 'weather', (e) => e.percent) : 0) + (conflict ? -8 : 0) + (combo && combo.field === subject.field && s.potential.lean === combo.field ? GAME_CONFIG.combos.leanLift : 0), driving) * (subject.group === 'the_chat' ? outside : 1) * power;
+      const gain = lessonGain(s, subject, lesson.teacher, level, extra + pair + (rough ? sumEffect(s.traits, 'weather', (e) => e.percent) : 0) + (conflict ? -8 : 0) + (combo && combo.field === subject.field && s.potential.lean === combo.field ? GAME_CONFIG.combos.leanLift : 0), driving) * (subject.group === 'the_chat' ? outside : 1) * power * (afternoon ? tutorShare(s.mastery[index] ?? 0) : 1);
       let next: Student = { ...s, mastery: s.mastery.map((m, i) => (i === index ? Math.min(10, m + gain) : m)) };
       const kind: MarkKind | null = quiz ? 'p15' : called.has(s.id) ? 'mieng' : null;
       if (kind) {
@@ -252,21 +261,13 @@ function tire(state: SchoolState, lessons: readonly Lesson[], rooms: ReadonlyMap
 // ---------------------------------------------------------------------------
 
 /** Môn thi hôm nay của đợt kiểm tra chung đang diễn ra; `null` nếu không có bài nào. */
-export function commonTestToday(state: Pick<SchoolState, 'date' | 'saturdayMorningClasses'>): { kind: 'p45' | 'cuoi_ky'; subjects: number[]; last: boolean; name: string; semester: 0 | 1 } | null {
+export function commonTestToday(state: Pick<SchoolState, 'date' | 'saturdayMorningClasses'> & Partial<Pick<SchoolState, 'teams'>>): { kind: 'p45' | 'cuoi_ky'; subjects: number[]; last: boolean; name: string; semester: 0 | 1 } | null {
   const entry = calendarOf(state.date).find((e) => e.kind === 'thi' && e.schoolOpen && state.date >= e.start && state.date <= e.end);
   if (!entry) return null;
   const papers = papersOn(state.date), final = papers && finalExamNear(state.date);
   if (final) return { kind: 'cuoi_ky', subjects: papers.map(scoredIndex), last: state.date === entry.end, name: entry.name, semester: final.semester };
-  const days: string[] = [];
-  for (let d = entry.start; d <= entry.end; d = addDays(d, 1)) if (['school', 'half'].includes(dayKindOf(d, state.saturdayMorningClasses))) days.push(d);
-  // Đợt thi dài hơn lịch thi thì các ngày dư là ngày học thường.
-  days.splice(EXAM_TIMETABLE.length);
-  const at = days.indexOf(state.date);
-  if (at < 0) return null;
-  const last = at === days.length - 1;
-  const subjects = last ? SCORED_SUBJECTS.map((_, i) => i).filter((i) => i >= 0 && !EXAM_TIMETABLE.slice(0, at).some((day) => day.includes(SCORED_SUBJECTS[i] as never))) : (EXAM_TIMETABLE[at] ?? []).map((id) => scoredIndex(id));
-  if (subjects.length === 0) return null;
-  return { kind: 'p45', subjects, last, name: entry.name, semester: entry.id.endsWith('_2') ? 1 : 0 };
+  const test = commonTestOn(state, state.date);
+  return test && { kind: 'p45', subjects: test.subjects.map(scoredIndex), last: test.last, name: entry.name, semester: entry.id.endsWith('_2') ? 1 : 0 };
 }
 
 const markContext = (state: SchoolState, student: Student, rng: Rng, people: ReadonlyMap<string, Student>, extra: number): MarkContext => {
@@ -275,11 +276,14 @@ const markContext = (state: SchoolState, student: Student, rng: Rng, people: Rea
 };
 
 /** Cả trường làm bài cùng một giờ; thi cuối kỳ thì chấm từng môn (`paper`). Môn cuối cùng của học kỳ chốt luôn những đầu điểm còn thiếu. */
-export function runCommonTest(state: SchoolState, paper?: number): PeriodResult {
+export function runCommonTest(state: SchoolState, paper?: number, period?: number): PeriodResult {
   const today = commonTestToday(state);
   if (!today) return { state, feed: [] };
-  const test = paper === undefined ? today : { ...today, subjects: today.subjects.slice(paper, paper + 1), last: today.last && paper === today.subjects.length - 1 };
-  const rng = newRng(state, paper === undefined ? 11 : 48 + paper), room = paper === undefined ? null : examLift(state), people = new Map(state.students.map((s) => [s.id, s]));
+  // Đợt 45 phút: mỗi tiết làm bài của môn ghi trên thời khóa biểu.
+  const now = period === undefined ? null : testsAt(state, state.date, period).map(scoredIndex);
+  if (now && now.length === 0) return { state, feed: [] };
+  const test = now ? { ...today, subjects: now, last: today.last && now.includes(today.subjects.at(-1) ?? -1) } : paper === undefined ? today : { ...today, subjects: today.subjects.slice(paper, paper + 1), last: today.last && paper === today.subjects.length - 1 };
+  const rng = newRng(state, period !== undefined ? 90 + period : paper === undefined ? 11 : 48 + paper), room = paper === undefined ? null : examLift(state), people = new Map(state.students.map((s) => [s.id, s]));
   // Lớp phó học tập mở buổi ôn trước kỳ thi; đôi bạn cùng tiến kèm nhau cũng nhỉnh hơn chút.
   const review = new Map([...groupByClass(state.students)].map(([id, mates]) => [id, officerPower(state, id, 'lop_pho_hoc_tap', mates) * M.review]));
   const sweet = sweethearts(state), drilled = ruleTotal(state, 'test') + policyTotal(state, 'test') + roomEffect(state, 'phong_giao_vu', E.examMarks);

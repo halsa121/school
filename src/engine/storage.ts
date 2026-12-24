@@ -30,7 +30,8 @@ import { hashId } from './hash';
 import { backfillBooks } from './learning';
 import { DEFAULT_PLACE, getWard } from './place';
 import { Rng } from './rng';
-import { defaultCombos, repairTimetables } from './scheduler';
+import { defaultCombos, freshTimetables, repairTimetables } from './scheduler';
+import { settleSquads } from './teamTable';
 import { ensureWishes } from './wishes';
 import { SLOTS, YARD_SLOT, getSlot, inFrame } from './worldLayout';
 
@@ -257,6 +258,9 @@ function modernFame(school: { reputation: number; counters: SchoolState['counter
   };
 }
 
+/** Bản lưu cũ: xếp lại toàn bộ thời khóa biểu theo khung mới, rồi tìm giờ học cho từng đội tuyển. */
+const resettle = (school: SchoolState): SchoolState => settleSquads({ ...school, timetables: freshTimetables(school, school.seed) });
+
 /** Bổ sung mọi phần mới cho bản lưu cũ: điểm số, tiềm năng, địa phương, đồng phục, khung nhà, thời khóa biểu, chỗ ngồi. */
 function upgrade(data: SaveData): SaveData {
   const school = data.school as Omit<SchoolState, 'students' | 'alumni'> & { students: OldStudent[]; alumni: OldAlumni[] };
@@ -298,13 +302,14 @@ function upgrade(data: SaveData): SaveData {
     timetables: record(school.timetables, {}), seating: record(school.seating, {}), officers: officersOf(record(school.officers, {})), clubs: Array.isArray(school.clubs) ? school.clubs.filter((id) => CLUBS.some((c) => c.id === id)) : [],
     meeting: validMeeting(school.meeting) ? school.meeting : null, romances: Array.isArray(school.romances) ? school.romances.filter((r) => isObject(r) && isText(r.a) && isText(r.b) && [1, 2, 3, 4].includes(r.stage)) : [],
     eventLog: Array.isArray(school.eventLog) ? school.eventLog : [], principal: school.principal === 'nu' ? 'nu' : 'nam', rulesTerm: isText(school.rulesTerm) ? school.rulesTerm : null,
-    // Bản cũ bật học Thứ 7 bằng nút riêng, nay là một nội quy; khóa điện thoại đổi tên.
-    rules: RULES.map((r) => r.id).filter((id) => (Array.isArray(school.rules) && (school.rules as string[]).includes(id)) || (id === 'bo_tro_t7' && school.saturdayMorningClasses)),
+    // Khung lịch cũ chưa có Sinh hoạt lớp sáng Thứ 7: cả trường chuyển sang khung mới một lần.
+    saturdayMorningClasses: school.schedule === 2 ? school.saturdayMorningClasses : true, weekCells: record(school.weekCells, {}), schedule: 2,
+    rules: RULES.map((r) => r.id).filter((id) => (Array.isArray(school.rules) && (school.rules as string[]).includes(id))),
     emulation: record(school.emulation, { points: {}, flagClass: null, lastSummary: null }), speech: school.speech ?? null, treats: record(school.treats, {}), festivity: isObject(school.festivity) && isText(school.festivity.key) && [0, 1, 2].includes(school.festivity.tier) ? school.festivity : null,
     lastReport: school.lastReport && 'happinessDelta' in school.lastReport ? school.lastReport : null,
   };
   const staffed = modern ? next : refreshWorkerMarket({ ...next, workers: staffOldSchool(next) });
-  const ready = ensureWishes(repairTimetables(ensureSeating(modern ? staffed : defaultCombos(staffed))));
+  const seated = ensureSeating(modern ? staffed : defaultCombos(staffed)), ready = ensureWishes(school.schedule === 2 ? repairTimetables(seated) : resettle(seated));
   return { ...data, school: 'happiness' in school.dayStart && school.termAverage !== undefined ? ready : { ...ready, dayStart: snapshot(ready) } };
 }
 

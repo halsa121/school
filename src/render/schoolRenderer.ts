@@ -264,11 +264,9 @@ export class SchoolRenderer {
   /** Khung nhà: hành lang từng tầng, phòng, dầm sàn và mái, chỉ vẽ phần đang nhìn thấy. */
   private drawBuilding(ctx: CanvasRenderingContext2D, state: SchoolState, seen: (r: Rect) => boolean): void {
     const g = state.grounds, top = frameTop(g), right = frameRight(g), left = WORLD.roomsX - 9, wall = WORLD.corridorX - 16;
-    ctx.fillStyle = '#5a767c';
+    ctx.fillStyle = '#e9d5ad';
     ctx.fillRect(left, top - 4, right - left + 8, WORLD.baseY - top + 8);
-    ctx.fillStyle = '#3f545b';
-    ctx.fillRect(right + 5, top - 4, 3, WORLD.baseY - top + 8);
-    ctx.fillRect(left, WORLD.baseY + 2, right - left + 8, 2);
+    for (const { rect: r } of this.frameSlots) for (const x of [r.x - 9, r.x + r.w]) if (seen({ x, y: r.y, w: 11, h: r.h })) stamp(ctx, asset('canh/tru_phong', Art.paintPillar), x - 1, r.y);
     for (let f = 1; f <= g.floors; f++) {
       const y = WORLD.baseY - (f - 1) * FLOOR_STRIDE - ROOM_H;
       if (seen({ x: wall, y, w: 215, h: 230 })) stamp(ctx, asset(`canh/hanh_lang_${f % 3}`, () => Art.paintCorridor(f % 3)), wall, y);

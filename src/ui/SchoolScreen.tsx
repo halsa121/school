@@ -19,6 +19,7 @@ import { isAbsent } from '../engine/learning';
 import { levelUpStatus } from '../engine/progression';
 import { deadlineCountdown } from '../engine/summer';
 import { isFlagPeriod, lessonsAt, papersOn, periodAt, phaseAt, phaseLabel, schoolWeek } from '../engine/timetable';
+import { hourName } from '../engine/weekPlan';
 import { phenomenaAt, skyNow } from '../engine/phenomena';
 import { weatherToday } from '../engine/weather';
 import { openPosts } from '../engine/posts';
@@ -77,7 +78,7 @@ function Clock({ school }: { school: SchoolState }) {
       <Logo id={school.logo} />
       <span>
         <b>{weekdayName(school.date)}, <span className="num">{formatMinute(minute)}</span></b>
-        <span className="hud-sub"><span className="hud-phase">{doing ?? phaseLabel(minute, kind, school.afternoonMode === 'tu_do', bellsOf(school), school.date)}</span><span className={doing ? 'hud-date' : undefined}> | <span className="num">{formatDate(school.date)}</span></span></span>
+        <span className="hud-sub"><span className="hud-phase">{doing ?? hourName(school, minute) ?? phaseLabel(minute, kind, bellsOf(school), school.date)}</span><span className={doing ? 'hud-date' : undefined}> | <span className="num">{formatDate(school.date)}</span></span></span>
       </span>
       <span className="hud-weather" title={`${sky.label}, ${weather.temp}°C`}><Icon name={sky.icon} /><b className="num">{weather.temp}°C</b><span className="visually-hidden">{sky.label}</span></span>
     </div>
@@ -269,7 +270,7 @@ function MomentButton({ school }: { school: SchoolState }) {
   if (period === null) return <ListenButton school={school} minute={minute} />;
   if (papersOn(school.date)) return <button type="button" className="hud-btn moment" onClick={() => game.openPanel('thoi_khoa_bieu')}>Xem lịch thi</button>;
   if (isFlagPeriod(school.date, period)) return <button type="button" className="hud-btn moment" onClick={() => game.openClassTab('thi_dua')}>Xem điểm thi đua</button>;
-  const lessons = period >= 5 && school.afternoonMode === 'tu_do' ? [] : lessonsAt(school, school.date, period).filter((l) => l.teacher);
+  const lessons = lessonsAt(school, school.date, period).filter((l) => l.teacher && !l.test);
   const lesson = lessons[Math.floor(minute / 30) % Math.max(1, lessons.length)];
   if (!lesson) return <ListenButton school={school} minute={minute} />;
   return <button type="button" className="hud-btn moment" onClick={() => game.openDialogue({ kind: 'du_gio', classId: lesson.classId })}>Dự giờ {lesson.classId}</button>;
@@ -277,9 +278,9 @@ function MomentButton({ school }: { school: SchoolState }) {
 
 /** Giờ nghỉ: ghé tai nghe hai em đang chơi với nhau. */
 function ListenButton({ school, minute }: { school: SchoolState; minute: number }) {
-  const phase = phaseAt(minute, todayKind(school), school.afternoonMode === 'tu_do', bellsOf(school));
+  const phase = phaseAt(minute, todayKind(school), bellsOf(school));
   const club = clubTime(school, minute);
-  if (!club && !['break', 'lunch', 'free', 'afternoon'].includes(phase)) return null;
+  if (!club && !['break', 'lunch', 'afternoon'].includes(phase)) return null;
   const listen = () => {
     const joined = new Set(club ? school.clubs.flatMap((c) => clubMembers(school, c).map((s) => s.id)) : []);
     const here = school.students.filter((s) => s.classId && !isAbsent(school, s) && (!club || joined.has(s.id)));
