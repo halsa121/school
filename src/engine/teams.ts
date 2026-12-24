@@ -19,7 +19,7 @@ import { schoolsIn } from './localSchools';
 import { nightsToday } from './night';
 import { trophies } from './contests';
 import { coachSlots } from './teamCore';
-import { homeChoices, planSlots, roomChoices, roomLabel, sessionsOf, settleSquads, slotProblem } from './teamTable';
+import { homeChoices, planSlots, roomChoices, roomLabel, sessionsOf, settleSquads, sharedAt, slotProblem } from './teamTable';
 import { repairTimetables } from './scheduler';
 import { newRng } from './rng';
 import { contestOf, gradeOf, inSprint, isActive, membersOf, prizeOf, prizesOf, seasonOf, type Prize } from './teamCore';
@@ -202,11 +202,26 @@ export function provinceRound(state: SchoolState): Out {
 
 /** Đội vừa lập có thể trùng giờ phụ đạo của thầy cô bồi dưỡng: tìm người dạy thay hoặc dời buổi. */
 const settle = (state: SchoolState): SchoolState => settleSquads(coachSlots(state).size > 0 ? repairTimetables(state) : state);
+/** Thầy cô bồi dưỡng nghỉ việc hay tạm nghỉ thì người cùng tổ nhận đội; đội chưa có ai mà trường vừa đón người đúng tổ cũng vậy. */
+function coverCoaches(state: SchoolState): Out {
+  const fit = new Set(state.teachers.filter((t) => !t.suspended).map((t) => t.id)), feed: FeedItem[] = [];
+  let next = state;
+  for (const q of state.teams.squads) {
+    if (q.done || (q.coachId && fit.has(q.coachId))) continue;
+    const load = (t: Teacher) => next.teams.squads.filter((x) => !x.done && x.coachId === t.id).length, coach = coachesFor(next, q.subject).sort((a, b) => load(a) * 25 - load(b) * 25 + skill(b) - skill(a))[0];
+    if ((coach?.id ?? null) === q.coachId) continue;
+    next = teams(next, { squads: next.teams.squads.map((x) => (x.id === q.id ? { ...x, coachId: coach?.id ?? null } : x)) });
+    if (coach) feed.push({ icon: 'nguoi', text: `${coach.fullName} nhận bồi dưỡng đội tuyển ${squadTitle(q)}.`, tone: 'trung_tinh' });
+  }
+  return next === state ? { state, feed } : { state: settle(next), feed };
+}
 /** Đầu ngày: tới lịch thì thi chọn. Trường vừa lên cấp hay mở bản lưu giữa mùa thì tổ chức bù ngay. */
 export function teamMorning(state: SchoolState): Out {
   if (state.students.length === 0 || state.level < TEAM_DEFS.tinh.level) return { state, feed: [] };
   const year = academicStartYear(state.date), feed: FeedItem[] = [];
-  let next = state;
+  const covered = coverCoaches(state);
+  let next = covered.state;
+  feed.push(...covered.feed);
   for (const kind of TEAM_KINDS) {
     if (state.level < TEAM_DEFS[kind].level) continue;
     const { select, exam, sprint } = seasonOf(state, kind, year);
@@ -338,8 +353,8 @@ export function toggleSlot(state: SchoolState, id: string, day: number, half: Te
   if (squad.slots.length >= MAX_SLOTS) return no(state, `Mỗi đội học nhiều nhất ${MAX_SLOTS} buổi một tuần.`);
   const problem = slotProblem(state, squad, day, half);
   if (problem) return no(state, problem);
-  const out = patch(state, id, { slots: [...squad.slots, { day, half, room: null }].sort((a, b) => a.day - b.day || (a.half === 'chieu' ? -1 : 1)) }, `Đội ${squadTitle(squad)} học thêm ${slotName(day, half)}.`);
-  return out;
+  const shared = sharedAt(state, squad, day, half);
+  return patch(state, id, { slots: [...squad.slots, { day, half, room: null }].sort((a, b) => a.day - b.day || (a.half === 'chieu' ? -1 : 1)) }, `Đội ${squadTitle(squad)} học thêm ${slotName(day, half)}.${shared > 0 ? ` ${shared} em bận đội khác ca này.` : ''}`);
 }
 /** Chọn phòng cho một buổi; `null` là để trường tự xếp. */
 export function setSlotRoom(state: SchoolState, id: string, day: number, half: TeamHalf, roomId: string | null): ActionResult {

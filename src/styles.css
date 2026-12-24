@@ -629,15 +629,14 @@ tbody tr:hover { background: var(--paper-2); }
 .cell.is-free { border-color: #5b9a56; }
 .cell.is-clash { border-color: var(--red); background: #f7cfc4; }
 .cell-off { background: repeating-linear-gradient(45deg, transparent 0 6px, rgb(184 147 122 / .16) 6px 8px); }
-.timetable .cell-flag { padding: 6px 10px; background: #c8463f; color: #fff6df; }
+.timetable .cell-flag { padding: 6px 5px 6px 8px; background: #c8463f; color: #fff6df; }
 .timetable .cell-flag small { color: #ffe3a3; }
-.cell-flag b { display: block; font: 400 18px/1.1 var(--pixel); }
-.timetable .cell-flag { min-width: 118px; }
+.cell-flag b { display: block; font: 400 16px/1.15 var(--pixel); }
 .timetable .cell-test { padding: 6px 10px; background: #f3c65a; }
 .cell-test b { font: 400 18px/1.1 var(--pixel); }
 .cell-rest { background: none; border-style: dashed; color: var(--ink-soft); }
 .cell.is-own { box-shadow: inset 4px 0 0 #2f6fae; }
-.cell .team-tag { color: #8a4b12; }
+.cell .team-tag { color: #8a4b12; white-space: normal; }
 .squad-table th small { display: block; font-weight: 400; font-size: 12.5px; }
 .squad-table td { min-width: 92px; }
 .squad-slot { margin-top: 8px; }
@@ -1121,3 +1120,6 @@ body:has(.countdown) .toasts { top: 102px; }
   .week-table th:first-child { position: sticky; left: 0; z-index: 1; width: 62px; padding-inline: 4px; background: #fff8e8; }
   .squad-table th:first-child { position: sticky; left: 0; z-index: 1; background: #fff8e8; }
 }
+/* Màn hẹp có thêm hàng nút khu Ký túc xá thì dòng tin và nút Dự giờ nhích lên trên hàng đó. */
+@media (max-width: 900px) { body:has(.area-switch) .feed { bottom: 108px; } }
+@media (max-width: 640px) { body:has(.area-switch) .moment { bottom: 142px; } }

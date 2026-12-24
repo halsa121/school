@@ -81,7 +81,9 @@ export function slotProblem(state: Pick<SchoolState, 'grounds'>, slot: Slot): st
   return slot.floor > state.grounds.floors ? 'Cần xây thêm tầng trước.' : 'Cần mở rộng sang phải trước.';
 }
 
-/** Ô đang hiện trên cảnh và có thể chọn để xây. */
+/** Mọi chỗ đặt được một loại phòng lúc này, kể cả Tầng 1 cho Cổng phụ và khoảng sân cho Sân thể dục. */
+export const placesFor = (state: BuildState, type: RoomTypeId): Slot[] => [YARD_SLOT, ...SLOTS.filter((s) => inFrame(s, state.grounds))].filter((s) => placementProblem(state, type, s) === null);
+/** Ô trống từ Tầng 2 trở lên. */
 export function openSlots(state: Pick<SchoolState, 'rooms' | 'grounds'>): Slot[] {
   const taken = new Set(state.rooms.map((r) => r.slot));
   return SLOTS.filter((slot) => inFrame(slot, state.grounds) && slot.floor > 1 && !taken.has(slot.id));

@@ -99,7 +99,7 @@ export function gateRush(state: SchoolState): { state: SchoolState; feed: FeedIt
   if (quiet && hashId(state.date + state.seed, 144) < between(G.post, jam)) next = postNotice(next, 'don_cong', newRng(state, 35));
   // Ngày nào cũng ùn thì chỉ nhắc vào đầu tuần, hoặc hôm có chuyện khác thường.
   const tell = !state.gateJam || weekdayIndex(state.date) === 0 || causes.includes('mưa lớn');
-  return { state: next, feed: tell ? [...warn, { icon: 'nguoi', text: `Dồn ứ cổng trường${stuck > 0 ? `, ${stuck} em vào trễ oan` : ''}: ${causes.join(', ')}.`, tone: 'xau' }] : warn };
+  return { state: next, feed: tell ? [...warn, { icon: 'nguoi', text: `Dồn ứ cổng trường${stuck > 0 ? `, ${stuck} em vào trễ oan` : ''}: ${causes.join(', ')}. Khu phố bàn tán, Truyền miệng giảm.`, tone: 'xau' }] : warn };
 }
 
 /** Cổng mở mà không ai trực thì chuyện trốn tiết dễ xảy ra hơn mấy lần. */

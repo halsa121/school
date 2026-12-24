@@ -4,7 +4,7 @@ import { academicStartYear, getUpcomingEntries } from '../data/calendarVN';
 import { roomGuide } from '../data/guide';
 import { ROOM_DEFS, ROOM_TYPE_IDS, getRoomTitle } from '../data/rooms';
 import { SCHOOL_LEVELS, getSchoolLevel } from '../data/schoolLevels';
-import { expandGrounds, expansionCost, expansionProblem, needsStairs, openSlots, placementProblem, roomTypeProblem, type Expansion } from '../engine/building';
+import { expandGrounds, expansionCost, expansionProblem, needsStairs, placementProblem, placesFor, roomTypeProblem, type Expansion } from '../engine/building';
 import { projectYear } from '../engine/economy';
 import { markConfession } from '../engine/eventsEngine';
 import { contestsFor } from '../engine/contests';
@@ -89,12 +89,11 @@ export function BuildPanel({ school }: { school: SchoolState }) {
 function NewRooms({ school }: { school: SchoolState }) {
   const slotId = useGame((s) => s.buildSlot);
   const slot = slotId ? getSlot(slotId) : null;
-  const free = openSlots(school);
   const items = ROOM_TYPE_IDS.filter((type) => type !== 'ky_tuc_xa').map((type) => {
     const def = ROOM_DEFS[type];
     const general = roomTypeProblem(school, type);
-    const places = [YARD_SLOT, ...free].filter((s) => placementProblem(school, type, s) === null);
-    const problem = general ?? (slot ? placementProblem(school, type, slot) : places.length === 0 ? `Chưa có ô ${def.size === 'L' ? 'rộng' : 'hẹp'} nào trống.` : null);
+    const places = placesFor(school, type);
+    const problem = general ?? (slot ? placementProblem(school, type, slot) : places.length === 0 ? `Chưa có ô ${def.size === 'L' ? 'rộng' : 'hẹp'} nào trống${def.groundFloorOnly ? ' ở Tầng 1' : ''}.` : null);
     return { type, def, problem, ready: problem === null };
   }).sort((a, b) => Number(b.ready) - Number(a.ready) || (a.def.levels[0]?.requiredSchoolLevel ?? 0) - (b.def.levels[0]?.requiredSchoolLevel ?? 0));
   return (
