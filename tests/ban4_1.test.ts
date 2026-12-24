@@ -35,8 +35,8 @@ describe('lịch thi cuối kỳ', () => {
   });
   it('giờ thi, tên trên đồng hồ và điểm từng môn vào sổ ngay khi hết giờ', () => {
     const s = run(base, '2026-12-18', 400), b = bellsOf(s), kind = todayKind(s); expect(b.morning).toHaveLength(2);
-    expect(phaseLabel(b.morning[0]![0] + 5, kind, false, b, s.date)).toBe('THI NGỮ VĂN'); expect(phaseLabel(b.morning[1]![0] + 5, kind, false, b, s.date)).toBe('THI LỊCH SỬ');
-    expect(phaseAt(b.noon + 5, kind, false, b)).toBe('break'); expect(phaseAt(b.noon + 60, kind, false, b)).toBe('dismiss');
+    expect(phaseLabel(b.morning[0]![0] + 5, kind, b, s.date)).toBe('THI NGỮ VĂN'); expect(phaseLabel(b.morning[1]![0] + 5, kind, b, s.date)).toBe('THI LỊCH SỬ');
+    expect(phaseAt(b.noon + 5, kind, b)).toBe('break'); expect(phaseAt(b.noon + 60, kind, b)).toBe('dismiss');
     const mark = (x: SchoolState, id: 'van' | 'su' | 'toan') => x.students[0]!.books[0].marks[scoredIndex(id)]![3];
     const one = run(s, s.date, b.morning[0]![1] + 1); expect(mark(one, 'van')).not.toBeNull(); expect(mark(one, 'su')).toBeNull();
     const two = run(one, s.date, b.noon + 1); expect(mark(two, 'su')).not.toBeNull(); expect(mark(two, 'toan')).toBeNull();
@@ -79,7 +79,7 @@ describe('chia phòng thi', () => {
 
 describe('ngày nghỉ', () => {
   it('trống thì x100 và không có học sinh nào đến trường', () => {
-    for (const date of ['2026-10-10', '2026-10-11', '2027-01-01', '2027-07-20']) {
+    for (const date of ['2026-10-11', '2027-01-01', '2027-07-20']) {
       const s = { ...base, date }; expect(autoSpeed(s, 600)).toMatchObject({ speed: 100 });
       const scene = new ActorSystem(); scene.sync(s, 600); expect(scene.actors.every((x) => x.zone === 'away')).toBe(true);
     }

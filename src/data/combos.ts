@@ -11,11 +11,11 @@ export const COMBOS: readonly ComboDef[] = [
 export const getCombo = (id: ComboId): ComboDef => COMBOS.find((c) => c.id === id) as ComboDef;
 
 type Weekly = SubjectDef['weekly'];
-/** Số tiết thêm, bớt ở bốn khối giờ so với khung chung; mỗi khối giờ cộng lại đúng bằng 0. */
+/** Số tiết thêm, bớt ở hai khối giờ so với khung chung; mỗi khối giờ cộng lại đúng bằng 0. */
 const SHIFT: Record<ComboId, Partial<Record<SubjectId, Weekly>>> = {
-  tu_nhien: { van: [-1, 0, 0, 0], ly: [1, 1, 0, 0], hoa: [0, 1, 0, 0], su: [0, -1, 0, 0], dia: [0, -1, 0, 0] },
-  xa_hoi: { ly: [-1, -1, -1, -1], hoa: [0, -1, -1, -1], su: [1, 1, 1, 1], dia: [0, 1, 1, 1] },
-  sang_tao: { hoa: [-1, -1, -1, -1], ly: [0, -1, -1, -1], tin: [1, 1, 1, 1], cong_nghe: [0, 1, 1, 1] },
+  tu_nhien: { van: [-1, 0], ly: [1, 0], dia: [0, -1], hoa: [0, 1] },
+  xa_hoi: { ly: [-1, 0], hoa: [-1, 0], su: [1, 0], dia: [1, 0] },
+  sang_tao: { hoa: [-1, 0], ly: [-1, 0], tin: [1, 0], cong_nghe: [1, 0] },
 };
 const PLANS = new Map(COMBOS.map((c) => [c.id, SUBJECTS.map((s): SubjectDef => {
   const shift = SHIFT[c.id][s.id];

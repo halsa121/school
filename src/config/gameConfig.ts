@@ -109,12 +109,12 @@ export const GAME_CONFIG = {
   daily: {
     /** Nhóm chiều cộng vào sức học mỗi ngày. */
     clubLift: 0.005,
-    happiness: { base: 41, homeroomInspire: 0.12, perLevel: 0.12, noToilet: -8, teachers: 0.16, friends: 0.1, drift: 0.045, afternoon: { chinh_khoa: 0, tang_cuong: -6, tu_do: 4 }, exam: -2, hot: -2.5 },
+    happiness: { base: 41, homeroomInspire: 0.12, perLevel: 0.12, noToilet: -8, teachers: 0.16, friends: 0.1, drift: 0.045, afternoon: { chinh_khoa: 0, tang_cuong: -5, tu_do: 4 }, saturdayOff: 1.5, exam: -2, hot: -2.5 },
     /** Uy tín nhích rất chậm về mức xứng đáng: thành tích các kỳ thi, hạnh phúc, truyền miệng. Tụt thì nhanh hơn. */
     reputation: { base: 12, achievement: 0.6, happiness: 0.35, wordOfMouth: 0.25, perLevel: 0.5, competition: -2, max: 130, drift: 0.0004, fall: 0.004 },
   },
-  /** Tiết chiều: số tiết và hiệu quả so với tiết sáng. */
-  afternoonLessons: { chinh_khoa: { periods: 2, power: 0.7 }, tang_cuong: { periods: 3, power: 0.85 }, tu_do: { periods: 0, power: 0 } },
+  /** Một tiết phụ đạo buổi chiều bằng bấy nhiêu tiết sáng, chưa kể em yếu được kèm kỹ hơn. */
+  tutoring: 0.6,
   teacher: { staminaPerPeriod: 3, staminaRecover: 5, roomRecover: [8, 12, 16], growthPerDay: 0.012, quitBelow: 25, severanceMonths: 1 },
   /** Tuổi nghề, hợp đồng, nghỉ hưu và thôi việc của giáo viên. */
   career: {

@@ -9,14 +9,14 @@ import { reputationChange, withReputation } from './fame';
 import { mean } from './grades';
 import { isAbsent } from './learning';
 import { newRng } from './rng';
-import { calendarOf, dayKindOf, entriesOn } from './timetable';
+import { calendarOf, dayKindFor, entriesOn } from './timetable';
 import { bigCleaning } from './union';
 
 type Out = { state: SchoolState; feed: FeedItem[] };
 
 /** Ngày nghỉ thuộc loại nào; `null` = ngày học hoặc ngày có việc bắt buộc. */
 export function offKind(state: Pick<SchoolState, 'saturdayMorningClasses'>, date: ISODate): OffKind | null {
-  const kind = dayKindOf(date, state.saturdayMorningClasses), today = entriesOn(date);
+  const kind = dayKindFor(state, date), today = entriesOn(date);
   if (bigDay(date) || today.some((e) => e.id === 'chuan_bi')) return null;
   if (kind === 'summer') return 'he';
   if (kind !== 'off') return null;

@@ -16,9 +16,9 @@ import { bagCode, wardrobeOf, withBag } from '../src/engine/wardrobe';
 import { weatherToday } from '../src/engine/weather';
 import type { SchoolState, Student } from '../src/types';
 import { addDays } from '../src/utils/date';
-import { makeSchool, playUntil } from './helpers';
+import { fullDays, makeSchool, playUntil } from './helpers';
 
-const base = makeSchool();
+const base = fullDays(makeSchool());
 const night = (() => { const made = openNight({ ...base, date: '2026-10-05', fund: 1e9 }, { subject: 'toan', grade: 10, days: 't246', paid: false }); if (!made.ok) throw new Error(made.message); return { ...made.state, dayOpened: true }; })();
 /** Chạy cảnh từng nửa phút trong game. */
 const run = (s: SchoolState, from: number, to: number, scene = new ActorSystem(), each: (m: number, scene: ActorSystem) => void = () => undefined): ActorSystem => { for (let m = from; m < to; m += 0.5) { scene.sync(s, m); for (let i = 0; i < 5; i++) scene.step(0.1, s); each(m, scene); } return scene; };

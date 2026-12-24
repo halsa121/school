@@ -15,7 +15,7 @@ import { postPower } from './posts';
 import { didDeed, societyPower } from './societyCore';
 import { newRng } from './rng';
 import { compareClass } from './scheduler';
-import { calendarOf, dayKindOf, weekdayIndex } from './timetable';
+import { calendarOf, dayKindFor, weekdayIndex } from './timetable';
 import { service } from './workers';
 
 const U = GAME_CONFIG.union;
@@ -118,7 +118,7 @@ export const labourSaving = (state: Pick<SchoolState, 'labour' | 'posts' | 'teac
 
 /** Việc của Đoàn trong một ngày, xếp theo giờ. */
 export function unionPlan(state: Pick<SchoolState, 'date' | 'saturdayMorningClasses'>): { branch: boolean; labour: boolean; cleaning: boolean; youth: 'bao_tuong' | 'dan_gian' | null; admit: boolean } {
-  const { date } = state, kind = dayKindOf(date, state.saturdayMorningClasses), weekday = weekdayIndex(date), day = Number(date.slice(8)), md = date.slice(5), school = kind === 'school';
+  const { date } = state, kind = dayKindFor(state, date), weekday = weekdayIndex(date), day = Number(date.slice(8)), md = date.slice(5), school = kind === 'school';
   const nextLeaves = (id: string, before: number) => calendarOf(date).some((e) => e.id === id && e.start === addDays(date, before));
   return {
     branch: school && weekday === 4 && day <= 7,

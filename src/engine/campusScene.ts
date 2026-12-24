@@ -7,7 +7,8 @@ import { campusEmpty } from './campusLife';
 import { hashId } from './hash';
 import { isAbsent } from './learning';
 import { NIGHT_END, nightsToday } from './night';
-import { TRAIN_OVER, teamDay } from './teamCore';
+import { teamDay } from './teamCore';
+import { stayersOf } from './teamTable';
 import { schoolWeek, type DayKind } from './timetable';
 import { FLOOR_STRIDE, ROOM_H, WORLD } from './worldLayout';
 import { isRaining, weatherToday } from './weather';
@@ -71,7 +72,13 @@ function hoursOf(state: SchoolState, site: Site, kind: DayKind): Hours {
 export function busTimes(state: SchoolState, kind: DayKind): { label: string; minute: number }[] {
   const b = bellsOf(state), school = kind === 'school' || kind === 'half' || kind === 'ceremony';
   if (!school) return [];
-  return [{ label: 'Đón đi học', minute: b.review - 34 }, { label: kind === 'school' ? 'Về sau giờ tan chiều' : 'Về buổi trưa', minute: (kind === 'school' ? b.leave : b.noon) + 18 }, ...(kind === 'school' && teamDay(state).train.size > 0 ? [{ label: 'Về sau ca ôn đội tuyển', minute: b.leave + TRAIN_OVER + 12 }] : []), ...(nightsToday(state).length > 0 ? [{ label: 'Chuyến muộn sau lớp tối', minute: NIGHT_END + 5 }] : [])];
+  const out = [{ label: 'Đón đi học', minute: b.review - 34 }], stay = stayersOf(state), { train } = teamDay(state), main = kind === 'school' ? b.leave : b.noon;
+  // Có lớp không học phụ đạo thì thêm một chuyến buổi trưa.
+  if (stay && stay.size < state.students.length) out.push({ label: 'Về buổi trưa', minute: b.noon + 18 });
+  out.push({ label: kind === 'school' && b.afternoon.length > 0 ? 'Về sau giờ tan chiều' : 'Về buổi trưa', minute: main + 18 });
+  if (train.size > 0 && b.team.chieu[1] > main) out.push({ label: 'Về sau ca chiều đội tuyển', minute: b.team.chieu[1] + 12 });
+  if (nightsToday(state).length > 0) out.push({ label: 'Chuyến muộn sau lớp tối', minute: NIGHT_END + 5 });
+  return out;
 }
 
 function placeOf(state: SchoolState, site: Site, s: Student, minute: number, h: Hours, wet: boolean, late: ReadonlySet<string>): Place {
@@ -101,7 +108,7 @@ function placeOf(state: SchoolState, site: Site, s: Student, minute: number, h: 
 export function dwellersOf(state: SchoolState, siteId: string, minute: number, kind: DayKind): Dweller[] {
   const site = siteById(state, siteId);
   if (!site) return [];
-  const out: Dweller[] = [], away = campusEmpty(state, kind), usual = hoursOf(state, site, kind), training = kind === 'school' ? teamDay(state).train : new Set<string>(), wet = isRaining(weatherToday(state), minute);
+  const out: Dweller[] = [], away = campusEmpty(state, kind), usual = hoursOf(state, site, kind), bells = bellsOf(state), stay = stayersOf(state), training = usual.school ? teamDay(state).train : new Set<string>(), wet = isRaining(weatherToday(state), minute);
   const used = new Map<string, number>(), take = (key: string): number => { const n = used.get(key) ?? 0; used.set(key, n + 1); return n; };
   const late = new Set(usual.school ? nightsToday(state).flatMap((n) => n.night.students) : []);
   const put = (s: Student, key: string, box: { x: number; y: number }, spot: Spot, home: boolean) => out.push({ id: s.id, student: s, role: 'hoc_sinh', x: box.x + spot.x, y: box.y + spot.y, base: box.y + (spot.base ?? spot.y), pose: spot.pose, facing: spot.facing, where: key, walking: false, home });
@@ -109,7 +116,7 @@ export function dwellersOf(state: SchoolState, siteId: string, minute: number, k
     const berth = berthOf(state, s);
     if (!berth) continue;
     // Em ôn đội tuyển về chuyến sau.
-    const h = training.has(s.id) ? { ...usual, back: usual.back + TRAIN_OVER } : usual;
+    const h = training.has(s.id) ? { ...usual, back: Math.max(usual.back, bells.team.chieu[1] + 18) } : stay && !stay.has(s.id) ? { ...usual, back: bells.noon + 18 } : usual;
     let place = placeOf(state, site, s, minute, h, wet, late);
     if (place === 'ngoai') continue;
     if (place === 'di' || place === 've') {

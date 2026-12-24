@@ -15,9 +15,9 @@ import { parseSave, serialize } from '../src/engine/storage';
 import { phaseAt } from '../src/engine/timetable';
 import type { SchoolState } from '../src/types';
 import { addDays } from '../src/utils/date';
-import { makeSchool, playUntil } from './helpers';
+import { fullDays, makeSchool, playUntil } from './helpers';
 
-const base = playUntil(makeSchool(), '2026-12-14');
+const base = playUntil(fullDays(makeSchool()), '2026-12-14');
 const pick = (s: SchoolState, eventId: string, choiceId: string, students = 1, teachers = 0): SchoolState => {
   const q = enqueueEvent({ ...s, eventQueue: [] }, { eventId, studentIds: s.students.slice(0, students).map((x) => x.id), teacherIds: s.teachers.slice(0, teachers).map((t) => t.id) });
   const choice = getEvent(eventId).choices.find((c) => c.id === choiceId); if (!choice) throw new Error(`${eventId} ${choiceId}`);
@@ -65,7 +65,7 @@ describe('chọn gì thì có kết quả thật', () => {
     expect(balls(base)).toBe(true); expect(balls({ ...ban, date: '2026-10-05' })).toBe(false);
     const fed = { ...base, rooms: [...base.rooms, { ...base.rooms[0]!, id: 'ct', type: 'can_tin' as const, level: 3 as const, slot: 't1-9', classId: null }] }, shut = pick(fed, 'thanh_tra_an_toan', 'tam_dong', 0); expect(bestRoom(fed, 'can_tin')).toBe(3); expect(bestRoom(shut, 'can_tin')).toBe(0); expect(bestRoom({ ...shut, date: addDays(shut.date, 8) }, 'can_tin')).toBe(3);
     const b = bellsOf(base), noon = { ...base, minuteOfDay: b.afternoon[1]![0] + 10 }, early = pick(noon, 'mat_dien_ca_chieu', 'cho_ve_som', 0, 1), leave = noon.minuteOfDay + 5;
-    expect(bellsOf(early).leave).toBe(leave); expect(phaseAt(leave + 2, todayKind(early), false, bellsOf(early))).toBe('dismiss'); expect(bellsOf({ ...early, date: addDays(early.date, 1) }).leave).toBe(b.leave);
+    expect(bellsOf(early).leave).toBe(leave); expect(phaseAt(leave + 2, todayKind(early), bellsOf(early))).toBe('dismiss'); expect(bellsOf({ ...early, date: addDays(early.date, 1) }).leave).toBe(b.leave);
     const lesson = { ...base, minuteOfDay: b.afternoon[0]![0] + 10 }, out = pick(lesson, 'mat_dien_ca_chieu', 'hoc_ngoai_san', 0, 1), scene = new ActorSystem(); scene.sync(out, out.minuteOfDay); expect(scene.actors.filter((x) => x.kind === 'student' && x.zone === 'yard').length).toBeGreaterThan(3);
     const engine = pick(exam, 'mat_dien_kiem_tra', 'may_phat', 0); for (let i = 0; i < 300; i++) expect(rollRandomEvent({ ...engine, eventCooldowns: {}, eventLog: [], seed: i }, newRng({ ...engine, seed: i }, 9)).eventQueue[0]?.eventId).not.toBe('mat_dien_kiem_tra');
   });

@@ -42,7 +42,7 @@ export const CUSTOMER_SPOTS = [{ dx: 54, dy: 3 }, { dx: 78, dy: 6 }, { dx: 101, 
 function hoursOf(state: SchoolState, kind: DayKind): Partial<Record<ShiftId, readonly [number, number]>> {
   if (kind === 'off' || kind === 'summer') return {};
   const { review, morning, noon, afternoon, leave } = bellsOf(state), sang = [review - 30, morning[0]?.[0] ?? review] as const, toi = hasNight(state) ? { toi: [1245, 1290] as const } : {};
-  return kind === 'school' ? { sang, trua: [noon - 10, Math.min(noon + 75, (afternoon[0]?.[0] ?? noon + 95) - 20)], chieu: [leave - 15, leave + 45], ...toi } : { sang, trua: [noon - 15, noon + 45], ...toi };
+  return kind === 'school' && afternoon.length > 0 ? { sang, trua: [noon - 10, Math.min(noon + 75, (afternoon[0]?.[0] ?? noon + 95) - 20)], chieu: [leave - 15, leave + 45], ...toi } : { sang, trua: [noon - 15, noon + 45], ...toi };
 }
 const SHIFTS: readonly ShiftId[] = ['sang', 'trua', 'chieu', 'toi'];
 

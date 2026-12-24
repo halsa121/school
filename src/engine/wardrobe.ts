@@ -6,7 +6,7 @@ import type { Appearance, ClassId, Person, SchoolState, Student, UniformConfig }
 import { bellsOf } from './bells';
 import { isFormalDay } from './festive';
 import { hashId } from './hash';
-import { dayKindOf, hasSportOn } from './timetable';
+import { dayKindFor, hasSportOn } from './timetable';
 import { isCold, weatherToday } from './weather';
 
 /** Thứ trong tuần, 1 là Thứ 2, 0 là Chủ nhật. */
@@ -108,7 +108,7 @@ export function wardrobeOf(state: WearState): Wardrobe {
   const p = last?.state;
   if (last && p && p.date === state.date && p.uniforms === state.uniforms && p.timetables === state.timetables && p.place === state.place && p.policies === state.policies && p.seed === state.seed) return last.wardrobe;
   const { date, uniforms } = state;
-  const { temp } = weatherToday(state), cold = isCold(weatherToday(state)), code = dressCode(date), kind = dayKindOf(date, state.saturdayMorningClasses);
+  const { temp } = weatherToday(state), cold = isCold(weatherToday(state)), code = dressCode(date), kind = dayKindFor(state, date);
   const resting = kind === 'off' || kind === 'summer', formal = !resting && isFormalDay(date);
   const sports = new Map<ClassId | null, boolean>();
   const sporty = (s: Student) => { let on = sports.get(s.classId); if (on === undefined) sports.set(s.classId, (on = hasSportOn(state, s.classId, date))); return on; };

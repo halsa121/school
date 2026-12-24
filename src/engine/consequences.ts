@@ -1,7 +1,7 @@
 import { semesterIndex } from '../data/calendarVN';
 import { HAIR_STYLES } from '../data/looks';
-import { SCORED_SUBJECTS, getSubject, isNearGroup } from '../data/subjects';
-import type { ActiveEvent, ClassId, HairColor, MarkEffect, SchoolState, Student, StudentEffect, SubjectMarks } from '../types';
+import { SCORED_SUBJECTS, getSubject, isNearGroup, scoredIndex } from '../data/subjects';
+import type { ActiveEvent, ClassId, HairColor, MarkEffect, SchoolState, ScoredSubjectId, Student, StudentEffect, SubjectMarks } from '../types';
 import { addDays } from '../utils/date';
 import { clamp } from '../utils/format';
 import { bellsOf } from './bells';
@@ -9,7 +9,7 @@ import { setLasting } from './lasting';
 import { formatMark, round1, schoolTermAverage } from './grades';
 import { commonTestToday, rollMark } from './learning';
 import type { Rng } from './rng';
-import { papersOn } from './timetable';
+import { TEST_PERIODS, papersOn, testsAt } from './timetable';
 
 const KIND_NAME = ['miệng', '15 phút', '45 phút', 'thi cuối kỳ'] as const;
 type Cell = { semester: 0 | 1; subject: number; column: 0 | 1 | 2 | 3 };
@@ -18,7 +18,11 @@ type Cell = { semester: 0 | 1; subject: number; column: 0 | 1 | 2 | 3 };
 export function paperTaken(state: SchoolState): Cell | null {
   const test = commonTestToday(state);
   if (!test) return null;
-  if (test.kind === 'p45') return { semester: test.semester, subject: test.subjects[0] ?? 0, column: 2 };
+  if (test.kind === 'p45') {
+    // Bài 45 phút vừa nộp gần nhất trong buổi sáng.
+    const bells = bellsOf(state), sat = TEST_PERIODS.flatMap((p) => ((bells.morning[p]?.[1] ?? 9999) <= state.minuteOfDay ? testsAt(state, state.date, p) : []));
+    return { semester: test.semester, subject: sat.length > 0 ? scoredIndex(sat[sat.length - 1] as ScoredSubjectId) : test.subjects[0] ?? 0, column: 2 };
+  }
   const bells = bellsOf(state), done = (papersOn(state.date) ?? []).filter((_, i) => (bells.morning[i]?.[1] ?? 9999) <= state.minuteOfDay).length;
   return { semester: test.semester, subject: test.subjects[Math.max(0, done - 1)] ?? 0, column: 3 };
 }

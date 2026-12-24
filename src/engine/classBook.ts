@@ -1,5 +1,5 @@
 import { GAME_CONFIG } from '../config/gameConfig';
-import { GRADES, LESSON_NOTES } from '../data/classBook';
+import { GRADES, LESSON_NOTES, TEST_NOTES } from '../data/classBook';
 import type { BookLine, BookWeek, ClassId, FeedItem, LessonGrade, OffenceId, SchoolState, Student, SubjectId, Teacher } from '../types';
 import { addDays } from '../utils/date';
 import { clamp } from '../utils/format';
@@ -7,11 +7,10 @@ import type { ActionResult } from './actions';
 import { bellsOf } from './bells';
 import { enqueueEvent } from './eventQueue';
 import { hashId } from './hash';
-import { weekdayIndex } from './timetable';
+import { mondayOf, weekdayIndex } from './timetable';
 
 const B = GAME_CONFIG.classBook;
-/** Ngày Thứ 2 của tuần chứa `date`. */
-export const mondayOf = (date: string): string => addDays(date, -((weekdayIndex(date) + 7) % 7));
+export { mondayOf };
 
 /** Tiết nào hôm nay em lỡ làm gì để bị ghi tên; em nền nếp kém thì dễ dính hơn. */
 function offenceIn(state: SchoolState, s: Student, period: number, sleepy: boolean, calm: number): OffenceId | null {
@@ -36,6 +35,11 @@ export function writeLine(state: SchoolState, f: LessonFacts): BookLine {
   const trouble = clamp(0.55 - skill * 0.35 - order * 0.35 - f.calm * 0.08 + ten.length * 0.22 + kp * 0.05 + (f.hot ? 0.05 : 0), 0.004, 0.7), roll = hashId(salt, 71);
   const xl: LessonGrade = roll < trouble * 0.05 ? 'D' : roll < trouble * 0.24 ? 'C' : roll < trouble ? 'B' : 'A';
   return { o: weekdayIndex(state.date) * 8 + f.period, mon: f.subject, gv: f.teacher?.id ?? null, xl, cp: away - kp, kp, nx: Math.floor(hashId(salt, 72) * LESSON_NOTES[xl].length), ...(ten.length ? { ten } : {}) };
+}
+/** Dòng của tiết kiểm tra 45 phút: chỉ ghi sĩ số và nhận xét buổi làm bài. */
+export function testLine(state: SchoolState, f: Pick<LessonFacts, 'classId' | 'subject' | 'teacher' | 'period' | 'mates' | 'present'>): BookLine {
+  const salt = `${f.classId}-${state.date}-${f.period}`;
+  return { o: weekdayIndex(state.date) * 8 + f.period, mon: f.subject, gv: f.teacher?.id ?? null, xl: 'A', cp: f.mates.length - f.present.length, kp: 0, nx: Math.floor(hashId(salt, 72) * TEST_NOTES.length), p45: true };
 }
 /** Thêm các dòng vừa ghi; mỗi lớp giữ tuần này và bốn tuần trước. Em bị ghi tên lần thứ ba trong tháng thì mất điểm Hạnh kiểm. */
 export function fileLines(state: SchoolState, lines: readonly (readonly [ClassId, BookLine])[]): SchoolState {
@@ -68,15 +72,16 @@ export const weekOf = (state: Pick<SchoolState, 'classBooks'>, classId: ClassId,
 // Ký duyệt
 // ---------------------------------------------------------------------------
 
-/** Tuần đang chờ ký: tuần này từ sau giờ học Thứ 6, còn đầu tuần thì là tuần trước. */
-export function weekToSign(state: Pick<SchoolState, 'date' | 'minuteOfDay' | 'seed' | 'place'>): string {
+/** Tuần đang chờ ký: tuần này từ lúc tan buổi học cuối tuần, còn đầu tuần thì là tuần trước. */
+export function weekToSign(state: Pick<SchoolState, 'date' | 'minuteOfDay' | 'seed' | 'place'> & Partial<Pick<SchoolState, 'saturdayMorningClasses'>>): string {
   const day = weekdayIndex(state.date), monday = mondayOf(state.date);
-  return day === -1 || day === 5 || (day === 4 && state.minuteOfDay >= bellsOf(state).leave) ? monday : addDays(monday, -7);
+  const last = state.saturdayMorningClasses ? 5 : 4;
+  return day === -1 || day > last || (day === last && state.minuteOfDay >= bellsOf(state).noon) ? monday : addDays(monday, -7);
 }
 export function signProblem(state: SchoolState): string | null {
   const monday = weekToSign(state);
   if (!Object.values(state.classBooks).some((weeks) => weeks?.some((w) => w.monday === monday))) return 'Tuần này chưa có gì để ký.';
-  return state.bookSigned.includes(monday) ? 'Đã ký. Chiều Thứ 6 có sổ tuần mới.' : null;
+  return state.bookSigned.includes(monday) ? 'Đã ký. Tan học cuối tuần có sổ tuần mới.' : null;
 }
 /** Hiệu trưởng ký đều thì lớp nào cũng giữ sổ cẩn thận, và được cộng điểm khi đón Đoàn Thẩm định. */
 export function signBooks(state: SchoolState): ActionResult {

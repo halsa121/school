@@ -5,7 +5,7 @@ import { academicStartYear } from '../data/calendarVN';
 import { SOCIETIES } from '../data/societies';
 import { getTrait, sumEffect } from '../data/traits';
 import { bellsOf } from './bells';
-import { dayKindOf } from './timetable';
+import { dayKindFor } from './timetable';
 import type { ClassId, ClassOfficers, ClubId, ISODate, OfficerRole, RuleId, SchoolState, SpeechTopic, Student } from '../types';
 import { addDays, diffDays } from '../utils/date';
 import { clamp } from '../utils/format';
@@ -13,7 +13,6 @@ import type { ActionResult } from './actions';
 import { mean, standingOf } from './grades';
 import { lodgerSlip } from './lodging';
 import { hashId } from './hash';
-import { repairTimetables } from './scheduler';
 import { CLASS_SEATS } from './worldLayout';
 
 /** 12 bàn đôi, ba hàng bốn bàn; hàng đầu là ghế 0–7. */
@@ -198,8 +197,8 @@ export function setRules(state: SchoolState, rules: readonly RuleId[]): ActionRe
   const locked = RULES.find((r) => rules.includes(r.id) && state.level < r.level);
   if (locked) return { state, ok: false, message: `${locked.name} mở ở Cấp ${locked.level}.` };
   const chosen = RULES.filter((r) => rules.includes(r.id)).map((r) => r.id);
-  const next = { ...state, rules: chosen, rulesTerm: termKey(state.date), saturdayMorningClasses: chosen.includes('bo_tro_t7') };
-  return { state: next.saturdayMorningClasses === state.saturdayMorningClasses ? next : repairTimetables(next), ok: true, message: chosen.length > 0 ? `Đã chốt ${chosen.length} nội quy cho học kỳ này.` : 'Học kỳ này không áp dụng nội quy riêng nào.' };
+  const next = { ...state, rules: chosen, rulesTerm: termKey(state.date) };
+  return { state: next, ok: true, message: chosen.length > 0 ? `Đã chốt ${chosen.length} nội quy cho học kỳ này.` : 'Học kỳ này không áp dụng nội quy riêng nào.' };
 }
 export const ruleTotal = (state: Pick<SchoolState, 'rules'>, key: { [K in keyof RuleDef]: RuleDef[K] extends number ? K : never }[keyof RuleDef]): number => RULES.reduce((sum, r) => (state.rules.includes(r.id) ? sum + r[key] : sum), 0);
 
@@ -221,7 +220,7 @@ export function toggleClub(state: SchoolState, club: ClubId): ActionResult {
 /** Các em trong nhóm; nhóm Đôi bạn cùng tiến trả về từng cặp: em khá trước, em yếu sau. */
 /** Giờ sinh hoạt nhóm: 45 phút sau giờ tan học những ngày học cả ngày. */
 /** 45 phút sau tan học, ai có việc thì còn nán lại trường. */
-export const stayTime = (state: Pick<SchoolState, 'seed' | 'place' | 'date' | 'saturdayMorningClasses'>, minute: number): boolean => minute >= bellsOf(state).leave && minute < bellsOf(state).leave + 45 && dayKindOf(state.date, state.saturdayMorningClasses) === 'school';
+export const stayTime = (state: Pick<SchoolState, 'seed' | 'place' | 'date' | 'saturdayMorningClasses'>, minute: number): boolean => minute >= bellsOf(state).leave && minute < bellsOf(state).leave + 45 && dayKindFor(state, state.date) === 'school';
 export const clubTime = (state: Pick<SchoolState, 'seed' | 'place' | 'date' | 'saturdayMorningClasses' | 'clubs'>, minute: number): boolean => state.clubs.length > 0 && stayTime(state, minute);
 const CLUB_KEEN: Readonly<Record<Exclude<ClubId, 'doi_ban'>, { traits: readonly string[]; salt: number; lean?: Student['potential']['lean'] }>> = {
   van_nghe: { traits: ['da_tai_nghe_thuat', 'dau_tau_phong_trao'], salt: 61 }, the_thao: { traits: ['the_thao'], salt: 62 },

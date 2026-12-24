@@ -90,16 +90,20 @@ describe('thời gian', () => {
 
 describe('tiếng trống trường', () => {
   it('bản tin chỉ báo tiết mấy, ra chơi, nghỉ trưa, tan học cho cả trường', () => {
-    let state: SchoolState = { ...playUntil(makeSchool(), '2026-09-08', 5), minuteOfDay: 400 };
-    const heard: string[] = [];
-    while (state.date === '2026-09-08') {
-      if (state.eventQueue.length > 0) { state = { ...state, eventQueue: [] }; continue; }
-      const step = advanceTime(state, 5);
-      heard.push(...step.feed.filter((f) => f.icon === 'lop').map((f) => f.text));
-      if (step.state === state) break;
-      state = step.state;
-    }
-    expect(heard).toEqual(['Truy bài đầu giờ', 'Bắt đầu tiết 1', 'Bắt đầu tiết 2', 'Ra chơi', 'Bắt đầu tiết 3', 'Bắt đầu tiết 4', 'Bắt đầu tiết 5', 'Nghỉ trưa', 'Bắt đầu tiết 1 buổi chiều', 'Bắt đầu tiết 2 buổi chiều', 'Tan học']);
+    const day = (date: string): string[] => {
+      let state: SchoolState = { ...playUntil(makeSchool(), date, 5), minuteOfDay: 400 };
+      const heard: string[] = [];
+      while (state.date === date) {
+        if (state.eventQueue.length > 0) { state = { ...state, eventQueue: [] }; continue; }
+        const step = advanceTime(state, 5);
+        heard.push(...step.feed.filter((f) => f.icon === 'lop').map((f) => f.text));
+        if (step.state === state) break;
+        state = step.state;
+      }
+      return heard;
+    };
+    expect(day('2026-09-08')).toEqual(['Truy bài đầu giờ', 'Bắt đầu tiết 1', 'Bắt đầu tiết 2', 'Ra chơi', 'Bắt đầu tiết 3', 'Bắt đầu tiết 4', 'Bắt đầu tiết 5', 'Tan học']);
+    expect(day('2026-09-09').slice(-4)).toEqual(['Nghỉ trưa, lớp không có phụ đạo ra về', 'Phụ đạo chiều, tiết 1', 'Phụ đạo chiều, tiết 2', 'Tan học']);
   });
 });
 

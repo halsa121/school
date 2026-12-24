@@ -1,24 +1,23 @@
 import { GAME_CONFIG } from '../config/gameConfig';
+import { NIGHT_DAYS } from '../data/nightDays';
 import { SCORED_SUBJECTS, getSubject, scoredIndex } from '../data/subjects';
 import { getMajor } from '../data/universities';
-import type { ClassId, FeedItem, Grade, NightClass, NightDays, SchoolState, ScoredSubjectId, Student, Teacher } from '../types';
+import type { ClassId, FeedItem, Grade, NightClass, NightDays, SchoolState, ScoredSubjectId, Squad, Student, Teacher } from '../types';
 import { clamp } from '../utils/format';
 import { givenName, spend, type ActionResult } from './actions';
-import { bellsOf } from './bells';
+import { NIGHT_END, bellsOf } from './bells';
 import { SEATS_PER_CLASS, driveDays } from './classLife';
 import { hashId } from './hash';
 import { eyeOf, noticeStudy } from './insight';
 import { isAbsent, lessonGain } from './learning';
-import { entriesOn, weekdayIndex, type Lesson } from './timetable';
+import { sessionsOf } from './teamTable';
+import { entriesOn, nationalExamOn, weekdayIndex, type Lesson } from './timetable';
 import { BLOCKS, examYear, lightOf } from './wishes';
 
 const N = GAME_CONFIG.night;
-export const NIGHT_DAYS: Record<NightDays, { name: string; days: readonly number[] }> = {
-  t246: { name: 'Thứ 2, 4, 6', days: [0, 2, 4] }, t35: { name: 'Thứ 3, 5', days: [1, 3] }, t7: { name: 'Thứ 7', days: [5] },
-};
+export { NIGHT_DAYS };
 export const NIGHT_PATTERNS = Object.keys(NIGHT_DAYS) as NightDays[];
-/** Mọi lớp tối tan lúc 21:00. */
-export const NIGHT_END = 21 * 60;
+export { NIGHT_END };
 /** Các em tới trường trước giờ học chừng này phút. */
 export const NIGHT_EARLY = 25;
 
@@ -75,9 +74,10 @@ export function enroll(state: SchoolState): SchoolState {
 
 const clashes = (state: Pick<SchoolState, 'nightClasses'>, days: NightDays, test: (n: NightClass) => boolean, except?: string): boolean => state.nightClasses.some((n) => n.id !== except && overlaps(n.days, days) && test(n));
 /** Thầy cô đúng môn còn rảnh các buổi đó, người vững chuyên môn đứng trước. */
-export function nightTeachers(state: Pick<SchoolState, 'nightClasses' | 'teachers'>, subject: ScoredSubjectId, days: NightDays, except?: string): Teacher[] {
+export function nightTeachers(state: Pick<SchoolState, 'nightClasses' | 'teachers'> & Partial<Pick<SchoolState, 'teams'>>, subject: ScoredSubjectId, days: NightDays, except?: string): Teacher[] {
   const { group } = getSubject(subject);
-  return state.teachers.filter((t) => t.subjectGroup === group && !t.suspended && !clashes(state, days, (n) => n.teacherId === t.id, except)).sort((a, b) => b.stats.chuyenMon - a.stats.chuyenMon);
+  const coaching = new Set(state.teams?.squads.filter((q) => !q.done && q.slots.some((s) => s.half === 'toi' && NIGHT_DAYS[days].days.includes(s.day))).map((q) => q.coachId));
+  return state.teachers.filter((t) => t.subjectGroup === group && !t.suspended && !coaching.has(t.id) && !clashes(state, days, (n) => n.teacherId === t.id, except)).sort((a, b) => b.stats.chuyenMon - a.stats.chuyenMon);
 }
 const freeRoom = (state: Pick<SchoolState, 'nightClasses' | 'rooms'>, grade: Grade, days: NightDays, except?: string) => state.rooms.filter((r) => r.classId !== null && !clashes(state, days, (n) => n.roomId === r.id, except)).sort((a, b) => Number(b.classId?.startsWith(String(grade))) - Number(a.classId?.startsWith(String(grade))) || b.level - a.level)[0];
 
@@ -118,18 +118,24 @@ export function refreshNight(state: SchoolState): SchoolState {
   return state.date.slice(5, 7) === '09' ? full : { ...full, nightClasses: full.nightClasses.filter((n) => n.students.length >= N.minStudents / 2) };
 }
 
-export interface NightSession { night: NightClass; teacher: Teacher; room: SchoolState['rooms'][number]; students: Student[] }
-/** Các lớp học tối nay. */
+export interface NightSession { night: NightClass; teacher: Teacher; room: SchoolState['rooms'][number]; students: Student[]; /** Ca tối của đội tuyển. */ team?: Squad }
+/** Các lớp học thêm và các đội tuyển học tối nay. */
 export function nightsToday(state: SchoolState): NightSession[] {
-  const day = weekdayIndex(state.date);
-  if (state.nightClasses.length === 0 || !freeNight(state.date)) return [];
-  const byId = new Map(state.students.map((s) => [s.id, s]));
-  return state.nightClasses.flatMap((night) => {
+  const day = weekdayIndex(state.date), teams = sessionsOf(state, 'toi');
+  if ((state.nightClasses.length === 0 && teams.length === 0) || !freeNight(state.date) || nationalExamOn(state, state.date)) return [];
+  const byId = new Map(state.students.map((s) => [s.id, s])), here = (id: string): Student[] => { const s = byId.get(id); return s && !isAbsent(state, s) ? [s] : []; };
+  const training = teams.flatMap(({ squad, room, ids }): NightSession[] => {
+    const teacher = state.teachers.find((t) => t.id === squad.coachId && !t.suspended), students = ids.flatMap(here), grade = (squad.grade ?? 11) as Grade;
+    return teacher && room && students.length > 0 ? [{ night: { id: `dt-${squad.id}`, subject: squad.subject, grade, days: 't246', paid: false, teacherId: teacher.id, roomId: room.id, students: [...ids], sessions: squad.sessions }, teacher, room, students, team: squad }] : [];
+  });
+  // Tối nào học đội tuyển thì em không ngồi lớp học thêm.
+  const away = new Set(teams.flatMap((t) => t.ids));
+  return [...training, ...state.nightClasses.flatMap((night): NightSession[] => {
     const teacher = state.teachers.find((t) => t.id === night.teacherId && !t.suspended), room = state.rooms.find((r) => r.id === night.roomId);
     if (!NIGHT_DAYS[night.days].days.includes(day) || !teacher || !room) return [];
-    const students = night.students.flatMap((id) => { const s = byId.get(id); return s && gradeOf(s) === night.grade && !isAbsent(state, s) ? [s] : []; });
+    const students = night.students.flatMap((id) => (away.has(id) ? [] : here(id).filter((s) => gradeOf(s) === night.grade)));
     return students.length > 0 ? [{ night, teacher, room, students }] : [];
-  });
+  })];
 }
 export const hasNight = (state: SchoolState): boolean => nightsToday(state).length > 0;
 export type NightStage = 'toi' | 'hoc' | 've';
@@ -143,7 +149,7 @@ export const nightLessons = (state: SchoolState): Lesson[] => nightsToday(state)
 
 /** 21:00 tan lớp tối: sức học, thiện cảm, học phí và thù lao. */
 export function finishNight(input: SchoolState): { state: SchoolState; feed: FeedItem[] } {
-  const sessions = nightsToday(input);
+  const sessions = nightsToday(input).filter((x) => !x.team);
   if (sessions.length === 0) return { state: input, feed: [] };
   const changed = new Map(input.students.map((s) => [s.id, s])), tired = new Map<string, number>();
   let income = 0, pay = 0;

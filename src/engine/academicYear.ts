@@ -23,7 +23,7 @@ import { cohortQuality, enrollStudents, generateStudentApplicants } from './recr
 import type { Rng } from './rng';
 import { appealOf, magnetsOf, pullOf, rivalsOf, type Rival } from './region';
 import { scaleOf } from '../data/provinceScale';
-import { activeClassIds, buildTimetables, defaultCombos } from './scheduler';
+import { defaultCombos, freshTimetables } from './scheduler';
 import { ensureHomerooms } from './staff';
 import { admissionCapacity, classrooms, roomNeed } from './summer';
 import { WAITING_JOB, ensureWishes, examMarks, seniorsOf } from './wishes';
@@ -360,6 +360,6 @@ export function startNewYear(state: SchoolState, rng: Rng): { state: SchoolState
     feed.push({ icon: 'nguoi', text: count === 1 ? `Chào đón ${accepted.length} học sinh lớp 10A1!` : `Chào đón ${accepted.length} học sinh vào ${count} lớp 10!`, tone: 'tot' });
   } else feed.push({ icon: 'nguoi', text: admissionReminder(state), tone: 'xau' });
   next = defaultCombos(ensureSeating(ensureHomerooms({ ...next, admission: null })));
-  return { state: ensureWishes({ ...next, timetables: buildTimetables(activeClassIds(next), next.teachers, state.seed ^ (Number(state.date.slice(0, 4)) * 7919), next) }), feed };
+  return { state: ensureWishes({ ...next, timetables: freshTimetables(next, state.seed ^ (Number(state.date.slice(0, 4)) * 7919)), weekCells: {} }), feed };
 }
 
