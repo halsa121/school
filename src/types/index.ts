@@ -529,7 +529,9 @@ export type LevelCondition =
   | { metric: 'provinceFlag' }
   | { metric: 'alumniDonors'; min: number }
   | { metric: 'successfulAlumni'; min: number }
-  | { metric: 'excellentStudents'; min: number };
+  | { metric: 'excellentStudents'; min: number }
+  /** Số giải Học sinh Giỏi từ trước tới nay: cấp Tỉnh trở lên, huy chương cụm chuyên, hoặc cấp Quốc gia trở lên. */
+  | { metric: 'contestPrizes'; scope: 'tinh' | 'cum' | 'quoc_gia'; min: number };
 
 export type SchoolFeatureId =
   | 'hoc_bong'

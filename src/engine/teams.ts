@@ -78,8 +78,8 @@ export function selectionProblem(s: Student, kind: TeamKind, subject: ScoredSubj
   const mark = markIn(s, scoredIndex(subject)) ?? 0;
   // Lớp chọn mũi nhọn đúng môn được dự thi chọn luôn.
   if (inStream({ streams }, s.classId, subject)) return null;
-  if (grade === 10) return mark >= T.mark10 || has(['truong'], 2, year) ? null : 'Cần điểm trung bình môn từ 7,5 hoặc Giải Ba cấp Trường.';
-  return mark >= T.mark11 || has(['truong'], 2, year - 1) || has(['quan', 'tinh', 'cum_nam', 'cum_nui', 'cum_duyen_hai'], 3, year - 1) ? null : 'Cần điểm trung bình môn từ 8,2 hoặc từng có giải.';
+  if (grade === 10) return mark >= T.mark10 || has(['truong'], 2, year) ? null : 'Cần điểm trung bình môn từ 7,8 hoặc Giải Ba cấp Trường.';
+  return mark >= T.mark11 || has(['truong'], 2, year - 1) || has(['quan', 'tinh', 'cum_nam', 'cum_nui', 'cum_duyen_hai'], 3, year - 1) ? null : 'Cần điểm trung bình môn từ 8,4 hoặc từng có giải.';
 }
 export const candidates = (state: SchoolState, kind: TeamKind, subject: ScoredSubjectId, grade: 10 | 11 | null, year = academicStartYear(state.date)): Student[] => state.students.filter((s) => (grade === null || gradeOf(s) === grade) && selectionProblem(s, kind, subject, year, state.streams) === null);
 

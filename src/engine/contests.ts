@@ -5,10 +5,11 @@ import { CONTESTS, type ContestDef } from '../data/contests';
 import { SCORED_SUBJECTS, getSubject } from '../data/subjects';
 import { sumEffect } from '../data/traits';
 import { noticeTalent } from './insight';
-import type { FeedItem, SchoolState, Student } from '../types';
+import type { FeedItem, SchoolState, ScoredSubjectId, Student } from '../types';
 import { driveDays } from './classLife';
 import { contestWord, spreadWord, withReputation } from './fame';
 import { placeInfo } from './place';
+import { hashId } from './hash';
 import type { Rng } from './rng';
 import { activeClassIds } from './scheduler';
 import { contestZone, gradeOf, kindOf, membersOf, prizesOf } from './teamCore';
@@ -32,17 +33,25 @@ export function runContest(state: SchoolState, contest: ContestDef, rng: Rng): {
   const bar = contest.bar + (contest.id === 'tinh' && state.level >= eliteFrom ? eliteBar : 0);
   const team = Math.min(3, 1 + Math.floor(activeClassIds(state).length / 3)), roster = state.students.filter((s) => eligible(state, contest, s));
   const kind = kindOf(contest), year = academicStartYear(state.date), squads = kind && state.teams.held[kind] === year ? state.teams.squads.filter((q) => q.kind === kind && !q.done) : null;
+  const rivalsIn = (id: ScoredSubjectId): number[] => Array.from({ length: contest.field.count }, (_, i) => { const key = `${contest.id}-${id}-${year}-${state.seed}-${i}`; return contest.field.base + (bar - contest.bar) + (hashId(key, 471) + hashId(key, 472) - 1) * contest.field.spread; });
   const won: { student: Student; title: string; place: number }[] = [];
   const room = scaled(GAME_CONFIG.roomEffects.coach, state.rooms.find((r) => r.type === 'phong_doi_tuyen')?.level ?? 0);
   SCORED_SUBJECTS.forEach((id, index) => {
     const coach = room + Math.min(0.5, state.teachers.reduce((sum, t) => (t.subjectGroup === getSubject(id).group ? sum + sumEffect(t.traits, 'contest', (e) => e.value) : sum), 0));
     const people = squads ? new Map(roster.map((s) => [s.id, s])) : null, prep = new Map(squads?.filter((q) => q.subject === id).flatMap((q) => q.entries.map((e) => [e.id, e.prep] as const)) ?? []);
     const best = squads && people ? squads.filter((q) => q.subject === id).flatMap(membersOf).flatMap((who) => { const s = people.get(who); return s && !(s.restUntil && s.restUntil > state.date) ? [s] : []; }) : roster.filter((s) => (s.mastery[index] ?? 0) >= minimum + contest.bar).sort((a, b) => (b.mastery[index] ?? 0) - (a.mastery[index] ?? 0)).slice(0, team);
+    const sat: { student: Student; score: number }[] = [];
     for (const student of best) {
       const steady = sumEffect(student.traits, 'steady', (e) => e.value), luck = (rng.next() + rng.next() - 1) * 0.9;
       const score = (student.mastery[index] ?? 0) + (steady > 0 ? Math.max(0, luck) + steady : luck) + Math.sign(driveDays(student, state.date)) * 0.15 + student.potential.tier * 0.05 + (kind && squads ? (prep.get(student.id) ?? 0) * TEAM_DEFS[kind].lift : coach) + (student.insight.stage === 2 && student.best === id ? GAME_CONFIG.insight.coach : 0);
-      const place = prizes.findIndex((from) => score >= from + bar), prize = contest.prizes[place];
-      if (prize) won.push({ student, title: `${prize} môn ${getSubject(id).name}, ${name}`, place });
+      sat.push({ student, score });
+    }
+    // Có giải khi vừa đủ mốc điểm, vừa còn suất: đứng dưới thí sinh trường bạn hay bạn cùng trường thì nhường giải.
+    const rivals = sat.length > 0 ? rivalsIn(id) : [];
+    for (const { student, score } of sat) {
+      const ahead = rivals.filter((r) => r > score).length + sat.filter((o) => o.score > score).length;
+      const place = Math.max(prizes.findIndex((from) => score >= from + bar), prizes.some((from) => score >= from + bar) ? contest.field.places.findIndex((n) => ahead < n) : -1), prize = contest.prizes[place];
+      if (prize && ahead < (contest.field.places.at(-1) ?? 0)) won.push({ student, title: `${prize} môn ${getSubject(id).name}, ${name}`, place });
     }
   });
   if (won.length === 0) return { state, feed: squads && squads.every((q) => membersOf(q).length === 0) ? [{ icon: 'thi', text: `Kỳ thi ${name}: trường không có đội tuyển dự thi.`, tone: 'trung_tinh' }] : roster.length > 0 && contest.weight > 0 ? [{ icon: 'thi', text: `Kỳ thi ${name}: năm nay chưa có giải.`, tone: 'trung_tinh' }] : [] };
@@ -81,3 +90,5 @@ export function provinceAwards(state: Pick<SchoolState, 'students' | 'alumni' | 
 export const hasProvinceAward = (state: Pick<SchoolState, 'students' | 'alumni' | 'place'>): boolean => provinceAwards(state).length > 0;
 /** Huy chương các kỳ thi cụm chuyên. */
 export const clusterMedals = (state: Pick<SchoolState, 'students' | 'alumni'>): ReturnType<typeof trophies> => { const names = CONTESTS.filter((c) => c.zone).map((c) => c.name); return trophies(state).filter((t) => t.title.startsWith('Huy chương') && names.some((n) => t.title.includes(n))); };
+/** Giải cấp Quốc gia và huy chương Olympic Quốc tế. */
+export const nationalAwards = (state: Pick<SchoolState, 'students' | 'alumni'>): ReturnType<typeof trophies> => { const names = CONTESTS.filter((c) => c.weight >= 2).map((c) => c.name); return trophies(state).filter((t) => /^(Giải|Huy)/.test(t.title) && names.some((n) => t.title.endsWith(n))); };
