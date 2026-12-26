@@ -70,18 +70,22 @@ export function decorOn(state: FestState): { festival: FestivalDate; items: Deco
 /** Món trống trong đồ trang trí; trống chỉ được khiêng ra khi có người đánh. */
 export const DRUM = 'trong_truong_hoa';
 /** Chỗ đứng của người đánh trống và người chập chũm chọe (chỉ có khi múa lân). */
-export function bandOn(state: FestState): { drum: { x: number; y: number }; cymbal: { x: number; y: number } | null } | null {
+export function bandOn(state: FestState): { at: { x: number; base: number }; drum: { x: number; y: number }; cymbal: { x: number; y: number } | null } | null {
   const today = decorOn(state), drum = today?.items.find((d) => d.art === DRUM);
   if (!today || !drum) return null;
-  return { drum: { x: drum.x - 41, y: drum.base - 4 }, cymbal: today.festival.def.show === 'mua_lan' ? { x: drum.x - 74, y: drum.base + 2 } : null };
+  return { at: { x: drum.x, base: drum.base }, drum: { x: drum.x - 41, y: drum.base + 2 }, cymbal: today.festival.def.show === 'mua_lan' ? { x: drum.x - 74, y: drum.base + 2 } : null };
 }
 
 /** Giờ diễn ra hoạt động: ngày lễ thì sau phần nghi thức, ngày học thì sau giờ tan trường. */
-export function showAt(state: Pick<SchoolState, 'seed' | 'place' | 'date' | 'saturdayMorningClasses'>, minute: number): { kind: ShowKind; festival: FestivalDate; from: number } | null {
+export function showSpan(state: Pick<SchoolState, 'seed' | 'place' | 'date' | 'saturdayMorningClasses'>): readonly [from: number, to: number] | null {
   const festival = festivalOn(state.date);
   if (!festival?.def.show || festival.day !== state.date) return null;
-  const kind = dayKindFor(state, state.date), { recess, noon, leave } = bellsOf(state), [from, to] = kind === 'ceremony' ? [recess[1], noon] : [leave, leave + (festival.def.id === 'trung_thu' ? 135 : 75)];
-  return minute >= from && minute < to ? { kind: festival.def.show, festival, from } : null;
+  const { recess, noon, leave } = bellsOf(state);
+  return dayKindFor(state, state.date) === 'ceremony' ? [recess[1], noon] : [leave, leave + (festival.def.id === 'trung_thu' ? 135 : 75)];
+}
+export function showAt(state: Pick<SchoolState, 'seed' | 'place' | 'date' | 'saturdayMorningClasses'>, minute: number): { kind: ShowKind; festival: FestivalDate; from: number } | null {
+  const span = showSpan(state), festival = span && festivalOn(state.date);
+  return span && festival?.def.show && minute >= span[0] && minute < span[1] ? { kind: festival.def.show, festival, from: span[0] } : null;
 }
 /** Hiệu trưởng đứng dưới cột cờ nói chuyện với cả trường. */
 export function speechAt(state: Pick<SchoolState, 'seed' | 'place' | 'date'>, minute: number): readonly string[] | null {

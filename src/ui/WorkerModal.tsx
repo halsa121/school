@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CREW_JOBS, CREW_SMALL_TALK } from '../data/crewLines';
 import { ATTITUDES, workerDef } from '../data/workers';
-import { OLD_GUARD, crewAt, crewLook, crewName } from '../engine/crew';
+import { crewAt, crewLook, crewName } from '../engine/crew';
 import { hashId } from '../engine/hash';
 import { workerQuality } from '../engine/workers';
 import { game, getStore } from '../state/store';
@@ -32,7 +32,7 @@ export function WorkerModal({ id, school, onClose }: { id: string; school: Schoo
       {line && <p className="worker-line">“{line}”</p>}
       <div className="button-row">
         <button type="button" className="btn btn-primary" onClick={() => setAsked(asked + 1)}>Hỏi thăm</button>
-        {id !== OLD_GUARD && <button type="button" className="btn" onClick={() => { onClose(); game.openStaffTab('nv'); }}>Mở Nhân sự</button>}
+        <button type="button" className="btn" onClick={() => { onClose(); game.openStaffTab('nv'); }}>Mở Nhân sự</button>
       </div>
     </Modal>
   );

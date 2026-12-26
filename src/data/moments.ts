@@ -173,7 +173,7 @@ const LIST = [
     lines: [['Tớ mới biết bốn hợp âm thôi đấy.', 'Bốn hợp âm là hát được cả trăm bài rồi.'], ['Lại sai chỗ đấy à?', 'Tớ gọi là phối lại.']] },
   { id: 'tap_kich', name: 'Tập kịch, tốp ca', place: 'san', when: ['tan'], needs: 'kho', at: [[300, 500]], players: [me(-42, 0, 'hold_up', 1, { tool: 'kich_ban' }), me(-10, 2, 'talk', 1), me(20, 0, 'stretch', -1, { mood: 'vui' }), me(50, 2, 'read', -1, { tool: 'kich_ban' })],
     lines: [['"Hỡi ôi!" Đọc cho có hồn vào.', 'Hồn tớ về nhà ăn cơm rồi.'], ['Đoạn này cậu phải khóc, không phải cười!'], ['Bè hai vào sớm quá, lại từ đầu nào.']] },
-  { id: 've_ap_phich', name: 'Ngồi bệt vẽ áp phích', place: 'sanh', when: ['tan'], at: [[306, 176], [96, 178]], players: [me(-27, 0, 'sit_floor', 1, { tool: 'giay_a0', still: 0, hold: [27, 3] }), me(28, 0, 'sit_floor', -1, { still: 0 })],
+  { id: 've_ap_phich', name: 'Ngồi bệt vẽ áp phích', place: 'sanh', when: ['tan'], at: [[236, 172], [150, 176]], players: [me(-27, 0, 'sit_floor', 1, { tool: 'giay_a0', still: 0, hold: [27, 3] }), me(28, 0, 'sit_floor', -1, { still: 0 })],
     lines: [['Chữ to nữa lên, đứng dưới sân còn phải đọc được.', 'To nữa là hết giấy.'], ['Ai lấy mất bút màu cam rồi?', 'Cậu đang ngồi lên nó đấy.']] },
 ] as const satisfies readonly Moment[];
 

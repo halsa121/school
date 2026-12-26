@@ -108,7 +108,7 @@ export const LOBBY_SLOT = 't1-1';
 /** Chỗ đứng chơi trong sảnh, tính từ góc ô. */
 export const LOBBY_SPOTS: readonly Spot[] = [
   { x: 132, y: 172, pose: 'talk', facing: 1 }, { x: 158, y: 174, pose: 'talk', facing: -1 }, { x: 192, y: 138, pose: 'read', facing: 1 },
-  { x: 238, y: 178, pose: 'wave', facing: 1 }, { x: 266, y: 176, pose: 'talk', facing: -1 }, { x: 320, y: 184, pose: 'idle', facing: -1 },
+  { x: 238, y: 178, pose: 'wave', facing: 1 }, { x: 266, y: 176, pose: 'talk', facing: -1 }, { x: 214, y: 148, pose: 'idle', facing: -1 },
 ];
 /** Ngồi chờ trên hai ghế dài ở sảnh. */
 export const LOBBY_SEATS: readonly Spot[] = [42, 76, 318, 350].map((x, i) => ({ x, y: 139, pose: 'sit_chat', facing: i % 2 ? -1 : 1 }));

@@ -1,3 +1,4 @@
+import { chairSide } from './furniture';
 import { PROPS } from './props';
 import type { ToolId } from '../data/activities';
 import { caption } from './library/glyphs';
@@ -174,6 +175,9 @@ export const paintStoolStack = (color: number, count: number): Px => object(STOO
   const base = STOOL.h + STACK_MAX * 3 - 2; shadow(p, 10, base, 9, 1.5);
   for (let i = 0; i < count; i++) stoolAt(p, 10, base - i * 3, STOOL_COLORS[color] ?? 0x4a8fd6);
 });
+/** Ghế gỗ của thầy cô, nhìn nghiêng; cất thì lồng chồng lên nhau. */
+export const WOOD_CHAIR = { w: 28, h: 38, step: 4 } as const;
+export const paintWoodChair = (dir: 1 | -1, count = 1): Px => object(WOOD_CHAIR.w, WOOD_CHAIR.h + (count - 1) * WOOD_CHAIR.step, (p) => { for (let i = 0; i < count; i++) chairSide(p, 5, WOOD_CHAIR.h - 3 + (count - 1 - i) * WOOD_CHAIR.step, dir, R.wood); });
 /** Biển lớp: tấm gỗ viền đỏ gắn trên cán tre, chữ viết sau bằng phông VT323. */
 export const CLASS_SIGN = { w: 32, h: 66, board: 17 } as const;
 export const paintClassSign = (): Px => object(CLASS_SIGN.w, CLASS_SIGN.h, (p) => {

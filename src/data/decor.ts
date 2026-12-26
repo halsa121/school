@@ -14,7 +14,7 @@ export type DecorId =
   | 'thung_rac_thu' | 'ghe_da_phuong' | 'chuong_gio' | 'chong_chong' | 'nha_chim' | 'den_da' | 'o_choi_phan' | 'vom_duong_xi'
   | 'soi_ve' | 'bang_phan_chu_a' | 'trong_gia_go' | 'bien_day_nha' | 'chau_sung'
   // Đồ có sẵn khác của sân
-  | 'thung_phan_loai' | 'buc_phat_bieu' | 'ghe_da';
+  | 'thung_phan_loai' | 'ghe_da';
 /** Trong sân, trong sảnh, hiên trống của Tầng 1, hành lang cầu thang, trên mái; `lien_khoi` là phần của khung nhà, sân, cổng nên vẽ cùng khối đó. */
 export type DecorPlace = 'san' | 'sanh' | 'hien' | 'cau_thang' | 'mai' | 'lien_khoi';
 export interface DecorDef {
@@ -55,6 +55,5 @@ export const DECOR: readonly DecorDef[] = [
   item('trong_gia_go', 'Trống đỏ trên giá chạm', 5, 'hien', [[232, 140], [70, 140]]), item('bien_day_nha', 'Biển tên dãy nhà', 5, 'lien_khoi'), item('chau_sung', 'Chậu hoa súng', 6, 'san', [[838, 470], [664, 480]]),
 
   { id: 'thung_phan_loai', name: 'Cặp thùng rác phân loại', kind: 'san', from: 1, at: 'san', spots: [[566, 456], [456, 470]] },
-  { id: 'buc_phat_bieu', name: 'Bục phát biểu', kind: 'san', from: 1, at: 'san', spots: [[408, 456]], folds: true },
   { id: 'ghe_da', name: 'Ghế đá mài', kind: 'san', from: 1, at: 'san', spots: [[770, 478], [262, 470]], folds: true, to: 3 },
 ];

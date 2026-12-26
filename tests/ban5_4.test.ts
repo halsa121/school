@@ -8,7 +8,8 @@ import { MOMENTS, type Moment } from '../src/data/moments';
 import { TAILORED } from '../src/data/tailored';
 import { ActorSystem } from '../src/engine/actors';
 import { bellsOf } from '../src/engine/bells';
-import { BELL_DRUM, crewAt, crewLook, crewName, drumTimes } from '../src/engine/crew';
+import { SCHOOL_DRUM } from '../src/engine/yardSet';
+import { crewAt, crewLook, crewName, drumTimes } from '../src/engine/crew';
 import { GRIP } from '../src/engine/grip';
 import { fits } from '../src/engine/moments';
 import { isCold, isRaining, weatherToday } from '../src/engine/weather';
@@ -88,7 +89,7 @@ describe('nhân viên trường', () => {
     for (const t of drumTimes(bellsOf(s))) {
       const hit = crewAt(s, t).find((p) => p.pose === 'drum');
       expect(hit, String(t)).toBeDefined();
-      expect(Math.abs(hit!.x - BELL_DRUM.x)).toBeLessThan(50);
+      expect(Math.abs(hit!.x - SCHOOL_DRUM.x)).toBeLessThan(50);
     }
   });
   it('ai cũng có chỗ làm trong giờ, có tên và đủ đồ mặc', () => {

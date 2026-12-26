@@ -60,7 +60,7 @@ export const SIGHTS: readonly SightDef[] = [
   { id: 'tranh_tuong', name: 'Tranh tường', group: 'sanh', cost: 14 * M, level: 3, joy: 0.3, at: 'sanh', x: 192, base: 121, about: 'Câu lạc bộ mỹ thuật vẽ ròng rã hai tuần, sơn dính cả lên tóc.', spots: [] },
   { id: 'gio_hoa', name: 'Giỏ hoa treo lan can', group: 'sanh', cost: 9 * M, level: 2, joy: 0.25, at: 'lan_can', x: 0, base: 0, about: 'Mỗi lớp nhận tưới mấy giỏ trước cửa lớp mình.', spots: [] },
   { id: 'trong_dong', name: 'Phù điêu trống đồng', group: 'sanh', cost: 40 * M, level: 8, joy: 0.2, at: 'sanh', x: 160, base: 84, about: 'Thầy cô dạy Sử hay dẫn cả lớp xuống đếm chim Lạc.', spots: [] },
-  { id: 'gia_o', name: 'Giá để ô và thảm chùi chân', group: 'sanh', cost: 3 * M, level: 1, joy: 0.1, at: 'sanh', x: 316, base: 180, about: 'Ngày mưa giá này kín ô, có hôm lấy nhầm cả của nhau.', spots: [] },
+  { id: 'gia_o', name: 'Giá để ô và thảm chùi chân', group: 'sanh', cost: 3 * M, level: 1, joy: 0.1, at: 'sanh', x: 96, base: 186, about: 'Ngày mưa giá này kín ô, có hôm lấy nhầm cả của nhau.', spots: [] },
   { id: 'anh_truyen_thong', name: 'Góc ảnh truyền thống', group: 'sanh', cost: 11 * M, level: 2, joy: 0.15, at: 'sanh', x: 318, base: 84, about: 'Ảnh ngày khởi công, ảnh khóa đầu tiên. Khách hay đứng xem lâu nhất ở đây.', spots: [{ x: 312, y: 149, pose: 'back', facing: 1, task: 'ngam_bang' }] },
   // --- Thể thao, nhà xe, góc nghỉ ---
   { id: 'khau_hieu_the_thao', name: 'Khẩu hiệu thể thao', group: 'tien_ich', cost: 5 * M, level: 1, joy: 0.05, at: 'san', x: 62, base: 440, sort: 436, about: '"Khỏe để học tốt". Đội bóng đòi thêm chữ "và để đá hay".', spots: [] },

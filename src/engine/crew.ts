@@ -11,14 +11,11 @@ import { hashId } from './hash';
 import { NIGHT_END, nightStage } from './night';
 import { adultLook } from './traffic';
 import { isCold, isRaining, weatherToday } from './weather';
+import { SCHOOL_DRUM, drummerAt } from './yardSet';
 import { WORLD, getSlot, hallLine, frameRight, roomRect } from './worldLayout';
 
-/** Trống báo giờ kê ở góc sân cạnh cổng; người đánh đứng bên trái mặt trống. */
-export const BELL_DRUM = { x: 480, base: 634 } as const;
-const DRUMMER = { x: BELL_DRUM.x - 41, y: BELL_DRUM.base - 4 } as const;
+const DRUMMER = drummerAt({ x: SCHOOL_DRUM.x, y: SCHOOL_DRUM.base });
 const POST = { x: 326, y: 717 } as const;
-/** Bác bảo vệ của trường mới mở, khi chưa tới cấp được tuyển người. */
-export const OLD_GUARD = 'bac_bao_ve';
 
 export interface CrewPost {
   id: string; job: CrewJob; x: number; y: number; zone: `room:${string}` | `hall:${number}` | 'yard' | 'walk' | 'away';
@@ -41,17 +38,19 @@ const wearing = (costume: TailoredId): Pick<Spot, 'costume' | 'gear'> => ({ cost
 /** Những lúc trống điểm: vào truy bài, ra chơi, vào lại, hết sáng, vào chiều, tan học. */
 export const drumTimes = (b: Bells): number[] => [b.review, ...b.recess, b.noon, ...b.afternoon.slice(0, 1).map(([from]) => from), b.leave];
 
-export const crewOf = (state: Pick<SchoolState, 'workers' | 'level'>): Member[] => {
-  const guards = state.workers.filter((w) => w.role === 'bao_ve');
-  return [...(guards.length === 0 && state.level < 2 ? [{ id: OLD_GUARD, gender: 'nam' as const, role: 'bao_ve' as const }] : []), ...state.workers];
-};
+/** Những lần điểm trống của hôm nay: ngày nửa buổi thì hết sáng là thôi, ngày lễ chỉ có lúc mở đầu và tan. */
+export const beatsOf = (b: Bells, kind: ReturnType<typeof todayKind>): number[] => (kind === 'ceremony' ? [b.review, b.noon] : kind === 'school' ? drumTimes(b) : kind === 'half' ? drumTimes(b).filter((m) => m <= b.noon) : []);
+/** Phút của lần trống sắp hoặc vừa điểm; người đánh ra đứng cạnh trống từ 5 phút trước. */
+export const beatNear = (b: Bells, kind: ReturnType<typeof todayKind>, minute: number): number | null => beatsOf(b, kind).find((m) => minute >= m - 5 && minute < m + 2) ?? null;
+
+export const crewOf = (state: Pick<SchoolState, 'workers'>): Member[] => state.workers;
 
 /** Ai đứng đâu, mặc gì, làm gì vào phút này. Người hết giờ làm thì không có trong danh sách. */
 export function crewAt(state: SchoolState, minute: number): CrewPost[] {
   const b = bellsOf(state), kind = todayKind(state), school = kind === 'school' || kind === 'half' || kind === 'ceremony';
   const weather = weatherToday(state), wet = isRaining(weather, minute), cold = isCold(weather), night = nightStage(state, minute) !== null;
   const home = kind === 'half' ? b.noon : b.leave, lockUp = night || (minute >= home && state.nightClasses.length > 0 && school && minute < NIGHT_END) ? NIGHT_END + 15 : home + 75;
-  const crew = crewOf(state), by = (role: Member['role']) => crew.filter((w) => w.role === role), posts: CrewPost[] = [];
+  const by = (role: Member['role']) => crewOf(state).filter((w) => w.role === role), posts: CrewPost[] = [];
   const add = (who: Member | undefined, spot: Spot | null) => { if (who && spot) posts.push({ id: who.id, ...spot }); };
   const floors = state.grounds.floors, right = frameRight(state.grounds) - 40;
   /** Một quãng hành lang chừng nửa gian, mỗi lúc một chỗ khác. */
@@ -66,11 +65,11 @@ export function crewAt(state: SchoolState, minute: number): CrewPost[] {
   const [first, ...others] = by('bao_ve');
   if (first && minute >= 270) {
     const duty = wearing(wet ? 'bv_ao_mua' : cold ? 'bv_khoac_dong' : kind === 'ceremony' || isFormalDay(state.date) || (school && new Date(state.date).getUTCDay() === 1) ? 'bv_trang_ca_vat' : 'bv_xanh_nhat');
-    const beat = school ? drumTimes(b).filter((m) => kind !== 'half' || m <= b.noon).find((m) => minute >= m - 5 && minute < m + 2) : undefined;
+    const beat = beatNear(b, kind, minute);
     const rush = school && ((minute >= b.review - 35 && minute < b.review - 5) || (minute >= home + 2 && minute < home + 40));
     // Khóa phòng từ tầng trên cùng xuống, mỗi tầng dừng ba cửa.
     const round = minute - lockUp, stop = Math.floor(round / 3), level = floors - Math.floor(stop / 3), door = WORLD.corridorX + 250 + (stop % 3) * Math.max(60, (right - WORLD.corridorX - 330) / 2);
-    if (beat !== undefined) add(first, { job: 'danh_trong', ...DRUMMER, zone: 'yard', facing: 1, ...duty, ...(minute >= beat - 1 ? { pose: 'drum' as const } : { pose: 'idle' as const }) });
+    if (beat !== null) add(first, { job: 'danh_trong', ...DRUMMER, zone: 'hall:1', facing: 1, ...duty, ...(minute >= beat - 1 ? { pose: 'drum' as const } : { pose: 'idle' as const }) });
     else if (rush) add(first, { job: 'chi_duong', x: 176, y: 722, zone: 'walk', pose: 'hold_up', facing: 1, prop: 'gay_chi_duong', ...(wet ? duty : wearing('bv_phan_quang')) });
     else if (school && round >= 0 && round < floors * 9) add(first, { job: 'khoa_phong', x: Math.round(Math.min(right, door)), y: hallLine(level), zone: `hall:${level}`, pose: 'hold_up', facing: 1, prop: 'chum_chia_khoa', ...duty });
     else if (school && round >= floors * 9 && round < floors * 9 + 12) add(first, { job: 'khoa_cong', x: 262, y: 713, zone: 'walk', pose: 'hold_up', facing: -1, prop: 'chum_chia_khoa', ...duty });
@@ -86,12 +85,19 @@ export function crewAt(state: SchoolState, minute: number): CrewPost[] {
   if (!school || minute < b.review - 60 || minute >= home + 70) return posts;
 
   // --- Lao công: người quét và lau, người làm vườn, người sửa chữa ---
+  // Mỗi buổi phụ trách trọn một tầng, hết buổi mới sang tầng khác.
+  const shift = Math.floor(hashId(state.date, 172) * floors) + (minute >= b.noon ? 1 : 0);
   by('lao_cong').forEach((w, i) => {
-    const trade = i % 4 === 1 ? 'vuon' : i % 4 === 2 ? 'tho' : 'don', floor = 1 + ((block + i) % floors), early = minute < b.review, late = minute >= home;
+    const trade = i % 4 === 1 ? 'vuon' : i % 4 === 2 ? 'tho' : 'don', floor = 1 + ((shift + i) % floors), early = minute < b.review, late = minute >= home;
     const apron: TailoredId = (['lc_bo_xanh', 'lc_bo_xam', 'lc_bo_la'] as const)[Math.floor(hashId(w.id, 154) * 3)] ?? 'lc_bo_xanh';
     const mop: Spot = { job: 'lau_nha', ...hall(floor, `${w.id}${block}`), pose: 'sweep', facing: 1, prop: 'cay_lau', ...wearing(wet ? 'lc_bo_la' : apron) };
     const sweep: Spot = { job: 'quet_san', x: 330 + i * 40, y: 640 + (i % 3) * 8, zone: 'yard', patrol: [330 + i * 30, 560 + i * 30], pose: 'sweep', facing: 1, prop: 'choi_tre', ...wearing(cold ? 'lc_bo_xam' : 'lc_ao_thuong') };
-    if (trade === 'tho' && !late) { const room = state.rooms.filter((r) => getSlot(r.slot).floor >= 1 && r.type !== 'san_the_duc')[Math.floor(hashId(`${state.date}${block}`, 155) * state.rooms.length) % Math.max(1, state.rooms.length)]; const f = room ? getSlot(room.slot).floor : 1, x = room ? Math.min(right, roomRect(room).x + 96) : WORLD.corridorX + 240; add(w, { job: 'sua_chua', x, y: hallLine(f), zone: `hall:${f}`, pose: 'hold_up', facing: 1, prop: 'hop_do_nghe', ...wearing('lc_ka_ki') }); return; }
+    if (trade === 'tho' && !late) {
+      // Thợ sửa hết phòng này sang phòng khác, nhưng cả buổi ở yên một tầng.
+      const near = state.rooms.filter((r) => getSlot(r.slot).floor === floor && r.type !== 'san_the_duc'), room = near[Math.floor(hashId(`${state.date}${block}`, 155) * near.length)];
+      add(w, { job: 'sua_chua', x: room ? Math.min(right, roomRect(room).x + 96) : WORLD.corridorX + 240, y: hallLine(floor), zone: `hall:${floor}`, pose: 'hold_up', facing: 1, prop: 'hop_do_nghe', ...wearing('lc_ka_ki') });
+      return;
+    }
     if (trade === 'vuon' && !wet && !resting) { const x = [300, 700, 120][block % 3] ?? 300; add(w, { job: 'tuoi_cay', x, y: 456, zone: 'yard', pose: 'sweep', facing: 1, prop: 'binh_tuoi', ...wearing('lc_lam_vuon') }); return; }
     // Trước giờ học và sau giờ tan thì quét lá ngoài sân, trong giờ thì lau hành lang.
     add(w, !wet && (early || late) && trade === 'don' && i % 2 === 0 ? sweep : mop);
@@ -133,4 +139,4 @@ export function crewLook(member: Pick<Worker, 'id' | 'gender'>, gear: readonly S
   }
   return look;
 }
-export const crewName = (state: SchoolState, id: string): string => (id === OLD_GUARD ? 'Bác bảo vệ' : state.workers.find((w) => w.id === id)?.fullName ?? '');
+export const crewName = (state: SchoolState, id: string): string => state.workers.find((w) => w.id === id)?.fullName ?? '';

@@ -9,7 +9,7 @@ import { LOGO_SIZE, paintLogo } from '../art/logo';
 import * as Ground from '../art/ground';
 import * as Art from '../art/scenery';
 import { siteOf, type Site } from '../art/site';
-import { DECOR_ART, FOOT_BED, paintDecor, paintFootBed, paintWingSign, type DecorArt } from '../art/decorArt';
+import { DECOR_ART, FOOT_BED, paintDecor, paintFootBed, paintPodium, paintWingSign, type DecorArt } from '../art/decorArt';
 import { paintStoreroom } from '../art/storeroom';
 import { FLOOR_LINE } from '../art/furniture';
 import { PAL } from '../art/palette';
@@ -45,9 +45,10 @@ import { balloonRelease, hangTrims, isBunting, railTrims, roomTrims, treeLights,
 import { festivalOn, speechAt } from '../engine/festive';
 import { GRIP, bannerSprite, chalkSprite, decorBox, decorToday, festSprite, isTool, toolSprite } from './festive';
 import { DRUM } from '../engine/festive';
-import { BELL_DRUM, crewLook, crewOf } from '../engine/crew';
+import { crewLook, crewOf } from '../engine/crew';
+import { CHAIR_STACK, stowed as putAway, type YardItem } from '../engine/yardSet';
 import { paintSandpit } from '../art/props';
-import { CLASS_SIGN, STACK_MAX, STOOL, STOOL_COLORS, UNDER, paintClassSign, paintStool, paintStoolStack, paintBasketball, paintHandSign, paintHoop, paintNoticeBoard, paintSchoolDrum, paintWashTrough } from '../art/tools';
+import { CLASS_SIGN, STACK_MAX, STOOL, STOOL_COLORS, UNDER, paintClassSign, paintStool, paintStoolStack, paintWoodChair, paintBasketball, paintHandSign, paintHoop, paintNoticeBoard, paintSchoolDrum, paintWashTrough } from '../art/tools';
 import type { ToolId } from '../data/activities';
 import { GUEST_ID } from '../engine/activities';
 import { banner, baselineIn, drawSignTexts, fitText, plate, sizeIn, wallText, type SignText } from './signs';
@@ -567,6 +568,7 @@ export class SchoolRenderer {
       if (a.sign) this.classSign(pen, a.sign, x + (there ? (a.pose === 'back' ? 0 : 11) : 11 * a.facing), y - (there ? 0 : 6) + (there && a.pose === 'back' ? -4 : 0), !whole, there && a.pose === 'back');
       if (a.snack && !a.vehicle) this.snack(pen, a, a.snack, x, y + handDrop(a.pose, -23, grown));
       if (leading && a.vehicle) this.mount(pen, a.personId, a.vehicle, x + 17 * a.facing, ground + 1, a.facing < 0, Math.floor(a.animTime * 4));
+      if (a.load && a.loadCount > 0) this.sharedItem(pen, a.load, a.load === 'ghe' ? x + 13 * a.facing : x - 20 * a.facing, y - (a.load === 'ghe' ? 9 : 5) - (Math.floor(a.animTime * fps) % 4 > 1 ? 1 : 0), a.facing, a.loadCount, a.load === 'trong');
       if (a.prop && !under && a.route.length === 0) this.heldProp(pen, a, a.prop, x, y, time, grown);
       // Thầy cô lên lớp thì ôm theo cặp giáo án.
       if (a.kind === 'teacher' && a.route.length > 0 && !a.vehicle && a.destination?.pose === 'teach') this.heldProp(pen, a, 'giao_an', x, y - (Math.floor(a.animTime * fps) % 4 > 1 ? 1 : 0), time, true);
@@ -579,7 +581,7 @@ export class SchoolRenderer {
     // Đồ trang trí của dịp lễ, xếp chung lớp với người và cây cối.
     const fest = decorToday(state);
     const drummed = scene.actors.some((a) => (a.destination?.pose ?? a.pose) === 'drum');
-    const dress = (at: 'san' | 'cong' | 'sanh'): Layered[] => (fest?.items ?? []).filter((d) => d.at === at && !isBunting(d) && !(d.idle && scene.show) && (d.art !== DRUM || drummed)).map((d) => ({ baseline: d.sort ?? (at === 'cong' ? 698 : d.base), draw: () => { const picture = festSprite(d.art, wind.local(d.x)), box = decorBox(picture, d); if (visible(box.x, widthOf(picture))) stamp(ctx, picture, box.x, box.y); } }));
+    const dress = (at: 'san' | 'cong' | 'sanh'): Layered[] => (fest?.items ?? []).filter((d) => d.at === at && !isBunting(d) && !(d.idle && scene.show) && (d.art !== DRUM || (drummed && !scene.items.some((i) => i.kind === 'trong' && i.aim)))).map((d) => ({ baseline: d.sort ?? (at === 'cong' ? 698 : d.base), draw: () => { const picture = festSprite(d.art, wind.local(d.x)), box = decorBox(picture, d); if (visible(box.x, widthOf(picture))) stamp(ctx, picture, box.x, box.y); } }));
     // Đồ kê tạm thì cất đi khi cả trường xếp hàng hoặc sân đang có hội.
     const folded = scene.show !== null || actors.some((a) => a.zone === 'yard' && (a.stool || a.sign));
     this.sightBoxes = [];
@@ -606,7 +608,7 @@ export class SchoolRenderer {
     this.outsideHall(ctx, () => drawGroundAir(ctx, air));
     this.litter(beat.dt, air.month, raining);
     stage.particles.draw(ctx, air.view, 'san');
-    layered(this.yard, inZone((z) => z === 'yard'), [...(boss?.place === 'san' ? bossLayer(() => ctx) : []), ...scene.games.filter((g) => g.zone === 'yard').map((g) => this.toy(ctx, g)), ...dress('san'), ...(fest?.items ?? []).filter(isBunting).map((d): Layered => ({ baseline: 447, draw: () => slantBunting(ctx, state, d, time, wind.at(d.x + 100)) })), ...sights('san'), ...this.visitors(ctx, state, minute, time), ...decor((d) => d.def.at === 'san'), ...this.bellDrum(ctx, scene), ...leafWhirl(ctx, now.get('loc_la') ?? 0, time), ...(scene.show?.kind === 'mua_lan' ? [this.lion(ctx, time)] : [])]);
+    layered(this.yard, inZone((z) => z === 'yard'), [...(boss?.place === 'san' ? bossLayer(() => ctx) : []), ...scene.games.filter((g) => g.zone === 'yard').map((g) => this.toy(ctx, g)), ...dress('san'), ...(fest?.items ?? []).filter(isBunting).map((d): Layered => ({ baseline: 447, draw: () => slantBunting(ctx, state, d, time, wind.at(d.x + 100)) })), ...sights('san'), ...this.visitors(ctx, state, minute, time), ...decor((d) => d.def.at === 'san'), ...this.shared(ctx, scene.items, 'yard', visible), ...leafWhirl(ctx, now.get('loc_la') ?? 0, time), ...(scene.show?.kind === 'mua_lan' ? [this.lion(ctx, time)] : [])]);
     if (scene.show?.kind === 'chup_anh') for (const [x, y, lag] of [[520, 420, 0], [270, 400, 0.5]] as const) stamp(ctx, festSprite('may_bay_giay', time + lag), x, y);
     // Cờ phần phật nhanh chậm theo gió ngay tại cột cờ.
     this.flap += beat.dt * (5 + Math.min(1.3, wind.at(BACK_LEFT + 330)) * 12);
@@ -644,7 +646,7 @@ export class SchoolRenderer {
     // Ba lô đã cất của từng lớp: em nào vào trường rồi, không còn đeo cặp thì cặp nằm ở bàn mình.
     const bags = new Map<string, { seat: number; bag: BagId }[]>(), seating = seatMap(state.seating);
     for (const a of actors) {
-      if (a.kind !== 'student' || a.bag || a.zone === 'away' || !scene.schoolDay) continue;
+      if (a.kind !== 'student' || a.stowed !== 'lop') continue;
       const owner = people.get(a.personId), id = classOf(owner), seat = seating.get(a.personId)?.seat;
       if (!owner || !id || seat === undefined) continue;
       const item = { seat, bag: bagOf(bagCode(a.personId), owner.appearance.accessories) }, list = bags.get(id);
@@ -725,7 +727,7 @@ export class SchoolRenderer {
       [WORLD.corridorX, ...stairBays(state.grounds)].forEach((left, i) => { if (seen({ x: left, y, w: 190, h: 30 })) this.plate(ctx, floor > 1 ? `TẦNG ${floor}` : `CẦU THANG ${i + 1}`, left + 92, y + 6); });
     }
     drawFootprints(ctx, air, [WORLD.corridorX, ...stairBays(state.grounds)], state.grounds.floors);
-    layered([], inZone((z) => z.startsWith('hall:') || z === 'roof'), [...dress('sanh'), ...sights('sanh'), ...sights('mai'), ...decor((d) => d.def.at === 'mai' || (d.floor === 1 && low(d)))]);
+    layered([], inZone((z) => z.startsWith('hall:') || z === 'roof'), [...this.shared(ctx, scene.items, 'hall:1', visible), ...dress('sanh'), ...sights('sanh'), ...sights('mai'), ...decor((d) => d.def.at === 'mai' || (d.floor === 1 && low(d)))]);
     this.drawFrontRails(ctx, state, seen);
     this.trimGlows = [];
     if (fest) { hangTrims(ctx, fest.items, this.frameSlots, seen, (x) => wind.local(x), this.trimGlows); railTrims(ctx, fest.items, state, seen, time); }
@@ -824,12 +826,20 @@ export class SchoolRenderer {
       if (def.id === 'trong_dong' && time % 6 < 0.6) { ctx.fillStyle = 'rgba(255,244,200,.35)'; ctx.fillRect(x + 10 + (time % 6) * 50, y + 8, 3, 36); }
     } };
   }
-  /** Trống báo giờ chỉ hiện ra khi bác bảo vệ tới đánh. */
-  private bellDrum(ctx: CanvasRenderingContext2D, scene: ActorSystem): Layered[] {
-    const drummer = scene.crew.find((a) => scene.crewPosts.get(a.personId)?.job === 'danh_trong');
-    const near = drummer ? 1 - Math.max(0, Math.hypot(drummer.x - BELL_DRUM.x + 41, drummer.y - BELL_DRUM.base) - 30) / 60 : 0;
-    if (near <= 0) return [];
-    return [{ baseline: BELL_DRUM.base, draw: () => { const picture = asset('do_vat/trong_truong', paintSchoolDrum), box = decorBox(picture, BELL_DRUM); ctx.save(); ctx.globalAlpha = Math.min(1, near); stamp(ctx, picture, box.x, box.y); ctx.restore(); } }];
+  /** Đồ dùng chung đang nằm ở `zone`: trống, bục, từng chiếc ghế gỗ, và mấy chồng ghế cất ở gầm cầu thang. */
+  private shared(ctx: CanvasRenderingContext2D, items: readonly YardItem[], zone: YardItem['zone'], visible: (x: number, w: number) => boolean): Layered[] {
+    const out: Layered[] = [], stacks = new Map<number, { x: number; y: number; n: number }>();
+    items.forEach((item) => {
+      if (item.held !== null || item.zone !== zone) return;
+      if (item.kind === 'ghe' && putAway(item)) { const key = item.x, pile = stacks.get(key) ?? { x: item.x, y: item.y, n: 0 }; pile.n++; stacks.set(key, pile); return; }
+      if (visible(item.x - 34, 68)) out.push({ baseline: item.y - 0.5, draw: () => this.sharedItem(ctx, item.kind, item.x, item.y, item.facing, 1, zone === 'yard') });
+    });
+    for (const pile of stacks.values()) if (visible(pile.x - 14, 28)) out.push({ baseline: pile.y, draw: () => this.sharedItem(ctx, 'ghe', pile.x, pile.y, 1, Math.min(CHAIR_STACK, pile.n)) });
+    return out;
+  }
+  private sharedItem(ctx: CanvasRenderingContext2D, kind: YardItem['kind'], x: number, y: number, facing: 1 | -1, count: number, dressed = false): void {
+    const image = kind === 'ghe' ? asset(`do_vat/ghe_go_${facing}_${count}`, () => paintWoodChair(facing, count)) : kind === 'buc' ? asset('do_vat/buc_phat_bieu', paintPodium) : dressed ? festSprite(DRUM, 0) : asset('do_vat/trong_truong', paintSchoolDrum);
+    stamp(ctx, image, Math.round(x - widthOf(image) / 2), Math.round(y - heightOf(image) + 3));
   }
   /** Chữ đỏ chạy từ phải sang trái; hết câu này tới câu khác. */
   private ledText(state: SchoolState, x: number, y: number, width: number, time: number, color = '#ff5a48'): void {
