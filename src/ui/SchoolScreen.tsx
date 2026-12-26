@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { IconName } from '../art/icons';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { SPEECH_TOPICS } from '../data/classLife';
@@ -46,6 +46,7 @@ import { tripNow } from '../engine/dayOff';
 import { StaffPanel } from './StaffPanel';
 import { TrophyPanel } from './TrophyPanel';
 import { AlumniPanel } from './AlumniPanel';
+import { MotionLab, toggleLab } from './MotionLab';
 import { SceneCanvas } from './SceneCanvas';
 import { TimetablePanel } from './TimetablePanel';
 
@@ -87,7 +88,7 @@ function Clock({ school }: { school: SchoolState }) {
 
 interface StatItem { icon: IconName; label: string; short: string; full: string; cap?: string; tone?: string; main?: boolean }
 /** Thanh chỉ số gọn: bốn số hay nhìn nhất, bấm vào thì xổ đủ bảy mục kèm tên. */
-function Stats({ items }: { items: readonly StatItem[] }) {
+function Stats({ items, children }: { items: readonly StatItem[]; children?: ReactNode }) {
   const { open, setOpen, ref } = useMenu();
   return (
     <div className="hud-stats" ref={ref}>
@@ -100,6 +101,7 @@ function Stats({ items }: { items: readonly StatItem[] }) {
           {items.map((i) => <div key={i.icon} className={i.tone ?? ''}><dt><Icon name={i.icon} />{i.label}</dt><dd className="num">{i.full}</dd></div>)}
         </dl>
       )}
+      {!open && children}
     </div>
   );
 }
@@ -114,6 +116,21 @@ function SpeedButtons() {
       ))}
     </div>
   );
+}
+
+/** Tiền vừa vào ra bay lên cạnh ngân quỹ, khoản sau chậm hơn khoản trước một nhịp. */
+function FundFloats({ fund }: { fund: number }) {
+  const last = useRef(fund), count = useRef(0), [items, setItems] = useState<{ id: number; gain: number }[]>([]);
+  useEffect(() => {
+    const gain = fund - last.current;
+    last.current = fund;
+    if (gain === 0) return;
+    const id = ++count.current;
+    setItems((list) => [...list.slice(-2), { id, gain }]);
+    const timer = setTimeout(() => setItems((list) => list.filter((i) => i.id !== id)), 1500);
+    return () => clearTimeout(timer);
+  }, [fund]);
+  return <div className="fund-floats" aria-hidden>{items.map((i, n) => <span key={i.id} className={i.gain < 0 ? 'is-bad' : ''} style={{ animationDelay: `${n * 0.12}s` }}>{i.gain > 0 ? '+' : '−'}{shortMoney(Math.abs(i.gain))}</span>)}</div>;
 }
 
 function Hud({ school }: { school: SchoolState }) {
@@ -133,7 +150,7 @@ function Hud({ school }: { school: SchoolState }) {
         { icon: 'gv', label: 'Giáo viên', short: String(school.teachers.length), full: `${school.teachers.length} thầy cô` },
         { icon: 'thi', label: 'Thành tích', short: achievement === null ? 'Chưa thi' : formatMark(achievement), full: achievement === null ? 'Chưa thi' : `${formatMark(achievement)}/10` },
         { icon: 'truyen_mieng', label: 'Truyền miệng', short: String(Math.round(school.wordOfMouth)), full: `${Math.round(school.wordOfMouth)}/100` },
-      ]} />
+      ]}><FundFloats fund={school.fund} /></Stats>
       <div className="hud-right">
         <SpeedButtons />
         <div className="hud-skips" role="group" aria-label="Tua nhanh">
@@ -221,6 +238,7 @@ function Toolbar({ school }: { school: SchoolState }) {
               {badges.has(item.id) && <Badge />}
             </button>
           ))}
+          <button type="button" onClick={() => { setOpen(false); toggleLab(); }}><Icon name="lich" /><span>Thử hoạt cảnh</span></button>
         </div>
       )}
     </nav>
@@ -232,10 +250,31 @@ const PANELS: Record<PanelId, (props: { school: SchoolState }) => ReactNode> = {
   lich: CalendarPanel, goc_tam_su: WhisperPanel, cuu_hs: AlumniPanel, tu_cup: TrophyPanel, ngay_nghi: DayOffPanel, quan_ly: ManagePanel, cai_dat: SettingsPanel, ky_tuc: CampusPanel,
 };
 
+/** Đóng cửa sổ thì bản sao của nó trượt xuống 5px và mờ đi trong 0,15 giây, thay vì biến mất đột ngột. */
+function useLeaving(ref: { readonly current: HTMLElement | null }, open: boolean): void {
+  useLayoutEffect(() => {
+    if (!open) return;
+    const node = ref.current;
+    return () => {
+      const parent = node?.parentElement;
+      if (!node || !parent || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const ghost = node.cloneNode(true) as HTMLElement, from = node.querySelectorAll('canvas');
+      ghost.querySelectorAll('canvas').forEach((c, i) => { const source = from[i]; if (source && source.width > 0 && source.height > 0) c.getContext('2d')?.drawImage(source, 0, 0); });
+      ghost.setAttribute('aria-hidden', 'true'); ghost.removeAttribute('aria-label'); ghost.inert = true;
+      ghost.style.animation = 'pop-out .15s ease-in both'; ghost.style.pointerEvents = 'none';
+      parent.append(ghost);
+      const body = node.querySelector('.window-body'), copy = ghost.querySelector('.window-body');
+      if (body && copy) copy.scrollTop = body.scrollTop;
+      setTimeout(() => ghost.remove(), 160);
+    };
+  }, [open, ref]);
+}
+
 function PanelWindow({ school }: { school: SchoolState }) {
   const panel = useGame((s) => s.panel), classTab = useGame((s) => s.classTab), staffTab = useGame((s) => s.staffTab);
   const ref = useRef<HTMLElement>(null), grouped = inSchool(panel), opened = panel !== null;
   useEffect(() => { if (opened) ref.current?.focus(); }, [opened]);
+  useLeaving(ref, opened);
   if (!panel) return null;
   const title = grouped ? 'Quản lý trường' : LONG_TITLE[panel] ?? [...MAIN, ...MORE].find((i) => i.id === panel)?.label ?? '';
   const Body = PANELS[panel], badges = badgesOf(school);
@@ -452,6 +491,7 @@ export function SchoolScreen({ school }: { school: SchoolState }) {
       <Feed />
       {speechPending(school) ? <SpeechCard school={school} /> : <FestivalCard school={school} />}
       <MomentButton school={school} />
+      <MotionLab />
       <Toolbar school={school} />
       <PanelWindow school={school} />
       {blocked === 'game_over' ? <GameOverDialog school={school} /> : showReport ? <ReportDialog school={school} /> : blocked === 'meeting' ? <MeetingDialog school={school} /> : blocked === 'exam_rooms' ? <ExamRoomsDialog school={school} /> : <EventDialog school={school} />}

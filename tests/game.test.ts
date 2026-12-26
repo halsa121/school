@@ -277,7 +277,7 @@ describe('vòng lặp, NPC, camera, ánh sáng', () => {
     const loop = new FixedStepLoop(() => ticks++, () => {});
     loop.speedMultiplier = 16;
     loop.advance(600);
-    expect(ticks).toBeLessThanOrEqual(Math.ceil((0.1 * 16) / GAME_CONFIG.fixedStepSeconds));
+    expect(ticks).toBeLessThanOrEqual(Math.ceil((0.05 * 16) / GAME_CONFIG.fixedStepSeconds));
   });
 
   /** Chạy cảnh ở x1: mỗi phút game là một giây. */

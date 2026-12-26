@@ -167,7 +167,7 @@ const HAIRLINE: Record<Fringe, (d: number) => number> = {
 const RIBBONS: readonly Hex[] = [0xe0685c, 0x5f8fd0, 0xf0a3b4, 0x8a6fc0, 0x4f9f86, 0xe9b44c];
 export const accent = (seed: number): Hex => RIBBONS[seed % RIBBONS.length] as Hex;
 
-/** Sợi tóc: nhiễu kéo dài theo chiều rủ, sáng ở đỉnh bên phải, tối dần về gáy và ngọn. */
+/** Sợi tóc: nhiễu kéo dài theo chiều rủ, gom thành từng lọn hai ba tông; nắng trên trái để lại một vệt loáng ngang đứt đoạn. */
 function strands(hair: Ramp, cx: number, cy: number, seed: number, dim = 0, texture: Texture = 'thang', slick = false): (x: number, y: number) => Hex {
   return (x, y) => {
     const dx = x - cx, dy = y - cy;
@@ -176,12 +176,13 @@ function strands(hair: Ramp, cx: number, cy: number, seed: number, dim = 0, text
     // Trên chỏm, sợi tóc tỏa ra từ đường ngôi; xuống dưới thì rủ thẳng, hơi gợn.
     const along = slick && dy < 0 ? dy * 1.6 + dx * 0.35 : dy < -3 ? dx * 1.1 - (dy + 11) * (dx < 1 ? -0.5 : 0.5) + (texture === 'gon' ? wave : 0) : dx + wave;
     const across = slick && dy < 0 ? dx : dy;
-    const lock = smoothNoise(along / 1.5 + 40, across / 7 + 40, seed);
+    const lock = smoothNoise(along / 1.9 + 40, across / 8 + 40, seed);
     const glint = smoothNoise(along / 1.1 + 9, across / 3.2 + 9, seed + 4);
     const curl = texture === 'xoan' ? (smoothNoise(dx / 1.4 + 20, dy / 1.4 + 20, seed + 2) - 0.5) * 3.2 : 0;
     const aged = hair === HAIR.muoi_tieu ? (hash2(Math.round(along * 1.4) + 60, Math.round(across / 2.4) + 40, seed + 6) - 0.45) * 5.4 : 0;
-    const crown = Math.max(0, 1 - Math.hypot((dx - 2) / 9, (dy + 7) / 5.5));
-    return tone(hair, Math.max(1, 2.3 + (lock - 0.5) * 3.6 + (glint - 0.5) * 2 + curl + aged + crown * 2.6 + dx * 0.05 - Math.max(0, dy - 2) * 0.05 - dim));
+    const crown = Math.max(0, 1 - Math.hypot((dx + 2) / 9, (dy + 7) / 5.5));
+    const ring = dy + 7 - (dx + 2) ** 2 * 0.035, shine = texture !== 'xoan' && ring >= -0.5 && ring < 1.5 && dx > -8 && dx < 6 && lock > 0.42 ? 2.2 : 0;
+    return tone(hair, Math.max(1, 2.3 + (lock - 0.5) * 3.8 + (glint - 0.5) * 0.9 + curl + aged + crown * 1.7 + shine - dx * 0.05 - Math.max(0, dy - 2) * 0.05 - dim));
   };
 }
 

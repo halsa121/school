@@ -247,14 +247,16 @@ export const campusFaceKey = (f: CampusFace): string => (f.kind === 'room' ? `ph
 // ---------------------------------------------------------------------------
 
 /** Dây phơi quần áo, thêm dây theo bậc; bậc cao có mái che trong suốt. 220 × 110. */
-export function paintDryingYard(level: number): Px {
-  const px = finePx(220, 110), rows = level >= 7 ? 3 : level >= 4 ? 2 : 1;
-  if (level >= 5) { px.part(INK, (p) => p.polyFine([[4, 23], [215, 23], [206, 8], [14, 8]], (x, y) => (Math.abs(x % 24) < 1.4 ? 0xffffff : (x + y) % 40 < 6 ? 0xf3fbfd : 0xcfeaf2))); px.part(INK, (p) => p.slab(3, 21, 213, 3.5, 1.7, R.metal[0])); }
+export const DRYING = { rows: (level: number): number => (level >= 7 ? 3 : level >= 4 ? 2 : 1), top: 31, gap: 22, first: 20, step: 17, items: 11 } as const;
+/** `do`: chỉ quần áo, để cảnh lay từng món theo gió; `khung`: cọc, dây, mái và chậu. */
+export function paintDryingYard(level: number, part: 'do' | 'khung' | 'ca' = 'ca'): Px {
+  const px = finePx(220, 110), rows = DRYING.rows(level), frame = part !== 'do';
+  if (frame && level >= 5) { px.part(INK, (p) => p.polyFine([[4, 23], [215, 23], [206, 8], [14, 8]], (x, y) => (Math.abs(x % 24) < 1.4 ? 0xffffff : (x + y) % 40 < 6 ? 0xf3fbfd : 0xcfeaf2))); px.part(INK, (p) => p.slab(3, 21, 213, 3.5, 1.7, R.metal[0])); }
   for (let r = 0; r < rows; r++) {
     const y = 34 + r * 22, x0 = 10 + r * 4, x1 = 210 - r * 4, sag = (x: number) => y - 4 + Math.sin(((x - x0) / (x1 - x0)) * Math.PI) * 2.4;
-    px.part(INK, (p) => { for (const x of [x0, x1 - 3]) { p.slab(x, y - 9, 4, 74 - r * 6, 2, (i) => (i < x + 1.4 ? 0xffffff : R.metal[1]), undefined, 1, true); p.slab(x - 4, y - 7, 12, 2.4, 1.2, R.metal[1]); } });
-    px.curve(Array.from({ length: 21 }, (_, i): Pt => { const x = x0 + 2 + ((x1 - x0 - 4) * i) / 20; return [x, sag(x)]; }), 0x8a7a80, 0.8);
-    for (let i = 0; i < 11; i++) {
+    if (frame) px.part(INK, (p) => { for (const x of [x0, x1 - 3]) { p.slab(x, y - 9, 4, 74 - r * 6, 2, (i) => (i < x + 1.4 ? 0xffffff : R.metal[1]), undefined, 1, true); p.slab(x - 4, y - 7, 12, 2.4, 1.2, R.metal[1]); } });
+    if (frame) px.curve(Array.from({ length: 21 }, (_, i): Pt => { const x = x0 + 2 + ((x1 - x0 - 4) * i) / 20; return [x, sag(x)]; }), 0x8a7a80, 0.8);
+    if (part !== 'khung') for (let i = 0; i < DRYING.items; i++) {
       const x = x0 + 12 + i * 17, top = sag(x + 6) + 1, c = [0xffffff, 0x9cc9ea, 0xfff3cf, 0xf9b6c4, 0xffffff, 0xa9b9e6, 0xc6e59a][Math.floor(hash2(i, r, level) * 7)] as Hex, kind = hash2(r, i, 9);
       px.part(INK_SOFT, (p) => {
         if (kind < 0.5) { p.poly([[x - 1, top + 1], [x + 4, top - 1], [x + 9, top - 1], [x + 14, top + 1], [x + 14, top + 6], [x + 11, top + 6], [x + 2, top + 6], [x - 1, top + 6]], c); p.slab(x + 2, top, 9.5, 18, 2.4, c); }
@@ -265,7 +267,7 @@ export function paintDryingYard(level: number): Px {
       for (const dx of [2.5, 9.5]) px.slab(x + dx, top - 2.4, 1.6, 3.6, 0.7, 0xee8a74);
     }
   }
-  for (let i = 0; i < 2; i++) { const x = 60 + i * 70, c = [0x9cc9ea, 0xf9b6c4][i] as Hex; px.part(INK, (p) => { p.poly([[x + 1, 100], [x + 21, 100], [x + 19, 108], [x + 3, 108]], c); p.slab(x - 1, 98.5, 24, 3.4, 1.7, mixHex(c, 0xffffff, 0.4)); }); }
+  if (frame) for (let i = 0; i < 2; i++) { const x = 60 + i * 70, c = [0x9cc9ea, 0xf9b6c4][i] as Hex; px.part(INK, (p) => { p.poly([[x + 1, 100], [x + 21, 100], [x + 19, 108], [x + 3, 108]], c); p.slab(x - 1, 98.5, 24, 3.4, 1.7, mixHex(c, 0xffffff, 0.4)); }); }
   return px;
 }
 /** Sân chơi nội khu: mặt sân, vạch kẻ, lưới cầu lông; bậc cao thêm bảng rổ và ghế đá. 300 × 96, vẽ nằm trên mặt đất. */

@@ -103,7 +103,7 @@ export const GAME_CONFIG = {
   /** Bước cố định của mô phỏng (giây). */
   fixedStepSeconds: 1 / 30,
   /** Chặn dt để đổi tab trình duyệt không làm nổ số tick. */
-  maxFrameDeltaSeconds: 0.1,
+  maxFrameDeltaSeconds: 0.05,
 
   // --- Nhịp sống hằng ngày (chỉ số kéo dần về mức cân bằng) ---
   daily: {

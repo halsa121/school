@@ -3,6 +3,7 @@ import * as F from './furniture';
 import { block, bush, plant, shadow } from './furniture';
 import { INK, INK_SOFT, R } from './ramps';
 import { soften } from './soften';
+import { crisp } from './crisp';
 import { Px, clump, finePx, foliage, hash2, mixHex, roundCorners, smoothNoise, type Hex, type Pt, type Ramp } from './px';
 
 const G = WORLD.groundY;
@@ -197,7 +198,7 @@ export function paintPlanter(kind: 'square' | 'round', bloom = false): Px {
     clump(px, [[40, 20, 28, 10], [66, 24, 34, 11], [92, 20, 28, 10], [66, 16, 34, 9]], R.leaf, 9, { accent: [0xfff6de, 0xf9b6c4, 0xfbd98a], accentRate: 0.3 });
     for (const [x, y] of [[4, 26], [49, 34], [94, 26]] as const) { shadow(px, x + 17, y + 19, 20, 3); px.part(INK, (p) => { for (const d of [3, 27]) p.slab(x + d, y + 6, 5, 13, 2, R.stone[1]); p.slab(x + 1, y - 9, 32, 8, 3, (_, j) => (j < y - 7 ? 0xfbf8f0 : R.stone[0]), undefined, 1, true); }); px.part(INK, (p) => p.slab(x - 1, y + 2, 37, 6, 2.8, (_, j) => (j < y + 4 ? 0xfffdf6 : R.stone[0]), undefined, 1, true)); }
   }
-  return soften(px);
+  return crisp(px);
 }
 
 export function paintFlagPole(): Px {
@@ -206,7 +207,7 @@ export function paintFlagPole(): Px {
   for (const [x, y, w, h, d] of [[4, 286, 84, 10, 12], [18, 266, 58, 9, 9], [28, 250, 36, 9, 7]] as const) block(px, x, y, w, h, d, R.stone, 12);
   px.part(INK, (p) => { p.slab(50, 6, 5, 194, 2, (x) => (x < 52 ? 0xffffff : x < 53.6 ? 0xdfe6ea : R.metal[1]), undefined, 1, true); p.ellipse(52, 5, 3, 3, 0xfbd266); });
   px.part(INK, (p) => { p.slab(46, 196, 13, 47, 3, (x) => (x < 49 ? 0xfbf8f0 : x > 55 ? R.stone[1] : R.stone[0]), undefined, 1, true); p.slab(44, 193, 17, 5, 2.4, 0xfbf8f0); }); F.star(px, 52.5, 218, 4.6, R.gold[1]);
-  return soften(px);
+  return crisp(px);
 }
 
 export function paintFlag(frame: number): Px {
@@ -216,7 +217,7 @@ export function paintFlag(frame: number): Px {
     for (let x = 1; x < 60; x += 0.5) for (let y = 4; y < 42; y += 0.5) { const s = Math.cos(x / 9 - (frame / 8) * Math.PI * 2 + y / 60); p.speck(x, y + wave(x) + x * 0.08, s > 0.6 ? 0xf47a62 : s < -0.65 ? 0xcf3f32 : 0xe2523f); }
     p.poly(F.starPts(30, 25 + wave(30), 11), 0xfbcf4f);
   });
-  return soften(px);
+  return crisp(px);
 }
 
 /**
@@ -242,18 +243,6 @@ export function paintGate(golden: boolean): Px {
   fence(0, 118); fence(418, FENCE_END + 1);
   for (const x of FENCE_POSTS) smallPost(px, x, 95, 12, base, trim);
 
-  // Cánh cổng sắt mở vào sân: đầu xa cao hơn và ngắn lại theo phối cảnh, đỉnh cong như cánh quạt.
-  const leaf = (hinge: number, free: number) => {
-    const at = (t: number) => ({ x: hinge + (free - hinge) * t, low: 147 - t * 15, top: 84 - t * 5 + Math.sin(t * Math.PI * 0.5) * -6 }), n = 6, [p0, p1] = [at(0), at(1)];
-    px.part(INK, (p) => {
-      p.poly(roundCorners([[p0.x, p0.low - 18], [p1.x, p1.low - 16], [p1.x, p1.low], [p0.x, p0.low]], 1.4), mixHex(iron[1] as Hex, iron[2] as Hex, 0.4));
-      for (let i = 0; i <= n; i++) { const { x, low, top } = at(i / n), wide = i % n === 0 ? 2.4 : 1.4; rod(p, x - wide / 2, top, wide, low - top, iron); p.ellipse(x - 0.4, top - 1, 1.2, 1.7, R.gold[1]); }
-      for (const [h0, h1] of [[17, 15], [44, 40], [61, 56]] as const) p.curve([[p0.x, p0.low - h0], [p1.x, p1.low - h1]], iron[0] as Hex, 1.6);
-      const top = Array.from({ length: 9 }, (_, i): Pt => { const a = at(i / 8); return [a.x, a.top + 5]; }); p.curve(top, iron[0] as Hex, 1.6);
-    });
-    const c = at(0.5); px.part(INK, (p) => p.ring(c.x + 0.4, c.low - 29, 4.4, 5.6, 1.6, R.gold[1])); F.star(px, c.x + 0.4, c.low - 29, 2, R.gold[0]);
-  };
-  leaf(153, 181); leaf(337, 309);
   px.slab(152, base - 1, 186, 1.8, 0.9, R.stone[2]); px.slab(152, base - 1, 186, 0.6, 0.3, 0xfbf8f0);
 
   // Cổng phụ cho người đi bộ: vòm sắt, mái ngói nhỏ, cánh khép hờ.
@@ -289,6 +278,23 @@ export function paintGate(golden: boolean): Px {
   clump(px, [[20, 101, 22, 10], [90, 100, 20, 9], [8, 114, 12, 8], [100, 112, 9, 7]], R.leaf, 13, bloom);
   for (const [i, x] of [446, 514, 574, 636, 696, 757, 822].entries()) clump(px, [[x, 101, 20 - (i % 3) * 2, 9], [x + (i % 2 ? 10 : -8), 112, 10, 7]], R.leaf, 29 + i * 7, bloom);
   clump(px, [[FENCE_END - 4, 104, 9, 8], [FENCE_END + 2, 116, 7, 6]], R.leaf, 83, bloom);
+  return soften(px);
+}
+
+/** Cánh cổng trái tính từ bản lề; cánh phải là hình soi gương. `HINGE` là chỗ bản lề nằm trong tấm hình. */
+export const GATE_LEAF = { hinge: 153, mirror: 337, inset: 3, steps: 8 } as const;
+/** Một cánh cổng sắt ở nấc mở 0 (khép kín) – 8 (mở hết vào sân): càng mở càng ngắn lại và đầu xa càng cao lên theo phối cảnh. */
+export function paintGateLeaf(golden: boolean, step: number): Px {
+  const px = finePx(100, 156), iron: Ramp = golden ? R.gold : R.steelBlue, open = step / GATE_LEAF.steps, wide = 91 * Math.cos(open * 1.26);
+  const at = (t: number) => ({ x: GATE_LEAF.inset + wide * t, low: 147 - t * 15 * open, top: 84 - t * 5 * open + Math.sin(t * Math.PI * 0.5) * -6 }), n = open > 0.7 ? 6 : 10, [p0, p1] = [at(0), at(1)];
+  px.part(INK, (p) => {
+    p.poly(roundCorners([[p0.x, p0.low - 18], [p1.x, p1.low - 16], [p1.x, p1.low], [p0.x, p0.low]], 1.4), mixHex(iron[1] as Hex, iron[2] as Hex, 0.4));
+    for (let i = 0; i <= n; i++) { const { x, low, top } = at(i / n), thick = i % n === 0 ? 2.4 : 1.4; rod(p, x - thick / 2, top, thick, low - top, iron); p.ellipse(x - 0.4, top - 1, 1.2, 1.7, R.gold[1]); }
+    for (const [h0, h1] of [[17, 15], [44, 40], [61, 56]] as const) p.curve([[p0.x, p0.low - h0], [p1.x, p1.low - h1]], iron[0] as Hex, 1.6);
+    p.curve(Array.from({ length: 9 }, (_, i): Pt => { const a = at(i / 8); return [a.x, a.top + 5]; }), iron[0] as Hex, 1.6);
+  });
+  const c = at(0.5), round = Math.max(4.4, 7 * (1 - open));
+  px.part(INK, (p) => p.ring(c.x + 0.4, c.low - 29, round, Math.max(5.6, round), 1.6, R.gold[1])); F.star(px, c.x + 0.4, c.low - 29, 2, R.gold[0]);
   return soften(px);
 }
 
@@ -365,7 +371,7 @@ export function paintBackdrop(chunk: number): Px {
   px.poly([[158, G - 22], [332, G - 22], [354, WORLD.roadY + 4], [136, WORLD.roadY + 4]], (x, y) => F.wash([mixHex(R.asphalt[0], 0xffffff, 0.15), R.asphalt[0], R.asphalt[1]], 0.3 + smoothNoise(x / 40, y / 12, 7) * 0.4, x, y));
   for (let i = 0; i < 9; i++) px.poly(roundCorners([[360 + i * 22, WORLD.roadY + 10], [374 + i * 22, WORLD.roadY + 10], [362 + i * 22, WORLD.roadBottom - 6], [346 + i * 22, WORLD.roadBottom - 6]], 2.4), 0xfbf6e8);
   for (let x = 900; x < to; x += 780) { if (!seen(x, 34)) continue; px.part(INK_SOFT, (p) => p.slab(x, WORLD.roadY + 8, 34, 8, 3, 0x7d8790)); for (let i = 0; i < 7; i++) px.slab(x + 3 + i * 4.2, WORLD.roadY + 9.8, 2, 4.4, 1, 0x545c66); }
-  return soften(px);
+  return crisp(px, { calm: 0.1 });
 }
 
 const CX = WORLD.corridorX;
@@ -392,9 +398,9 @@ export function paintCorridor(seed: number, middle = false): Px {
   const w = WORLD.roomsX - CX - 9, px = finePx(w + 16, ROOM_H + 2);
   px.ox = 16;
   corridor(px, seed);
-  if (middle) { px.slab(-9, -3, 9, ROOM_H + 5, 0, (x) => (x < -8 || x > -1 ? 0x5a7f66 : x < -6 ? pale(R.green[0], 0.3) : x > -3 ? R.green[1] : R.green[0]), undefined, 1, true); return soften(px, { round: false }); }
+  if (middle) { px.slab(-9, -3, 9, ROOM_H + 5, 0, (x) => (x < -8 || x > -1 ? 0x5a7f66 : x < -6 ? pale(R.green[0], 0.3) : x > -3 ? R.green[1] : R.green[0]), undefined, 1, true); return crisp(px, { corner: false, calm: 0.08 }); }
   px.slab(-8, -3, 15, ROOM_H + 6, 0, (x) => (x < -7 || x > 6 ? 0x5a7f66 : x < -4 ? pale(R.green[0], 0.35) : x < 2 ? R.green[0] : R.green[1]), undefined, 1, true);
-  return soften(px, { round: false });
+  return crisp(px, { corner: false, calm: 0.08 });
 }
 /** Bề ngang mỗi đoạn hành lang lặp lại. */
 export const WALK_TILE = 240;
@@ -407,11 +413,11 @@ export function paintWalkway(ground: boolean): Px {
   if (ground) {
     // Bệ đá: gờ trên tròn cạnh, thân xếp đá bo góc.
     px.slab(0, deep, W, EDGE, 0, F.brickwork(0, deep + 2.5, 24, 6, 0xb5aea2, (c, k) => mixHex(R.stone[0], R.stone[1], hash2(((c % 10) + 10) % 10, k, 5))), undefined, 1, true); px.rect(0, deep, W, 3, (_, y) => (y < deep + 2 ? 0xfbf8f0 : R.stone[0])); px.rect(0, deep, W, 0.5, INK_SOFT); px.rect(0, SLAB - 0.5, W, 0.5, INK_SOFT);
-    return soften(px, { round: false });
+    return crisp(px, { corner: false, calm: 0.08 });
   }
   // Gờ sàn sơn xanh cùng màu gờ mái, mép trên bắt sáng.
   px.slab(0, deep, W, EDGE, 0, (_, y) => (y < deep + 0.6 || y > SLAB - 0.6 ? 0x5a7f66 : y < deep + 2.4 ? pale(R.green[0], 0.45) : y < SLAB - 2.4 ? R.green[0] : R.green[1]), undefined, 1, true);
-  return soften(px, { round: false });
+  return crisp(px, { corner: false, calm: 0.08 });
 }
 /** Lan can hành lang: trụ vuông cách đều, tay vịn dày, vẽ đè lên người đi phía sau. */
 export const RAIL_H = 24;
@@ -424,7 +430,7 @@ export function paintHallRail(): Px {
   });
   for (let x = 0; x <= W; x += 60) { px.part(INK, (p) => p.slab(x, 3, 6, RAIL_H - 4, 1.6, plasterFill(x, 6), undefined, 1, true)); }
   px.part(INK, (p) => p.slab(-4, 1, W + 8, 3.6, 1.7, (_, y) => (y < 2.3 ? 0xffffff : R.steelBlue[0]), undefined, 1, true));
-  return soften(px, { round: false });
+  return crisp(px, { corner: false });
 }
 /** Lối từ vỉa hè lên hành lang trước cổng phụ: hai trụ kết thúc lan can và dốc bê tông trùm qua bệ đá. */
 export const RAMP = { w: 84, h: RAIL_H + EDGE + 4 } as const;
@@ -433,7 +439,7 @@ export function paintRamp(): Px {
   px.poly([[7, top], [w - 7, top], [w - 2, h - 1], [2, h - 1]], (x, y) => F.wash([0xfbf8f0, R.stone[0], R.stone[1]], 0.15 + (y - top) / 34, x, y), INK);
   for (let y = top + 4; y < h - 2; y += 4) px.slab(9, y, w - 18, 0.75, 0.3, R.stone[2]);
   for (const x of [0, w - 7]) { px.part(INK, (p) => p.slab(x + 1, 3, 5, RAIL_H - 4, 1.6, plasterFill(x, 7), undefined, 1, true)); px.part(INK, (p) => p.slab(x, 1, 7, 3.6, 1.7, 0xfffdf6)); }
-  return soften(px, { round: false });
+  return crisp(px, { corner: false });
 }
 /** Lan can hai đầu hồi hành lang: chạy dọc mép sàn từ chân tường ra trụ góc. Nhìn dọc theo tay vịn nên song sắt chỉ lộ một dải ở mặt trong. Hình vẽ cho đầu bên phải. */
 export const RAIL_END = { w: 10, h: WALKWAY + RAIL_H - 2 } as const;
@@ -447,7 +453,7 @@ export function paintRailEnd(): Px {
   // Đầu trụ giữa quãng và trụ góc.
   px.slab(l, Math.round(deep / 2) - 3, 6, 5, 2, 0xfffdf6, INK);
   px.slab(l, deep, 6, tall, 2, plasterFill(l, 6), INK, 1, true);
-  return soften(px, { round: false });
+  return crisp(px, { corner: false });
 }
 
 /** Bề ngang mỗi đoạn mái lặp lại. */
@@ -474,7 +480,7 @@ export function paintRoofTile(solar: boolean): Px {
     px.part(INK, (p) => p.polyFine(roundCorners([[x, RY - 62], [x + 34, RY - 62], [x + 50, RY - 14], [x + 14, RY - 14]], 2.5), (a, b) => { const v = b - RY + 62, u = a - v * 0.292 - x, e = Math.min(u, 35 - u, v, 48 - v), cu = ((u % 11.6) + 11.6) % 11.6, cv = ((v % 12) + 12) % 12; return e < 1.2 ? 0xe6ecef : cu < 0.7 || cv < 0.7 ? 0xb9d6f0 : (u + v * 0.6) % 40 < 6 ? 0x8fb4de : F.wash([0x7fa6d6, 0x628cc2, 0x4f78ae], (u + v) / 90, a, b); }));
   } else { plant(px, 70, RY - 22, 1, R.brick, 4); plant(px, 236, RY - 24, 0.85, R.steelBlue, 6); }
   parapet(px, 0, ROOF_TILE);
-  return soften(px, { round: false });
+  return crisp(px, { corner: false });
 }
 /** Đầu mái phía sân: tum cầu thang, bồn nước, chậu cây và ghế. Gốc đặt ở mép trái hành lang trừ 16. */
 export const ROOF_HEAD = 640;
@@ -496,13 +502,13 @@ export function paintRoofHead(): Px {
   for (const [i, dx] of [246, 278, 310, 340].entries()) plant(px, dx, ry - 24, [0.8, 1.15, 1.2, 0.8][i], [R.steelBlue, R.brick, R.brick, R.steelBlue][i], i + 2);
   px.part(INK, (p) => { for (const x of [486, 561]) p.slab(x, ry - 32, 5, 12, 2, R.wood[2]); p.slab(480, ry - 40, 92, 9, 3.6, (_, y) => (y < ry - 37.6 ? pale(R.wood[0], 0.3) : R.wood[1]), undefined, 1, true); });
   parapet(px, -16, ROOF_HEAD); px.rect(-16, RY, 1, 30, INK);
-  return soften(px, { round: false });
+  return crisp(px, { corner: false });
 }
 /** Lan can trước của sân thượng, vẽ đè lên người đứng trên mái. */
 export function paintRoofRail(): Px {
   const px = finePx(ROOF_TILE, 24);
   railing(px, 0, 1, ROOF_TILE, 22, 10);
-  return soften(px, { round: false });
+  return crisp(px, { corner: false });
 }
 export const ROOF_BASE = RY;
 
@@ -519,7 +525,7 @@ export function paintPillar(): Px {
   const px = finePx(11, ROOM_H + 2);
   px.slab(0, 0, 11, ROOM_H + 2, 0, (x) => (x < 1 || x > 9.9 ? INK_SOFT : x < 3 ? 0xfffdf4 : x < 7 ? R.wallCream[0] : R.wallCream[1]), undefined, 1, true);
   px.part(INK_SOFT, (p) => { for (const [y, h] of [[2, 6], [ROOM_H - 9, 9]] as const) p.slab(0.5, y, 10, h, 2.4, (_, j) => (j < y + 1.6 ? 0xffffff : 0xfdeecb), undefined, 1, true); });
-  return soften(px, { round: false });
+  return crisp(px, { corner: false });
 }
 /** Cổng Ký túc xá và dải rào thấp chạy tới chân nhà; gốc hình ở `DORM_GATE`. */
 export const DORM_GATE = { dx: -44, y: 536 } as const;

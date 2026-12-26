@@ -72,6 +72,9 @@ export const POSE_FRAMES: Record<Pose, { count: number; fps: number }> = {
   lie: { count: 1, fps: 1 },
 };
 
+/** Dấu cộng thêm vào số khung: chớp mắt, liếc nhìn, vén tóc, nhún vai, gió thổi từ sau tới hoặc tạt ngược lại. */
+export const POSE_MARK = { chop: 64, lieu: 128, ven: 256, vai: 512, gio_toi: 1024, gio_lui: 2048 } as const;
+
 /** Bàn tay của các tư thế khai báo bằng số: [x, y, độ gập khuỷu] so với cổ; `far` là tay phía xa. */
 const HANDS: Partial<Record<Pose, (f: number) => { far: Pt3; near: Pt3 }>> = {
   sweep: (f) => { const s = [0, 2, 4, 2][f % 4] ?? 0; return { far: [9 + s, 8, 1], near: [5 + s, 12, 1] }; },
@@ -151,8 +154,8 @@ export type CharacterLayer = (typeof CHARACTER_LAYERS)[number];
  * Vẽ một khung hình nhân vật; mặc định nhìn sang phải, lật ngang khi nhìn trái.
  * Truyền `layers` để nhận thêm từng bộ phận trên lớp riêng (dùng khi xuất file .aseprite).
  */
-export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpression, pose: Pose, frame: number, layers?: Map<CharacterLayer, Px>): Px {
-  const px = new Px(CHAR_W, CHAR_H);
+export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpression, pose: Pose, stamped: number, layers?: Map<CharacterLayer, Px>): Px {
+  const px = new Px(CHAR_W, CHAR_H), frame = stamped & 63, marked = (mark: number): boolean => (stamped & mark) !== 0;
   let before = px.data.slice();
   /** Những pixel vừa đổi từ lần gọi trước được chép sang lớp `name`. */
   const layer = (name: CharacterLayer): void => {
@@ -177,6 +180,8 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpressi
   const run = pose === 'run';
   const t = (frame / POSE_FRAMES[pose].count) * Math.PI * 2;
   const swing = moving ? Math.sin(t) : 0;
+  /** Tóc, tà áo, khăn đi sau thân đúng một khung; gió đẩy thêm một nấc. */
+  const blow = marked(POSE_MARK.gio_toi) ? 1 : marked(POSE_MARK.gio_lui) ? -1 : 0, trail = moving ? Math.sin(t - (Math.PI * 2) / POSE_FRAMES[pose].count) : 0;
   const riding = pose === 'ride' || pose === 'bike';
   const sitting = pose === 'sit_back' || pose === 'sleep_back' || seated || pose === 'sit_chat' || grounded || riding;
   /** Độ nhấc chân khi đá, 0–1. */
@@ -187,9 +192,9 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpressi
   const hipY = (seated || pose === 'ride' ? FOOT_Y - 14 : pose === 'bike' ? FOOT_Y - 24 : grounded ? FOOT_Y - 5 : pose === 'sit_chat' ? FOOT_Y - 16 : sitting ? FOOT_Y - 19 : FOOT_Y - 17 - look.tall) - jump;
   const neckY = hipY - 14 + bob;
   const hx = cx + (run ? 2 : pose === 'bike' || pose === 'squat' ? 1 : 0);
-  const headX = hx + (pose === 'sleep_back' ? 3 : 0);
+  const headX = hx + (pose === 'sleep_back' ? 3 : marked(POSE_MARK.lieu) ? 1 : 0);
   const headY = neckY - 7 + (pose === 'sleep_back' ? 5 : pose === 'read' || pose === 'sit_side' || pose === 'mark' ? 1 : 0);
-  const sway = Math.round(-swing * 1.4 + (pose === 'idle' && frame === 1 ? -1 : 0));
+  const sway = Math.round(-trail * 1.4 + (pose === 'idle' && frame === 1 ? -1 : 0) + blow * 1.4) - (run || pose === 'bike' ? 1 : 0);
   const f4 = frame % 4;
 
   const skirt = look.legs === 'vay';
@@ -263,17 +268,17 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpressi
     const c = look.top, white = c === WHITE ? 0.9 : 0;
     const standing = skirt && !sitting;
     if (standing && look.outer) standingSkirt(px, look, hx, hipY, swing + (pose === 'jump' || pose === 'cheer' ? jump / 9 : 0));
-    // Sáng hắt từ trên bên phải, nếp gấp chéo về phía eo trái.
-    const fill = look.knit ? weave(c, hx, neckY, seed + 5, (x, y) => 3.4 + white + (x - hx) * 0.16 - Math.max(0, y - neckY - 8) * 0.12 - ((x - hx + (y - neckY) * 0.6) % 9 > 7.4 ? 0.8 : 0))
+    // Nắng từ trên trái, nếp gấp chéo về phía eo phải.
+    const fill = look.knit ? weave(c, hx, neckY, seed + 5, (x, y) => 3.4 + white - (x - hx) * 0.16 - Math.max(0, y - neckY - 8) * 0.12 - ((x - hx + (y - neckY) * 0.6) % 9 > 7.4 ? 0.8 : 0))
       : flat(c, (x, y) => {
-        // Vải là phẳng: sườn trái khuất sáng, ngực phải bắt sáng, vài nếp nhăn ngắn ở eo.
-        const u = Math.round(x - hx), v = Math.round(y - neckY), waist = Math.round(hipY - neckY);
+        // Vải là phẳng: nắng từ trên trái nên ngực trái bắt sáng, sườn phải khuất, vài nếp nhăn ngắn ở eo.
+        const u = Math.round(hx - x), v = Math.round(y - neckY), waist = Math.round(hipY - neckY);
         const crease = (u === -2 && v >= waist - 5 && v <= waist - 3) || (u === -1 && v === waist - 2) || (u === 4 && v >= waist - 3 && v <= waist - 1);
         return 4 + white * 1.3 - (u <= -5 ? 1.4 : u === -4 ? 0.7 : u >= 6 ? 0.8 : 0) + (u >= 2 && u <= 4 && v < 8 ? 0.7 : 0) - (crease ? 1 : 0);
       });
     px.part(c[0] as Hex, (p) => {
       if (look.dress && !sitting) {
-        const hem = FOOT_Y - 6 - jump, sw = swing * 2.2;
+        const hem = FOOT_Y - 6 - jump, sw = trail * 2.2 + blow * 1.6;
         // Chít eo; từ eo xuống xẻ tà nên thấy ống quần lụa ở hai bên.
         p.poly([[x0 + 1, neckY], [x1 - 1, neckY], [x1 - 0.4, neckY + 3], [x1 - 1.8, hipY - 4], [x1 - 0.6, hipY], [x1 - 2 + sw, hem], [x1 - 3 + sw, hem + 1], [x0 + 3 + sw, hem + 1], [x0 + 2 + sw, hem], [x0 + 0.6, hipY], [x0 + 1.8, hipY - 4], [x0 + 0.4, neckY + 3]], fill);
       } else if (look.belt) p.poly([[x0 + 1, neckY], [x1 - 1, neckY], [x1, neckY + 2], [x1 - 0.4, hipY - 1], [x1 - 1, hipY], [x0 + 1, hipY], [x0 + 0.4, hipY - 1], [x0, neckY + 2]], fill);
@@ -283,7 +288,7 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpressi
     if (look.dress && riding) px.part(c[0] as Hex, (p) => p.poly([[x0 + 2, hipY - 1], [x0 - 3 - (frame % 2), hipY + 4], [x0 - 7 - (frame % 3), hipY + 10], [x0 - 2, hipY + 11], [x0 + 4, hipY + 3]], fill));
     if (look.dress && !sitting && !back) {
       // Vạt trước: một nếp sáng ở giữa; cổ đứng, hàng cúc bấm chéo sang nách.
-      px.path([[hx + 1, hipY], [hx + 1 + swing, hipY + 4], [hx + 1 + swing * 2, FOOT_Y - 7 - jump]], tone(c, c === WHITE ? 6 : 5.2));
+      px.path([[hx + 1, hipY], [hx + 1 + (trail * 2 + blow * 1.6) * 0.5, hipY + 4], [hx + 1 + (trail * 2 + blow * 1.6), FOOT_Y - 7 - jump]], tone(c, c === WHITE ? 6 : 5.2));
       px.path([[hx + 2, neckY + 2], [hx + 3, neckY + 3], [hx + 4, neckY + 5], [hx + 5, neckY + 7]], tone(c, 1.8));
       px.rect(hx - 1, neckY - 1, 5, 2, tone(c, 4.8)); px.rect(hx - 1, neckY + 1, 5, 1, tone(c, 2)); px.dot(hx + 1, neckY, tone(c, 2));
     }
@@ -295,7 +300,7 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpressi
     if (has('khan_len')) scarf(px, torso, sway);
   };
 
-  const shoulderY = neckY + 2;
+  const shoulderY = neckY + (marked(POSE_MARK.vai) ? 1 : 2);
   const farArm = () => {
     const s = hx + 6;
     if (hands) arm(px, look, s, shoulderY, hx + hands.far[0], neckY + hands.far[1], hands.far[2], true);
@@ -317,7 +322,8 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpressi
   };
   const nearArm = () => {
     const s = hx - 6;
-    if (hands) arm(px, look, s, shoulderY, hx + hands.near[0], neckY + hands.near[1], hands.near[2], false);
+    if (marked(POSE_MARK.ven)) arm(px, look, s, shoulderY, headX - 7, headY + 2, -3, false);
+    else if (hands) arm(px, look, s, shoulderY, hx + hands.near[0], neckY + hands.near[1], hands.near[2], false);
     else if (pose === 'cheer') arm(px, look, s, shoulderY, hx - 14, neckY - 9, -3, false);
     else if (pose === 'kick') arm(px, look, s, shoulderY, hx - 13, neckY + 6 - lift6 * 3, -1, false);
     else if (pose === 'jump') arm(px, look, s, shoulderY, hx - 11, neckY + 8 - jump * 0.4, -2, false);
@@ -361,7 +367,7 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpressi
     if (bagId && pack) px.path([[hx - 3, neckY], [hx - 4, neckY + 7]], BAG_SPECS[bagId].strap);
     if (bagId && wear === 'cheo') sideBag(px, [hx + 3, neckY], hx - 12, hipY - 4, bagId);
     layer('than');
-    face(px, look.skin, headX, headY, ex, pose === 'idle' && frame === 3 && seed % 2 === 0, iris); layer('mat');
+    face(px, look.skin, headX, headY, ex, marked(POSE_MARK.chop), iris); layer('mat');
     hairFront(px, a, look.hair, look.skin, headX, headY, sway, seed);
     if (costume === 'bh_ao_mua' && !has('non_la')) px.part(look.top[0] as Hex, (p) => p.poly([[headX - 7, headY + 8], [headX - 10, headY + 3], [headX - 10, headY - 6], [headX - 6, headY - 12], [headX + 2, headY - 13], [headX + 8, headY - 9], [headX + 9, headY - 2], [headX + 8, headY - 2], [headX + 6, headY - 6], [headX + 1, headY - 8], [headX - 4, headY - 6], [headX - 6, headY - 1], [headX - 5, headY + 5], [headX - 2, headY + 8]], (x, y) => tone(look.top, 4.4 - (x < headX - 7 ? 1 : 0) + (y < headY - 9 ? 0.7 : 0))));
     layer('toc');

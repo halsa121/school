@@ -6,6 +6,7 @@ import { staffShed, studentShed } from './ground';
 import * as F from './roomKit';
 import { INK, INK_SOFT, R } from './ramps';
 import { soften } from './soften';
+import { TONE, crisp } from './crisp';
 import * as New from './roomsNew';
 import { Layout, RoomPx } from './roomKit';
 import { Px, finePx, hash2, mixHex, roundCorners, type Hex, type Ramp } from './px';
@@ -502,12 +503,20 @@ export function paintRoom(type: RoomTypeId, level: RoomLevel, club?: SocietyId):
       fixtures: drawn.fixtures.map((f) => { if (f.fixed) return f; const [x, y] = f.kind === 'fan' ? [f.x + Math.round(f.x * SPREAD), f.y] : at(f.x, f.kind === 'steam' ? f.y + 5 : f.y); return { ...f, x, y: f.kind === 'steam' ? y - 5 : y }; }),
     };
   }
-  return finishRoom(art, w);
+  return finishRoom(art, w, SHARP_ROOMS.has(type));
 }
+/** Những phòng đã vẽ theo chuẩn nét mới (`crisp`). */
+const SHARP_ROOMS: ReadonlySet<RoomTypeId> = new Set<RoomTypeId>(['phong_hoc']);
 /** Bước cuối của mọi căn phòng: làm mềm nét, rọi sáng, đổ bóng dưới chân đồ đạc. */
-export function finishRoom(art: RoomArt, w: number): RoomArt {
+export function finishRoom(art: RoomArt, w: number, sharp = false): RoomArt {
   art.props.sort((a, b) => a.baseline - b.baseline);
   if (art.base instanceof RoomPx) art.base.settle();
+  if (sharp) {
+    crisp(art.base, { corner: false, calm: 0.1 });
+    sunShaft(art.base, w);
+    for (const prop of art.props) { flatShadow(art.base, prop); crisp(prop.sprite); }
+    return art;
+  }
   soften(art.base, { round: false });
   roomLight(art.base, w);
   for (const prop of art.props) {
@@ -517,13 +526,32 @@ export function finishRoom(art: RoomArt, w: number): RoomArt {
   return art;
 }
 
-/** Bóng tiếp đất mềm hai lớp dưới chân đồ đạc. */
-function contactShadow(base: Px, { sprite, x, y }: RoomArt['props'][number]): void {
+/** Đường chân của món đồ: hai mép và đáy, theo đơn vị cảnh. */
+function footOf({ sprite, x, y }: RoomArt['props'][number]): { cx: number; cy: number; rx: number } | null {
   let [left, right, bottom] = [sprite.w, 0, 0];
   for (let j = sprite.h - 1; j >= 0 && bottom === 0; j--) for (let i = 0; i < sprite.w; i++) if (sprite.alphaAt(i, j)) bottom = j;
   for (let j = Math.max(0, bottom - 3); j <= bottom; j++) for (let i = 0; i < sprite.w; i++) if (sprite.alphaAt(i, j)) { left = Math.min(left, i); right = Math.max(right, i); }
-  if (right <= left) return;
-  const cx = Math.round(x + (left + right) / 2 + 2), cy = Math.round(y + bottom), rx = (right - left) / 2;
+  return right <= left ? null : { cx: Math.round(x + (left + right) / 2 + 2), cy: Math.round(y + bottom), rx: (right - left) / 2 };
+}
+/** Bóng phẳng một lớp dưới chân đồ đạc, lệch về phía khuất nắng. */
+function flatShadow(base: Px, prop: RoomArt['props'][number]): void {
+  const foot = footOf(prop);
+  if (foot) base.tintEllipse(foot.cx, foot.cy, foot.rx + 3, 3.5, TONE.cool, 0.24);
+}
+/** Vệt nắng cửa sổ: hai dải mép sắc, mỗi dải một lõi sáng hơn một bậc; trần có một dải bóng mảnh. */
+function sunShaft(px: Px, w: number): void {
+  px.tintRect(0, 0, w, 5, TONE.cool, 0.16);
+  for (let y = 26; y < H; y++) for (let x = 0; x < w; x++) {
+    const low = y > F.FLOOR_LINE, along = w * 0.8 - x - (low ? (y - F.FLOOR_LINE) * 1.5 : (F.FLOOR_LINE - y) * -0.75);
+    for (const [at, half] of [[0, 18], [50, 12]] as const) { const d = Math.abs(along - at); if (d <= half) px.tint(x, y, TONE.sun, (d <= half - 5 ? 0.24 : 0.12) * (low ? 1 : 0.55)); }
+  }
+}
+
+/** Bóng tiếp đất mềm hai lớp dưới chân đồ đạc. */
+function contactShadow(base: Px, prop: RoomArt['props'][number]): void {
+  const foot = footOf(prop);
+  if (!foot) return;
+  const { cx, cy, rx } = foot;
   base.tintEllipse(cx, cy, rx + 5, 5, 0x6b4a5e, 0.13);
   base.tintEllipse(cx, cy, rx + 2, 3, 0x6b4a5e, 0.17);
 }

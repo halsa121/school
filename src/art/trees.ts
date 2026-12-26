@@ -2,6 +2,7 @@ import { shadow } from './furniture';
 import { INK, R } from './ramps';
 import { Rng } from '../engine/rng';
 import { soften } from './soften';
+import { crisp } from './crisp';
 import { Px, finePx, hash2, mixHex, smoothNoise, type Hex, type Pt, type Ramp } from './px';
 
 /** Vỏ cây từ nắng tới khuất bóng: phượng vỏ xám nâu, cây đa vỏ nâu ấm. */
@@ -122,7 +123,7 @@ export function paintPhuong(bloom: number): Px {
   // Vài chùm nhỏ rủ trước cành, để cành và lá đan vào nhau.
   crown(px, [[78, 100, 19, 7], [182, 96, 20, 7], [112, 88, 16, 6], [150, 84, 15, 6], [54, 116, 17, 6], [208, 112, 16, 6]], { ...leaf, size: 9, seed: 31, inner: true });
   tufts(px, 125, 256, 88, 3);
-  return soften(px, { blend: 46, line: 0.8 });
+  return crisp(px, { blend: 54, band: 0.06 });
 }
 
 /** Cây đa sân trường: gốc bạnh nhiều rễ tròn, tán dày tròn trịa. */

@@ -125,6 +125,23 @@ export function paintBus(frame: number): Px {
   return soften(px, { line: 0.7 });
 }
 
+/** Cửa lên xuống nằm ở ô cửa sổ thứ hai. `BUS_DOOR` tính từ góc trên trái thân xe. */
+export const BUS_DOOR = { x: 49, y: 15, w: 23, h: 52, steps: 6, column: 1 } as const;
+/** Cửa xe ở nấc 0 (đóng) – 6 (mở hết): hai cánh gập về hai bên, lộ khoang xe sáng đèn và bậc lên. */
+export function paintBusDoor(step: number): Px {
+  const { w, h, steps } = BUS_DOOR, px = finePx(w, h + 6), open = step / steps, wing = Math.max(2, Math.round((w - 4) / 2 * (1 - open * 0.78)));
+  px.rect(0, 0, w, h, 0x8a5f3c); px.rect(1, 1, w - 2, h - 1, 0xf2bb59);
+  px.rect(2, 2, w - 4, h - 3, (_, y) => (y > h - 15 ? 0x7d5a48 : y > h - 17 ? 0xb98a5e : 0x5d4650));
+  px.rect(4, 6, w - 8, 3, 0xfff0b8); px.rect(Math.round(w / 2), 10, 1, h - 26, 0xf6cf6b);
+  px.rect(4, h - 9, w - 8, 2, 0xd9b27c);
+  for (const x of [2, w - 2 - wing]) {
+    px.rect(x, 2, wing, h - 3, 0xf6cf7c); px.rect(x, 2, wing, 1, 0xfff0b8);
+    if (wing > 3) { px.rect(x + 1, 5, wing - 2, h - 18, (i, j) => ((i - j + 200) % 15 < 3 ? 0xe4f3f7 : 0xa5d0e0)); px.rect(x + 1, h - 10, wing - 2, 6, 0xdb9c45); }
+    px.rect(x === 2 ? x + wing - 1 : x, 2, 1, h - 3, 0x8a5f3c);
+  }
+  return px;
+}
+
 /** Biển trạm xe buýt trên vỉa hè. */
 export function paintBusStop(): Px {
   const px = finePx(30, 66);

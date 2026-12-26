@@ -195,4 +195,84 @@ export function bubbleSprite(kind: Bubble['kind']): HTMLCanvasElement {
 /** Bề ngang, bề cao của hình tính theo đơn vị cảnh, bất kể mật độ điểm ảnh. */
 export const widthOf = (image: HTMLCanvasElement): number => image.width / densityOf(image);
 export const heightOf = (image: HTMLCanvasElement): number => image.height / densityOf(image);
-export const stamp = (ctx: CanvasRenderingContext2D, image: HTMLCanvasElement, x: number, y: number): void => ctx.drawImage(image, x, y, widthOf(image), heightOf(image));
+export const stamp = (ctx: CanvasRenderingContext2D, image: HTMLCanvasElement, x: number, y: number): void => ctx.drawImage(fitted(image), x, y, widthOf(image), heightOf(image));
+
+/** Cảnh đang xem ở cỡ gốc: hình mật độ cao được thay bằng bản rút gọn để không phải làm mịn khi thu nhỏ. */
+let coarse = false;
+export const setCoarse = (on: boolean): void => { coarse = on; };
+/** Ghép sẵn một tấm hình thì luôn dùng bản đủ nét, bất kể đang xem ở mức phóng nào. */
+export function inFullDetail<T>(run: () => T): T { const before = coarse; coarse = false; try { return run(); } finally { coarse = before; } }
+const halves = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>();
+/** Bản dùng để dán ở mức phóng hiện tại. */
+export function fitted(image: HTMLCanvasElement): HTMLCanvasElement {
+  if (!coarse || densityOf(image) !== 2) return image;
+  let half = halves.get(image);
+  if (!half) halves.set(image, (half = halved(image)));
+  return half;
+}
+/** Rút 2×2 điểm thành một: màu chiếm đa số thì giữ, còn lại chọn điểm nổi nhất so với vùng 4×4 quanh nó, để nét mảnh dù sáng hay tối đều không đứt quãng. */
+function halved(image: HTMLCanvasElement): HTMLCanvasElement {
+  const W = image.width, w = Math.max(1, W >> 1), h = Math.max(1, image.height >> 1), out = document.createElement('canvas');
+  out.width = w; out.height = h;
+  const ctx = out.getContext('2d'), from = image.getContext('2d')?.getImageData(0, 0, W, image.height);
+  if (!ctx || !from) return image;
+  const source = new Uint32Array(from.data.buffer), to = ctx.createImageData(w, h), data = new Uint32Array(to.data.buffer), H = image.height;
+  const alike = (p: number, q: number) => p === q || (p >>> 24 === q >>> 24 && Math.abs((p & 255) - (q & 255)) + Math.abs(((p >> 8) & 255) - ((q >> 8) & 255)) + Math.abs(((p >> 16) & 255) - ((q >> 16) & 255)) < 40);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * 2 * W + x * 2, four = [source[i] ?? 0, source[i + 1] ?? 0, source[i + W] ?? 0, source[i + W + 1] ?? 0];
+    let best = 0, votes = 0;
+    for (const v of four) {
+      let n = 0;
+      for (const q of four) if (alike(q, v)) n += 1;
+      if (n > votes) { best = v; votes = n; }
+    }
+    if (votes < 3) {
+      let r = 0, g = 0, b = 0, n = 0;
+      for (let j = Math.max(0, y * 2 - 1); j < Math.min(H, y * 2 + 3); j++) for (let c = Math.max(0, x * 2 - 1); c < Math.min(W, x * 2 + 3); c++) {
+        const v = source[j * W + c] as number;
+        if (v >>> 24) { r += v & 255; g += (v >> 8) & 255; b += (v >> 16) & 255; n++; }
+      }
+      let far = -1;
+      for (const v of four) if (v >>> 24) {
+        const away = Math.abs((v & 255) * n - r) * 3 + Math.abs(((v >> 8) & 255) * n - g) * 6 + Math.abs(((v >> 16) & 255) * n - b);
+        if (away > far) { best = v; far = away; }
+      }
+    }
+    data[y * w + x] = best;
+  }
+  ctx.putImageData(to, 0, 0);
+  return out;
+}
+
+/**
+ * Dán hình đứng trên mặt đất và ngả theo gió: chân đứng yên, càng lên cao càng xô ngang. Mỗi dải hàng dịch trọn từng điểm ảnh nên nét không nhòe.
+ * `shift(cao)` nhận độ cao 0 (gốc) – 1 (ngọn), trả về độ dịch tính theo đơn vị cảnh.
+ */
+export function stampSwaying(ctx: CanvasRenderingContext2D, image: HTMLCanvasElement, x: number, y: number, shift: (height: number) => number): void {
+  const picture = fitted(image), h = heightOf(image), w = widthOf(image), k = picture.width / w, unit = 1 / k, rows = Math.max(2, Math.round(4 * k / 2));
+  let from = 0, held = NaN;
+  const flush = (to: number): void => { if (to > from) ctx.drawImage(picture, 0, from, picture.width, to - from, x + held, y + from / k, w, (to - from) / k); };
+  for (let row = 0; row < picture.height; row += rows) {
+    const dx = Math.round(shift(1 - row / k / h) / unit) * unit;
+    if (dx !== held) { flush(row); from = row; held = dx; }
+  }
+  flush(picture.height);
+}
+
+const lying = new WeakMap<HTMLCanvasElement, Map<number, HTMLCanvasElement>>();
+/** Hình người nằm: đổi hàng thành cột đúng từng điểm ảnh, làm một lần rồi giữ. `turn` 1: đầu quay sang phải khi xoay xuôi kim đồng hồ, -1: ngược lại. */
+export function lyingOf(sprite: HTMLCanvasElement, turn: 1 | -1): HTMLCanvasElement {
+  const both = lying.get(sprite) ?? new Map<number, HTMLCanvasElement>();
+  lying.set(sprite, both);
+  let out = both.get(turn);
+  if (!out) {
+    out = markDensity(document.createElement('canvas'), densityOf(sprite));
+    out.width = sprite.height; out.height = sprite.width;
+    const ctx = out.getContext('2d') as CanvasRenderingContext2D;
+    ctx.imageSmoothingEnabled = false;
+    ctx.setTransform(0, turn, -turn, 0, turn > 0 ? out.width : 0, turn > 0 ? 0 : out.height);
+    ctx.drawImage(sprite, 0, 0);
+    both.set(turn, out);
+  }
+  return out;
+}
