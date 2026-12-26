@@ -1,4 +1,4 @@
-import type { Room } from '../../types';
+import type { Room, RoomLevel } from '../../types';
 import { Bodies } from './body';
 import { AmbientClock, type Beat } from './clock';
 import { Daylight } from './daylight';
@@ -14,8 +14,8 @@ import { Wind } from './wind';
 export type Demo = 'nang_cap' | 'xe_buyt' | 'phao_giay' | 'lap_lanh' | 'khung_chon' | 'chu_noi';
 /** Trường vừa được nâng cấp thì công trình nảy 1px trong chừng 0,6 giây. */
 const BOUNCE = 0.6;
-export interface Preview { level: number | null; floors: number | null; month: number | null; weather: 'nong' | 'ret' | 'giong' | null }
-export const NO_PREVIEW: Preview = { level: null, floors: null, month: null, weather: null };
+export interface Preview { level: number | null; floors: number | null; month: number | null; rooms: RoomLevel | null; weather: 'nong' | 'ret' | 'giong' | null }
+export const NO_PREVIEW: Preview = { level: null, floors: null, month: null, rooms: null, weather: null };
 type Rect = { x: number; y: number; w: number; h: number };
 
 /**

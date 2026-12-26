@@ -15,9 +15,10 @@ export function previewOf(real: SchoolState): SchoolState {
   const { preview } = stage;
   if (preview === NO_PREVIEW) return real;
   if (shownAs?.from === real && shownAs.preview === preview) return shownAs.state;
-  const { level, floors, month } = preview, state = { ...real };
+  const { level, floors, month, rooms } = preview, state = { ...real };
   if (level !== null) state.level = level;
   if (floors !== null) { state.grounds = { ...real.grounds, floors }; state.rooms = real.rooms.filter((r) => getSlot(r.slot).floor <= floors); }
+  if (rooms !== null) state.rooms = state.rooms.map((r) => ({ ...r, level: rooms }));
   if (month !== null) state.date = `${real.date.slice(0, 5)}${String(month).padStart(2, '0')}${real.date.slice(7)}`;
   shownAs = { from: real, preview, state };
   return state;

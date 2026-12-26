@@ -9,7 +9,7 @@ import type { Wind } from './motion/wind';
 
 interface View { x: number; y: number; w: number; h: number }
 /** Vùng ngoài trời và khối nhà: mưa rơi dày ngoài sân, trước mặt phòng thì thưa để còn nhìn rõ bên trong. */
-interface Scene extends View { building: { x: number; y: number; w: number; h: number } }
+interface Scene extends View { building: { x: number; y: number; w: number; h: number }; roof?: readonly (readonly [number, number])[] }
 const frac = (v: number): number => v - Math.floor(v);
 
 // --- Vũng nước -------------------------------------------------------------
@@ -153,7 +153,9 @@ function rainfall(ctx: CanvasRenderingContext2D, weather: Weather, sunny: boolea
     }
   } };
   ctx.save();
-  ctx.beginPath(); ctx.rect(x, y, w, h); ctx.rect(b.x, b.y, b.w, b.h); ctx.clip('evenodd');
+  ctx.beginPath(); ctx.rect(x, y, w, h); ctx.rect(b.x, b.y, b.w, b.h);
+  if (view.roof) { view.roof.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py))); ctx.closePath(); }
+  ctx.clip('evenodd');
   drops(0, 1);
   // Giọt bắn tung trên sân, vỉa hè và mặt đường.
   if (!drizzle) { ctx.fillStyle = 'rgba(236,246,252,.8)'; for (let i = 0; i < 90; i++) {

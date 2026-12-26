@@ -285,6 +285,7 @@ export class SchoolRenderer {
     const season = month >= 2 && month <= 4 ? 'xuan' : month >= 10 || month === 1 ? 'thu' : 'he', turned = (px: Px, most: number) => (season === 'he' ? px : seasonLeaves(px, season === 'xuan' ? PAL.la_non : PAL.la_thu, season === 'xuan' ? 0.4 : most));
     this.decor = layoutDecor(state); const brick = site.level < 7 ? 'gach' : 'luc_giac';
     const put = (name: string, paint: () => Px, x: number, y: number, baseline: number): Sprite => ({ image: asset(`canh/${name}`, paint), x, y, baseline });
+    this.roofed = court >= 6;
     this.court = put(`san_${court}`, () => Art.paintCourt(court), 14, 506, 0);
     this.yard = [
       put(`bon_${brick}_${bloom === 1 ? 'hoa' : 'la'}`, () => Art.paintPlanter('square', bloom === 1, site.level), BACK_LEFT + 56, BACK_ROW - 13, BACK_ROW - 4),
@@ -309,8 +310,10 @@ export class SchoolRenderer {
   private site: Site = siteOf(1);
   private facade = '';
   private decor: readonly Placed[] = [];
-  private plate(ctx: CanvasRenderingContext2D, text: string, cx: number, y: number): void {
-    this.signs.push(plate(ctx, text, cx, y));
+  /** Sân thể dục đã có mái thì mưa không lọt vào trong. */
+  private roofed = false;
+  private plate(ctx: CanvasRenderingContext2D, text: string, cx: number, y: number, brass = false): void {
+    this.signs.push(plate(ctx, text, cx, y, brass));
   }
 
   /** Khung nhà: hành lang từng tầng, phòng, dầm sàn và mái, chỉ vẽ phần đang nhìn thấy. */
@@ -698,7 +701,7 @@ export class SchoolRenderer {
       const line = banner(ctx, room.type, slot.floor, slot.column, rect.x, rect.y);
       if (line) this.signs.push(line);
       if (room.type !== 'san_the_duc') for (const t of paintRoomOnce(room).texts ?? []) this.signs.push(wallText(t, rect.x, rect.y));
-      this.plate(ctx, getRoomSign(room), rect.x + rect.w / 2, rect.y + (room.type === 'phong_hoc' ? 1 : 6));
+      this.plate(ctx, getRoomSign(room), rect.x + rect.w / 2, rect.y + (room.type === 'phong_hoc' ? 1 : 6), room.type === 'phong_hoc' && Boolean(looks.get(room.id)));
       if (room.classId && getSlot(room.slot).id !== 'san') this.classCorner(ctx, room.classId, rect, corner.get(room.classId));
       if (room.type === 'lan_xe') for (const s of sights('nha_xe')) s.draw();
       if (room.classId && state.emulation.flagClass === room.classId) {
@@ -720,7 +723,7 @@ export class SchoolRenderer {
     this.drawStreet(ctx, state, inZone((z) => z === 'walk'), scene.fleet, people, layered, beat, raining, scene.stalls.map((s): Layered => ({ baseline: s.y, draw: () => this.drawStall(ctx, s, scene, sky.night, raining, time) })), [...dress('cong'), ...sights('cong'), ...(fest?.festival.def.banner ? [this.gateBanner(ctx, fest.festival.def.banner, time)] : [])]);
     this.stalls = scene.stalls;
     stage.particles.draw(ctx, air.view, 'bay');
-    drawWeather(ctx, weather, now, minute, time, { ...air.view, building: air.building }, wind);
+    drawWeather(ctx, weather, now, minute, time, { ...air.view, building: air.building, ...(this.roofed ? { roof: Art.HALL_ROOF } : {}) }, wind);
     drawFrontAir(ctx, air);
     this.lighting(ctx, state, actors, beat, camX, camY, w, h);
     drawTermites(ctx, air, hallLamps([WORLD.corridorX, ...stairBays(state.grounds)], state.grounds.floors));
@@ -1178,7 +1181,7 @@ export class SchoolRenderer {
     this.cheer(state);
     const gate = { x: 119, y: 575, w: 252, h: 122 };
     // Đang ngó số tầng khác thì danh sách phòng chỉ là bản xem thử, không tính là vừa xây.
-    const demo = stage.granted('nang_cap'), changed = stage.preview.floors === null && this.watched !== state.rooms;
+    const demo = stage.granted('nang_cap'), changed = stage.preview.floors === null && stage.preview.rooms === null && this.watched !== state.rooms;
     if (demo || changed) {
       const cam = this.camera, middle = (r: Room) => { const q = roomRect(r); return Math.hypot(q.x + q.w / 2 - cam.x - cam.viewWidth / 2, q.y + q.h / 2 - cam.y - cam.viewHeight / 2); };
       if (demo) { const room = state.rooms.filter((r) => r.type !== 'san_the_duc').sort((a, b) => middle(a) - middle(b))[0]; if (room) stage.celebrate(room.id, roomRect(room)); }
@@ -1437,6 +1440,7 @@ function previewRoom(canvas: HTMLCanvasElement, type: RoomTypeId, level: RoomLev
   const face: RoomFace = { type, level, ...(club ? { club } : {}), ...(look ? { look } : {}) }, art = paintRoomOnce(face), name = artName(face);
   stamp(ctx, asset(name, () => art.base), 0, 0);
   art.props.forEach((p, i) => stamp(ctx, asset(`${name}/do_dac_${i}`, () => p.sprite), p.x, p.y));
+  for (const f of art.fixtures) { if (f.kind === 'fan') stamp(ctx, asset('do_vat/quat_tran_0', () => ceilingFan(0)), f.x - 30, 0); else if (f.kind === 'wall_fan') stamp(ctx, asset('do_vat/quat_tuong_0', () => wallFanSprite(0)), f.x - 11, f.y - 11); }
   const line = banner(ctx, type, at.floor, at.column, 0, 0);
   drawSignTexts(ctx, [...(line ? [line] : []), ...(art.texts ?? []).map((t) => wallText(t, 0, 0))], PREVIEW_SCALE, 0, 0);
 }

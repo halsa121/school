@@ -7,6 +7,7 @@ import { NO_PREVIEW, stage, type Preview } from '../render/motion/stage';
 import { sitesOf } from '../engine/campusCore';
 import { game, useGame } from '../state/store';
 import type { SchoolState } from '../types';
+import { FIRST_ROOM, RoomControls, RoomStage, type RoomChoice } from './RoomLab';
 import { CastControls, CastStage, EmoteControls } from './CastLab';
 
 let shown = false;
@@ -16,8 +17,8 @@ export const toggleLab = (on = !shown): void => { shown = on; if (!on) { stage.p
 const subscribe = (w: () => void) => { watchers.add(w); return () => { watchers.delete(w); }; };
 
 const SPEEDS = [1, 4, 8, 16] as const;
-type Tab = 'canh' | 'cong_trinh' | 'nhan_vat' | 'cam_xuc';
-const TABS: readonly (readonly [Tab, string])[] = [['canh', 'Cảnh'], ['cong_trinh', 'Khung nhà'], ['nhan_vat', 'Nhân vật'], ['cam_xuc', 'Cảm xúc']];
+type Tab = 'canh' | 'cong_trinh' | 'phong' | 'nhan_vat' | 'cam_xuc';
+const TABS: readonly (readonly [Tab, string])[] = [['canh', 'Cảnh'], ['cong_trinh', 'Khung nhà'], ['phong', 'Phòng'], ['nhan_vat', 'Nhân vật'], ['cam_xuc', 'Cảm xúc']];
 const setPace = (m: number): void => game.setSpeed(GAME_CONFIG.speedMultipliers.findIndex((s) => s === m));
 
 /** Số khung hình thật, số hạt đang bay và các nút xem thử hình vẽ. Không nút nào đụng tới dữ liệu trường. */
@@ -29,7 +30,7 @@ export function MotionLab({ school, area }: { school: SchoolState; area: string 
 function Lab({ school, area }: { school: SchoolState; area: string | null }) {
   const pace = useGame(() => game.pace()), [tab, setTab] = useState<Tab>('canh'), [now, setNow] = useState({ fps: 0, particles: 0 });
   const [choice, setChoice] = useState<CastChoice>(FIRST_CAST), [frame, setFrame] = useState<FrameId>('cam_xuc'), scene = useMemo(() => new CastScene(), []);
-  const [view, setView] = useState<Preview>(stage.preview), [hour, setHour] = useState<number | null>(stage.daylight.held);
+  const [room, setRoom] = useState<RoomChoice>(FIRST_ROOM), [view, setView] = useState<Preview>(stage.preview), [hour, setHour] = useState<number | null>(stage.daylight.held);
   useEffect(() => {
     const id = setInterval(() => setNow({ fps: Math.round(stage.fps), particles: stage.particles.count + stage.floats.count }), 300);
     return () => clearInterval(id);
@@ -45,13 +46,15 @@ function Lab({ school, area }: { school: SchoolState; area: string | null }) {
       <div className="lab-pace" role="group" aria-label="Tốc độ thời gian">
         {SPEEDS.map((m) => <button key={m} type="button" className={`btn ${pace === m ? 'btn-primary' : ''}`} aria-pressed={pace === m} onClick={() => setPace(m)}>×{m}</button>)}
       </div>
-      <div className="lab-pace" role="tablist" aria-label="Phần thử nghiệm">
+      <div className="lab-pace is-tabs" role="tablist" aria-label="Phần thử nghiệm">
         {TABS.map(([id, name]) => <button key={id} type="button" role="tab" className={`btn ${tab === id ? 'btn-primary' : ''}`} aria-selected={tab === id} onClick={() => setTab(id)}>{name}</button>)}
       </div>
       {(tab === 'nhan_vat' || tab === 'cam_xuc') && <CastStage choice={choice} scene={scene} label={`${roleOf(choice.role).name} trên nền tường vàng và nền sân đá`} />}
+      {tab === 'phong' && <RoomStage choice={room} />}
       <div className="lab-body">
         {tab === 'canh' && <SceneTab hour={hour} hold={hold} view={view} look={look} school={school} area={area} />}
         {tab === 'cong_trinh' && <SiteTab view={view} look={look} school={school} area={area} />}
+        {tab === 'phong' && <RoomControls choice={room} set={(part) => setRoom((r) => ({ ...r, ...part }))} all={view.rooms} setAll={(rooms) => { if (area && rooms !== null) game.goArea(null); look({ rooms }); }} />}
         {tab === 'nhan_vat' && <CastControls choice={choice} set={set} />}
         {tab === 'cam_xuc' && <EmoteControls frame={frame} setFrame={setFrame} choice={choice} set={set} scene={scene} />}
       </div>

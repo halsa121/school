@@ -8,6 +8,8 @@ const BRASS: Hex = 0xd9ae4e, SPORT: Ramp = [0x7ba0b1, 0x557e91, 0x476b7c, 0x3652
 /** Từ cấp này sân có mái che kín. */
 const ROOFED = 6;
 /** Chỗ đặt phần đứng phía sau sân và trụ rổ, theo tọa độ khung cảnh. */
+/** Vùng có mái của nhà thể chất, theo tọa độ thế giới: mái, tường sau rồi mặt sân kéo về phía trước. */
+export const HALL_ROOF: readonly Pt[] = [[60, 380], [188, 352], [316, 380], [300, 452], [272, 506], [236, 598], [14, 598], [52, 506], [76, 452]];
 export const COURT_BACK = { open: { x: 4, y: 396, baseline: 507 }, hall: { x: 4, y: 318, baseline: 452 } } as const;
 export const HOOP_POST = { x: 238, y: 468, baseline: 564 } as const;
 

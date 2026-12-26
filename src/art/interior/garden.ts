@@ -16,7 +16,7 @@ export const vuon: Interior = (px, w, lv, art, look) => {
   const season: Season = look === 'xuan' || look === 'thu' || look === 'dong' ? look : 'he', leaf = LEAF[season], bloom = BLOOM[season];
   const green = (p: Px, x: number, b: number, W: number, H: number, seed: number, flower = 0): void => clump(p, [[x + W * 0.24, b - H * 0.38, W * 0.28, H * 0.42], [x + W * 0.52, b - H * 0.52, W * 0.32, H * 0.5], [x + W * 0.8, b - H * 0.36, W * 0.24, H * 0.4]], leaf, seed, flower ? { accent: bloom, accentRate: flower } : {});
   // Nền sân thượng trước, trời phủ lên phần tường.
-  const floor = pick<Ramp>(lv, [[1, R.cement], [2, R.floorGrey], [3, R.brick], [7, R.pave], [9, R.pave]]); F.roomShell(px, w, R.wallBlue, lv >= 8 ? [0xb9d694, 0xa3c67e, 0x8bb06a, 0x6a8f52, 0x4f6f40] : floor, lv < 3 ? 'cement' : lv >= 8 ? 'cement' : 'check', lv === 1 ? 0.7 : 0);
+  const floor = pick<Ramp>(lv, [[1, R.cement], [2, R.floorGrey], [3, R.brick], [4, R.floorTan], [7, R.pave], [9, R.pave]]); F.roomShell(px, w, R.wallBlue, lv >= 8 ? [0xb9d694, 0xa3c67e, 0x8bb06a, 0x6a8f52, 0x4f6f40] : floor, lv < 3 ? 'cement' : lv >= 8 ? 'cement' : 'check', lv === 1 ? 0.7 : 0);
   const sky: Fill = (x, y) => (Math.hypot(((x + 14) % 74) - 37, (y - 116) * 1.25) < 32 ? mixHex(leaf[0] as Hex, SKY[season][1] as Hex, 0.62) : Math.hypot(((x + 40) % 97) - 48, (y - 122) * 1.1) < 46 ? mixHex(leaf[0] as Hex, SKY[season][1] as Hex, 0.76) : F.wash(SKY[season], y / 104, x, y));
   px.poly([[0, 0], [w, 0], [w, 196], [w - IN, FL], [IN, FL], [0, 196]], sky);
   for (const [x, y, s] of [[70, 34, 1], [214, 26, 1.2], [318, 44, 0.9]] as const) for (const [a, b, r] of [[0, 0, 7], [9, -3, 9], [19, 1, 6]] as const) px.ellipse(x + a * s, y + b * s, r * s, r * 0.72 * s, 0xffffff);

@@ -7,7 +7,7 @@ const FL = F.FLOOR_LINE, BRASS: Hex = 0xd9ae4e, SPORT: Ramp = [0x7ba0b1, 0x557e9
 /** Nhà Thể chất Đa năng trong tòa nhà: cùng bộ món với nhà thể chất ngoài sân. */
 export const theChat: Interior = (px, w, lv, art) => {
   const steel: Ramp = lv === 10 ? PAL_NAVY : lv >= 8 ? R.navy : R.steelBlue, top = FL + 12, low = F.ROOM_H - 5;
-  F.roomShell(px, w, lv === 1 ? R.cement : lv < 8 ? R.wallCream : R.wallWhite, lv < 3 ? R.cement : lv < 7 ? SPORT : R.wallCream, lv < 7 ? 'cement' : 'tile', lv === 1 ? 0.6 : 0);
+  F.roomShell(px, w, lv === 1 ? R.cement : lv < 8 ? R.wallCream : R.wallWhite, lv < 3 ? R.cement : lv === 3 ? R.floorGrey : lv === 4 ? R.floorTeal : lv < 7 ? SPORT : R.wallCream, lv < 3 || lv === 5 || lv === 6 ? 'cement' : 'tile', lv === 1 ? 0.6 : 0);
   F.wainscot(px, w, lv >= 8 ? OAK : steel, lv >= 8 ? 'panel' : lv < 4 ? 'paint' : 'tile', 27);
   // Mặt sàn: thảm hai màu rồi gỗ thể thao kẻ vạch đa môn.
   if (lv >= 9) { const wood: Fill = (x, y) => { const r = Math.floor((y - FL) / 6), u = x + r * 29; return Math.abs((y - FL) - r * 6) < 0.6 || Math.abs(u % 44) < 0.6 ? (MAPLE[2] as Hex) : hash2(Math.floor(u / 44), r, 3) > 0.62 ? (MAPLE[0] as Hex) : (MAPLE[1] as Hex); }; px.poly([[27, FL + 3], [w - 27, FL + 3], [w - 1, F.ROOM_H], [1, F.ROOM_H]], wood); }
@@ -15,6 +15,9 @@ export const theChat: Interior = (px, w, lv, art) => {
   const line: Hex = 0xfff8ea, cy = (top + low) / 2, ring = (cx: number, r: number, k: number, c: Hex) => px.path(Array.from({ length: 24 }, (_, i): Pt => [cx + Math.cos((i * Math.PI) / 12) * r, cy + Math.sin((i * Math.PI) / 12) * k]), c, 1, true);
   px.path([[34, top], [w - 34, top], [w - 13, low], [13, low]], line, 1, true); px.line(w / 2, top, w / 2, low, line); if (lv >= 3) ring(w / 2, 32, 12, line);
   if (lv >= 9) { px.path([[92, top + 5], [w - 92, top + 5], [w - 78, low - 6], [78, low - 6]], 0x3f7ab0, 1, true); ring(62, 20, 14, 0xd96b4f); ring(w - 62, 20, 14, 0xd96b4f); if (lv === 10) { px.ellipse(w / 2, cy, 18, 8, 0x34557c); F.star(px, w / 2, cy, 6, 0xffe39a); } }
+  // Cấp 4 căng lưới chắn bóng và băng rôn; cấp 5 sơn sàn xanh, viền gạch, bạt che ghế chờ.
+  if (lv === 4 || lv === 5) { px.polyFine([[216, 44], [354, 44], [354, FOOT - 28], [216, FOOT - 28]], (x, y) => ((x + y) % 7 < 0.6 || (((x - y) % 7) + 7) % 7 < 0.6 ? 0x8fb0bf : null)); px.part(INK, (p) => p.poly([[88, 48], [166, 48], [166, 60], [127, 62], [88, 60]], 0xd43b34)); px.rect(90, 50, 74, 1, 0xfbd98a); for (let i = 0; i < 4; i++) F.ball(px, 99 + i * 18, 55.5, 2.8, [0xf5a14a, 0xffffff, 0xfbd266, 0x9fd6ef][i] as Hex); }
+  if (lv === 5) { px.path([[31, top - 5], [w - 31, top - 5], [w - 6, low + 3], [6, low + 3]], R.brick[1] as Hex, 3, true); px.part(INK, (p) => p.poly([[258, 78], [264, 68], [352, 68], [358, 78], [358, 82], [258, 82]], (x, y) => (y > 78 ? 0x3c5f78 : Math.floor(x / 6) % 2 ? 0x6f9ab4 : 0xbcd6e2))); }
   // Vì kèo thép, đèn cao áp, cửa kính trên cao.
   for (let i = 0; i < (lv >= 8 ? 7 : 5); i++) { const n = lv >= 8 ? 7 : 5, W = (w - 72) / n - 8, x = 36 + (i * (w - 72)) / n; if (Math.abs(x + W / 2 - w / 2) < 60) continue; px.part(INK_SOFT, (p) => p.slab(x, 24, W, 15, 1.4, 0xfffdf8)); F.pane(px, x + 2, 26, W - 4, 11); }
   px.part(INK_SOFT, (p) => { p.slab(26, 10, w - 52, 3, 1, steel[1] as Hex); p.slab(26, 1, w - 52, 3, 1, steel[1] as Hex); }); for (let x = 30; x < w - 44; x += 18) { px.line(x, 11, x + 9, 3, steel[1] as Hex, 1.3); px.line(x + 9, 3, x + 18, 11, steel[1] as Hex, 1.3); }
