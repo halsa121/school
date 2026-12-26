@@ -1060,11 +1060,11 @@ export class SchoolRenderer {
       this.sprite(ctx, characterSprite(indoors(look), costume, 'vui', 'idle', (time / 2.9 + hashId(id, 71)) % 1 < 0.5 ? 0 : 2), cx, y, true, 0);
       ctx.restore();
     };
-    seat(withGear(v.driver, DRIVER_CAP), 'gv_so_mi', left + 18, top + 72, { x: left + 14, y: top + 18, w: 11, h: 20 }, v.id);
+    seat(withGear(v.driver, DRIVER_CAP), 'gv_so_mi', left + 18, top + 63, { x: left + 14, y: top + 18, w: 11, h: 20 }, v.id);
     const columns = Ride.seatColumns(skin.gen);
     v.aboard.slice(0, columns.length).forEach((id, i) => {
       const person = people.get(id), column = columns[i] ?? 0;
-      if (person) seat(this.wardrobe.look(person), this.wardrobe.outfit(person, this.minute), left + wx + column * gap + w / 2, top + wy + 52, { x: left + wx + column * gap + 1, y: top + wy - 1, w: w - 2, h }, id);
+      if (person) seat(this.wardrobe.look(person), this.wardrobe.outfit(person, this.minute), left + wx + column * gap + w / 2, top + wy + 42, { x: left + wx + column * gap + 1, y: top + wy - 1, w: w - 2, h }, id);
     });
     drawBusTrim(ctx, stage, view, top, skin, raining, v.phase === 'di');
     drawBoarding(ctx, steps, 'cua', { left, top }, step);
