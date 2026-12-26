@@ -82,7 +82,7 @@ export function busTimes(state: SchoolState, kind: DayKind): { label: string; mi
 }
 
 function placeOf(state: SchoolState, site: Site, s: Student, minute: number, h: Hours, wet: boolean, late: ReadonlySet<string>): Place {
-  const has = (id: HallId) => hallLevel(site.dorm, id) > 0, shift = hashId(s.id, 440) * 40, block = Math.floor((minute + shift) / 40), r = hashId(`${s.id}${state.date}${block}`, 441), shared = berthOf(state, s)?.rank.sharedBath === true;
+  const has = (id: HallId) => hallLevel(site.dorm, id) > 0, shift = hashId(s.id, 440) * 40, block = Math.floor((minute + shift) / 40), r = hashId(`${s.id}${state.date}${block}`, 441), home = berthOf(state, s), shared = home?.rank.sharedBath === true && bathLevel(site.dorm, home.room.floor) > 0;
   const pick = (list: readonly (readonly [Place, number])[]): Place => { let left = r; for (const [p, share] of list) { if (left < share) return p !== 'phong' && p !== 'tam' && !has(p as HallId) ? 'phong' : p === 'tam' && !shared ? 'phong' : (p === 'san' || p === 'phoi_do') && wet ? 'phong' : p; left -= share; } return 'phong'; };
   const evening = (): Place => (late.has(s.id) && h.school && minute < NIGHT_END + 6 ? 'ngoai' : minute < 1150 ? pick([['nha_an', 0.5], ['tam', 0.22]]) : minute < 1170 ? pick([['sinh_hoat', 0.4], ['tap_hoa', 0.1]]) : pick([['tu_hoc', 0.42], ['sinh_hoat', 0.12], ['tap_hoa', 0.06], ['tam', 0.05]]));
   if (h.school) {
