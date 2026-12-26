@@ -2,7 +2,7 @@ import * as Art from '../art/scenery';
 import * as Ride from '../art/vehicles';
 import { campusFaceKey, paintCampusRoom, paintCourtGear, paintDormCourt, paintDryingYard, DRYING, type CampusFace } from '../art/campusRooms';
 import type { Costume, Pose } from '../art/character';
-import { POSE_FRAMES } from '../art/character';
+import { POSE_FRAMES, indoors } from '../art/character';
 import { DETAIL, densityOf } from '../art/px';
 import type { RoomArt } from '../art/rooms';
 import type { ActorSystem } from '../engine/actors';
@@ -237,7 +237,9 @@ export class CampusRenderer {
     const wear = dwellerWear(d, worker ?? null, wardrobe.cold, minute);
     // Ở nhà thì mặc đồ thun cho thoải mái, tối thay đồ ngủ, ra đường thì đồng phục.
     const costume: Costume = wear.costume ?? (d.student ? (d.home ? (wardrobe.cold ? winterOutfitOf(d.student) : 'dp_the_duc') : wardrobe.outfit(d.student, minute)) : d.role === 'quan_nhiem' && who ? (who.gender === 'nu' ? 'co_len_mong' : 'th_len_cai') : who ? wardrobe.outfit(who, minute) : 'gv_so_mi');
-    const look = wear.look ?? (who ? castLook(d.student ? withBag(wardrobe.look(who), who.id, !d.home) : wardrobe.look(who), who, costume, null, state.date) : worker ? crewLook(worker, []) : adultLook(d.id));
+    const dressing = wear.look ?? (who ? castLook(d.student ? withBag(wardrobe.look(who), who.id, !d.home) : wardrobe.look(who), who, costume, null, state.date) : worker ? crewLook(worker, []) : adultLook(d.id));
+    // Vào phòng thì cất nón, mũ len và áo chống nắng.
+    const look = d.where.startsWith('san') || d.where === 'duong' ? dressing : indoors(dressing);
     const outdoors = s.where === 'duong' || s.where.startsWith('san'), pose: Pose = raining && outdoors && s.pose === 'walk' ? 'umbrella_walk' : s.pose, { count } = POSE_FRAMES[pose], blow = outdoors || s.where.startsWith('phoi_do') ? stage.wind.at(s.x) : 0;
     const stance = stage.bodies.pose({ personId: d.id, x: s.x, y: s.y, zone: s.where, facing: s.facing, pose, frame: null, vehicle: null, animTime: time, route: d.walking ? MOVING : [] }, pose, blow);
     const sprite = readySprite(look, costume, d.role === 'quan_nhiem' || s.pose === 'read' ? 'tap_trung' : s.where.startsWith('san') ? 'vui' : 'binh_thuong', stance.pose, stance.frame % 64 >= count ? 0 : stance.frame);

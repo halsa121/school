@@ -110,7 +110,7 @@ export function crewAt(state: SchoolState, minute: number): CrewPost[] {
 
   // --- Thủ thư, y tế ---
   const place = (role: 'thu_thu' | 'y_te', type: 'thu_vien' | 'phong_y_te', spot: (rect: { x: number; y: number }, zone: `room:${string}`, w: Member) => Spot) => by(role).forEach((w, i) => { const room = state.rooms.filter((r) => r.type === type)[i]; if (room) add(w, spot(roomRect(room), `room:${room.id}`, w)); });
-  place('thu_thu', 'thu_vien', (rect, zone, w) => ({ job: 'dong_dau', x: rect.x + 226, y: rect.y + 140, zone, pose: 'push', still: 0, facing: 1, prop: 'con_dau', costume: w.gender === 'nu' ? 'co_so_mi_trang' : 'th_be', gear: ['kinh_lao', 'the_ten'] }));
+  place('thu_thu', 'thu_vien', (rect, zone, w) => ({ job: 'dong_dau', x: rect.x + 226, y: rect.y + 140, zone, pose: 'push', still: 0, facing: 1, prop: 'con_dau', costume: w.gender === 'nu' ? 'co_so_mi_trang' : 'th_be', gear: ['kinh_tron', 'the_ten'] }));
   place('y_te', 'phong_y_te', (rect, zone, w) => {
     const suits: readonly TailoredId[] = w.gender === 'nu' ? ['yt_ngan_tay', 'yt_vay', 'yt_xanh'] : ['yt_ngan_tay', 'yt_xanh'], suit = wearing(cold ? 'yt_blu_dai' : suits[Math.floor(hashId(w.id, 157) * suits.length)] ?? 'yt_ngan_tay');
     // Giờ ra chơi trời khô thì mang hộp cứu thương ra đứng cạnh sân bóng.

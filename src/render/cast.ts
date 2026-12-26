@@ -75,3 +75,19 @@ const STANDING: ReadonlySet<Pose> = new Set<Pose>(['idle', 'walk', 'run', 'cheer
 export const handDrop = (pose: Pose, up: number, grown: boolean): number => (up > -12 ? 0 : STANDING.has(pose) ? SHRUNK - (grown ? ADULT_RISE - 1 : 0) : 1);
 /** Đỉnh đầu cách chân bao xa, để đặt bong bóng và lời nói sát trên tóc. */
 export const headTop = (pose: Pose): number => (pose === 'lie' ? 34 : pose === 'sit_floor' || pose === 'squat' ? 41 : pose === 'sit_back' || pose === 'sleep_back' || pose === 'ride' ? 48 : pose === 'sit_chat' ? 50 : pose === 'bike' ? 58 : pose.startsWith('sit') || pose === 'eat' || pose === 'mark' ? 53 : 47);
+
+export interface Visitor { look: Appearance; costume: Costume; pose: Pose; x: number; y: number; flip?: boolean; prop: 'giao_an' | 'bo_hoa' }
+const guestLook = (id: string, gender: Gender, hairStyle: Appearance['hairStyle'], gear: readonly StaffGear[]): Appearance => ({ ...adultLook(id, gender), hairStyle, ...(gear.length > 0 ? { gear } : {}) });
+const INSPECTORS: readonly Visitor[] = [
+  { look: guestLook('thanh-tra-1', 'nam', 'gvm_vuot_bong', ['the_ten']), costume: 'th_vest_xam', pose: 'idle', x: 652, y: 476, prop: 'giao_an' },
+  { look: guestLook('thanh-tra-2', 'nu', 'gvn_cuon_dung', ['the_ten', 'kinh_tron']), costume: 'co_bo_vest', pose: 'talk', x: 688, y: 480, flip: true, prop: 'giao_an' },
+];
+const ALUMNI: readonly Visitor[] = [
+  { look: guestLook('cuu-hs-1', 'nu', 'gvn_nua_kep', []), costume: 'co_nhat_vay_xoe', pose: 'idle', x: 652, y: 476, prop: 'bo_hoa' },
+  { look: guestLook('cuu-hs-2', 'nam', 'gvm_dau_phay', []), costume: 'th_xanh_nhat', pose: 'idle', x: 686, y: 480, flip: true, prop: 'bo_hoa' },
+];
+/** Khách đứng cạnh thềm sảnh: Đoàn Thẩm định trong ngày hẹn, cựu học sinh về thăm thầy cô ngày 20/11. */
+export function visitorsAt(state: Pick<SchoolState, 'date' | 'accreditation' | 'alumni'>, minute: number): readonly Visitor[] {
+  if (state.accreditation.on === state.date) return minute >= 450 && minute < 660 ? INSPECTORS : [];
+  return state.date.endsWith('-11-20') && state.alumni.length > 0 && minute >= 435 && minute < 690 ? ALUMNI : [];
+}
