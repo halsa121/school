@@ -1160,3 +1160,5 @@ body:has(.countdown) .toasts { top: 102px; }
 .motion-lab .lab-icons .btn { display: grid; place-items: center; min-height: 38px; padding: 2px; }
 .motion-lab select { min-height: 36px; padding: 2px 8px; font-size: 13px; width: 100%; }
 @media (max-width: 720px) { .motion-lab { left: 6px; right: 6px; bottom: 70px; width: auto; max-height: 54dvh; } .motion-lab .lab-stage { justify-self: center; align-self: center; width: auto; height: 138px; } }
+
+.needs-head { margin-top: 18px; }

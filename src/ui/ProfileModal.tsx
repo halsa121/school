@@ -183,7 +183,7 @@ function StudentProfile({ student, school }: { student: Student; school: SchoolS
             {student.awards.map((a) => <li key={a.date + a.title} className="good-text">{a.title}</li>)}
           </ul>
           <button type="button" className="btn btn-small" onClick={() => game.openBook(student.id)}>Mở học bạ</button>
-          <h3>Nhu cầu</h3>
+          <h3 className="needs-head">Nhu cầu</h3>
           {(Object.keys(NEED_NAMES) as (keyof Needs)[]).map((key) => <StatBar key={key} label={NEED_NAMES[key]} value={Math.round(needs[key])} />)}
         </section>
         <div className="stack">

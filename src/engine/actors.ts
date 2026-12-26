@@ -1,6 +1,7 @@
 import type { Costume, Pose } from '../art/character';
 import { TASKS, type TaskId, type ToolId } from '../data/activities';
 import type { TripDef } from '../data/dayOff';
+import { toolHome, type KeptId } from './toolHome';
 import { FOOD, type SnackId } from '../data/vendors';
 import type { ClassId, EmoteKind, FaceExpression, Room, SchoolState, Student, Teacher } from '../types';
 import { DRILL_MAX, GUEST_ID, dutyPair, gateTeacher, isDrillDay, parentVisit, remindPair, type ParentVisit } from './activities';
@@ -64,7 +65,9 @@ interface Waypoint {
   /** Tốc độ riêng của chặng này (đạp xe, đi xe máy). */
   speed?: number;
   /** Việc làm khi tới nơi: dựng xe vào lán, dắt xe ra, hoặc mua quà ở quầy `vendor`. */
-  act?: 'park' | 'mount' | 'buy' | 'lift' | 'drop' | 'desk' | 'bed' | 'mo_cua' | 'buong' | 'rua' | 'goi_mon' | 'an';
+  act?: 'park' | 'mount' | 'buy' | 'lift' | 'drop' | 'desk' | 'bed' | 'mo_cua' | 'buong' | 'rua' | 'goi_mon' | 'an' | 'lay_do' | 'cat_do';
+  /** Đồ lấy ra ở chặng `lay_do`. */
+  tool?: KeptId;
   /** Chỗ chỉ một người dùng một lúc (buồng vệ sinh, vòi rửa, ô quầy, ghế ăn): có người rồi thì đứng đợi. */
   claim?: string;
   /** Món đồ của trường cần nhấc lên hoặc đặt xuống, và người khiêng cùng. */
@@ -113,6 +116,8 @@ export interface Actor {
   dining: boolean;
   /** Đồ cầm trong ngày hội, hoặc đồ dùng của việc đang làm. */
   prop: FestProp | ToolId | null;
+  /** Đồ đã lấy ở chỗ cất, cầm theo khi đi, xong việc mang về đúng `at`. */
+  kept: { tool: KeptId; at: Waypoint } | null;
   /** Đang ngồi hoặc xách theo ghế nhựa; đang cầm biển của lớp nào. */
   stool: boolean;
   sign: ClassId | null;
@@ -349,11 +354,11 @@ export class ActorSystem {
     return this.sideGates.reduce((best, x) => (cost(x) < cost(best) ? x : best), STREET_GATE_X);
   }
   /** Từ ngoài đường vào trường. Đoạn qua cổng phải đi cho hết, dù trống vào học đã điểm. */
-  private comeIn(from: Waypoint, to: Waypoint): Waypoint[] {
+  private comeIn(actor: Actor, from: Waypoint, to: Placement | Waypoint): Waypoint[] {
     const gate = this.gateNear(to, from);
-    if (gate === STREET_GATE_X) return [...GATE.map((w) => ({ ...w, transit: true })), ...this.route(GATE[1] as Waypoint, to)];
+    if (gate === STREET_GATE_X) return [...GATE.map((w) => ({ ...w, transit: true })), ...this.wayTo(actor, GATE[1] as Waypoint, to)];
     const inside: Waypoint = { x: gate, y: hallLine(1), zone: 'hall:1' };
-    return [{ x: gate, y: 716, zone: 'walk', transit: true }, { ...inside, transit: true }, ...this.route(inside, to)];
+    return [{ x: gate, y: 716, zone: 'walk', transit: true }, { ...inside, transit: true }, ...this.wayTo(actor, inside, to)];
   }
 
   private floorOf(zone: Zone): number {
@@ -472,7 +477,7 @@ export class ActorSystem {
     const known = new Map(this.actors.map((a) => [a.personId, a]));
     const people: (Student | Teacher)[] = [...state.students, ...state.teachers];
     this.actors = people.map((p) => known.get(p.id) ?? {
-      personId: p.id, kind: p.kind, ...AWAY, facing: 1, pose: 'idle', costume: null, animTime: this.rng.range(0, 5), expression: 'binh_thuong', bubble: null, route: [], destination: null, delay: 0, pace: 1, timer: this.rng.range(1, 9), frame: null, vehicle: null, aboard: null, waitFor: null, buying: null, snack: null, prop: null, stool: false, sign: null, order: null, task: null, bag: false, stowed: null, load: null, loadCount: 0, dining: false, rush: false, shown: 1, using: null, hidden: false, doing: null,
+      personId: p.id, kind: p.kind, ...AWAY, facing: 1, pose: 'idle', costume: null, animTime: this.rng.range(0, 5), expression: 'binh_thuong', bubble: null, route: [], destination: null, delay: 0, pace: 1, timer: this.rng.range(1, 9), frame: null, vehicle: null, aboard: null, waitFor: null, buying: null, snack: null, prop: null, kept: null, stool: false, sign: null, order: null, task: null, bag: false, stowed: null, load: null, loadCount: 0, dining: false, rush: false, shown: 1, using: null, hidden: false, doing: null,
     });
     this.byId = new Map(this.actors.map((a) => [a.personId, a]));
     this.desks = this.desksOf(state);
@@ -552,7 +557,7 @@ export class ActorSystem {
       if (firstTime && (phase !== 'arrive' || came(actor.personId))) {
         Object.assign(actor, { x: place.x, y: place.y, zone: place.zone, pose: place.pose, facing: place.facing, route: [], costume: place.costume ?? null, snack: this.goods(place.vendor) });
         if (actor.kind === 'student' && place.zone !== 'away') { actor.bag = place.keepBag === true; actor.stowed = actor.bag ? null : this.deskDay && this.desks.has(actor.personId) ? 'lop' : 'khac'; }
-        this.settle(actor, place);
+        this.settle(actor, place); actor.kept = this.keeping(place);
         if (wheels && place.zone !== 'away') this.parked.add(actor.personId);
         continue;
       }
@@ -561,7 +566,7 @@ export class ActorSystem {
       actor.costume = place.costume ?? null;
       const outside = actor.zone === 'away' && actor.route.length === 0;
       if (phase === 'arrive' && outside && place.zone !== 'away') { this.comeToSchool(actor, person, place, shed, wheels, aboard.get(actor.personId), tardy.has(actor.personId)); if (place.task && place.task !== 'chay_muon') actor.delay *= place.task === 'truc_cong' || place.task === 'xung_kich' ? 0 : 0.2; actor.delay += tardy.has(actor.personId) ? 0 : this.opening; }
-      else if (place.zone === 'away') { if (!outside) this.goHome(actor, person, shed, wheels && !far, phase === 'dismiss' || (phase === 'lunch' && stay) ? aboard.get(actor.personId) : undefined, this.viaDesk(actor, actor, place)); }
+      else if (place.zone === 'away') { if (!outside) this.goHome(actor, person, shed, wheels && !far, phase === 'dismiss' || (phase === 'lunch' && stay) ? aboard.get(actor.personId) : undefined, this.homePath(actor, place)); }
       else {
         actor.waitFor = null;
         // Sắp vào ca chiều thì thôi mua, quay vào lớp ngay.
@@ -573,6 +578,7 @@ export class ActorSystem {
         const stop = noon && person.kind === 'student' && place.task === undefined && !this.games.some((g) => g.players.includes(person.id)) ? this.stopAt(person.id, 'r') : null;
         const plain = onTheWay.length === 0;
         if (stop) onTheWay.push(...this.route(onTheWay.at(-1) ?? actor, stop).map((w) => ({ ...w, transit: true })));
+        onTheWay.push(...this.toolTrip(actor, onTheWay.at(-1) ?? actor, place));
         onTheWay.push(...this.viaDesk(actor, onTheWay.at(-1) ?? actor, place));
         const from = onTheWay[onTheWay.length - 1];
         if (!stop) onTheWay.push(...this.errand(actor, person, from ?? actor, place, phase, early));
@@ -617,20 +623,20 @@ export class ActorSystem {
       this.crewPosts.set(post.id, post);
       let actor = known.get(post.id);
       const { id, job: _job, gear: _gear, ...rest } = post, place = rest as Placement, fresh = !actor;
-      if (!actor) { actor = { ...AWAY, personId: id, kind: 'nhan_vien', facing: 1, pose: 'idle', costume: null, animTime: hashId(id, 159) * 5, expression: 'binh_thuong', bubble: null, route: [], destination: null, delay: 0, pace: 1, timer: 0, frame: null, vehicle: null, aboard: null, waitFor: null, buying: null, snack: null, dining: false, prop: null, stool: false, sign: null, task: null, bag: false, stowed: null, load: null, loadCount: 0, rush: false, shown: 1, using: null, hidden: false, doing: null, order: null }; this.crew.push(actor); }
+      if (!actor) { actor = { ...AWAY, personId: id, kind: 'nhan_vien', facing: 1, pose: 'idle', costume: null, animTime: hashId(id, 159) * 5, expression: 'binh_thuong', bubble: null, route: [], destination: null, delay: 0, pace: 1, timer: 0, frame: null, vehicle: null, aboard: null, waitFor: null, buying: null, snack: null, dining: false, prop: null, kept: null, stool: false, sign: null, task: null, bag: false, stowed: null, load: null, loadCount: 0, rush: false, shown: 1, using: null, hidden: false, doing: null, order: null }; this.crew.push(actor); }
       const same = actor.destination !== null && actor.destination.x === place.x && actor.destination.y === place.y && actor.destination.zone === place.zone;
       actor.destination = place;
       actor.costume = place.costume ?? null;
       actor.prop = place.prop ?? null;
-      if (settled || (fresh && this.crew.length === posts.length && seen.minute < 0)) Object.assign(actor, { x: place.x, y: place.y, zone: place.zone, pose: place.pose, facing: place.facing, route: [], shown: 1 });
+      if (settled || (fresh && this.crew.length === posts.length && seen.minute < 0)) Object.assign(actor, { x: place.x, y: place.y, zone: place.zone, pose: place.pose, facing: place.facing, route: [], shown: 1, kept: this.keeping(place) });
       else if (same) { if (actor.route.length === 0) { actor.pose = place.pose; if (!place.patrol) actor.facing = place.facing; } }
-      else { actor.route = this.route(actor, place); this.hurry(actor); }
+      else { actor.route = this.wayTo(actor, actor, place); this.hurry(actor); }
       this.byId.set(id, actor);
     }
     for (const actor of this.crew) if (!this.crewPosts.has(actor.personId) && actor.destination?.zone !== 'away') {
       actor.destination = { ...AWAY, pose: 'idle', facing: -1 };
       actor.prop = null;
-      actor.route = this.route(actor, AWAY);
+      actor.route = this.wayTo(actor, actor, AWAY);
       this.hurry(actor);
     }
     this.crew = this.crew.filter((a) => this.crewPosts.has(a.personId) || !(settled || (a.zone === 'away' && a.route.length === 0)));
@@ -681,6 +687,27 @@ export class ActorSystem {
     actor.stool = place?.stool === true;
     actor.sign = place?.sign ?? null;
   }
+  /** Đứng sẵn ở chỗ làm thì đồ cũng đã cầm trên tay. */
+  private keeping(place: Placement): Actor['kept'] {
+    const tool = place.prop ?? (place.task && TASKS[place.task].tool), home = tool ? toolHome(tool, place.zone, this.rooms) : null;
+    return tool && home ? { tool: tool as KeptId, at: { ...home } } : null;
+  }
+  /** Ghé chỗ cất: trả món cũ, lấy món mới cho việc sắp làm. */
+  private toolTrip(actor: Actor, from: Waypoint, place: Placement | Waypoint): Waypoint[] {
+    const want = 'pose' in place ? this.keeping(place) : null, old = actor.kept, out: Waypoint[] = [];
+    if (want && old && want.tool === old.tool && want.at.zone === old.at.zone) return out;
+    if (old) out.push(...this.route(from, old.at), { ...old.at, act: 'cat_do' });
+    if (want) { const at = { ...want.at, x: want.at.x + Math.round((hashId(actor.personId, 219) - 0.5) * (want.at.zone === 'hall:1' ? 44 : 6)) }; out.push(...this.route(out.at(-1) ?? from, at), { ...at, act: 'lay_do', tool: want.tool }); }
+    return out;
+  }
+  private wayTo(actor: Actor, from: Waypoint, place: Placement | Waypoint): Waypoint[] {
+    const trip = this.toolTrip(actor, from, place);
+    return [...trip, ...this.route(trip.at(-1) ?? from, place)];
+  }
+  private homePath(actor: Actor, place: Placement): Waypoint[] {
+    const trip = this.toolTrip(actor, actor, place);
+    return [...trip, ...this.viaDesk(actor, trip.at(-1) ?? actor, place)];
+  }
   /** Đoạn đường ghé qua lớp trước khi tới `place`, nếu còn cặp, ghế hay biển lớp phải lấy hoặc cất. */
   private viaDesk(actor: Actor, from: Waypoint, place: Placement): Waypoint[] {
     if (actor.kind !== 'student' || (from.zone === 'away' && from === actor)) return [];
@@ -726,7 +753,7 @@ export class ActorSystem {
     this.riders = riding.map((p) => p.id);
     // Mỗi nhà xe xếp chỗ riêng, tính từ trong ra.
     this.berths = new Map((apart ? [riding.filter((p) => p.kind === 'student'), riding.filter((p) => p.kind === 'teacher')] : [riding]).flatMap((list) => list.map((p, i) => [p.id, { at: i, of: list.length }] as const)));
-    for (const actor of this.actors) Object.assign(actor, { ...AWAY, route: [], destination: null, vehicle: null, aboard: null, waitFor: null, buying: null, snack: null, prop: null, stool: false, sign: null, order: null, task: null, bag: false, stowed: null, load: null, loadCount: 0, dining: false, rush: false, bubble: null, delay: 0 });
+    for (const actor of this.actors) Object.assign(actor, { ...AWAY, route: [], destination: null, vehicle: null, aboard: null, waitFor: null, buying: null, snack: null, prop: null, kept: null, stool: false, sign: null, order: null, task: null, bag: false, stowed: null, load: null, loadCount: 0, dining: false, rush: false, bubble: null, delay: 0 });
   }
 
   /** Chỗ dựng xe của một người trong lán. */
@@ -747,7 +774,7 @@ export class ActorSystem {
     const bunk = this.bunk(person);
     if (bunk) {
       Object.assign(actor, bunk, { facing: 1, pose: 'idle', delay: this.rng.range(0, this.spread) });
-      actor.route = this.route(bunk, place);
+      actor.route = this.wayTo(actor, bunk, place);
       return;
     }
     const way = transportOf(person);
@@ -762,7 +789,7 @@ export class ActorSystem {
         ...this.rideWay(person.id, RIDE_SPEED[way]).slice(1), leg(door - SHED_DOOR.w, SHED_DOOR.lane, RIDE_WAY.hidden),
         { ...leg(door, SHED_DOOR.lane, RIDE_SPEED[way] * 0.55), gate: `cua_sau_${side}` }, leg(door, SHED_DOOR.sill + 8, 70),
         { ...leg(slot.x, slot.y - rect.y, 62), act: 'park' },
-        ...this.route({ ...slot, zone }, place),
+        ...this.wayTo(actor, { ...slot, zone }, place),
       ];
       actor.delay = tardy ? Math.max(0, this.bells.review - LATE_BEFORE - 3 - RIDE_WAY.lead - this.minute + this.rng.range(0, 6)) : this.rng.range(0, Math.max(3, 5 + this.spread - RIDE_WAY.lead));
       return;
@@ -770,13 +797,13 @@ export class ActorSystem {
     if (tardy) {
       actor.rush = true;
       this.fromFar(actor, place);
-      actor.route = this.comeIn(actor, place);
+      actor.route = this.comeIn(actor, actor, place);
       actor.delay = Math.max(0, this.bells.review - LATE_BEFORE - this.minute + this.rng.range(0, 6));
       return;
     }
     const stop = person.kind === 'student' ? this.stopAt(person.id) : null;
     this.fromFar(actor, stop ?? place);
-    actor.route = stop ? [stop, ...this.comeIn(stop, place)] : this.route(actor, place);
+    actor.route = stop ? [stop, ...this.comeIn(actor, stop, place)] : this.wayTo(actor, actor, place);
     actor.delay = this.rng.range(0, this.spread);
   }
 
@@ -870,9 +897,15 @@ export class ActorSystem {
     if (at.act === 'buong') { actor.hidden = true; return wait(2.2, 3.8); }
     if (at.act === 'rua') { actor.doing = 'rua'; return wait(1.1, 1.9); }
     if (at.act === 'goi_mon') { actor.doing = 'goi_mon'; if (!this.actors.some((a) => a.order) && this.rng.chance(0.5)) actor.order = { text: accent(this.rng.pick(MEAL_ORDERS), this.north), left: 2.6 }; return wait(1.2, 2); }
+    if (at.act === 'lay_do' || at.act === 'cat_do') return actor.kind !== 'nhan_vien' && wait(0.3, 0.7);
     if (at.act !== 'an') return false;
     actor.dining = true; actor.task = 'ngoi_quan'; actor.facing = at.vendor === 'trai' ? -1 : 1; actor.pose = 'eat';
     return wait(5, 8);
+  }
+  /** Ăn ở căn tin xong thì bưng khay bát ra quầy trả. */
+  private emptied(actor: Actor): { kept?: Actor['kept'] } {
+    const back = actor.using ? actor.route.find((w) => w.act === 'cat_do') : undefined;
+    return back ? { kept: { tool: 'bat_khong', at: { x: back.x, y: back.y, zone: back.zone } } } : {};
   }
   private finish(actor: Actor): void {
     if (actor.doing === 'goi_mon') Object.assign(actor, { snack: this.rng.pick(MEALS), bubble: { kind: 'banh_mi', timeLeft: 1.8 } });
@@ -910,7 +943,8 @@ export class ActorSystem {
     const counters = room.level === 1 ? [62, 96] : room.level < 4 ? [62, 92, 122] : [62, 94, 126, 158], n = Math.floor(this.rng.range(0, counters.length)), at: Waypoint = { x: rect.x + (counters[n] ?? 62), y: rect.y + 152, zone };
     const wait: Waypoint = { ...at, x: at.x + this.rng.range(-8, 8), y: at.y + 9 + this.rng.range(0, 6) };
     return [...this.route(from, wait), { ...at, claim: `${room.id}:quay${n}`, act: 'goi_mon' }, { x: rect.x + seat.x, y: rect.y + seat.y - 14, zone },
-      { x: rect.x + seat.x, y: rect.y + seat.y, zone, claim: key, act: 'an', vendor: seat.facing < 0 ? 'trai' : 'phai' }];
+      { x: rect.x + seat.x, y: rect.y + seat.y, zone, claim: key, act: 'an', vendor: seat.facing < 0 ? 'trai' : 'phai' },
+      { x: rect.x + seat.x, y: rect.y + seat.y - 14, zone }, { x: rect.x + 40, y: rect.y + 154, zone, act: 'cat_do' }];
   }
   /** Giờ nghỉ, trên đường đi chơi các em ghé làm việc riêng trước; giờ ra chơi ngắn thì chỉ kịp một việc. */
   private errand(actor: Actor, person: Student | Teacher, from: Waypoint, place: Placement, phase: Phase, early: boolean): Waypoint[] {
@@ -1544,7 +1578,7 @@ export class ActorSystem {
     this.equip(actor, place);
     if (still) { if (actor.route.length === 0) Object.assign(actor, { pose: place.pose, facing: place.facing }); return; }
     if (place.zone === 'away') { if (actor.zone !== 'away') this.goHome(actor, person, this.sheds.staff, this.riders.includes(person.id) && this.sheds.staff !== null, undefined); }
-    else if (actor.zone !== 'away') actor.route = this.route(actor, place);
+    else if (actor.zone !== 'away') actor.route = this.wayTo(actor, actor, place);
     this.hurry(actor);
   }
 
@@ -1703,7 +1737,7 @@ export class ActorSystem {
         if ((actor.delay -= dt) <= 0) {
           if (actor.hidden) { actor.hidden = false; this.doors.set(actor.using ?? '', DOOR_OPEN); }
           else if (actor.doing) this.finish(actor);
-          else if (actor.dining) Object.assign(actor, { dining: false, task: null, prop: null, ...(actor.using ? { snack: null } : {}) });
+          else if (actor.dining) Object.assign(actor, { ...this.emptied(actor), dining: false, task: null, prop: null, ...(actor.using ? { snack: null } : {}) });
           else if (actor.buying) this.handOver(actor);
         }
       }
@@ -1737,7 +1771,7 @@ export class ActorSystem {
       Object.assign(actor, { ...curbSpot(v, index), zone: 'walk', aboard: null, delay: 0.25, pose: 'idle' });
       // Bố mẹ thả sớm thì ghé mua đồ ăn sáng, sát giờ thì vào lớp luôn.
       const stop = this.minute < this.bells.review - 18 ? this.stopAt(id) : null;
-      actor.route = [...(stop ? [stop] : []), ...this.comeIn(stop ?? actor, actor.destination)];
+      actor.route = [...(stop ? [stop] : []), ...this.comeIn(actor, stop ?? actor, actor.destination)];
       this.hurry(actor);
     }, (id) => {
       const actor = find(id);
@@ -1898,6 +1932,8 @@ export class ActorSystem {
       if (next.act === 'desk') this.tidy(actor, actor.destination);
       if (next.act === 'bed') Object.assign(actor, { bag: false, stowed: 'khac' });
       if (next.act === 'lift' || next.act === 'drop') this.handle(actor, next);
+      if (next.act === 'lay_do' && next.tool) actor.kept = { tool: next.tool, at: { x: next.x, y: next.y, zone: next.zone } };
+      if (next.act === 'cat_do') actor.kept = null;
       if (next.act === 'mount') { this.parked.delete(actor.personId); actor.vehicle = next.ride ?? 'xe_dap'; }
       actor.route.shift();
       if (next.act === 'buy' && next.vendor && this.startBuying(actor, next.vendor)) return;

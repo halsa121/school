@@ -3,7 +3,7 @@ import { ceremonyIndoors } from './flagCeremony';
 import { bellsOf } from './bells';
 import { speechAt } from './festive';
 import { veteranTalk } from './occasions';
-import { isFlagPeriod, type DayKind } from './timetable';
+import { entriesOn, isFlagPeriod, type DayKind } from './timetable';
 import { moved, roomRect } from './worldLayout';
 
 /** Mã người nói dành cho Hiệu trưởng trong các đoạn hội thoại. */
@@ -31,6 +31,8 @@ export function principalAt(state: Pick<SchoolState, 'rooms' | 'date' | 'seed' |
   const { review, morning, leave } = bellsOf(state), [first, second] = morning[0] ?? [review, review];
   if (kind === 'off' || kind === 'summer' ? minute < 480 || minute >= 660 : minute < review - 25 || minute >= leave + 60) return null;
   if (kind === 'school' && isFlagPeriod(state.date, 0) && !ceremonyIndoors(state) && minute < second) return { place: 'san', ...PODIUM, roomId: null };
+  // Ngày lễ cả nước nghỉ thì Hiệu trưởng cũng ở nhà.
+  if (kind === 'off' && entriesOn(state.date).some((e) => e.kind === 'nghi')) return null;
   // Giới thiệu xong thì đứng sang bên, nhường bục cho bác cựu chiến binh.
   const talk = kind === 'school' ? veteranTalk(state) : null;
   if (talk && !talk.indoors && minute >= talk.span[0] - LEAD && minute < talk.span[1]) return minute < talk.span[0] + TALK_INTRO ? { place: 'san', ...PODIUM, roomId: null } : { place: 'san', x: PODIUM.x - 34, y: PODIUM.y - 2, roomId: null };

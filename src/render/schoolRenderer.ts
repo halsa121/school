@@ -50,6 +50,8 @@ import type { GuestPost } from '../engine/guests';
 import { CHAIR_STACK, stowed as putAway, type YardItem } from '../engine/yardSet';
 import { paintSandpit } from '../art/props';
 import { CLASS_SIGN, STACK_MAX, STOOL, STOOL_COLORS, UNDER, paintClassSign, paintStool, paintStoolStack, paintWoodChair, paintBasketball, paintHandSign, paintHoop, paintNoticeBoard, paintSchoolDrum, paintWashTrough } from '../art/tools';
+import { CARRIED, paintToolRack } from '../art/toolRack';
+import { RACK, RACK_TOOLS, type KeptId } from '../engine/toolHome';
 import type { ToolId } from '../data/activities';
 import { banner, baselineIn, drawSignTexts, fitText, plate, sizeIn, wallText, type SignText } from './signs';
 import { roomLooks } from './roomLooks';
@@ -581,6 +583,7 @@ export class SchoolRenderer {
       if (a.snack && !a.vehicle) this.snack(pen, a, a.snack, x, y + handDrop(a.pose, -23, grown));
       if (leading && a.vehicle) this.mount(pen, a.personId, a.vehicle, x + 17 * a.facing, ground + 1, a.facing < 0, Math.floor(a.animTime * 4));
       if (a.load && a.loadCount > 0) this.sharedItem(pen, a.load, a.load === 'ghe' ? x + 13 * a.facing : x - 20 * a.facing, y - (a.load === 'ghe' ? 9 : 5) - (Math.floor(a.animTime * fps) % 4 > 1 ? 1 : 0), a.facing, a.loadCount, a.load === 'trong');
+      if (a.kept && a.route.length > 0 && !a.dining && !a.vehicle) this.carried(pen, a, a.kept.tool, x, y - (Math.floor(a.animTime * fps) % 4 > 1 ? 1 : 0), time, grown);
       if (a.prop && !under && a.route.length === 0) this.heldProp(pen, a, a.prop, x, y, time, grown);
       // Thầy cô lên lớp thì ôm theo cặp giáo án.
       if (a.kind === 'teacher' && a.route.length > 0 && !a.vehicle && a.destination?.pose === 'teach') this.heldProp(pen, a, 'giao_an', x, y - (Math.floor(a.animTime * fps) % 4 > 1 ? 1 : 0), time, true);
@@ -734,7 +737,7 @@ export class SchoolRenderer {
       [WORLD.corridorX, ...stairBays(state.grounds)].forEach((left, i) => { if (seen({ x: left, y, w: 190, h: 30 })) this.plate(ctx, floor > 1 ? `TẦNG ${floor}` : `CẦU THANG ${i + 1}`, left + 92, y + 6); });
     }
     drawFootprints(ctx, air, [WORLD.corridorX, ...stairBays(state.grounds)], state.grounds.floors);
-    layered([], inZone((z) => z.startsWith('hall:') || z === 'roof'), [...this.shared(ctx, scene.items, 'hall:1', visible), ...dress('sanh'), ...sights('sanh'), ...sights('mai'), ...decor((d) => d.def.at === 'mai' || (d.floor === 1 && low(d)))]);
+    layered([], inZone((z) => z.startsWith('hall:') || z === 'roof'), [...this.shared(ctx, scene.items, 'hall:1', visible), ...this.toolRack(ctx, scene, visible), ...dress('sanh'), ...sights('sanh'), ...sights('mai'), ...decor((d) => d.def.at === 'mai' || (d.floor === 1 && low(d)))]);
     this.drawFrontRails(ctx, state, seen);
     this.trimGlows = [];
     if (fest) { hangTrims(ctx, fest.items, this.frameSlots, seen, (x) => wind.local(x), this.trimGlows); railTrims(ctx, fest.items, state, seen, time); }
@@ -892,6 +895,18 @@ export class SchoolRenderer {
     const [hx, up] = prop === 'bang_dap_an' && boardsUp(time) ? [12, -28] : hand, hy = up + handDrop(a.pose, up, grown), sway = prop === 'den_cam_tay' ? Math.sin(time * 2 + x) : 0;
     if (isTool(prop)) { this.flipped(ctx, toolSprite(prop, a.animTime), x + hx * a.facing, y + hy, grip[0], grip[1], a.facing < 0); return; }
     stamp(ctx, festSprite(prop, time), Math.round(x + hx * a.facing - grip[0] + sway), y + hy - grip[1]);
+  }
+  /** Đồ xách trên đường đi lấy hoặc đi cất. */
+  private carried(ctx: CanvasRenderingContext2D, a: Actor, tool: KeptId, x: number, y: number, time: number, grown: boolean): void {
+    if (!(tool in CARRIED)) { this.heldProp(ctx, a, tool as ToolId, x, y, time, grown); return; }
+    const id = tool as keyof typeof CARRIED, { grip, hand, paint } = CARRIED[id];
+    this.flipped(ctx, asset(`xach_tay/${id}`, paint), x + hand[0] * a.facing, y + hand[1], grip[0], grip[1], a.facing < 0);
+  }
+  /** Giá treo dưới gầm Cầu thang 1: món nào có người cầm đi thì móc trống. */
+  private toolRack(ctx: CanvasRenderingContext2D, scene: ActorSystem, visible: (x: number, w: number) => boolean): Layered[] {
+    if (!visible(RACK.x - 34, 68)) return [];
+    const out = new Set<string>([...scene.actors, ...scene.crew].flatMap((a) => (a.kept?.at.zone === 'hall:1' ? [a.kept.tool] : []))), there = RACK_TOOLS.filter((t) => !out.has(t));
+    return [{ baseline: RACK.y, draw: () => stamp(ctx, asset(`gia_do/${there.join('+')}`, () => paintToolRack(new Set(there))), RACK.x - 34, RACK.y - 60) }];
   }
   /** Con lân đi qua đi lại trước đám đông, tới mép thì quay đầu. */
   private lion(ctx: CanvasRenderingContext2D, time: number): Layered {
