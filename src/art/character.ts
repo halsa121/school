@@ -119,9 +119,8 @@ function face(px: Px, natural: Skin, cx: number, cy: number, ex: Mood, blink: bo
   const pale = (c: Hex) => mixHex(c, 0xe6e6da, 0.34), skin = ex === 'om' ? { ...natural, base: pale(natural.base), light: pale(natural.light), shade: pale(natural.shade) } : natural;
   px.part(skin.line, (p) => {
     p.poly([[cx - 5, cy - 7], [cx + 4, cy - 7], [cx + 7, cy - 4], [cx + 7, cy + 3], [cx + 5, cy + 5], [cx + 3, cy + 6], [cx - 2, cy + 6], [cx - 5, cy + 4]], (x, y) => {
-      if (y >= cy + 5 || (y >= cy + 4 && (x <= cx - 3 || x >= cx + 4))) return skin.shade;
-      if (x >= cx + 6) return skin.shade;
-      return x >= cx + 5 || y >= cy + 3 || (y >= cy + 2 && x >= cx + 3) ? skin.base : skin.light;
+      // Cả khuôn mặt sáng đều; chỉ mép phải và đúng một hàng dưới cằm ngả sang màu da nền, không có mảng bóng quanh miệng.
+      return x >= cx + 6 || y >= cy + 5 || (y >= cy + 4 && x >= cx + 4) ? skin.base : skin.light;
     });
   });
   // Tai lấp ló qua tóc.
@@ -146,7 +145,7 @@ function face(px: Px, natural: Skin, cx: number, cy: number, ex: Mood, blink: bo
     if (lash) px.dot(side < 0 ? x : x + 3, cy - 1, EYE);
     if (ex === 'buon') { px.dot(side < 0 ? x : x + 2, cy - 3, brow); px.dot(x + 1, cy - 4, brow); }
   });
-  const lip = mixHex(skin.mouth, skin.base, 0.35);
+  const lip = mixHex(skin.mouth, skin.light, 0.3);
   if (ex === 'vui') { px.dot(cx - 1, cy + 3, lip); px.rect(cx, cy + 4, 2, 1, skin.mouth); px.dot(cx + 2, cy + 3, lip); }
   else if (ex === 'buon' || ex === 'gian') { px.rect(cx, cy + 4, 2, 1, skin.mouth); px.dot(cx + 2, cy + 5, skin.deep); }
   else if (ex === 'lo_au') { px.dot(cx - 1, cy + 4, skin.mouth); px.dot(cx, cy + 3, skin.mouth); px.dot(cx + 1, cy + 4, skin.mouth); px.dot(cx + 2, cy + 3, skin.mouth); }

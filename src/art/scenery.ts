@@ -1,5 +1,5 @@
 import * as F from './furniture';
-import { block, bush, shadow } from './furniture';
+import { bush, shadow } from './furniture';
 import { crisp } from './crisp';
 import { at, bougainvillea, bricks, ironSpan, lowWall, pale, plaster, rod, smallPost, tileCap } from './masonry';
 import { CREAM, PAL } from './palette';
@@ -78,13 +78,23 @@ export function paintPlanter(kind: 'square' | 'round', bloom = false, level = 0)
 }
 
 /** Bệ cột cờ hai bậc; Cấp 11 ốp đá, từ Cấp 18 nâng ba bậc viền đồng có bồn hoa. */
+/** Ba bậc của bệ cờ, từ dưới lên: mép trước ở đâu, cao mấy điểm, nửa bề ngang trước và sau, mặt bậc lùi sâu bao nhiêu. Bậc trên đứng giữa mặt bậc dưới. */
+const FLAG_STEPS = [[276, 10, 47, 42, 15], [264, 9, 34, 30, 13], [253, 8, 22, 19, 11]] as const;
+const FLAG_X = 52.5;
 export function paintFlagPole(s: Site): Px {
-  const px = finePx(108, 290);
-  shadow(px, 54, 276, 52, 10);
-  for (const [x, y, w, h, d] of [[4, 286, 84, 10, 12], [18, 266, 58, 9, 9], [28, 250, 36, 9, 7]] as const) block(px, x, y, w, h, d, s.level < 3 ? PAL.xi_mang : s.level < 11 ? R.stone : s.level < 17 ? PAL.hoa_cuong : PAL.granite, 12);
-  if (s.level >= 18) { for (const [x, y, w] of [[4, 276, 84], [18, 257, 58], [28, 241, 36]] as const) px.rect(x + 1, y + 1, w - 2, 1.5, at(PAL.dong_vang, 0)); clump(px, [[14, 266, 11, 5], [78, 266, 11, 5]], R.leaf, 3, { accent: [0xf26e57, 0xfbe997], accentRate: 0.5 }); }
+  const px = finePx(108, 290), stone = s.level < 3 ? PAL.xi_mang : s.level < 11 ? R.stone : s.level < 17 ? PAL.hoa_cuong : PAL.granite;
+  shadow(px, 54, 284, 53, 5);
+  FLAG_STEPS.forEach(([front, rise, half, back, depth], n) => {
+    if (n > 0) px.ellipse(FLAG_X + 2, front + rise - 0.5, half + 3, 2.6, at(stone, 1));
+    px.part(at(stone, 4), (p) => {
+      p.poly([[FLAG_X - half, front], [FLAG_X - back, front - depth], [FLAG_X + back, front - depth], [FLAG_X + half, front], [FLAG_X + half, front + rise], [FLAG_X - half, front + rise]], (x, y) =>
+        y < front ? pale(at(stone, 0), x < FLAG_X - 4 ? 0.34 : 0.16) : y < front + 1.5 ? pale(at(stone, 0), 0.5) : y > front + rise - 2 ? at(stone, 2) : x > FLAG_X + half - 4 ? at(stone, 2) : at(stone, 1));
+    });
+    if (s.level >= 18) px.rect(FLAG_X - half + 1, front, half * 2 - 2, 1.5, at(PAL.dong_vang, 0));
+  });
+  if (s.level >= 18) clump(px, [[13, 270, 7, 5], [92, 270, 7, 5]], R.leaf, 3, { accent: [0xf26e57, 0xfbe997], accentRate: 0.4 });
   px.part(INK, (p) => { p.slab(50, 6, 5, 194, 2, (x) => (x < 52 ? 0xffffff : x < 53.6 ? 0xdfe6ea : R.metal[1]), undefined, 1, true); p.ellipse(52, 5, 3, 3, 0xfbd266); });
-  px.part(INK, (p) => { p.slab(46, 196, 13, 47, 3, (x) => (x < 49 ? 0xfbf8f0 : x > 55 ? R.stone[1] : R.stone[0]), undefined, 1, true); p.slab(44, 193, 17, 5, 2.4, 0xfbf8f0); }); F.star(px, 52.5, 218, 4.6, R.gold[1]);
+  px.part(INK, (p) => { p.slab(46, 196, 13, 52, 3, (x) => (x < 49 ? 0xfbf8f0 : x > 55 ? R.stone[1] : R.stone[0]), undefined, 1, true); p.slab(44, 193, 17, 5, 2.4, 0xfbf8f0); }); F.star(px, 52.5, 218, 4.6, R.gold[1]);
   return crisp(px);
 }
 
