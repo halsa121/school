@@ -69,7 +69,7 @@ import { drawFootprints, drawFrontAir, drawGroundAir, drawLongShadow, drawRoomAi
 import { UMBRELLAS, UMBRELLA_GRIP, UMBRELLA_HAND, paintUmbrellaBack, paintUmbrellaFist, paintUmbrellaFront, type UmbrellaState } from '../art/umbrella';
 import type { Phenomena } from '../engine/phenomena';
 import { drawEmotes, feelingOf, type Scene as Feel } from './feelings';
-import { castLook, handDrop, headTop, moodOf, principalCostume, visitorsAt, withGear } from './cast';
+import { castLook, handDrop, headTop, moodOf, principalCostume, visitorsAt } from './cast';
 
 export type HitTarget = { type: 'person'; id: string } | { type: 'room'; id: string } | { type: 'slot'; id: string } | { type: 'stall'; id: string } | { type: 'sight'; id: SightId } | { type: 'dorm'; id: string };
 
@@ -184,7 +184,6 @@ function cloud(seed: number, w: number): HTMLCanvasElement {
 /** Mỗi khung hình chỉ dành chừng này mili giây để vẽ dáng nhân vật mới. */
 const PAINT_BUDGET = 7;
 const CROWDED_ROOMS = 14;
-const DRIVER_CAP = ['mu_luoi_trai'] as const;
 /** Hết giờ suy nghĩ thì cả sân cùng giơ bảng đáp án. */
 const boardsUp = (time: number): boolean => time % 7 > 4;
 /** Hai gốc cây và cột cờ đứng sát hàng rào cuối sân, nhường cả khoảng sân cho học sinh. */
@@ -1040,7 +1039,7 @@ export class SchoolRenderer {
     if (v.kind === 'bo_me') {
       this.mount(ctx, v.id, 'xe_may', x, v.y, true, rolling);
       const child = people.get(v.aboard[0] ?? '');
-      if (child) this.sprite(ctx, characterSprite(withBag(this.wardrobe.look(child), child.id, true), this.wardrobe.outfit(child, this.minute), 'vui', 'ride', 0), x + 12, v.y - 11, true, 0);
+      if (child) this.sprite(ctx, characterSprite(withBag(this.wardrobe.look(child), child.id, true), this.wardrobe.outfit(child, this.minute), 'vui', 'ride', v.job === 'don' && v.phase === 'di' ? Math.floor(time * 5) % 2 : 0), x + 12, v.y - 11, true, 0);
       // Thả con xong, bố mẹ vẫy tay rồi mới đi.
       const waving = v.phase === 'dung' && v.job === 'tha' && v.aboard.length === 0;
       this.sprite(ctx, characterSprite(v.driver, 'gv_so_mi', 'vui', 'ride', waving ? Math.floor(v.timer * 5) % 2 : 0), x, v.y - 11, true, 0);
@@ -1050,7 +1049,7 @@ export class SchoolRenderer {
     this.ridersOf(v, left);
     const steps = this.boardings.filter((b) => b.bus === v.id), step = (b: Boarding, bx: number, by: number) => { const p = people.get(b.id); if (p) this.sprite(ctx, characterSprite(withBag(this.wardrobe.look(p), p.id, true), this.wardrobe.outfit(p, this.minute), 'vui', 'walk', Math.floor(b.age * 14) % POSE_FRAMES.walk.count), Math.round(bx), Math.round(by), b.fromX > left + 60 || b.out, 0); };
     drawBoarding(ctx, steps, 'le', { left, top: v.y - Ride.BUS_BASE }, step);
-    const top = drawBusBody(ctx, view, v.y, skin);
+    const top = drawBusBody(ctx, view, v.y, skin, v.id, time);
     const { x: wx, y: wy, w, h, step: gap } = Ride.BUS_WINDOWS;
     const seat = (look: Appearance, costume: Costume, cx: number, y: number, clip: Rect, id: string) => {
       ctx.save();
@@ -1060,7 +1059,6 @@ export class SchoolRenderer {
       this.sprite(ctx, characterSprite(indoors(look), costume, 'vui', 'idle', (time / 2.9 + hashId(id, 71)) % 1 < 0.5 ? 0 : 2), cx, y, true, 0);
       ctx.restore();
     };
-    seat(withGear(v.driver, DRIVER_CAP), 'gv_so_mi', left + 18, top + 63, { x: left + 14, y: top + 18, w: 11, h: 20 }, v.id);
     const columns = Ride.seatColumns(skin.gen);
     v.aboard.slice(0, columns.length).forEach((id, i) => {
       const person = people.get(id), column = columns[i] ?? 0;

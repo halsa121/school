@@ -57,7 +57,7 @@ export function lookOf(a: Appearance, costume: Costume, seed: number): Look {
   return { ...look, ...(look.tall > 0 ? { broad: 0.5 } : {}), ...(a.gear?.includes('bang_xung_kich') ? { band: true as const } : {}), ...(a.gear?.includes('ung') ? { boots: true as const, shoes: BOOT } : {}), ...(KNITTED.has(costume) || winter === 'gile_len' || winter === 'ao_len' || winter === 'ao_phao' ? { knit: true as const } : {}), ...(look.legs !== 'vay' && (shirt || TUCKED.has(costume)) ? { belt: true as const } : {}) };
 }
 
-const RAINCOATS: readonly Ramp[] = [shades(0x84b8de, 0x3d7eb8, 0x2a5a8a, 0x19385c), shades(0xf6bdb4, 0xe29189, 0xb26468, 0x6b3340), shades(0xfbe08e, 0xe5b742, 0xb3853a, 0x634420)];
+export const RAINCOATS: readonly Ramp[] = [shades(0x84b8de, 0x3d7eb8, 0x2a5a8a, 0x19385c), shades(0xf6bdb4, 0xe29189, 0xb26468, 0x6b3340), shades(0xfbe08e, 0xe5b742, 0xb3853a, 0x634420)];
 const PAJAMAS: readonly (readonly [Ramp, Hex])[] = [[shades(0xb9d3e0, 0x89adc4, 0x64859f, 0x3b5268), 0xfaf7f0], [shades(0xf7d6d9, 0xe8b5bd, 0xbd8593, 0x744a5a), 0xfaf7f0], [shades(0xf8f2e2, 0xeae0ca, 0xbfae95, 0x746352), 0xb38354]];
 const NAVY_KNIT = cloth(0x3f5688), BEIGE_KNIT = cloth(0xd8b88e), NAVY_WOOL = shades(0x4f628a, 0x334163, 0x222b47, 0x151a2e), WINE = shades(0xa84752, 0x7a2a37, 0x521b29, 0x330f1a), GREY_WOOL = cloth(0x8d93a3);
 const SKY = cloth(0xa9cdee), HUE_PURPLE = cloth(0x9a74bd), WIND_BLUE = shades(0x6da5d9, 0x3e73ae, 0x2a4d80, 0x192f52), BOMBER = cloth(0x3a5a4e), CREAM = cloth(0xf0e4cc);

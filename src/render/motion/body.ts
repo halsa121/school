@@ -15,11 +15,11 @@ const LEAP = 90;
 export type Mover = Pick<Actor, 'personId' | 'x' | 'y' | 'facing' | 'pose' | 'frame' | 'vehicle' | 'animTime'> & { route: readonly unknown[]; zone: string };
 type Posture = 'dung' | 'ngoi' | 'dat' | 'nam' | 'xe';
 const postureOf = (a: Pick<Actor, 'pose' | 'vehicle'>, pose: Pose): Posture =>
-  a.vehicle ? 'xe' : pose === 'lie' ? 'nam' : pose === 'sit_floor' || pose === 'squat' ? 'dat' : pose.startsWith('sit') || pose.startsWith('sleep') || pose === 'eat' || pose === 'mark' ? 'ngoi' : 'dung';
+  a.vehicle ? 'xe' : pose === 'lie' ? 'nam' : pose === 'sit_floor' || pose === 'squat' ? 'dat' : pose.startsWith('sit') || pose.startsWith('sleep') || pose === 'eat' || pose === 'mark' || pose === 'guitar' ? 'ngoi' : 'dung';
 /** Những dáng chỉ có nhịp thở, không có động tác tay chân. */
 const CALM: ReadonlySet<Pose> = new Set<Pose>(['idle', 'back', 'sit_back', 'sleep_back', 'sit_side', 'read', 'umbrella', 'lie', 'hold_up', 'sit_floor']);
-const FACING_US: ReadonlySet<Pose> = new Set<Pose>(['idle', 'read', 'umbrella', 'sit_side', 'hold_up', 'talk', 'sit_chat', 'wave', 'snack', 'eat', 'teach', 'stretch', 'sit_floor']);
-const STEPS: ReadonlySet<Pose> = new Set<Pose>(['walk', 'walk_back', 'run', 'hands_back', 'umbrella_walk', 'push']);
+const FACING_US: ReadonlySet<Pose> = new Set<Pose>(['idle', 'read', 'umbrella', 'sit_side', 'hold_up', 'talk', 'sit_chat', 'wave', 'snack', 'eat', 'teach', 'stretch', 'sit_floor', 'tiptoe', 'arm_over', 'clap', 'guitar']);
+const STEPS: ReadonlySet<Pose> = new Set<Pose>(['walk', 'walk_back', 'run', 'hands_back', 'umbrella_walk', 'push', 'arm_over']);
 /** Động tác cần sức: giữ lại ở tư thế lấy đà rồi mới vung. Số là phần chu kỳ dành để lấy đà. */
 const WINDUP: Partial<Record<Pose, number>> = { sweep: 0.42, write: 0.34, drum: 0.36, cymbal: 0.4, punch: 0.34 };
 
@@ -104,7 +104,7 @@ export class Bodies {
       swapping = true;
       if (b.swap > SETTLE / 2) { shown = STEPS.has(b.before) ? 'idle' : b.before; y += 1; }
       else y += posture === 'dung' ? 1 : -1;
-      if (shown === 'lie' || shown === 'ride' || shown === 'bike') shown = pose;
+      if (shown === 'lie' || shown === 'ride' || shown === 'bike' || shown === 'bike_eat' || shown === 'sack') shown = pose;
     }
     const { count, fps } = POSE_FRAMES[shown], phase = hashId(a.personId, 541);
     let frame: number, rise = 0;

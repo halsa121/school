@@ -114,7 +114,7 @@ export const TOOLS: Readonly<Record<ToolId, LibraryItem>> = {
   }),
 };
 /** Phần chìm xuống dưới người: ghế vẽ trước, người ngồi lên trên. */
-export const UNDER: ReadonlySet<ToolId> = new Set(['ghe_nhua', 'bai_cham', 'sap_truyen']);
+export const UNDER: ReadonlySet<ToolId> = new Set(['ghe_nhua', 'bai_cham', 'sap_truyen', 'xe_di', 'hinh_bang', 'xe_khoa']);
 
 /** Bảng tin có mái ngói cạnh cột cờ. */
 export const paintNoticeBoard = (): Px => object(76, 92, (p) => {

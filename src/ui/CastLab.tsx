@@ -3,6 +3,8 @@ import { ICONS, ICON_GROUPS, FRAME_NAMES, type FrameId, type IconId } from '../a
 import { emoteIconSprite } from '../render/feelings';
 import { CAST_VIEW, CastScene } from '../render/castScene';
 import { GLASSES, MOODS, POSES, ROLES, SKINS, castOf, hairsFor, outfitsFor, roleOf, type CastChoice, type Role } from '../render/castSheet';
+import { ACT_GROUPS, ACTS } from '../render/actSheet';
+import { ACT_VIEW, ActScene } from '../render/actScene';
 import { stage } from '../render/motion/stage';
 import { useGame } from '../state/store';
 import { game } from '../state/store';
@@ -20,6 +22,25 @@ export function CastStage({ choice, scene, label }: { choice: CastChoice; scene:
     return () => cancelAnimationFrame(id);
   }, [scene]);
   return <canvas ref={ref} className="pixel lab-stage" width={CAST_VIEW.w * 2} height={CAST_VIEW.h * 2} role="img" aria-label={label} />;
+}
+
+/** Khung diễn một động tác. */
+export function ActStage({ act }: { act: string }) {
+  const ref = useRef<HTMLCanvasElement>(null), scene = useMemo(() => new ActScene(), []), now = useRef(act), pace = useGame(() => game.pace()), speed = useRef(pace);
+  useEffect(() => { now.current = act; speed.current = pace; }, [act, pace]);
+  useEffect(() => {
+    const ctx = ref.current?.getContext('2d');
+    if (!ctx) return;
+    let id = 0;
+    const loop = (t: number) => { ctx.setTransform(2, 0, 0, 2, 0, 0); scene.draw(ctx, now.current, t / 1000, Math.max(1, speed.current)); id = requestAnimationFrame(loop); };
+    id = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(id);
+  }, [scene]);
+  return <canvas ref={ref} className="pixel lab-stage" width={ACT_VIEW.w * 2} height={ACT_VIEW.h * 2} role="img" aria-label={ACTS.get(act)?.name ?? ''} />;
+}
+/** Sáu nhóm động tác, bấm cái nào thì diễn cái đó. */
+export function ActControls({ act, setAct }: { act: string; setAct: (id: string) => void }) {
+  return <>{ACT_GROUPS.map((g) => <section key={g.name}><h3>{g.name} ({g.acts.length})</h3><div className="lab-row is-wide">{g.acts.map((a) => <button key={a.id} type="button" className={`btn ${a.id === act ? 'btn-primary' : ''}`} aria-pressed={a.id === act} onClick={() => setAct(a.id)}>{a.name}</button>)}</div></section>)}</>;
 }
 
 type Set = (part: Partial<CastChoice>) => void;

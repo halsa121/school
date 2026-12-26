@@ -1297,7 +1297,7 @@ export class ActorSystem {
         }
       }
       else if (actor.route.length > 0) this.walk(actor, dt);
-      else if (actor.destination?.patrol) this.stroll(actor, actor.destination.patrol, dt * this.animRate * (actor.pose === 'run' ? 3.2 : 1));
+      else if (actor.destination?.patrol) this.stroll(actor, actor.destination.patrol, dt * this.animRate * (actor.pose === 'run' ? 3.2 : actor.pose.startsWith('bike') ? 2.4 : 1));
       // Tập theo nhịp chung nên cả hàng giơ tay cùng lúc.
       if (actor.destination?.still !== undefined || actor.task === 'the_duc_giua_gio' || actor.task === 'khoi_dong' || actor.task === 'gian_co') actor.frame = actor.route.length > 0 ? null : actor.destination?.still ?? Math.floor(this.clock * 2) % 4;
       // Đi đều: cả hàng cùng bước chân, tới cuối bãi thì cùng quay đằng sau.

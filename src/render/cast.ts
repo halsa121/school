@@ -15,7 +15,7 @@ import type { Appearance, Gender, Person, RoomTypeId, SchoolState, StaffGear } f
  */
 
 const FOCUSED: ReadonlySet<Pose> = new Set<Pose>(['read', 'mark', 'write', 'sit_back', 'push']);
-const NERVOUS: ReadonlySet<string> = new Set(['nhoi_bai', 'xem_phong_thi', 'chay_muon', 'be_vo', 'viet_kiem_diem']);
+const NERVOUS: ReadonlySet<string> = new Set(['nhoi_bai', 'xem_phong_thi', 'chay_muon', 'be_vo', 'viet_kiem_diem', 'xoa_hinh', 'tim_sach']);
 /** Nét mặt đang hiện: mười kiểu của bộ nhân vật, suy từ tư thế, chỗ đứng và tâm trạng. */
 export function moodOf(a: Pick<Actor, 'personId' | 'kind' | 'pose' | 'task' | 'rush' | 'bubble' | 'expression' | 'zone'>, where: RoomTypeId | null, testing: boolean): Mood {
   // Bong bóng buồn thì mặt buồn, bong bóng bực thì mặt cau.
@@ -70,11 +70,11 @@ export function dwellerWear(d: Pick<Dweller, 'id' | 'role' | 'home' | 'where'>, 
   return { look: null, costume: d.role === 'hoc_sinh' && d.home && (minute >= 1200 || minute < 360) && d.where !== 'duong' ? 'ngu_ktx' : null };
 }
 
-const STANDING: ReadonlySet<Pose> = new Set<Pose>(['idle', 'walk', 'run', 'cheer', 'read', 'teach', 'racket', 'back', 'walk_back', 'kick', 'jump', 'turn', 'wave', 'talk', 'throw', 'write', 'sweep', 'push', 'stretch', 'hands_back', 'hold_up', 'umbrella', 'umbrella_walk', 'snack', 'drum', 'cymbal', 'punch']);
+const STANDING: ReadonlySet<Pose> = new Set<Pose>(['idle', 'walk', 'run', 'cheer', 'read', 'teach', 'racket', 'back', 'walk_back', 'kick', 'jump', 'turn', 'wave', 'talk', 'throw', 'write', 'sweep', 'push', 'stretch', 'hands_back', 'hold_up', 'umbrella', 'umbrella_walk', 'snack', 'drum', 'cymbal', 'punch', 'tiptoe', 'arm_over', 'sack', 'clap', 'don_coat']);
 /** Món đồ cầm tay canh theo người cao kiểu cũ: người đứng nay thấp hơn nên bàn tay hạ xuống chừng này. */
 export const handDrop = (pose: Pose, up: number, grown: boolean): number => (up > -12 ? 0 : STANDING.has(pose) ? SHRUNK - (grown ? ADULT_RISE - 1 : 0) : 1);
 /** Đỉnh đầu cách chân bao xa, để đặt bong bóng và lời nói sát trên tóc. */
-export const headTop = (pose: Pose): number => (pose === 'lie' ? 34 : pose === 'sit_floor' || pose === 'squat' ? 41 : pose === 'sit_back' || pose === 'sleep_back' || pose === 'ride' ? 48 : pose === 'sit_chat' ? 50 : pose === 'bike' ? 58 : pose.startsWith('sit') || pose === 'eat' || pose === 'mark' ? 53 : 47);
+export const headTop = (pose: Pose): number => (pose === 'lie' ? 34 : pose === 'sit_floor' || pose === 'squat' ? 41 : pose === 'sit_back' || pose === 'sleep_back' || pose === 'ride' ? 48 : pose === 'sit_chat' || pose === 'guitar' ? 50 : pose === 'bike' || pose === 'bike_eat' ? 58 : pose.startsWith('sit') || pose === 'eat' || pose === 'mark' ? 53 : 47);
 
 export interface Visitor { look: Appearance; costume: Costume; pose: Pose; x: number; y: number; flip?: boolean; prop: 'giao_an' | 'bo_hoa' }
 const guestLook = (id: string, gender: Gender, hairStyle: Appearance['hairStyle'], gear: readonly StaffGear[]): Appearance => ({ ...adultLook(id, gender), hairStyle, ...(gear.length > 0 ? { gear } : {}) });

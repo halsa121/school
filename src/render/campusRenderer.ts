@@ -189,7 +189,7 @@ export class CampusRenderer {
     for (const bus of fleet) {
       const view = stage.transit.view(bus.id, bus.x, !bus.moving, true, beat), left = bodyLeft(view);
       if (!seen({ x: left - 100, y: 690, w: Ride.BUS_W + 120, h: 90 })) continue;
-      const deck = drawBusBody(ctx, view, 772, bus.skin);
+      const deck = drawBusBody(ctx, view, 772, bus.skin, bus.id, stage.beat.time);
       drawBusTrim(ctx, stage, view, deck, bus.skin, raining, bus.moving && view.pace > 0);
       this.signs.push(...busSigns(bus.skin, left, deck, time, bus.skin.fleet === 'ktx' ? `KTX ${site.no}` : undefined)); lights.push({ left, top: deck, gen: bus.skin.gen, lane: 772 });
     }

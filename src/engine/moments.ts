@@ -4,6 +4,8 @@ import { MOMENTS, type Moment, type MomentId, type MomentNeed, type MomentPlace,
 import type { FaceExpression, Room, SchoolState, Student, Teacher } from '../types';
 import { isCold, weatherToday } from './weather';
 import { finalExamNear } from './timetable';
+import { festivalOn } from './festive';
+import { diffDays } from '../utils/date';
 import type { Rng } from './rng';
 import { CLASS_SEATS, LOBBY_SLOT, classroomSeats, floorBaseline, getSlot, roomRect } from './worldLayout';
 
@@ -50,11 +52,12 @@ export function fits(state: SchoolState, need: MomentNeed | undefined, wet: bool
     case 'ngay_thi': return examToday(state.date);
     case 'sap_thi': return examSoon(state.date);
     case 'cuoi_nam': return state.date.slice(5, 7) === '05';
+    default: { const f = festivalOn(state.date); return f?.def.id === need && Math.abs(diffDays(state.date, f.day)) <= 1; }
   }
 }
 
 interface Site { moment: Moment & { id: MomentId }; room: Room | null; home: string | null; x: number; y: number; zone: MomentSpot['zone'] }
-const ROOM_OF: Partial<Record<MomentPlace, Room['type']>> = { thu_vien: 'thu_vien', phong_y_te: 'phong_y_te', phong_nghe_thuat: 'phong_nghe_thuat', phong_doi_tuyen: 'phong_doi_tuyen', phong_doan: 'phong_doan' };
+const ROOM_OF: Partial<Record<MomentPlace, Room['type']>> = { thu_vien: 'thu_vien', phong_y_te: 'phong_y_te', phong_nghe_thuat: 'phong_nghe_thuat', phong_doi_tuyen: 'phong_doi_tuyen', phong_doan: 'phong_doan', nha_xe: 'lan_xe' };
 
 /** Mọi chỗ có thể diễn ra một cảnh trong trường này. */
 function sitesOf(state: SchoolState, moment: Moment & { id: MomentId }): Site[] {
@@ -91,7 +94,7 @@ export function castMoments(scene: MomentScene): { plan: Map<string, MomentSpot>
   const free = new Map(scene.pool.map((s) => [s.id, s])), teachers = [...scene.teachers];
   let left = scene.most;
   // Cảnh kén ngày (thi, mưa, rét, cuối năm) được xét trước vì lâu lâu mới có dịp.
-  const sites = MOMENTS.filter((m) => m.when.includes(when) && fits(state, m.needs, wet)).flatMap((m) => sitesOf(state, m).map((site) => ({ site, order: rng.next() - (m.needs && m.needs !== 'kho' ? 0.45 : 0) - (site.home === null ? 0.25 : 0) }))).sort((a, b) => a.order - b.order);
+  const sites = MOMENTS.filter((m) => m.when.includes(when) && fits(state, m.needs, wet)).flatMap((m) => sitesOf(state, m).map((site) => ({ site, order: rng.next() - (m.needs && m.needs !== 'kho' ? 0.45 : 0) - (site.home === null && when !== 'tan' ? 0.25 : 0) }))).sort((a, b) => a.order - b.order);
   for (const { site } of sites) {
     const { moment } = site, { players } = moment;
     if (players.length > left || (site.room && scene.closed?.(site.room)) || (perMoment.get(moment.id) ?? 0) >= (site.home === null ? 1 : 2)) continue;

@@ -8,12 +8,13 @@ import type { ToolId } from './activities';
  */
 export type PropId =
   | 'dien_thoai' | 'tai_nghe_day' | 'hop_sua' | 'chong_vo' | 'giay_but' | 'to_giay' | 'phieu_to' | 'tui_bong' | 'co_dai' | 'cuon_bang' | 'binh_nuoc' | 'but_thuoc' | 'gap_giay' | 'vo_ve'
-  | 'xe_dap' | 'chan_khan' | 'ba_lo_mo' | 'vo_roi' | 'co_ve' | 'not_nhac' | 'giay_mau' | 'gia_dien_thoai' | 'but_long' | 'la_bai' | 'ban_co' | 'ao_khoac_cam' | 'de_cuong' | 'tap_de' | 'sap_truyen';
+  | 'xe_dap' | 'chan_khan' | 'ba_lo_mo' | 'vo_roi' | 'co_ve' | 'not_nhac' | 'giay_mau' | 'gia_dien_thoai' | 'but_long' | 'la_bai' | 'ban_co' | 'ao_khoac_cam' | 'de_cuong' | 'tap_de' | 'sap_truyen'
+  | 'hinh_bang' | 'xe_khoa' | 'co_tay' | 'luu_but' | 'bong_bay' | 'xe_di' | 'loa_keo' | 'kich_ban' | 'giay_a0' | 'sach_mo' | 'may_tinh';
 
 /** Nơi diễn ra: toạ độ tính từ góc phòng, từ đầu hành lang trước lớp, từ góc sảnh, hoặc toạ độ thật ngoài sân, vỉa hè. */
-export type MomentPlace = 'lop' | 'ban' | 'hanh_lang' | 'sanh' | 'san' | 'cong' | 'thu_vien' | 'phong_y_te' | 'phong_nghe_thuat' | 'phong_doi_tuyen' | 'phong_doan';
+export type MomentPlace = 'lop' | 'ban' | 'hanh_lang' | 'sanh' | 'san' | 'cong' | 'thu_vien' | 'phong_y_te' | 'phong_nghe_thuat' | 'phong_doi_tuyen' | 'phong_doan' | 'nha_xe';
 export type MomentTime = 'sang' | 'ra_choi' | 'trua' | 'tan';
-export type MomentNeed = 'mua' | 'kho' | 'lanh' | 'ngay_thi' | 'sap_thi' | 'cuoi_nam';
+export type MomentNeed = 'mua' | 'kho' | 'lanh' | 'ngay_thi' | 'sap_thi' | 'cuoi_nam' | 'cho_xuan' | 'hoi_trai';
 export interface MomentPlayer {
   /** Cảnh ở bàn học thì `dx`, `dy` tính từ ghế thứ `seat` của bàn. */
   seat?: 0 | 1;
@@ -118,7 +119,7 @@ const LIST = [
   // --- Sau giờ học ---
   { id: 'luyen_doi_tuyen', name: 'Luyện đội tuyển', place: 'phong_doi_tuyen', when: ['tan'], at: [[0, 0]], teacher: me(192, 137, 'teach', 1), players: [me(84, 192, 'sit_back', 1), me(144, 192, 'sit_back', 1), me(240, 192, 'sit_back', 1), me(300, 192, 'sit_back', 1)],
     lines: [['Bài này đề tỉnh năm ngoái. Mười lăm phút, bắt đầu.'], ['Cách này ngắn hơn cách của {thay} đấy. Lên bảng đi em.'], ['Em nghĩ mãi mà chỉ ra được một nghiệm.', 'Thế là đi đúng nửa đường rồi.']] },
-  { id: 'lam_bai_nhom', name: 'Ở lại làm bài nhóm', place: 'ban', when: ['tan'], at: [[5, 0], [1, 0], [8, 0]], players: [at(0, 'sit_chat', { tool: 'tap_de', hold: [14, -17] }), at(1, 'sit_chat'), me(-20, 0, 'talk', 1, { seat: 0 })],
+  { id: 'lam_bai_nhom', name: 'Ở lại làm bài nhóm', place: 'ban', when: ['tan'], at: [[5, 0], [1, 0], [8, 0]], players: [at(0, 'sit_chat', { tool: 'may_tinh', hold: [15, -17] }), at(1, 'sit_chat'), me(-20, 0, 'talk', 1, { seat: 0 })],
     lines: [['Ai làm phần kết luận?', 'Người vừa hỏi.'], ['Mai thuyết trình rồi mà mới có mỗi cái tên nhóm.']] },
   { id: 'kem_rieng', name: 'Thầy cô kèm riêng', place: 'ban', when: ['tan'], at: [[2, 0], [1, 0]], teacher: me(-25, 1, 'talk', 1, { seat: 0 }), players: [at(0, 'sit_chat', { tool: 'to_giay', hold: [12, -20] })],
     lines: [['Chỗ này em nhầm dấu thôi. Làm lại từ dòng hai.', 'À... em hiểu rồi ạ!'], ['Không vội. Sai thì {thay} với em sửa.']] },
@@ -129,7 +130,7 @@ const LIST = [
     lines: [['Cộng bốn!', 'Bạn bè thế à?'], ['Còn một lá mà quên hô, rút hai lá đi.', 'Tớ hô trong bụng rồi!']] },
   { id: 'choi_co', name: 'Đánh cờ ở ghế đá', place: 'san', when: ['ra_choi', 'trua', 'tan'], needs: 'kho', at: [[244, 462]], players: [me(-26, 0, 'sit_floor', 1, { tool: 'ban_co', still: 0, hold: [26, 3] }), me(26, 0, 'sit_floor', -1, { still: 0 })],
     lines: [['Đi rồi là không được đi lại.', 'Tớ mới nhấc lên thôi mà!'], ['Chiếu. Lần này chiếu thật.', 'Khoan, cho tớ nghĩ một phút.']] },
-  { id: 'doi_don', name: 'Ngồi đợi bố mẹ đón', place: 'sanh', when: ['tan'], at: [[42, 139]], players: [me(0, 0, 'sit_chat', 1, { tool: 'dien_thoai', hold: [10, -20] }), me(32, 0, 'sit_chat', -1, { mood: 'met' })],
+  { id: 'doi_don', name: 'Ngồi đợi bố mẹ đón', place: 'sanh', when: ['tan'], at: [[42, 139]], players: [me(0, 0, 'sit_chat', 1, { tool: 'sach_mo', hold: [11, -20] }), me(32, 0, 'sit_chat', -1, { mood: 'met' })],
     lines: [['Bố nhắn "năm phút nữa" từ nửa tiếng trước.', 'Bố tớ cũng thế. Chắc các bố học cùng trường.'], ['Đói quá. Còn cái kẹo nào không?']] },
   { id: 'hop_can_su', name: 'Ban cán sự họp', place: 'phong_doan', when: ['tan'], at: [[0, 0]], players: [me(134, 176, 'sit_side', 1), me(245, 176, 'sit_side', -1), me(190, 150, 'talk', 1, { tool: 'to_giay', hold: [10, -26] })],
     lines: [['Tuần này lớp mình bị trừ vì đi muộn đấy.', 'Mai tớ đứng cổng từ sáu rưỡi, thử xem ai còn dám.'], ['Báo tường ai vẽ, ai viết, chốt luôn đi.']] },
@@ -142,6 +143,38 @@ const LIST = [
   { id: 'to_phieu', name: 'Tập tô phiếu trắc nghiệm', place: 'ban', when: ['sang', 'ra_choi', 'trua', 'tan'], needs: 'sap_thi', at: [[0, 0], [2, 0], [4, 0]], players: [at(0, 'sit_chat', { tool: 'phieu_to', hold: [12, -19] }), at(1, 'sit_chat')],
     lines: [['Bút 2B của cậu gọt chưa? Tô nhạt là máy không nhận đâu.', 'Gọt sẵn ba cây rồi.'], ['Tô lệch một dòng là lệch cả bài đấy.', 'Đừng nói gở!']] },
   { id: 'chay_hoc_them', name: 'Vội tới lớp học thêm', place: 'cong', when: ['tan'], at: [[700, 720]], players: [me(0, 0, 'eat', 1), me(24, 1, 'talk', -1)], lines: [['Ăn nhanh lên, năm rưỡi là vào học thêm rồi.', 'Thầy ấy điểm danh từ cửa, tớ sợ lắm.']] },
+
+  // --- Thêm ở lớp, ở cổng, ngày hội và sau giờ học ---
+  { id: 'xoa_hinh', name: 'Xoá hình vẽ bậy trên bảng', place: 'lop', when: ['sang', 'ra_choi'], at: [[206, 131]], players: [me(0, 0, 'write', 1, { tool: 'hinh_bang' }), me(-30, 3, 'talk', 1, { mood: 'vui' })],
+    lines: [['Đứa nào vẽ đấy? Cô vào tới cầu thang rồi!', 'Xoá cái tai mèo trước, cái ấy to nhất.'], ['Phấn này viết từ hôm nào mà lau mãi không đi.'], ['Tiếc nhỉ, vẽ giống thế cơ mà.', 'Giống nên mới phải xoá.']] },
+  { id: 'kieng_chan', name: 'Kiễng chân ngóng người đón', place: 'cong', when: ['tan'], at: [[636, 716], [250, 718]], players: [me(0, 0, 'tiptoe', 1), me(-26, 2, 'tiptoe', 1)],
+    lines: [['Mũ bảo hiểm xanh... không phải mẹ tớ.', 'Áo hoa kia kìa!', 'Cũng không phải nốt.'], ['Đông quá, chẳng thấy bố đâu.', 'Vẫy tay lên cho bố cậu thấy cậu ấy.']] },
+  { id: 'mo_khoa_xe', name: 'Mở khoá dắt xe trong nhà xe', place: 'nha_xe', when: ['tan'], at: [[120, 196], [250, 196]], players: [me(0, 0, 'squat', 1, { tool: 'xe_khoa', still: 0 })],
+    lines: [['Khoá số mà lại quên số. Ngày sinh ai nhỉ?'], ['Chìa đâu rồi... à, đang cầm trên tay.']] },
+  { id: 'khoac_vai', name: 'Khoác vai nhau đi về', place: 'san', when: ['tan', 'trua'], needs: 'kho', at: [[380, 646], [150, 600]], players: [me(-20, 0, 'walk', 1, { roam: 170 }), me(0, 1, 'arm_over', 1, { roam: 170, mood: 'vui' }), me(20, 0, 'walk', 1, { roam: 170 })],
+    lines: [['Mai kiểm tra xong đi ăn chè nhé!', 'Kiểm tra xong còn muốn ăn không đã.'], ['Cậu nặng tay thế, vai tớ sắp rụng.', 'Tại tớ quý cậu.']] },
+  { id: 'trum_ao_mua', name: 'Trùm áo mưa rồi mới đạp xe', place: 'sanh', when: ['tan'], needs: 'mua', at: [[226, 182]], players: [me(0, 0, 'don_coat', 1), me(32, 1, 'don_coat', -1)],
+    lines: [['Chui đầu vào tay áo rồi, kéo hộ tớ với!', 'Đứng im nào, cậu giãy như cá ấy.'], ['Nhớ trùm kín cả cặp, hôm nọ vở ướt hết đấy.']] },
+  { id: 'nhay_bao_bo', name: 'Nhảy bao bố', place: 'san', when: ['ra_choi', 'trua', 'tan'], needs: 'hoi_trai', at: [[96, 596]], players: [me(0, -16, 'sack', 1, { roam: 150, mood: 'vui' }), me(-6, 2, 'sack', 1, { roam: 150 }), me(4, 20, 'sack', 1, { roam: 150, mood: 'vui' })],
+    lines: [['Ngã thì đứng dậy nhảy tiếp, đừng nằm đấy cười!'], ['Bao của tớ thủng, chân thò ra ngoài rồi.', 'Thế thì cậu gian lận!']] },
+  { id: 'co_vu', name: 'Đứng biên vỗ tay, vẫy cờ', place: 'san', when: ['ra_choi', 'trua', 'tan'], needs: 'hoi_trai', at: [[318, 640]], players: [me(-28, 0, 'clap', 1, { mood: 'vui' }), me(0, 2, 'hold_up', 1, { tool: 'co_tay', mood: 'vui' }), me(30, 0, 'clap', -1, { mood: 'vui' })],
+    lines: [['Lớp mình cố lên! Còn hai bước nữa thôi!', 'Hai bước của cậu dài thế.'], ['Khản cả cổ rồi mà chưa tới lượt lớp mình thi.']] },
+  { id: 'ban_hang', name: 'Bán hàng ở gian tre hội chợ', place: 'san', when: ['ra_choi', 'trua', 'tan'], needs: 'cho_xuan', at: [[336, 462]], players: [me(-26, 0, 'talk', 1, { mood: 'vui' }), me(24, 0, 'wave', 1, { mood: 'vui' }), me(-8, 42, 'back', 1), me(24, 44, 'snack', -1)],
+    lines: [['Bánh chưng mini đây! Mua hai tặng một lời chúc!', 'Lời chúc thì tớ lấy hai được không?'], ['Tiền lẻ hết rồi, trả lại bằng kẹo nhé.'], ['Bán xong góp vào quỹ hết đấy, đừng mặc cả nữa.']] },
+  { id: 'luu_but', name: 'Chụm đầu viết lưu bút', place: 'ban', when: ['ra_choi', 'trua', 'sang'], needs: 'cuoi_nam', at: [[1, 0], [4, 0], [9, 0]], players: [at(0, 'sit_chat', { tool: 'luu_but', hold: [14, -18] }), at(1, 'sit_chat', { mood: 'vui' }), me(-20, 0, 'talk', 1, { seat: 0 })],
+    lines: [['Viết dài vào, trang này để dành cho cậu đấy.', 'Tớ viết chữ to được không?'], ['"Mong cậu cao thêm năm phân." Thế mà cũng gọi là lời chúc à?'], ['Đừng đọc trước mặt tớ, ngại lắm.']] },
+  { id: 'dap_xe_an', name: 'Vừa ăn bánh mì vừa đạp xe đi học thêm', place: 'cong', when: ['tan'], needs: 'kho', at: [[430, 728]], players: [me(0, 0, 'bike_eat', 1, { tool: 'xe_di', roam: 260 })],
+    lines: [['Nốt miếng này là tới cổng nhà thầy.'], ['Một tay lái, một tay bánh mì. Đừng học theo tớ.']] },
+  { id: 'dap_xe_doi', name: 'Đạp xe song song về nhà', place: 'cong', when: ['tan'], needs: 'kho', at: [[120, 720]], players: [me(0, 0, 'bike', 1, { tool: 'xe_di', roam: 240 }), me(30, 12, 'bike', 1, { tool: 'xe_di', roam: 240, mood: 'vui' })],
+    lines: [['Đạp chậm thôi, tới ngã tư là rẽ mỗi người một hướng rồi.', 'Thế thì đi vòng thêm vòng nữa.'], ['Đua tới gốc cây kia không?', 'Bài tập nặng cả ba lô thế này mà đua à?']] },
+  { id: 'nhay_loa', name: 'Tập nhảy với loa kéo', place: 'sanh', when: ['tan', 'trua'], at: [[176, 176]], players: [me(-46, 0, 'cheer', 1, { tool: 'loa_keo', hold: [112, 2], mood: 'vui' }), me(-16, 5, 'cheer', 1, { mood: 'vui' }), me(14, 0, 'cheer', 1, { mood: 'vui' })],
+    lines: [['Từ nhịp tám! Năm, sáu, bảy...', 'Khoan, loa hết pin rồi.'], ['Vặn nhỏ thôi, bác bảo vệ nhắc hai lần rồi đấy.']] },
+  { id: 'dan_ghi_ta', name: 'Đàn hát trên ghế đá', place: 'san', when: ['tan', 'trua'], needs: 'kho', at: [[678, 444]], players: [me(0, 0, 'guitar', 1, { mood: 'vui' }), me(28, 1, 'sit_side', -1, { mood: 'vui' })],
+    lines: [['Tớ mới biết bốn hợp âm thôi đấy.', 'Bốn hợp âm là hát được cả trăm bài rồi.'], ['Lại sai chỗ đấy à?', 'Tớ gọi là phối lại.']] },
+  { id: 'tap_kich', name: 'Tập kịch, tốp ca', place: 'san', when: ['tan'], needs: 'kho', at: [[300, 500]], players: [me(-42, 0, 'hold_up', 1, { tool: 'kich_ban' }), me(-10, 2, 'talk', 1), me(20, 0, 'stretch', -1, { mood: 'vui' }), me(50, 2, 'read', -1, { tool: 'kich_ban' })],
+    lines: [['"Hỡi ôi!" Đọc cho có hồn vào.', 'Hồn tớ về nhà ăn cơm rồi.'], ['Đoạn này cậu phải khóc, không phải cười!'], ['Bè hai vào sớm quá, lại từ đầu nào.']] },
+  { id: 've_ap_phich', name: 'Ngồi bệt vẽ áp phích', place: 'hanh_lang', when: ['tan'], at: [[180, 31], [280, 31]], players: [me(-27, 0, 'sit_floor', 1, { tool: 'giay_a0', still: 0, hold: [27, 3] }), me(28, 0, 'sit_floor', -1, { still: 0 })],
+    lines: [['Chữ to nữa lên, đứng dưới sân còn phải đọc được.', 'To nữa là hết giấy.'], ['Ai lấy mất bút màu cam rồi?', 'Cậu đang ngồi lên nó đấy.']] },
 ] as const satisfies readonly Moment[];
 
 export type MomentId = (typeof LIST)[number]['id'];

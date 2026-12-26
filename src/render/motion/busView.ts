@@ -3,6 +3,7 @@ import { asset, stamp } from '../assets';
 import type { Stage } from './stage';
 import { BOARD_STEP, BOARD_WALK, boardingAt, type Boarding, type BusView } from './transit';
 import { easeInOutQuad, easeOutCubic } from './easing';
+import { hashId } from '../../engine/hash';
 import { drawSignTexts, type SignText } from '../signs';
 
 type Ctx = CanvasRenderingContext2D;
@@ -14,9 +15,15 @@ export const bodyLeft = (v: BusView): number => Math.round(v.x) - Ride.BUS_W / 2
 /** Hình dáng một chiếc xe trên đường: đội xe, đời xe, số bóng đầu vẽ sẵn trong khoang. */
 export interface BusSkin { fleet: Ride.BusFleet; gen: Ride.BusGen; crowd: number }
 
-export function drawBusBody(ctx: Ctx, v: BusView, lane: number, { fleet, gen, crowd }: BusSkin): number {
+/** Bác tài nào lái xe nào là cố định theo mã xe; thỉnh thoảng chớp mắt, lúc mở cửa đón khách thì cười. */
+function drawDriver(ctx: Ctx, gen: Ride.BusGen, id: string, left: number, top: number, time: number, greet: boolean): void {
+  const who = hashId(id, 57) % Ride.DRIVERS, pose = greet ? 2 : (time + hashId(id, 58) % 7) % 3.4 < 0.14 ? 1 : 0;
+  stamp(ctx, asset(`xe/tai_xe_${gen}_${who}_${pose}`, () => Ride.paintBusDriver(gen, who, pose)), left + Ride.BUS_CAB.x, top + Ride.BUS_CAB.y);
+}
+export function drawBusBody(ctx: Ctx, v: BusView, lane: number, { fleet, gen, crowd }: BusSkin, id: string, time: number): number {
   const top = lane - Ride.BUS_BASE + v.dy, roll = Math.floor(v.rolled / 6) % 4;
   stamp(ctx, asset(`xe/buyt_${fleet}_${gen}_${crowd}_${roll}`, () => Ride.paintBus(roll, gen, fleet, crowd)), bodyLeft(v), top);
+  drawDriver(ctx, gen, id, bodyLeft(v), top, time, v.stopped && v.door > 0.6);
   return top;
 }
 /** Cửa, đèn hậu, xi nhan, gạt mưa, khói và nước bắn: vẽ sau khi hành khách đã ngồi vào chỗ. */
@@ -103,6 +110,7 @@ export function drawBusPreview(canvas: HTMLCanvasElement, { fleet, gen, parked }
   stamp(ctx, asset(`canh/tram_${fleet}_thu_${stop}`, () => Ride.paintBusStop(stop, fleet)), 46, 0);
   const jolt = parked ? 0 : roll % 2;
   stamp(ctx, asset(`xe/buyt_${fleet}_${gen}_5_${roll}`, () => Ride.paintBus(roll, gen, fleet, 5)), left, top - jolt);
+  drawDriver(ctx, gen, fleet, left, top - jolt, time, parked);
   stamp(ctx, asset(`xe/cua_buyt_${fleet}_${gen}_${step}`, () => Ride.paintBusDoor(step, gen, fleet)), left + Ride.BUS_DOOR.x, top + Ride.BUS_DOOR.y - jolt);
   drawSignTexts(ctx, busSigns(skin, left, top - jolt, time), 2, 0, 0);
 }

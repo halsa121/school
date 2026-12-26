@@ -4,7 +4,7 @@ import { OUTDOOR_ACCESSORIES, TIED_HAIR } from '../data/looks';
 import type { Appearance, FaceExpression } from '../types';
 import { accent, bow, hairBack, hairBehind, hairFront } from './hair';
 import { EYE, GLINT, WHITE, cloth, flat, shades, tone, tube, weave, type Skin } from './materials';
-import { arm, chestItems, isRaincoat, garmentDetails, hoodieOf, leg, lookOf, scarf, shoe, skirtFill, standingSkirt, sunHoodie, woolHat, type Costume, type Torso } from './outfits';
+import { arm, chestItems, isRaincoat, garmentDetails, hoodieOf, leg, lookOf, RAINCOATS, scarf, shoe, skirtFill, standingSkirt, sunHoodie, woolHat, type Costume, type Torso } from './outfits';
 import { Px, mixHex, type Hex, type Pt } from './px';
 
 /** Khung sprite nhân vật. Chân chạm đất ở `FOOT_Y`, trục giữa ở `MID_X`. */
@@ -35,7 +35,9 @@ export type Pose = 'idle' | 'walk' | 'run' | 'cheer' | 'read' | 'teach' | 'racke
   /** Ngồi bàn chấm bài; đánh trống bằng hai dùi; chập chũm chọe. */
   | 'mark' | 'drum' | 'cymbal'
   /** Đưa hai tay ra sau gáy buộc tóc; đấm thẳng trong bài võ; nằm nghỉ (hình đứng, xoay ngang khi vẽ). */
-  | 'tie_hair' | 'punch' | 'lie';
+  | 'tie_hair' | 'punch' | 'lie'
+  /** Kiễng chân che tay ngóng ra xa; khoác vai bạn đi; đứng trong bao bố mà nhảy; vỗ tay; ngồi gảy đàn ghi ta; trùm áo mưa; vừa đạp xe vừa ăn bánh mì. */
+  | 'tiptoe' | 'arm_over' | 'sack' | 'clap' | 'guitar' | 'don_coat' | 'bike_eat';
 export const POSE_FRAMES: Record<Pose, { count: number; fps: number }> = {
   idle: { count: 4, fps: 2.5 },
   walk: { count: 8, fps: 11 },
@@ -76,6 +78,13 @@ export const POSE_FRAMES: Record<Pose, { count: number; fps: number }> = {
   tie_hair: { count: 4, fps: 2.4 },
   punch: { count: 4, fps: 3 },
   lie: { count: 1, fps: 1 },
+  tiptoe: { count: 4, fps: 1.6 },
+  arm_over: { count: 8, fps: 9 },
+  sack: { count: 6, fps: 8 },
+  clap: { count: 4, fps: 6 },
+  guitar: { count: 4, fps: 5 },
+  don_coat: { count: 6, fps: 2.2 },
+  bike_eat: { count: 8, fps: 10 },
 };
 
 /** Dấu cộng thêm vào số khung: chớp mắt, liếc nhìn, vén tóc, nhún vai, gió thổi từ sau tới hoặc tạt ngược lại. */
@@ -99,6 +108,13 @@ const HANDS: Partial<Record<Pose, (f: number) => { far: Pt3; near: Pt3 }>> = {
   cymbal: (f) => { const gap = [0, 3, 6, 3][f % 4] ?? 0; return { far: [8 + gap, 4 - gap / 2, 3], near: [2 - gap, 5 - gap / 2, -3] }; },
   tie_hair: (f) => ({ far: [6 + (f % 2), -9, 5], near: [-8 - (f % 2), -9, -5] }),
   punch: (f) => (f % 4 < 2 ? { far: [16, 3, 0], near: [-7, 8, -4] } : { far: [6, 8, 3], near: [13, 4, 1] }),
+  tiptoe: (f) => ({ far: f % 4 === 3 ? [8, 13, 1] : [8, -7, 5], near: [-8, 12, -1] }),
+  // Tay phía bạn đặt ngang vai bạn, tay kia đánh theo nhịp bước.
+  arm_over: (f) => ({ far: [15, 1, -1], near: [-7 + Math.round(Math.sin((f / 8) * Math.PI * 2) * 4), 12, -1] }),
+  sack: () => ({ far: [8, 9, 3], near: [-6, 9, -3] }),
+  clap: (f) => { const gap = [0, 4, 8, 4][f % 4] ?? 0; return { far: [5 + gap, 2 - gap / 3, 4], near: [3 - gap * 1.4, 3 - gap / 3, -4] }; },
+  guitar: (f) => ({ far: [15, 2, 1], near: [1 + ([0, 1, 0, -1][f % 4] ?? 0), 8 + ([0, 2, 4, 2][f % 4] ?? 0), -3] }),
+  don_coat: (f) => (f % 6 < 2 ? { far: [8, -13, 4], near: [-8, -13, -4] } : f % 6 < 3 ? { far: [10, -2, 3], near: [-10, -2, -3] } : { far: [8, 11, 1], near: [-8, 11, -1] }),
   hold_up: (f) => ({ far: [10, -3 - (f % 4 === 1 ? 1 : 0), 3], near: [-8, 12, -1] }),
 };
 type Pt3 = readonly [number, number, number];
@@ -216,7 +232,7 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: Mood, pose: 
   const fitted = lookOf(a, costume, seed);
   const look = hoodie ? { ...fitted, sleeve: hoodieOf(seed), longSleeve: true } : fitted;
   const back = pose === 'sit_back' || pose === 'sleep_back' || pose === 'back' || pose === 'walk_back' || pose === 'write';
-  const moving = pose === 'walk' || pose === 'run' || pose === 'walk_back' || pose === 'push' || pose === 'hands_back' || pose === 'umbrella_walk';
+  const moving = pose === 'walk' || pose === 'run' || pose === 'walk_back' || pose === 'push' || pose === 'hands_back' || pose === 'umbrella_walk' || pose === 'arm_over';
   /** Ngồi ghế nhìn ngang. */
   const seated = pose === 'sit_side' || pose === 'eat' || pose === 'mark';
   /** Ngồi hẳn xuống đất: khoanh chân ngồi chơi, hoặc với tay chơi ô ăn quan. */
@@ -227,26 +243,26 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: Mood, pose: 
   const swing = moving ? Math.sin(t) : 0;
   /** Tóc, tà áo, khăn đi sau thân đúng một khung; gió đẩy thêm một nấc. */
   const blow = marked(POSE_MARK.gio_toi) ? 1 : marked(POSE_MARK.gio_lui) ? -1 : 0, trail = moving ? Math.sin(t - (Math.PI * 2) / POSE_FRAMES[pose].count) : 0;
-  const riding = pose === 'ride' || pose === 'bike';
-  const sitting = pose === 'sit_back' || pose === 'sleep_back' || seated || pose === 'sit_chat' || grounded || riding;
+  const cycling = pose === 'bike' || pose === 'bike_eat', riding = pose === 'ride' || cycling;
+  const perched = pose === 'sit_chat' || pose === 'guitar', sitting = pose === 'sit_back' || pose === 'sleep_back' || seated || perched || grounded || riding;
   /** Độ nhấc chân khi đá, 0–1. */
   const lift6 = pose === 'kick' ? [0, 0.55, 1, 0.9, 0.45, 0][frame % 6] ?? 0 : 0;
-  const bob = moving ? Math.round(Math.abs(Math.cos(t)) * (run ? 2 : 1)) - 1 : pose !== 'bike' && pose !== 'jump' && frame % 4 === 2 ? 1 : 0;
-  const jump = pose === 'cheer' ? [0, 4, 6, 3][frame % 4] ?? 0 : pose === 'jump' ? [0, 3, 7, 8, 5, 1][frame % 6] ?? 0 : 0;
+  const bob = moving ? Math.round(Math.abs(Math.cos(t)) * (run ? 2 : 1)) - 1 : !cycling && pose !== 'jump' && pose !== 'sack' && frame % 4 === 2 ? 1 : 0;
+  const jump = pose === 'cheer' ? [0, 4, 6, 3][frame % 4] ?? 0 : pose === 'jump' ? [0, 3, 7, 8, 5, 1][frame % 6] ?? 0 : pose === 'sack' ? [0, 3, 7, 7, 4, 0][frame % 6] ?? 0 : 0, heel = pose === 'tiptoe' && frame % 4 !== 3 ? 3 : 0;
   const cx = MID_X;
-  const hipY = (seated || pose === 'ride' ? FOOT_Y - 14 : pose === 'bike' ? FOOT_Y - 24 : grounded ? FOOT_Y - 5 : pose === 'sit_chat' ? FOOT_Y - 16 : sitting ? FOOT_Y - 19 : FOOT_Y - LEG - look.tall - (a.rise ?? 0)) - jump;
+  const hipY = (seated || pose === 'ride' ? FOOT_Y - 14 : cycling ? FOOT_Y - 24 : grounded ? FOOT_Y - 5 : perched ? FOOT_Y - 16 : sitting ? FOOT_Y - 19 : FOOT_Y - LEG - look.tall - (a.rise ?? 0) - heel) - jump;
   const neckY = hipY - TRUNK + bob;
-  const hx = cx + (run ? 2 : pose === 'bike' || pose === 'squat' ? 1 : 0);
+  const hx = cx + (run ? 2 : cycling || pose === 'squat' ? 1 : 0);
   const headX = hx + (pose === 'sleep_back' ? 3 : marked(POSE_MARK.lieu) ? 1 : 0);
   const headY = neckY - 7 + (pose === 'sleep_back' ? 5 : pose === 'read' || pose === 'sit_side' || pose === 'mark' ? 1 : 0);
-  const sway = Math.round(-trail * 1.4 + (pose === 'idle' && frame === 1 ? -1 : 0) + blow * 1.4) - (run || pose === 'bike' ? 1 : 0);
+  const sway = Math.round(-trail * 1.4 + (pose === 'idle' && frame === 1 ? -1 : 0) + blow * 1.4) - (run || cycling ? 1 : 0);
   const f4 = frame % 4;
 
   const skirt = look.legs === 'vay';
   const drawLegs = () => {
     const { bottom, skin } = look;
     const limb = (x: number, foot: Pt, far: boolean) => leg(px, look, x, hipY, foot[0], foot[1], FOOT_Y, back, far);
-    if (pose === 'bike') {
+    if (cycling) {
       const pedal = (phase: number): Pt => [cx + 2 + Math.cos(phase) * 4, FOOT_Y - 6 + Math.sin(phase) * 4];
       limb(cx - 2, pedal(t + Math.PI), true);
       limb(cx - 3, pedal(t), false);
@@ -301,10 +317,12 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: Mood, pose: 
       return;
     }
     const lift = (phase: number) => (moving ? Math.max(0, Math.cos(phase)) * (run ? 6 : 3) : 0);
+    if (pose === 'sack') return;
     const spread = pose === 'racket' || pose === 'throw' ? 3 : pose === 'punch' ? 4 : 0;
     const stride = run ? 8 : 5;
-    limb(cx - 2, [cx - 3 - spread - swing * stride, FOOT_Y - lift(t + Math.PI) - jump], false);
-    limb(cx + 3, [cx + 4 + spread + swing * stride + lift6 * 9, FOOT_Y - lift(t) - jump - lift6 * 10], true);
+    limb(cx - 2, [cx - 3 - spread - swing * stride, FOOT_Y - lift(t + Math.PI) - jump - heel], false);
+    limb(cx + 3, [cx + 4 + spread + swing * stride + lift6 * 9, FOOT_Y - lift(t) - jump - lift6 * 10 - heel], true);
+    if (heel) px.rect(cx + 2, FOOT_Y - 1, 5, 2, tone(look.shoes, 2)), px.rect(cx - 4, FOOT_Y - 1, 5, 2, tone(look.shoes, 2));
   };
 
   const [x0, x1] = [hx - 5 - look.loose - look.broad, hx + 6 + look.loose + look.broad];
@@ -358,7 +376,8 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: Mood, pose: 
     else if (pose === 'talk' || pose === 'sit_chat') arm(px, look, s, shoulderY, hx + 11, neckY + 4 + ([0, -2, -3, -1][f4] ?? 0), 1, true);
     else if (pose === 'throw') { const [ax, ay] = ([[-3, -7], [1, -9], [8, -8], [13, -2], [12, 4], [9, 9]] as const)[frame % 6] ?? [9, 9]; arm(px, look, s, shoulderY, hx + ax, neckY + ay, 2, true); }
     else if (pose === 'write') arm(px, look, s, shoulderY, hx + 10 + ([0, 2, 1, -1][f4] ?? 0), neckY - 5 + ([0, 1, 3, 1][f4] ?? 0), 3, true);
-    else if (riding) arm(px, look, s - 1, shoulderY, hx + 12, neckY + (pose === 'bike' ? 9 : 7), 0, true);
+    else if (pose === 'bike_eat') arm(px, look, s - 1, shoulderY, frame % 8 < 5 ? headX + 8 : hx + 11, frame % 8 < 5 ? headY + 7 : neckY + 7, 3, true);
+    else if (riding) arm(px, look, s - 1, shoulderY, hx + 12, neckY + (cycling ? 9 : 7), 0, true);
     else if (pose === 'read' || pose === 'sit_side') arm(px, look, s - 1, shoulderY, hx + 9, neckY + 9, 1, true);
     else if (pose === 'racket') arm(px, look, s, shoulderY, hx + 13, neckY - 4 + f4 * 2, 1, true);
     else if (pose === 'sit_back' || pose === 'sleep_back') arm(px, look, s, shoulderY, hx + 10, neckY + 8, 2, true);
@@ -374,7 +393,7 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: Mood, pose: 
     else if (pose === 'jump') arm(px, look, s, shoulderY, hx - 11, neckY + 8 - jump * 0.4, -2, false);
     else if (pose === 'squat') arm(px, look, s + 1, shoulderY, hx + 8, FOOT_Y - 9, -1, false);
     else if (pose === 'sit_chat') arm(px, look, s, shoulderY, hx - 9, neckY + 8, -2, false);
-    else if (riding) arm(px, look, s + 1, shoulderY, hx + 10, neckY + (pose === 'bike' ? 10 : 8), 1, false);
+    else if (riding) arm(px, look, s + 1, shoulderY, hx + 10, neckY + (cycling ? 10 : 8), 1, false);
     else if (pose === 'read' || pose === 'sit_side') arm(px, look, s + 1, shoulderY, hx + 3, neckY + 10, -3, false);
     else if (pose === 'racket') arm(px, look, s, shoulderY, hx - 9, neckY + 8, -2, false);
     else if (pose === 'sit_back' || pose === 'sleep_back') arm(px, look, s, shoulderY, hx - 9, neckY + 8, -2, false);
@@ -413,7 +432,7 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: Mood, pose: 
     layer('than');
     face(px, look.skin, headX, headY, ex, marked(POSE_MARK.chop), a.gender === 'nu'); layer('mat');
     hairFront(px, a, look.hair, look.skin, headX, headY, sway, seed);
-    if (isRaincoat(costume) && !has('non_la') && !a.gear?.includes('non_la')) px.part(look.top[0] as Hex, (p) => p.poly([[headX - 7, headY + 8], [headX - 10, headY + 3], [headX - 10, headY - 6], [headX - 6, headY - 12], [headX + 2, headY - 13], [headX + 8, headY - 9], [headX + 9, headY - 2], [headX + 8, headY - 2], [headX + 6, headY - 6], [headX + 1, headY - 8], [headX - 4, headY - 6], [headX - 6, headY - 1], [headX - 5, headY + 5], [headX - 2, headY + 8]], (x, y) => (y < headY - 9 || (x < headX - 7 && y < headY - 2) ? tone(look.top, 6) : y > headY + 4 ? tone(look.top, 2) : tone(look.top, 4))));
+    if (isRaincoat(costume) && !has('non_la') && !a.gear?.includes('non_la')) hood(px, look.top, headX, headY);
     layer('toc');
     if (bagId && (wear === 'vai' || wear === 'tay')) sideBag(px, [hx - 4, neckY + 1], hx - 11, wear === 'vai' ? hipY - 3 : hipY + 1, bagId);
     nearArm(); layer('tay_truoc');
@@ -489,11 +508,59 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: Mood, pose: 
     px.rect(headX - 7, headY - 7, 15, 1, tone(olive, 1.6));
     if (!back) px.dot(headX + 1, headY - 10, 0xe5b742);
   }
+  if (pose === 'sack') sackBag(px, cx, hipY, FOOT_Y - jump, frame % 6);
+  if (pose === 'guitar' && hands) guitar(px, hx, neckY, hands.far, hands.near, look.skin);
+  if (pose === 'don_coat') donning(px, RAINCOATS[seed % RAINCOATS.length] as ReturnType<typeof cloth>, frame % 6, { hx, headX, headY, neckY, hipY, wide: bagId !== null && pack === true });
+  if (pose === 'bike_eat') {
+    // Một tay giữ tay lái, tay kia đưa ổ bánh mì lên miệng rồi hạ xuống.
+    const up = frame % 8 < 5, [bx, by] = up ? [headX + 6, headY + 3] : [hx + 9, neckY + 5];
+    px.part(0x7a4a22, (p) => { p.rect(bx, by, 7, 3, (_, y) => (y < by + 1 ? 0xf0c078 : 0xd99a4e)); p.dot(bx + 7, by + 1, 0xd99a4e); }); px.rect(bx + 1, by + 1, 4, 1, 0x82b98c); px.rect(bx + 3, by + 2, 4, 2, 0xfdfbf4); px.dot(bx + 5, by + 3, 0xd9503f);
+  }
   layer('phu_kien');
   sunlitRim(px);
   return px;
 }
 
+/** Bao bố nâu trùm tới thắt lưng, miệng bao túm trong hai tay; chạm đất thì bẹp xuống, bật lên thì căng dài. */
+function sackBag(px: Px, x: number, hipY: number, foot: number, f: number): void {
+  const low = f === 0 || f === 5 ? 1 : 0, top = hipY - 5 + low, w = 9.4 + low, mid = (top + foot) / 2 + 2;
+  px.part(0x5e4228, (p) => {
+    p.poly([[x - 6.6, top + 2], [x + 7.6, top + 2], [x + w, mid], [x + w - 0.6, foot - 2], [x + w - 3, foot], [x + 2.4, foot - 1.4], [x + 0.6, foot - 1.4], [x - w + 3.6, foot], [x - w + 1, foot - 2], [x - w + 0.6, mid]], (u, v) => (u < x - 4 ? 0xe0bd8a : u > x + 5 || v > foot - 2 ? 0x9c7146 : 0xc0935c));
+    p.poly([[x - 8, top], [x - 5, top - 1], [x - 2, top], [x + 1, top - 1], [x + 4, top], [x + 7, top - 1], [x + 9, top], [x + 7.6, top + 3], [x - 6.6, top + 3]], (_, v) => (v < top + 1 ? 0xf0d8ac : 0xd6ac74));
+  });
+  for (const [d, k] of [[-4, -1.6], [0, 0.4], [4, 1.6]] as const) px.path([[x + d, top + 4], [x + d + k, top + 8]], 0x8a6238);
+  px.path([[x - 6, foot - 5], [x - 5, foot - 2]], 0xa87c4c); px.path([[x + 6, foot - 5], [x + 5, foot - 2]], 0x8a6238);
+}
+/** Cây đàn ghi ta gỗ đặt trên đùi, cần đàn chếch lên phía tay bấm phím. */
+function guitar(px: Px, hx: number, neckY: number, fret: Pt3, strum: Pt3, skin: Skin): void {
+  const bx = hx + 1, by = neckY + 11;
+  px.part(0x4d2e1c, (p) => { p.ellipse(bx - 2.4, by + 1.2, 6.4, 5.8, (x, y) => (x + y < bx + by - 4 ? 0xf0c078 : x + y > bx + by + 3 ? 0xb8763a : 0xd9994c)); p.ellipse(bx + 4.4, by - 2, 4.6, 4.4, (_, y) => (y < by - 3 ? 0xf0c078 : 0xd9994c)); });
+  px.line(bx + 5, by - 3, bx + 17, by - 10, 0x4d2e1c, 2.6); px.line(bx + 5, by - 3.4, bx + 16, by - 10, 0x8a5a34, 1); px.rect(bx + 16, by - 13, 3, 4, 0x6b4226);
+  px.ellipse(bx + 1.4, by - 0.6, 1.8, 1.7, 0x4d2e1c); px.line(bx - 4, by + 2, bx + 14, by - 8.6, 0xf7f0dc, 0.6);
+  for (const [x, y] of [strum, fret]) px.part(skin.line, (p) => p.rect(hx + x - 1, neckY + y - 1, 3, 3, (u, v) => (u > hx + x || v > neckY + y ? skin.shade : skin.light)));
+}
+/** Trùm áo mưa: giơ tấm áo qua đầu, tròng xuống vai, rồi vuốt thẳng vạt áo. */
+function donning(px: Px, c: ReturnType<typeof cloth>, f: number, at: { hx: number; headX: number; headY: number; neckY: number; hipY: number; wide: boolean }): void {
+  const { headX, headY, hx, neckY } = at, fill: (x: number, y: number) => Hex = (x) => tone(c, x < headX - 4 ? 6 : x > headX + 6 ? 2 : 4);
+  if (f < 2) {
+    const y = headY - 17 + f * 3;
+    px.part(c[0] as Hex, (p) => p.poly([[headX - 9, y], [headX + 2, y - 3], [headX + 11, y + 1], [headX + 13, y + 7], [headX + 9, y + 9], [headX + 3, y + 7 + f], [headX - 3, y + 9], [headX - 8, y + 7 + f], [headX - 12, y + 6]], fill));
+    px.rect(headX - 7, y + 3, 1, 3, GLINT); px.rect(headX + 1, y + 1, 1, 2, GLINT);
+    return;
+  }
+  if (f === 2) {
+    px.part(c[0] as Hex, (p) => p.poly([[headX - 6, headY - 12], [headX + 3, headY - 13], [headX + 9, headY - 7], [headX + 12, neckY + 5], [headX + 8, neckY + 9], [headX + 2, neckY + 7], [headX - 4, neckY + 9], [headX - 11, neckY + 6], [headX - 10, headY - 5]], fill));
+    px.rect(headX - 6, headY - 6, 1, 4, GLINT);
+    return;
+  }
+  raincoat(px, c, { hx, headX, neckY, hipY: at.hipY, riding: false, sitting: false, wide: at.wide, flap: f === 3 ? 1 : 0 });
+  hood(px, c, headX, headY);
+}
+
+/** Mũ áo mưa ôm quanh tóc, chừa khuôn mặt. */
+function hood(px: Px, c: ReturnType<typeof cloth>, headX: number, headY: number): void {
+  px.part(c[0] as Hex, (p) => p.poly([[headX - 7, headY + 8], [headX - 10, headY + 3], [headX - 10, headY - 6], [headX - 6, headY - 12], [headX + 2, headY - 13], [headX + 8, headY - 9], [headX + 9, headY - 2], [headX + 8, headY - 2], [headX + 6, headY - 6], [headX + 1, headY - 8], [headX - 4, headY - 6], [headX - 6, headY - 1], [headX - 5, headY + 5], [headX - 2, headY + 8]], (x, y) => (y < headY - 9 || (x < headX - 7 && y < headY - 2) ? tone(c, 6) : y > headY + 4 ? tone(c, 2) : tone(c, 4))));
+}
 /** Áo mưa cánh dơi: một tấm nhựa trùm vai, tay và ba lô, vạt xòe, có vài chấm bóng. */
 function raincoat(px: Px, c: ReturnType<typeof cloth>, at: { hx: number; headX: number; neckY: number; hipY: number; riding: boolean; sitting: boolean; wide: boolean; flap: number }): void {
   const { hx, neckY, hipY, riding, wide } = at, rear = wide ? 3 : 0, sw = at.flap * 1.4, hem = riding ? hipY + 5 : Math.min(FOOT_Y - 5, hipY + 6);

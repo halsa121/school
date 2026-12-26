@@ -44,6 +44,45 @@ function bodyShape(gen: BusGen): Pt[] {
 }
 const inside = (x: number, y: number, h: number, deep: boolean): Hex => ((x - y + 300) % 19 < 3.4 ? (deep ? 0xdff0f6 : 0xeef8fa) : y < h ? (deep ? 0x7fb0c6 : 0xa9d2e2) : deep ? 0x6a9cb4 : 0x93c2d6);
 
+const windshield = (gen: BusGen): Pt[] => (gen === 1 ? [[10.4, 39], [17.6, 18.4], [27, 18.4], [27, 39]] : gen === 5 ? [[7, 42], [14, 21], [22, 15], [27, 15], [27, 42]] : [[8, 39], [12, 16], [27, 16], [27, 39]]);
+
+/** Khoang lái: góc trên trái so với thân xe. */
+export const BUS_CAB = { x: 4, y: 12, w: 26, h: 32 } as const;
+/** Ba bác tài khác nhau: nước da, tóc, màu áo, màu mũ. */
+export const DRIVERS = 3;
+const DRIVER_LOOKS: readonly { skin: Ramp; hair: Hex; shirt: Ramp; cap: Ramp; beard: boolean }[] = [
+  { skin: [0xf6cfa4, 0xe2ad80, 0xb97a58], hair: 0x3a2c2c, shirt: [0xd8ecf8, 0xaccfe6, 0x6f9fc4], cap: [0x5a80ac, 0x3f6290, 0x2a4468], beard: false },
+  { skin: [0xeabb8c, 0xd09a6c, 0xa56c4a], hair: 0x8e93a1, shirt: [0xfffdf6, 0xe0e6ea, 0xa2b0bc], cap: [0x6f7f8c, 0x55636f, 0x3a4651], beard: true },
+  { skin: [0xf3c79c, 0xdba67a, 0xb07450], hair: 0x4a352c, shirt: [0xcfe6f2, 0x9fc4de, 0x6390b6], cap: [0xa85a4c, 0x8a4038, 0x5f2b2a], beard: false },
+];
+/** Bác tài ngồi sau vô lăng, vẽ vừa ô kính lái của từng đời xe nên mặt không bao giờ bị khung kính che. `pose`: 0 nhìn đường, 1 chớp mắt, 2 cười chào khách. */
+export function paintBusDriver(gen: BusGen, who: number, pose: 0 | 1 | 2): Px {
+  const { x: ox, y: oy, w, h } = BUS_CAB, px = finePx(w, h), art = finePx(w, h), mask = finePx(w, h), L = DRIVER_LOOKS[who % DRIVERS] ?? (DRIVER_LOOKS[0] as (typeof DRIVER_LOOKS)[number]);
+  mask.poly(windshield(gen).map(([x, y]): Pt => [x - ox, y - oy]), 0xffffff);
+  // Tâm đầu: đời 1 kính thấp và dốc nên đầu lùi về sau và nhỏ hơn một chút.
+  const cx = (gen === 1 ? 21.4 : 20.4) - ox, cy = (gen === 1 ? 28.8 : gen === 5 ? 28.4 : 27.4) - oy, k = gen === 1 ? 0.88 : 1, X = (d: number): number => cx + d * k, Y = (d: number): number => cy + d * k, floor = (gen === 5 ? 42 : 39) - oy, line = mixHex(L.skin[2] as Hex, INK, 0.35);
+  // Lưng ghế, thân áo, cánh tay đặt lên vô lăng.
+  art.slab(X(4), Y(1), 7, floor - Y(1), 2, 0x4a5f70);
+  art.part(mixHex(L.shirt[2] as Hex, INK, 0.3), (p) => p.poly([[X(-3.6), Y(6)], [X(4.4), Y(5.6)], [X(7), Y(8.4)], [X(7.4), floor + 1], [X(-6.4), floor + 1], [X(-5.6), Y(8.4)]], (i) => (i < X(-2) ? (L.shirt[0] as Hex) : i > X(4) ? (L.shirt[2] as Hex) : (L.shirt[1] as Hex))));
+  art.poly([[X(-2.4), Y(5.8)], [X(0), Y(9)], [X(2.4), Y(5.6)]], L.skin[1] as Hex);
+  // Đầu, tai, tóc mai.
+  art.part(line, (p) => p.ellipse(X(0), Y(0.6), 5.7 * k, 5.9 * k, (i) => (i > X(3.6) ? (L.skin[1] as Hex) : (L.skin[0] as Hex))));
+  art.poly([[X(2.8), Y(-3)], [X(5.8), Y(-3)], [X(5.8), Y(2)], [X(4.4), Y(3)], [X(3.6), Y(0)]], L.hair);
+  art.slab(X(2.6), Y(0), 2 * k, 2.8 * k, 1, L.skin[1] as Hex);
+  // Mắt, miệng, má: mặt quay về phía trước xe, tức là bên trái.
+  for (const d of [-3.4, 0.4]) { if (pose === 0) { art.rect(X(d), Y(-0.2), 1.1, 2.1, 0x352b3a); art.rect(X(d), Y(-0.2), 0.5, 0.6, 0xf7f1e6); } else if (pose === 1) art.rect(X(d) - 0.2, Y(1), 1.5, 0.6, 0x5a3c3c); else { art.rect(X(d) - 0.4, Y(0.8), 0.6, 0.6, 0x5a3c3c); art.rect(X(d) + 0.1, Y(0.3), 0.9, 0.6, 0x5a3c3c); art.rect(X(d) + 0.9, Y(0.8), 0.6, 0.6, 0x5a3c3c); } }
+  art.rect(X(-2.3), Y(3.6), pose === 2 ? 2.2 : 1.6, pose === 2 ? 1.1 : 0.6, 0xa8534a); art.rect(X(1.4), Y(2.6), 1.6, 0.8, 0xeda088);
+  if (L.beard) art.rect(X(-2.8), Y(2.8), 2.8, 0.6, L.hair);
+  // Mũ lưỡi trai, lưỡi chĩa về phía trước.
+  art.part(mixHex(L.cap[2] as Hex, INK, 0.3), (p) => { p.poly([[X(-5), Y(-2)], [X(-4.6), Y(-4.8)], [X(-2.4), Y(-6.8)], [X(2.6), Y(-6.8)], [X(5.2), Y(-4.8)], [X(5.8), Y(-2)]], (i, j) => (j < Y(-5.2) && i < X(2) ? (L.cap[0] as Hex) : i > X(3.4) ? (L.cap[2] as Hex) : (L.cap[1] as Hex))); p.slab(X(-7), Y(-2.8), 8.6 * k, 1.5, 0.7, L.cap[0] as Hex); });
+  // Vô lăng và bàn tay.
+  const wx = (gen === 1 ? 14.6 : 12.4) - ox, wy = floor - 2.6;
+  art.line(wx + 2.6, wy - 3.6, wx - 1.2, wy + 3.4, 0x3a3a44, 1.3); art.part(line, (p) => p.slab(wx + 1, wy - 2.6, 2.8, 2.4, 1, L.skin[0] as Hex)); art.line(wx + 3.8, wy - 1, X(-4), Y(9.6), L.shirt[0] as Hex, 1.8);
+  // Vệt loá trên kính, tránh khuôn mặt.
+  for (let i = 0; i < art.data.length; i++) if ((mask.data[i] as number) >>> 24 && (art.data[i] as number) >>> 24) px.data[i] = art.data[i] as number;
+  return px;
+}
+
 /** `crowd`: số bóng đầu hành khách ngồi trong khoang, 0 khi khoang trống hoặc khi cảnh tự xếp người thật vào chỗ. */
 export function paintBus(frame: number, gen: BusGen = 3, fleet: BusFleet = 'hs', crowd = 0): Px {
   const px = finePx(BUS_W, 82), b = BUS_BASE, S = BUS_BUILDS[gen], { body, line, roof, stripe } = COAT[fleet], e = S.end, shape = bodyShape(gen);
@@ -64,15 +103,15 @@ export function paintBus(frame: number, gen: BusGen = 3, fleet: BusFleet = 'hs',
   if (gen === 2) px.rect(26, 13.6, e - 30, 0.8, body[3] as Hex);
   // Kính lái.
   const deep = gen >= 3, rim: Hex = gen >= 4 ? 0x2f3a48 : mixHex(line, 0x3a3a44, 0.4);
-  px.part(rim, (p) => p.poly(gen === 1 ? [[11, 39], [19, 19], [27, 19], [27, 39]] : gen === 5 ? [[7, 42], [14, 21], [22, 15], [27, 15], [27, 42]] : [[8, 39], [12, 16], [27, 16], [27, 39]], (i, j) => inside(i, j, 30, deep)));
+  px.part(rim, (p) => p.poly(windshield(gen), (i, j) => inside(i, j, 30, deep)));
   // Khoang khách: từng ô hoặc kính liền; bóng ghế và bóng đầu bên trong.
   const { x, y, w, h, step } = BUS_WINDOWS, last = x + (S.count - 1) * step + w, cell = (i: number): number => x + i * step;
   if (deep) px.part(rim, (p) => p.slab(x - 1, y - 2, last - x + 2, h + 3, gen >= 4 ? 2 : 1, (i, j) => inside(i, j, 27, true), undefined, 1, true));
   else for (let i = 0; i < S.count; i++) px.part(rim, (p) => p.slab(cell(i), y - 1.4, w, h + 1.6, 1.4, (a, j) => inside(a, j, 28, false), undefined, 1, true));
   for (let i = 0; i < S.count; i++) {
     if (i === BUS_DOOR.column) continue; const c = cell(i), glass = (p: Px): void => { p.slab(c + 11.6, y + 9, 5.6, h - 9, 1.6, deep ? 0x4d7f98 : 0x6f9fb4); };
-    glass(px); if (crowd > 0 && (i * 5 + 2) % 7 < crowd && !(gen === 4 && i === 4)) { const hair = [0x3a2c2c, 0x4a352c, 0x2f2a36, 0x57402f][i % 4] as Hex, skin = 0xf0c7a0; px.part(mixHex(hair, INK, 0.4), (p) => { p.ellipse(c + 8.6, y + 7.4, 4.6, 4.8, hair); p.ellipse(c + 7.4, y + 8.8, 2.9, 3, skin); p.slab(c + 4, y + 12.6, 9.4, h - 12.6, 2, i % 2 ? 0xfffdf8 : 0x3d7eb8); }); }
-    if (deep) { px.rect(c + w + 0.4, y - 1, 1.2, h + 1, rim); px.tintPoly([[c + 2, y + h - 1], [c + 8, y - 1], [c + 11, y - 1], [c + 5, y + h - 1]], 0xffffff, 0.34); } else px.rect(c + 1, y + 5, w - 2, 0.8, rim);
+    if (!deep) px.rect(c + 1, y + 4, w - 2, 0.8, rim); glass(px); if (crowd > 0 && (i * 5 + 2) % 7 < crowd && !(gen === 4 && i === 4)) { const hair = [0x3a2c2c, 0x4a352c, 0x2f2a36, 0x57402f][i % 4] as Hex, skin = 0xf0c7a0; px.part(mixHex(hair, INK, 0.4), (p) => { p.ellipse(c + 8.6, y + 7.4, 4.6, 4.8, hair); p.slab(c + 4, y + 12.6, 9.4, h - 12.6, 2, i % 2 ? 0xfffdf8 : 0x3d7eb8); p.ellipse(c + 7.6, y + 8.8, 3.9, 3.5, skin); }); px.poly([[c + 4, y + 4], [c + 13, y + 4], [c + 12.6, y + 7], [c + 9.6, y + 6.2], [c + 7, y + 6.8], [c + 4.2, y + 7.4]], hair); px.rect(c + 5.2, y + 8.4, 1, 1.6, 0x352b3a); px.rect(c + 8.4, y + 8.4, 1, 1.6, 0x352b3a); }
+    if (deep) { px.rect(c + w + 0.4, y - 1, 1.2, h + 1, rim); px.tintPoly([[c + 2, y + h - 1], [c + 8, y - 1], [c + 11, y - 1], [c + 5, y + h - 1]], 0xffffff, 0.34); }
   }
   if (gen === 4) { const c = cell(4); px.part(rim, (p) => p.slab(c - 1, 15, w + 2, 51, 1.4, (i, j) => (j > 50 ? (body[1] as Hex) : inside(i, j, 34, true)))); px.rect(c + w / 2 - 0.4, 16, 1, 49, rim); for (const d of [-3, 2.4]) px.rect(c + w / 2 + d, 38, 0.9, 9, 0xe6edf0); }
   // Khoang hành lý gầm, nắp máy, ống xả.
@@ -81,7 +120,7 @@ export function paintBus(frame: number, gen: BusGen = 3, fleet: BusFleet = 'hs',
   if (gen < 5) px.part(INK_SOFT, (p) => p.slab(e - 1, 67, 5, 2.4, 1, 0x6f757c));
   // Bảng tuyến trên cao và bảng số hiệu bên thân.
   if (S.board) { const { x: X, y: Y, w: W, h: H } = S.board; px.part(line, (p) => p.slab(X, Y, W, H, 1, S.led ? 0x232b36 : 0xfffaf0)); if (gen === 5) px.slab(X, Y, W, H, 1, null, BRASS, 0.6); }
-  else { px.part(INK_SOFT, (p) => p.poly([[19, 30], [26.4, 29], [26.8, 37], [19.4, 38]], 0xe3c48f)); px.rect(20.6, 32, 4.4, 0.9, 0x8a5a34); px.rect(20.8, 34.4, 3.6, 0.8, 0x8a5a34); }
+  else { px.part(INK_SOFT, (p) => p.slab(12, 42.6, 13, 6.6, 0.8, 0xe3c48f)); px.rect(14, 44.2, 9, 1, 0x8a5a34); px.rect(14, 46.6, 6.4, 0.9, 0x8a5a34); }
   { const { x: X, y: Y, w: W, h: H } = BUS_PLATE; px.slab(X, Y, W, H, 1.6, fleet === 'hs' ? 0xfffaf0 : 0xfffdf8, stripe, 0.7); if (fleet === 'hs') { px.poly([[X + 2, Y + 4.4], [X + 6.4, Y + 2], [X + 11, Y + 4.4], [X + 6.4, Y + 6.8]], stripe); px.rect(X + 4, Y + 6, 5, 2.6, stripe); px.rect(X + 10, Y + 4.6, 0.8, 4, BRASS); } else { px.poly([[X + 2, Y + 5], [X + 6.5, Y + 1.6], [X + 11, Y + 5]], stripe); px.rect(X + 3.2, Y + 5, 6.8, 4.2, stripe); px.rect(X + 4.4, Y + 6.6, 4.4, 1.2, 0xfffdf8); px.rect(X + 4.4, Y + 5.6, 1.4, 1, 0xfffdf8); } }
   if (gen === 5) { px.part(INK_SOFT, (p) => p.ellipse(120, 48.6, 5, 5, LEAF)); px.poly([[121.4, 44.6], [117.4, 49.4], [119.8, 49.4], [118.6, 52.8], [122.6, 47.8], [120.2, 47.8]], 0xfffdf6); }
   // Đèn pha, đèn hậu, phản quang, cản.
