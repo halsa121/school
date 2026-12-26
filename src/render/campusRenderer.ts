@@ -123,7 +123,8 @@ export class CampusRenderer {
       const sheet = asset(`canh/dai_nen_${STREET_FROM + i}`, () => Art.paintBackdrop(STREET_FROM + i)), pad = (widthOf(sheet) - chunk) / 2, d = densityOf(sheet);
       ctx.drawImage(sheet, pad * d, 0, chunk * d, sheet.height, n * chunk, 0, chunk, sheet.height / d);
     }
-    drawPuddles(ctx, now.get('vung_nuoc') ?? 0, raining, time, { x: camX, y: camY, w, h });
+    // Vũng trên sân Trường Chính không có ở đây: chỉ vẽ những vũng nằm trên vỉa hè và lòng đường.
+    const street = Math.max(camY, 715); drawPuddles(ctx, now.get('vung_nuoc') ?? 0, raining, time, { x: camX, y: street, w, h: camY + h - street });
     this.building(ctx, floors, top, seen);
     this.yard(ctx, site.name, state, time, seen, floors, raining);
 
