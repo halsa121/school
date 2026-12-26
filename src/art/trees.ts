@@ -1,7 +1,7 @@
 import { shadow } from './furniture';
 import { INK, R } from './ramps';
 import { Rng } from '../engine/rng';
-import { soften } from './soften';
+import { crisp } from './crisp';
 import { Px, finePx, hash2, mixHex, smoothNoise, type Hex, type Pt, type Ramp } from './px';
 
 /** Vỏ cây từ nắng tới khuất bóng: phượng vỏ xám nâu, cây đa vỏ nâu ấm. */
@@ -122,7 +122,7 @@ export function paintPhuong(bloom: number): Px {
   // Vài chùm nhỏ rủ trước cành, để cành và lá đan vào nhau.
   crown(px, [[78, 100, 19, 7], [182, 96, 20, 7], [112, 88, 16, 6], [150, 84, 15, 6], [54, 116, 17, 6], [208, 112, 16, 6]], { ...leaf, size: 9, seed: 31, inner: true });
   tufts(px, 125, 256, 88, 3);
-  return soften(px, { blend: 46, line: 0.8 });
+  return crisp(px, { blend: 54, band: 0.06 });
 }
 
 /** Cây đa sân trường: gốc bạnh nhiều rễ tròn, tán dày tròn trịa. */
@@ -142,7 +142,7 @@ export function paintBanyan(): Px {
   crown(px, [[110, 40, 54, 30], [60, 62, 42, 25], [158, 58, 42, 26], [112, 76, 46, 22], [42, 100, 26, 17], [176, 96, 26, 17], [74, 92, 32, 15], [148, 90, 32, 15]], { ...leaf, seed: 21 });
   crown(px, [[56, 118, 20, 9], [166, 116, 20, 9], [94, 106, 18, 8], [130, 108, 17, 8]], { ...leaf, size: 11, seed: 41, inner: true });
   tufts(px, 111, 260, 116, 9);
-  return soften(px, { blend: 46, line: 0.8 });
+  return crisp(px, { blend: 46 });
 }
 
 /** Cây nhỏ trên vỉa hè, trồng trong bồn xi măng. */
@@ -157,5 +157,5 @@ export function paintStreetTree(seed: number): Px {
   tufts(px, 71, 153, 30, 5);
   crown(px, [[70, 32, 36, 22], [40, 52, 26, 18], [102, 50, 26, 18], [70, 58, 36, 16], [32, 74, 17, 10], [110, 72, 17, 10]], { ramp: LEAF_LIGHT, size: 14, flat: 0.72, seed: seed + 20 });
   crown(px, [[50, 82, 13, 6], [92, 78, 13, 6]], { ramp: LEAF_LIGHT, size: 9, flat: 0.7, seed: seed + 40, inner: true });
-  return soften(px, { blend: 46, line: 0.8 });
+  return crisp(px, { blend: 46 });
 }

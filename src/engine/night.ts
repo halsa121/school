@@ -1,3 +1,4 @@
+import { warmTie } from './relations';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { NIGHT_DAYS } from '../data/nightDays';
 import { SCORED_SUBJECTS, getSubject, scoredIndex } from '../data/subjects';
@@ -157,7 +158,7 @@ export function finishNight(input: SchoolState): { state: SchoolState; feed: Fee
     const subject = getSubject(night.subject), index = scoredIndex(night.subject), mates = new Set(students.map((s) => s.id));
     for (const { id } of students) {
       const s = changed.get(id) as Student, gain = lessonGain(s, subject, teacher, room.level, 0, Math.sign(driveDays(s, input.date))) * N.power;
-      changed.set(id, noticeStudy({ ...s, mastery: s.mastery.map((m, i) => (i === index ? Math.min(10, m + gain) : m)), friends: s.friends.map((f) => (f.affinity > 4 && mates.has(f.studentId) ? { ...f, affinity: Math.min(100, f.affinity + GAME_CONFIG.relations.night) } : f)) }, index, GAME_CONFIG.insight.nightClass * eyeOf(teacher)));
+      changed.set(id, noticeStudy({ ...s, mastery: s.mastery.map((m, i) => (i === index ? Math.min(10, m + gain) : m)), friends: s.friends.map((f) => (mates.has(f.studentId) ? warmTie(s.id, f, GAME_CONFIG.relations.night) : f)) }, index, GAME_CONFIG.insight.nightClass * eyeOf(teacher)));
     }
     if (night.paid) income += students.length * N.fee;
     pay += Math.round((N.pay * (0.6 + teacher.stats.chuyenMon / 125)) / 1000) * 1000;

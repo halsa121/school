@@ -13,17 +13,48 @@ const R = GAME_CONFIG.relations;
 
 /** Ngay trên mức xích mích (`CONFLICT_AFFINITY` trong `classLife.ts`). */
 const CONFLICT_ABOVE = 5;
-export type TierId = 'xich_mich' | 'ban_hoc' | 'ban_be' | 'than_thiet' | 'tri_ky';
-/** Năm bậc thiện cảm, tính từ thấp lên cao. */
+export type TierId = 'xich_mich' | 'khong_ua' | 'ban_hoc' | 'ban_be' | 'than_thiet' | 'tri_ky';
+/** Sáu bậc thiện cảm, tính từ thấp lên cao. */
 export const TIERS: readonly { id: TierId; label: string; from: number; color: string }[] = [
   { id: 'xich_mich', label: 'Xích mích', from: 0, color: '#c8433a' },
-  { id: 'ban_hoc', label: 'Bạn học', from: CONFLICT_ABOVE, color: '#a99a8c' },
+  { id: 'khong_ua', label: 'Không ưa nhau', from: CONFLICT_ABOVE, color: '#c98a5a' },
+  { id: 'ban_hoc', label: 'Bạn học', from: R.cool, color: '#a99a8c' },
   { id: 'ban_be', label: 'Bạn bè', from: R.friend, color: '#4f8fc4' },
   { id: 'than_thiet', label: 'Bạn thân', from: R.close, color: '#5d9a4a' },
   { id: 'tri_ky', label: 'Gắn bó', from: R.soulmate, color: '#d99a2b' },
 ];
 export const tierOf = (affinity: number): (typeof TIERS)[number] => TIERS.reduce((best, t) => (affinity >= t.from ? t : best), TIERS[0] as (typeof TIERS)[number]);
 export const affinityBetween = (a: Student, b: Student): number => a.friends.find((f) => f.studentId === b.id)?.affinity ?? 0;
+
+// Hợp nhau hay không là chuyện của riêng từng đôi: có đôi càng chơi càng thân, có đôi chỉ dừng ở quen mặt, có đôi khắc khẩu.
+type Tie = Student['friends'][number];
+const pairKey = (a: string, b: string): string => (a < b ? `${a}|${b}` : `${b}|${a}`);
+/** Độ hợp nhau của một đôi, từ 0 (khắc khẩu) đến 1 (rất hợp). */
+export const fitOf = (a: string, b: string): number => hashId(pairKey(a, b), 211);
+/** Thân tới mức nào thì dừng. Phần lớn chỉ là bạn học, bạn bè; hiếm đôi thân được tới cùng. */
+export function tieCap(a: string, b: string): number {
+  const u = fitOf(a, b);
+  return u < R.clash ? 16 : u < R.dislike ? 11 : u < 0.55 ? 26 + ((u - R.dislike) / (0.55 - R.dislike)) * 22 : u < 0.88 ? 48 + ((u - 0.55) / 0.33) * 27 : u < 0.96 ? 88 : 104;
+}
+/** Thêm thiện cảm cho một đôi: càng thân càng khó thân thêm, chạm mức của đôi thì thôi. Đang giận nhau thì không tự hết. */
+export function warmTie(a: string, tie: Tie, amount: number): Tie {
+  if (tie.affinity < CONFLICT_ABOVE || amount <= 0) return tie;
+  const cap = tieCap(a, tie.studentId);
+  return tie.affinity >= cap ? tie : { ...tie, affinity: Math.min(100, tie.affinity + amount * R.pace * (1 - tie.affinity / cap)) };
+}
+/** Hôm nay hai em này có cãi nhau không, và sứt mẻ bao nhiêu. */
+export function quarrel(a: string, b: string, date: string): number {
+  const key = pairKey(a, b) + date, u = fitOf(a, b);
+  return hashId(key, 212) < R.quarrel * (u < R.dislike ? 2.4 : u < 0.55 ? 1.2 : 0.7) ? 5 + hashId(key, 213) * 13 : 0;
+}
+/** Qua một ngày: cãi vã, khắc khẩu thì xa nhau dần; quá mức hợp nhau thì cũng nhạt bớt. */
+export function coolTie(a: string, tie: Tie, date: string): Tie {
+  const { affinity } = tie, u = fitOf(a, tie.studentId);
+  if (affinity < CONFLICT_ABOVE) return tie;
+  const cap = tieCap(a, tie.studentId), fight = quarrel(a, tie.studentId, date), floor = u < 0.3 ? 1 : CONFLICT_ABOVE + 3;
+  const fade = u < R.clash && affinity <= 20 ? 0.28 : u < R.dislike && affinity > 8 ? 0.12 : affinity > cap ? 0.05 : 0;
+  return fight + fade === 0 ? tie : { ...tie, affinity: Math.max(Math.min(affinity, floor), affinity - fight - fade) };
+}
 
 export interface FriendGroup { id: string; name: string; members: Student[] }
 const GROUP_NAMES = ['Hội bàn cuối', 'Hội trà tắc', 'Hội cửa sổ', 'Hội chép bài hộ', 'Hội mì trộn', 'Hội về chung đường', 'Hội đến muộn', 'Hội gốc bàng'];

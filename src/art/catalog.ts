@@ -1,3 +1,4 @@
+import { siteOf } from './site';
 import { LOGO_IDS } from '../data/logos';
 import { ROOM_DEFS, ROOM_TYPE_IDS } from '../data/rooms';
 import type { Appearance, FaceExpression, RoomTypeId } from '../types';
@@ -12,6 +13,8 @@ import { SOCIETIES } from '../data/societies';
 import { paintRoom } from './rooms';
 import * as Art from './scenery';
 import * as Ride from './vehicles';
+
+const BUS_LINES = ['hs', 'ktx'] as const, BUS_GENS = [1, 2, 3, 4, 5] as const;
 
 /** Một khung hình có tên. Tên trùng với tên game dùng khi tìm hình thay thế. */
 export interface NamedSprite {
@@ -44,14 +47,12 @@ function scenerySprites(): NamedSprite[] {
     { name: 'canh/bon_vuong', px: Art.paintPlanter('square') },
     { name: 'canh/bon_tron', px: Art.paintPlanter('round') },
     { name: 'canh/bon_hoa', px: Art.paintPlantBox() },
-    { name: 'canh/cot_co', px: Art.paintFlagPole() },
+    { name: 'canh/cot_co', px: Art.paintFlagPole(siteOf(11)) },
     ...Array.from({ length: 8 }, (_, i) => ({ name: `canh/co_${i}`, px: Art.paintFlag(i) })),
-    { name: 'canh/hanh_lang_2', px: Art.paintCorridor(2) },
-    { name: 'canh/mai_dau', px: Art.paintRoofHead() },
-    { name: 'canh/mai_doan_0', px: Art.paintRoofTile(false) },
-    { name: 'canh/mai_doan_1', px: Art.paintRoofTile(true) },
-    { name: 'canh/cong', px: Art.paintGate(false) },
-    { name: 'canh/cong_vang', px: Art.paintGate(true) },
+    ...[1, 3, 5, 8, 10, 12, 14, 16, 18, 20].map(siteOf).flatMap((s) => [
+      { name: `canh/cong_c${s.level}`, px: Art.paintGate(s) }, { name: `canh/hanh_lang_2_c${s.level}`, px: Art.paintCorridor(2, false, s) },
+      { name: `canh/mai_dau_c${s.level}`, px: Art.paintRoofHead(s) }, { name: `canh/mai_doan_${Number(s.level >= 16)}_c${s.level}`, px: Art.paintRoofTile(s.level >= 16, s) }, { name: `canh/dinh_mai_c${s.level}`, px: Art.paintCrown(s) },
+    ]),
     { name: 'canh/nguyet_que', px: Art.paintLaurel() },
     ...([1, 4, 7, 10] as const).flatMap((level) => [{ name: `canh/san_${level}`, px: Art.paintCourt(level) }, { name: `canh/luoi_${level}`, px: Art.paintNet(level) }]),
   ];
@@ -63,8 +64,8 @@ function vehicleSprites(): NamedSprite[] {
     ...Ride.BIKE_COLORS.flatMap((c, k) => frames(8, `xe/dap_${k}`, (i) => Ride.paintBicycle(c, i))),
     ...[R.red, R.blue, R.leafCool, R.steelBlue].flatMap((c, k) => frames(4, `xe/may_${k}`, (i) => Ride.paintMoto(c, i))),
     ...Ride.ESCOOTER_COLORS.flatMap((c, k) => frames(4, `xe/dien_${k}`, (i) => Ride.paintEScooter(c, i))),
-    ...frames(4, 'xe/buyt', Ride.paintBus),
-    { name: 'canh/tram_xe_buyt', px: Ride.paintBusStop() },
+    ...BUS_LINES.flatMap((fleet) => BUS_GENS.map((gen) => ({ name: `xe/buyt_${fleet}_${gen}`, px: Ride.paintBus(0, gen, fleet, 5) }))),
+    ...BUS_GENS.map((stage) => ({ name: `canh/tram_xe_buyt_${stage}`, px: Ride.paintBusStop(stage) })),
     { name: 'do_choi/qua_cau', px: Ride.paintShuttle() },
     { name: 'do_choi/cau_long', px: Ride.paintBirdie() },
     { name: 'do_choi/may_bay_giay', px: Ride.paintPlane() },
@@ -200,7 +201,7 @@ export function* asepriteDocuments(): Generator<AsepriteDocument> {
   yield clip('xe/xe_dap', Array.from({ length: 8 }, (_, i) => Ride.paintBicycle(Ride.BIKE_COLORS[0] as Hex, i)), 100);
   yield clip('xe/xe_dien', Array.from({ length: 4 }, (_, i) => Ride.paintEScooter(Ride.ESCOOTER_COLORS[1] as Hex, i)), 100);
   yield clip('xe/xe_may', Array.from({ length: 4 }, (_, i) => Ride.paintMoto(R.blue, i)), 100);
-  yield clip('xe/xe_buyt', Array.from({ length: 4 }, (_, i) => Ride.paintBus(i)), 100);
+  for (const fleet of BUS_LINES) for (const gen of BUS_GENS) yield clip(`xe/xe_buyt_${fleet}_${gen}`, Array.from({ length: 4 }, (_, i) => Ride.paintBus(i, gen, fleet, 5)), 100);
   yield clip('do_choi/bong', Array.from({ length: 4 }, (_, i) => Ride.paintBall(i)), 120);
   for (const s of vehicleSprites().filter((v) => !/_\d$/.test(v.name))) yield still(s.name, s.px);
   for (const id of LOGO_IDS) yield still(`huy_hieu/${id}`, paintLogo(id));

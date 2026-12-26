@@ -99,11 +99,13 @@ export const GAME_CONFIG = {
   dayEndMinute: 21 * 60 + 30,
   /** Ở x1, mỗi giây thực trôi đúng một phút trong game; x2, x4, x8, x16 nhân lên theo. */
   minutesPerSecondAtX1: 1,
+  /** Giải lao 5 phút đổi tiết: đồng hồ chạy bằng ngần này lần bình thường. */
+  changeoverPace: 0.4,
   speedMultipliers: [0, 1, 2, 4, 8, 16],
   /** Bước cố định của mô phỏng (giây). */
   fixedStepSeconds: 1 / 30,
   /** Chặn dt để đổi tab trình duyệt không làm nổ số tick. */
-  maxFrameDeltaSeconds: 0.1,
+  maxFrameDeltaSeconds: 0.05,
 
   // --- Nhịp sống hằng ngày (chỉ số kéo dần về mức cân bằng) ---
   daily: {
@@ -157,9 +159,13 @@ export const GAME_CONFIG = {
   /** Học sinh Giỏi: sức học tối thiểu để vào đội tuyển và các mốc đạt giải của kỳ thi cấp Tỉnh; kỳ thi khác cộng trừ theo `bar`. */
   /** Quan hệ bạn bè, tình cảm học đường và độ quý mến thầy cô. */
   relations: {
-    friend: 40, close: 70, soulmate: 80, romanceFrom: 80, startChance: 0.02, stepChance: 0.035, classShare: 9, fondnessDrift: 0.03, group: 80,
+    /** Dưới `cool` tim là không ưa nhau; `clash` phần đôi khắc khẩu, tới `dislike` là khó hợp. */
+    cool: 11, clash: 0.05, dislike: 0.16,
+    /** Thân chậm lại bấy nhiêu lần; xác suất một đôi cãi nhau mỗi ngày học. */
+    pace: 1.25, quarrel: 0.003,
+    friend: 40, close: 70, soulmate: 80, romanceFrom: 72, startChance: 0.02, stepChance: 0.035, classShare: 9, fondnessDrift: 0.03, group: 66,
     /** Hai em mới gặp: nửa tim tới một tim rưỡi; hiếm lắm mới có cặp học chung cấp hai. */
-    start: { min: 5, max: 18 }, oldFriends: { share: 14, min: 20, max: 25 },
+    start: { min: 11, max: 18 }, oldFriends: { share: 14, min: 20, max: 25 },
     /** Thiện cảm lớn thêm mỗi ngày học chung lớp, ngồi cùng bàn, là đôi bạn cùng tiến. */
     daily: 0.04, desk: 0.1, partner: 0.06,
     /** Mỗi buổi học thêm tối, mỗi lần cùng lao động hoặc sinh hoạt Đoàn, đi dã ngoại, dự ngày lễ, rủ nhau mua quà. */
@@ -169,6 +175,10 @@ export const GAME_CONFIG = {
   /** Nội quy: chờ bao nhiêu ngày mới đổi lại, dưới bao nhiêu độ thì rét đậm. */
   policies: { waitDays: 14, coatBelow: 15, coatFrail: 17, coatSporty: 12, coldJoy: -5, coldAbsence: 1.7, hotJoy: -2.5, stuckJoy: -5 },
   /** Sổ đầu bài: giữ mấy tuần, xác suất phạm lỗi mỗi tiết, bao nhiêu lần ghi tên trong tháng thì trừ Hạnh kiểm. */
+  /** Buổi nói chuyện 22/12: cộng sức học Lịch sử, hạnh kiểm và hạnh phúc. */
+  veteranTalk: { mastery: 0.04, conduct: 0.5, joy: 0.8 },
+  /** Tiếp riêng một phụ huynh thì uy tín đổi ít hơn họp cả trường chừng này lần. */
+  privateVisit: 0.3,
   classBook: { weeks: 5, offence: 0.0022, lateAfternoon: 0.006, strikes: 3, strikeConduct: 4, strikeWait: 21, cleanMin: 12, signConduct: 0.35, cleanJoy: 0.4, cleanBond: 0.5 },
   /** Đoàn và lao động. */
   union: { patrol: 6, untidy: 0.004, memberConduct: 1.5, labourConduct: 0.8, saving: 0.012, savingMax: 0.1 },

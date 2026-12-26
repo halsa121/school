@@ -7,33 +7,43 @@ import { hash2, mixHex, smoothNoise, type Fill, type Hex, type Px, type Ramp } f
 // nên tóc có viền nâu, quần có viền lam, da có viền cam — không có nét đen cứng.
 // ---------------------------------------------------------------------------
 
+/** Dải màu từ bốn sắc chuẩn: sáng, nền, tối, viền; `n` bậc xếp từ tối đến sáng, sắc nền ở bậc áp chót thứ hai. */
+export function shades(light: Hex, base: Hex, dark: Hex, line: Hex, n: 7 | 8 = 7): Ramp {
+  const seven = [line, mixHex(line, dark, 0.55), dark, mixHex(dark, base, 0.55), base, mixHex(base, light, 0.5), light];
+  return n === 7 ? seven : [line, mixHex(line, dark, 0.45), dark, mixHex(dark, base, 0.5), base, mixHex(base, light, 0.4), mixHex(base, light, 0.75), light];
+}
+const NATURAL = shades(0x6b728e, 0x3b3e54, 0x26283b, 0x181826, 8);
 export const HAIR: Record<Appearance['hairColor'], Ramp> = {
-  den: [0x17131a, 0x211b22, 0x2c252d, 0x393039, 0x483d47, 0x5a4d57, 0x72636b, 0x8d7d82],
-  nau_dam: [0x1e1214, 0x2c1a19, 0x3b2420, 0x4b3029, 0x5d3f34, 0x715041, 0x896552, 0xa27e68],
-  nau_sang: [0x231417, 0x351d19, 0x482820, 0x5c392e, 0x714636, 0x865640, 0xa06d54, 0xbb8c6a],
+  den: NATURAL,
+  nau_dam: shades(0x876654, 0x573e35, 0x3b2826, 0x241718, 8),
+  nau_sang: shades(0xab7d5e, 0x734c3a, 0x4e3029, 0x2f1b1b, 8),
   // Tóc người đứng tuổi: hạt dẻ, điểm bạc hai bên, muối tiêu, bạc trắng.
-  hat_de: [0x2a140e, 0x43210f, 0x5c3018, 0x743f22, 0x8c5030, 0xa36440, 0xbd8058, 0xd49e78],
-  diem_bac: [0x17131a, 0x211b22, 0x2c252d, 0x393039, 0x483d47, 0x5a4d57, 0x72636b, 0x8d7d82],
-  muoi_tieu: [0x2a282d, 0x3a383e, 0x504e55, 0x6a686f, 0x85838a, 0xa2a1a7, 0xbfbfc4, 0xdcdce0],
-  bac_trang: [0x6f7280, 0x8e919e, 0xa9acb8, 0xc0c3cc, 0xd3d6dd, 0xe3e5ea, 0xf0f1f4, 0xfcfcfd],
+  hat_de: shades(0xc08d64, 0x84553a, 0x5a3526, 0x331b18, 8),
+  diem_bac: [...NATURAL],
+  muoi_tieu: shades(0xc4c7ce, 0x8e93a1, 0x5f6475, 0x383b4a, 8),
+  bac_trang: shades(0xf2f1ee, 0xcfd2d9, 0x9a9fb0, 0x646a7e, 8),
   // Hai màu nhuộm theo phong trào.
-  do_ruou: [0x260c14, 0x3a111d, 0x521826, 0x6b2131, 0x842d3f, 0x9d4052, 0xb75e6e, 0xd08893],
-  xanh_reu: [0x141c16, 0x1e2a1f, 0x2a3a2a, 0x384c37, 0x496046, 0x5e7758, 0x7a9372, 0x9cb193],
-  xanh_than: [0x141828, 0x1e2438, 0x293149, 0x36405c, 0x455172, 0x586689, 0x7382a3, 0x94a2bd],
+  do_ruou: shades(0xb9606c, 0x7a2d3c, 0x521826, 0x2e0f1a, 8),
+  xanh_reu: shades(0x8ba07c, 0x4a5f46, 0x2f4031, 0x18231c, 8),
+  xanh_than: shades(0x7f8fb4, 0x455275, 0x2c3654, 0x171c30, 8),
 };
 export interface Skin { line: Hex; deep: Hex; shade: Hex; base: Hex; light: Hex; blush: Hex; lid: Hex; mouth: Hex }
+const BLUSH = 0xe8928c;
+const skinOf = (light: Hex, base: Hex, shade: Hex, line: Hex): Skin => ({ line, deep: mixHex(shade, line, 0.35), shade, base, light, blush: mixHex(base, BLUSH, 0.8), lid: mixHex(base, shade, 0.45), mouth: mixHex(line, BLUSH, 0.35) });
 export const SKIN: Record<Appearance['skin'], Skin> = {
-  sang: { line: 0x9a5a3d, deep: 0xd58a60, shade: 0xecb48c, base: 0xfcdcbd, light: 0xffe8d0, blush: 0xf8a896, lid: 0xf3b39c, mouth: 0xc9705c },
-  vang: { line: 0x8b4d32, deep: 0xc87a4f, shade: 0xe6a273, base: 0xfad2ae, light: 0xfde0c2, blush: 0xf5937f, lid: 0xeb9f83, mouth: 0xb9604a },
-  ngam: { line: 0x6f3c28, deep: 0xa7643f, shade: 0xc78557, base: 0xe3b083, light: 0xefc398, blush: 0xdf8468, lid: 0xcd8763, mouth: 0x9c4b38 },
+  sang: skinOf(0xfce3c9, 0xf0c19c, 0xcf9374, 0x784a3c),
+  vang: skinOf(0xf5d2b0, 0xe2ae85, 0xbc8263, 0x6b4234),
+  ngam: skinOf(0xecc29b, 0xd49e72, 0xa87053, 0x5e3a2d),
 };
-export const WHITE: Ramp = [0x6f7686, 0x9ea5b4, 0xb9bfcb, 0xcfd4dc, 0xe0e3e9, 0xeff1f4, 0xfcfcfb];
-export const DENIM: Ramp = [0x22303f, 0x42586f, 0x5b7189, 0x758fa8, 0x8fa9c2, 0xa6bcd2, 0xc3d6e5];
-export const SCHOOL: Ramp = [0x1a2336, 0x28354f, 0x34456a, 0x42567f, 0x536a94, 0x6a82aa, 0x8a9fc1];
-export const CHARCOAL: Ramp = [0x141417, 0x1e1e22, 0x29292e, 0x35353b, 0x434349, 0x55555c, 0x6d6d74];
-export const SHOES_DARK: Ramp = [0x0f0f12, 0x17171b, 0x222226, 0x2f2f34, 0x403f45, 0x555358, 0x6f6c72];
-export const SHOES_WHITE: Ramp = [0x59606e, 0x8f97a5, 0xb4bbc7, 0xd0d5dc, 0xe4e7eb, 0xf4f5f6, 0xffffff];
-export const LEATHER: Ramp = [0x2a1a14, 0x3c261c, 0x513426, 0x684532, 0x825941, 0x9d7155, 0xb98d70];
+/** Mắt hạt đậu và chấm sáng trong mắt. */
+export const EYE = 0x1f2033, GLINT = 0xfaf7f0;
+export const WHITE: Ramp = shades(0xfaf7f0, 0xeae8e1, 0xbbc3d4, 0x65708a);
+export const DENIM: Ramp = shades(0xb3cbdf, 0x7b99b5, 0x55708b, 0x26374c);
+export const SCHOOL: Ramp = shades(0x4f628a, 0x334163, 0x222b47, 0x151a2e);
+export const CHARCOAL: Ramp = shades(0x6a7385, 0x444c5e, 0x2b3142, 0x191d29);
+export const SHOES_DARK: Ramp = shades(0x62657a, 0x383a4c, 0x242637, 0x151622);
+export const SHOES_WHITE: Ramp = shades(0xfaf7f0, 0xe4e4e2, 0xaeb7c8, 0x5d6780);
+export const LEATHER: Ramp = shades(0xb98d70, 0x7d553f, 0x523528, 0x2b1a16);
 
 /** Dải vải 7 sắc từ một màu gốc: bóng ngả lam tím, sáng ngả kem. */
 export const cloth = (hex: Hex): Ramp => [mixHex(hex, 0x1d1530, 0.68), mixHex(hex, 0x2a2140, 0.46), mixHex(hex, 0x3a2c50, 0.28), mixHex(hex, 0x4a3a58, 0.12), hex, mixHex(hex, 0xfff0dc, 0.26), mixHex(hex, 0xfff6e8, 0.48)];
@@ -51,8 +61,8 @@ export const weave = (ramp: Ramp, ox: number, oy: number, seed: number, light: (
   return tone(ramp, Math.max(1, light(x, y) + n));
 };
 
-/** Vải may sẵn, là phẳng: chỉ có mảng sáng tối, không có hạt. */
-export const flat = (ramp: Ramp, light: (x: number, y: number) => number): Fill => (x, y) => tone(ramp, Math.max(1, light(x, y)));
+/** Vải may sẵn, là phẳng: đúng ba mảng sáng, nền, tối, mép gọn, không có hạt. */
+export const flat = (ramp: Ramp, light: (x: number, y: number) => number): Fill => (x, y) => { const v = light(x, y); return tone(ramp, v >= 5.4 ? 6 : v >= 3.3 ? (ramp === WHITE ? 5 : 4) : 2); };
 
 /** Ống vải mềm giữa hai điểm, rộng `w0` ở đầu và `w1` ở cuối. */
 export function tube(p: Px, x0: number, y0: number, w0: number, x1: number, y1: number, w1: number, fill: Fill): void {

@@ -1,3 +1,4 @@
+import { chairSide } from './furniture';
 import { PROPS } from './props';
 import type { ToolId } from '../data/activities';
 import { caption } from './library/glyphs';
@@ -5,7 +6,7 @@ import { INK, INK_SOFT, R, clip, down, dyeRamp, object, shadow, still, type Libr
 import { hash2, type Hex, type Px } from './px';
 
 /** Đồ dùng sinh hoạt vẽ rời: cầm trên tay, đặt cạnh người, hoặc dựng cố định ngoài sân. */
-const moving = (id: string, label: string, w: number, h: number, frames: number, fps: number, draw: (p: Px, f: number) => void): LibraryItem => clip(id, label, frames, fps, (f) => object(w, h, (p) => draw(p, f), { line: 0.6 }));
+const moving = (id: string, label: string, w: number, h: number, frames: number, fps: number, draw: (p: Px, f: number) => void): LibraryItem => clip(id, label, frames, fps, (f) => object(w, h, (p) => draw(p, f)));
 
 export const TOOLS: Readonly<Record<ToolId, LibraryItem>> = {
   ...PROPS,
@@ -20,7 +21,7 @@ export const TOOLS: Readonly<Record<ToolId, LibraryItem>> = {
     for (const [x, y, c] of [[5, 3, 0xfdfbf4], [11, 1, 0xf2d6a0], [15, 4, 0xfdfbf4]] as const) p.poly([[x - 3, y + 3], [x, y], [x + 4, y + 2], [x + 2, y + 6]], c as Hex, INK_SOFT);
     p.part(INK, (q) => q.poly([[1, 6], [20, 6], [17, 22], [4, 22]], (x, y) => (x % 4 < 1 || y % 4 < 1 ? 0x3f76ac : 0x6aa5d6)));
     p.rect(1, 6, 19, 2, 0x8fc0e6);
-  }, { line: 0.6 })),
+  })),
   gie_lau: moving('gie_lau', 'Giẻ lau bảng', 22, 26, 4, 4, (p, f) => {
     const y = 6 + ([0, 1, 3, 1][f] ?? 0);
     p.box(6, y, 10, 5, (_, j) => (j < y + 2 ? 0xf0d3a4 : 0xd8b07c) as Hex, INK_SOFT);
@@ -35,7 +36,7 @@ export const TOOLS: Readonly<Record<ToolId, LibraryItem>> = {
     shadow(p, 16, 20, 11, 2);
     p.part(INK, (q) => { q.poly([[8, 8], [24, 8], [27, 20], [5, 20]], ramp[2] as Hex); q.poly([[12, 13], [20, 13], [21, 20], [11, 20]], ramp[4] as Hex); q.rect(7, 5, 18, 4, ramp[0] as Hex); });
     p.poly([[32, 11], [38, 11], [37, 20], [33, 20]], 0xc98f4a, INK_SOFT); p.rect(33, 12, 4, 2, 0xf4f9fb); p.line(36, 11, 38, 6, 0x4f9ad0, 1);
-  }, { line: 0.6 })),
+  })),
   // Tờ bài nằm ngay dưới tay cầm bút, chồng bài đã chấm xếp phía trong bàn.
   bai_cham: moving('bai_cham', 'Tập bài thi đang chấm', 26, 18, 4, 3, (p, f) => {
     for (let i = 0; i < 5; i++) p.rect(15 + (i % 2), 10 - i * 1.5, 9, 1.5, i % 2 ? 0xfdfbf4 : 0xd9cdb8);
@@ -46,8 +47,8 @@ export const TOOLS: Readonly<Record<ToolId, LibraryItem>> = {
   // Ấm chén đã có sẵn trên bàn, đây chỉ là hơi nóng bốc lên.
   hoi_tra: clip('hoi_tra', 'Hơi trà nóng', 6, 4, (f) => object(16, 24, (p) => {
     for (let i = 0; i < 44; i++) { const t = (i / 44 + f / 6) % 1, x = 7 + Math.sin(t * 6 - f) * 1.6; for (const d of [0, 0.5, 1]) p.veil(x + d, 23 - t * 21, 0xffffff, 0.7 * (1 - t)); }
-  }, { line: 0 })),
-  giao_an: still('giao_an', 'Cặp giáo án', () => object(16, 20, (p) => { p.box(1, 4, 13, 15, 0x3f6fb0, INK); p.rect(4, 7, 7, 4, 0xfdfbf4); p.box(2, 1, 12, 3, 0xe9c46a, INK); }, { line: 0.6 })),
+  }, { outline: false })),
+  giao_an: still('giao_an', 'Cặp giáo án', () => object(16, 20, (p) => { p.box(1, 4, 13, 15, 0x3f6fb0, INK); p.rect(4, 7, 7, 4, 0xfdfbf4); p.box(2, 1, 12, 3, 0xe9c46a, INK); })),
   dong_ho: moving('dong_ho', 'Đồng hồ bấm giờ', 12, 14, 8, 6, (p, f) => { p.rect(5, 0, 2, 2, 0xd9483e); p.ellipse(6, 7.5, 4.6, 4.6, 0xfdfaf0, INK); const a = f * 0.785; p.line(6, 7.5, 6 + Math.cos(a) * 3, 7.5 + Math.sin(a) * 3, 0xd9483e); }),
   binh_tuoi: moving('binh_tuoi', 'Bình tưới cây', 34, 30, 4, 5, (p, f) => {
     p.part(INK, (q) => { q.rect(4, 8, 11, 10, down(dyeRamp(0x4fa07a), 8, 10)); q.poly([[15, 14], [24, 8], [25, 10], [15, 17]], 0x3f8a68); q.poly([[23, 6], [27, 9], [25, 12], [22, 9]], 0x63b890); });
@@ -94,7 +95,7 @@ export const TOOLS: Readonly<Record<ToolId, LibraryItem>> = {
   hop_cuu_thuong: still('hop_cuu_thuong', 'Hộp cứu thương', () => object(24, 20, (p) => {
     p.path([[8, 5], [9, 1.5], [15, 1.5], [16, 5]], 0x8a2f2a, 1.6); p.box(2, 5, 20, 13, down([0xffffff, 0xf4f4f2, 0xe2e4e6, 0xc9ced4], 5, 13), INK);
     p.rect(2.5, 10.5, 19, 0.5, 0xb4bcc4); p.rect(10.5, 7.5, 3, 8, 0xe0382f); p.rect(8, 10, 8, 3, 0xe0382f);
-  }, { line: 0.6 })),
+  })),
   con_dau: moving('con_dau', 'Đóng dấu sách thư viện', 30, 26, 4, 2.4, (p, f) => {
     const y = [0, 4, 7, 3][f] ?? 0;
     p.part(INK, (q) => q.poly([[3, 18], [26, 18], [24, 24], [1, 24]], 0xb8544a)); p.poly([[4, 16.5], [14, 17.5], [13, 22.5], [2, 22]], 0xfdf8ea, INK_SOFT); p.poly([[14, 17.5], [25, 16.5], [23.5, 22], [13, 22.5]], 0xf4eeda, INK_SOFT);
@@ -107,14 +108,14 @@ export const TOOLS: Readonly<Record<ToolId, LibraryItem>> = {
     shadow(p, 36, 41, 13, 2);
     p.path([[30, 27], [32, 22], [41, 22], [43, 27]], 0x3a3a42, 1.6); p.box(24, 27, 25, 14, down([0xf07a5a, 0xe0553f, 0xc8402f, 0xa03024], 27, 14), INK); p.rect(24.5, 32, 24, 1, 0x7a2320); p.box(34, 31, 5, 4, 0xe9c46a, INK_SOFT);
   }),
-  coc_nuoc: still('coc_nuoc', 'Cốc nước', () => object(9, 11, (p) => { p.poly([[1, 1], [7, 1], [6, 9], [2, 9]], 0xd8f0f8, INK_SOFT); p.rect(2, 4, 4, 4, 0x8fd0ea); p.rect(2.5, 2, 1, 6, 0xffffff); }, { line: 0.6 })),
+  coc_nuoc: still('coc_nuoc', 'Cốc nước', () => object(9, 11, (p) => { p.poly([[1, 1], [7, 1], [6, 9], [2, 9]], 0xd8f0f8, INK_SOFT); p.rect(2, 4, 4, 4, 0x8fd0ea); p.rect(2.5, 2, 1, 6, 0xffffff); })),
   ong_nghiem: moving('ong_nghiem', 'Ống nghiệm đổi màu', 12, 22, 4, 3, (p, f) => {
     p.poly([[3, 3], [8, 3], [8, 16], [5.5, 19], [3, 16]], (_, y) => (y < 9 ? 0xeaf6fa : ([0x8fd070, 0x9ad478, 0xa8d880, 0x9ad478][f] ?? 0x8fd070)) as Hex, INK_SOFT);
     for (let i = 0; i < 3; i++) p.speck(4 + i * 1.4, 15 - ((f * 1.6 + i * 2) % 6), 0xffffff);
   }),
 };
 /** Phần chìm xuống dưới người: ghế vẽ trước, người ngồi lên trên. */
-export const UNDER: ReadonlySet<ToolId> = new Set(['ghe_nhua', 'bai_cham', 'sap_truyen']);
+export const UNDER: ReadonlySet<ToolId> = new Set(['ghe_nhua', 'bai_cham', 'sap_truyen', 'xe_di', 'hinh_bang', 'xe_khoa']);
 
 /** Bảng tin có mái ngói cạnh cột cờ. */
 export const paintNoticeBoard = (): Px => object(76, 92, (p) => {
@@ -122,7 +123,7 @@ export const paintNoticeBoard = (): Px => object(76, 92, (p) => {
   for (const x of [10, 62]) p.box(x, 14, 4, 74, down(R.wood, 14, 74), INK);
   p.box(5, 16, 66, 40, down([0x5f9f7c, 0x4f8a6f, 0x457c63, 0x3a6a55], 16, 40), INK);
   p.part(INK, (q) => q.poly([[1, 12], [11, 3], [65, 3], [75, 12]], (x, y) => (y > 10 ? 0x9c4636 : (Math.floor(x / 4) + Math.floor(y / 3)) % 2 ? 0xd06a50 : 0xc0573f)));
-  p.rect(20, 17, 36, 9, 0xfff3cf); caption(p, 'BẢNG TIN', 21, 17, 34, 9, 0xb8342b);
+  p.rect(11, 16, 54, 11, 0xfff3cf); caption(p, 'BẢNG TIN', 12, 16, 52, 11, 0xb8342b);
   for (const [x, y, w, h, c, pin] of [[9, 28, 15, 19, 0xfdfbf4, 0xe0483a], [27, 29, 21, 13, 0xfdf0b8, 0x3f76ac], [51, 28, 16, 17, 0xd6ebf5, 0xe0483a], [28, 44, 12, 9, 0xf9d5de, 0x5f9f4a], [43, 45, 9, 8, 0xfdfbf4, 0xe0a030], [10, 49, 12, 5, 0xd9efc9, 0xe0483a]] as const) {
     p.box(x, y, w, h, c as Hex, 0xa89c88);
     for (let j = 3; j < h - 1; j += 2) p.rect(x + 2, y + j, w - 4 - (j % 4), 0.5, 0x7f93a0);
@@ -147,7 +148,7 @@ export const paintHoop = (): Px => object(46, 92, (p) => {
   for (let i = 0; i < 5; i++) p.line(27 + i * 3.4, 26, 29 + i * 2.4, 37, 0xf7f8fa); for (const y of [30, 34]) p.rect(28, y, 11, 0.5, 0xf7f8fa);
 });
 /** Bóng rổ cam, bốn khung lăn. */
-export const paintBasketball = (f: number): Px => object(9, 9, (p) => { p.ellipse(4.5, 4.5, 3.8, 3.8, (x, y) => (x + y < 7 ? 0xf59a4e : 0xdc7430) as Hex, 0x5a3022); const a = f * 0.785; p.line(4.5 - Math.cos(a) * 3, 4.5 - Math.sin(a) * 3, 4.5 + Math.cos(a) * 3, 4.5 + Math.sin(a) * 3, 0x6a3420, 0.5); p.line(4.5 + Math.sin(a) * 3, 4.5 - Math.cos(a) * 3, 4.5 - Math.sin(a) * 3, 4.5 + Math.cos(a) * 3, 0x6a3420, 0.5); }, { line: 0 });
+export const paintBasketball = (f: number): Px => object(9, 9, (p) => { p.ellipse(4.5, 4.5, 3.8, 3.8, (x, y) => (x + y < 7 ? 0xf59a4e : 0xdc7430) as Hex, 0x5a3022); const a = f * 0.785; p.line(4.5 - Math.cos(a) * 3, 4.5 - Math.sin(a) * 3, 4.5 + Math.cos(a) * 3, 4.5 + Math.sin(a) * 3, 0x6a3420, 0.5); p.line(4.5 + Math.sin(a) * 3, 4.5 - Math.cos(a) * 3, 4.5 - Math.sin(a) * 3, 4.5 + Math.cos(a) * 3, 0x6a3420, 0.5); }, { outline: false });
 /** Ba kiểu tay của trò oẳn tù tì: búa, bao, kéo. */
 export const paintHandSign = (kind: number): Px => object(20, 20, (p) => {
   const skin: Hex = 0xf3bf92, line: Hex = 0x8a4a34;
@@ -155,7 +156,7 @@ export const paintHandSign = (kind: number): Px => object(20, 20, (p) => {
   if (kind === 0) p.ellipse(10, 9, 4.6, 4, skin, line);
   else if (kind === 1) { p.box(6, 7, 8, 7, skin, line); for (let i = 0; i < 4; i++) p.box(6 + i * 2.1, 3, 1.6, 5, skin, line); }
   else { p.line(9, 9, 6, 3, line, 3); p.line(11, 9, 14, 3, line, 3); p.line(9, 9, 6, 3, skin, 1.6); p.line(11, 9, 14, 3, skin, 1.6); p.ellipse(10, 11, 4, 3, skin, line); }
-}, { line: 0.6 });
+});
 
 /** Ghế nhựa của trường: mỗi lớp một màu cho khỏi lẫn. */
 export const STOOL_COLORS: readonly Hex[] = [0x4a8fd6, 0xe0594a, 0x46a874, 0xe9a93c];
@@ -167,19 +168,22 @@ function stoolAt(p: Px, cx: number, base: number, color: Hex): void {
   p.part(INK, (q) => q.poly([[cx - 7, top], [cx - 5, top - 2], [cx + 5, top - 2], [cx + 7, top], [cx + 7, top + 2], [cx - 7, top + 2]], (_, y) => (y < top + 0.6 ? ramp[0] : ramp[1]) as Hex));
   p.rect(cx - 2, top - 1, 4, 1, ramp[2] as Hex); p.rect(cx - 6, top + 1.5, 12, 0.5, ramp[3] as Hex);
 }
-export const paintStool = (color: number): Px => object(STOOL.w, STOOL.h, (p) => { shadow(p, 10, 16, 9, 1.5); stoolAt(p, 10, 16, STOOL_COLORS[color] ?? 0x4a8fd6); }, { line: 0.6 });
+export const paintStool = (color: number): Px => object(STOOL.w, STOOL.h, (p) => { shadow(p, 10, 16, 9, 1.5); stoolAt(p, 10, 16, STOOL_COLORS[color] ?? 0x4a8fd6); });
 /** Chồng ghế úp vào nhau ở cuối lớp. */
 export const STACK_MAX = 12;
 export const paintStoolStack = (color: number, count: number): Px => object(STOOL.w, STOOL.h + STACK_MAX * 3, (p) => {
   const base = STOOL.h + STACK_MAX * 3 - 2; shadow(p, 10, base, 9, 1.5);
   for (let i = 0; i < count; i++) stoolAt(p, 10, base - i * 3, STOOL_COLORS[color] ?? 0x4a8fd6);
-}, { line: 0.6 });
+});
+/** Ghế gỗ của thầy cô, nhìn nghiêng; cất thì lồng chồng lên nhau. */
+export const WOOD_CHAIR = { w: 28, h: 38, step: 4 } as const;
+export const paintWoodChair = (dir: 1 | -1, count = 1): Px => object(WOOD_CHAIR.w, WOOD_CHAIR.h + (count - 1) * WOOD_CHAIR.step, (p) => { for (let i = 0; i < count; i++) chairSide(p, 5, WOOD_CHAIR.h - 3 + (count - 1 - i) * WOOD_CHAIR.step, dir, R.wood); });
 /** Biển lớp: tấm gỗ viền đỏ gắn trên cán tre, chữ viết sau bằng phông VT323. */
 export const CLASS_SIGN = { w: 32, h: 66, board: 17 } as const;
 export const paintClassSign = (): Px => object(CLASS_SIGN.w, CLASS_SIGN.h, (p) => {
   p.box(15, 16, 2, 49, 0xc69a5c, INK_SOFT); for (const y of [28, 40, 52]) p.rect(15, y, 2, 1, 0x9a7340);
   p.box(1, 1, 29, CLASS_SIGN.board, (_, y) => (y < 3 ? 0xe2574a : 0xc8402f) as Hex, INK); p.rect(3, 3, 25, CLASS_SIGN.board - 4, (x, y) => (x + y > 38 ? 0xfaf0d6 : 0xfffaea) as Hex);
-}, { line: 0.6 });
+});
 /** Trống báo giờ của trường: tang gỗ mít sơn đỏ đã bạc màu, mặt da quay về phía người đánh. */
 export const paintSchoolDrum = (): Px => object(66, 62, (p) => {
   const r = dyeRamp(0xa8402f);

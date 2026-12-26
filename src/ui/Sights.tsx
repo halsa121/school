@@ -3,7 +3,7 @@ import { paintSight, sightArt } from '../art/sights';
 import { SIGHTS, SIGHT_GROUPS, SIGHT_UPKEEP, getSight, type SightGroup, type SightId } from '../data/sights';
 import { honourRoll } from '../engine/honours';
 import { buySight, ownsSight, removeSight, sightJoy, sightProblem } from '../engine/sights';
-import { asset } from '../render/assets';
+import { asset, halfOf } from '../render/assets';
 import { game, useGame } from '../state/store';
 import type { SchoolState } from '../types';
 import { formatMillions, formatVND } from '../utils/format';
@@ -19,9 +19,11 @@ function SightPicture({ id }: { id: SightId }) {
     const ctx = ref.current?.getContext('2d');
     if (!ctx) return;
     const { w, h } = sightArt(id), f = id === 'dong_ho_lon' ? 85 : id === 'den_quan_nuoc' ? 1 : 0, picture = asset(`canh_tri/${id}/${f}`, () => paintSight(id, f));
-    const zoom = Math.min(1.6, (BOX.w - 8) / Math.min(w, 150), (BOX.h - 8) / h), from = id === 'cau_canh' ? 0 : Math.max(0, (w - (BOX.w - 8) / zoom) / 2), cut = Math.min(w, (BOX.w - 8) / zoom);
-    ctx.setTransform(2, 0, 0, 2, 0, 0); ctx.imageSmoothingEnabled = true; ctx.clearRect(0, 0, BOX.w, BOX.h);
-    ctx.drawImage(picture, from * 2, 0, cut * 2, h * 2, (BOX.w - cut * zoom) / 2, BOX.h - 4 - h * zoom, cut * zoom, h * zoom);
+    // Chỉ phóng theo bội số nguyên của điểm ảnh: cỡ gốc, hoặc rút còn một nửa với món quá cao.
+    const zoom = h > BOX.h - 8 ? 0.5 : 1, from = id === 'cau_canh' ? 0 : Math.max(0, (w - (BOX.w - 8) / zoom) / 2), cut = Math.min(w, (BOX.w - 8) / zoom);
+    ctx.setTransform(2, 0, 0, 2, 0, 0); ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, BOX.w, BOX.h);
+    const image = zoom < 1 ? halfOf(picture) : picture, q = zoom < 1 ? 1 : 2;
+    ctx.drawImage(image, Math.round(from * q), 0, Math.round(cut * q), h * q, Math.round((BOX.w - cut * zoom) / 2), Math.round(BOX.h - 4 - h * zoom), Math.round(cut * q) / q * zoom, h * zoom);
     // Chữ trên cảnh vẽ riêng cho nét, nên ở đây cũng phải viết thêm lên tấm khẩu hiệu.
     if (id === 'bang_ron_mai') { ctx.font = "15px VT323, monospace"; ctx.textAlign = 'center'; ctx.fillStyle = '#f9e07a'; ctx.fillText('DẠY TỐT, HỌC TỐT', BOX.w / 2, BOX.h + 7 + (-h + 10) * zoom); }
   }, [id]);

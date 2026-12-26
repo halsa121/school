@@ -3,6 +3,7 @@ import { describeEffect, getTrait } from '../data/traits';
 import { POSE_FRAMES, indoors, type Pose } from '../art/character';
 import { paintIcon, type IconName } from '../art/icons';
 import { CHAR_W, MID_X, asset, portraitSprite } from '../render/assets';
+import { restingFrame } from '../render/motion/body';
 import type { Costume } from '../art/outfits';
 import { inUniform } from '../engine/wardrobe';
 import { useGame } from '../state/store';
@@ -46,11 +47,11 @@ export function Portrait({
     const ctx = ref.current?.getContext('2d');
     if (!ctx) return;
     const pose = anim ?? 'idle';
-    const { count, fps } = POSE_FRAMES[pose];
+    const { count, fps } = POSE_FRAMES[pose], phase = Math.random();
     const draw = (seconds: number) => {
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, box.w, box.h);
-      ctx.drawImage(portraitSprite(indoors(dressed), wear, expression, pose, anim ? Math.floor(seconds * fps) % count : 0), -Math.round(MID_X - box.w / 2), -box.y);
+      ctx.drawImage(portraitSprite(indoors(dressed), wear, expression, pose, anim === undefined ? 0 : pose === 'idle' ? restingFrame(seconds, phase) : Math.floor(seconds * fps) % count), -Math.round(MID_X - box.w / 2), -box.y);
     };
     if (lazy && ref.current) {
       const watcher = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) { draw(0); watcher.disconnect(); } }, { rootMargin: '200px' });

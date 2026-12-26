@@ -1,5 +1,5 @@
 import { ditherRamp, finePx, mixHex, type Hex, type Px, type Ramp } from '../px';
-import { soften, type SoftenOptions } from '../soften';
+import { crisp, type CrispOptions } from '../crisp';
 
 /** Một món trong kho đồ họa: gọi `paint(khung)` là có hình, dùng được ngay với `asset()` của game. */
 export interface LibraryItem { id: string; label: string; frames: number; fps: number; paint: (frame: number) => Px }
@@ -7,7 +7,7 @@ export interface LibrarySection { id: string; label: string; items: readonly Lib
 export const still = (id: string, label: string, paint: () => Px): LibraryItem => ({ id, label, frames: 1, fps: 1, paint });
 export const clip = (id: string, label: string, frames: number, fps: number, paint: (frame: number) => Px): LibraryItem => ({ id, label, frames, fps, paint });
 
-export const object = (w: number, h: number, draw: (p: Px) => void, options?: SoftenOptions): Px => { const px = finePx(w, h); draw(px); return soften(px, options); };
+export const object = (w: number, h: number, draw: (p: Px) => void, options?: CrispOptions): Px => { const px = finePx(w, h); draw(px); return crisp(px, options); };
 /** Tô chuyển sắc dọc theo dải màu. */
 export type Paint = (x: number, y: number) => Hex | null;
 export const down = (ramp: Ramp, y0: number, h: number, bias = 0): Paint => (x, y) => ditherRamp([ramp[0] as Hex, ramp[1] as Hex, ramp[2] as Hex, ramp[3] ?? (ramp[2] as Hex)], bias + (y - y0) / h, x, y);

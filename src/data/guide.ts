@@ -43,7 +43,7 @@ export const roomGuide = (type: RoomTypeId): GuidePage => {
 const pages = {
   chung: page('Cách chơi',
     ['Mục tiêu', `Bạn là Hiệu trưởng một trường tư thục vừa mở cửa, mới có đúng lớp 10A1 và vài thầy cô. Hãy dạy học trò nên người, xây trường lớn dần từ Cấp 1 tới Cấp 20. Nhớ giữ tiền trong quỹ: âm ${C.bankruptcyDays} ngày liền là trường phải đóng cửa.`],
-    ['Thời gian', 'Ở tốc độ 1x, một giây ngoài đời là một phút trong trường. Bấm Ngày mới để sang sáng hôm sau, Sự kiện để tua tới chuyện gần nhất.'],
+    ['Thời gian', 'Ở tốc độ 1x, một giây ngoài đời là một phút trong trường. Bấm Ngày mới để sang sáng hôm sau. Đang nghỉ lễ thì có nút Qua nghỉ lễ, mùa hè thì có nút Qua hè. Các dịp lễ, buổi họp tự tới đúng ngày trong lịch.'],
     ['Phím tắt', 'Phím cách tạm dừng, phím 1 đến 5 đổi tốc độ, Esc đóng bảng.'],
     ['Khung cảnh', 'Cuộn hoặc chụm hai ngón để phóng, kéo để di chuyển. Bấm vào người, phòng hay ô trống để mở.'],
     ['Uy tín', `Bắt đầu ở ${C.startingReputation} và lên rất chậm. Kết quả thi tốt, học sinh vui, xử lý khéo mọi chuyện thì nhích dần. Uy tín cao thì nhiều em khá nộp hồ sơ hơn.`],
@@ -126,7 +126,8 @@ const pages = {
     ['Giờ vào học', 'Theo tỉnh, thành. Miền Bắc và Bắc Trung Bộ đổi giờ vào đầu tháng 11 và đầu tháng 4.'],
     ['Chào cờ', 'Tiết 1 Thứ 2, không đổi được. Các lớp xếp hàng sau biển lớp, kéo cờ xong thì ngồi ghế nhựa, hết giờ mang ghế và biển lên xếp cuối lớp.'],
     ['Sinh hoạt lớp', 'Tiết cuối sáng Thứ 7, cùng giáo viên chủ nhiệm. Trường nghỉ Thứ 7 thì dời sang tiết cuối sáng Thứ 6.'],
-    ['Từng tuần', 'Bấm hai nút mũi tên để xem các tuần tới. Ngày kiểm tra 45 phút, thi học kỳ, nghỉ lễ và việc của trường đều ghi sẵn. Khi sửa một tiết, chọn chỉ đổi riêng tuần đó hay đổi mọi tuần. Tiết đổi riêng có vạch xanh bên trái.'],
+    ['Từng tuần', 'Bấm hai nút mũi tên để xem các tuần tới. Ngày kiểm tra 45 phút, thi học kỳ, nghỉ lễ và việc của trường đều ghi sẵn. Khi sửa một tiết, chọn chỉ đổi riêng tuần đó hay đổi từ tuần đó trở đi; những tuần trước vẫn như cũ. Tiết đổi riêng có vạch xanh bên trái.'],
+    ['Ngày đã học', 'Ngày đã học hoặc đang học thì ô mờ đi, không sửa được nữa. Sắp xếp tự động, đổi tổ hợp, đổi nếp buổi chiều hay Thứ 7 giữa tuần thì áp dụng từ Thứ 2 tuần sau.'],
     ['Buổi chiều', 'Chương trình chính học hết trong buổi sáng. Chiều chỉ để phụ đạo, mỗi buổi hai tiết, em yếu tiến bộ nhanh hơn em khá. Lớp nào không có phụ đạo thì trưa ra về.'],
     ['Số buổi phụ đạo', 'Ba buổi là vừa sức. Năm buổi thì tiến bộ nhanh nhưng Hạnh phúc giảm. Nghỉ chiều thì các em vui hơn.'],
     ['Học sinh đội tuyển', 'Giờ học của đội tuyển nằm ở mục Giải HSG & Tủ Cúp. Trùng giờ phụ đạo thì các em học với đội, không học với lớp.'],

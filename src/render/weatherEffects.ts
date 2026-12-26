@@ -2,12 +2,18 @@ import { LA_XOAY } from '../art/library/weather';
 import { finePx, hash2, mixHex, smoothNoise, type Hex } from '../art/px';
 import { FLOOR_STRIDE, WORLD } from '../engine/worldLayout';
 import type { Phenomena } from '../engine/phenomena';
-import { isRaining, type Weather } from '../engine/weather';
+import { isRaining, rainPower, type Weather } from '../engine/weather';
 import { asset, stamp, widthOf } from './assets';
+import { pixelDisc, pixelRing, pixelStreak } from './motion/shapes';
+import type { Wind } from './motion/wind';
 
 interface View { x: number; y: number; w: number; h: number }
 /** Vùng ngoài trời và khối nhà: mưa rơi dày ngoài sân, trước mặt phòng thì thưa để còn nhìn rõ bên trong. */
-interface Scene extends View { building: { x: number; y: number; w: number; h: number } }
+interface Scene extends View { building: { x: number; y: number; w: number; h: number }; roof?: Shape }
+type Shape = readonly (readonly [number, number])[];
+export const traceShape = (ctx: CanvasRenderingContext2D, shape: Shape): void => { shape.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py))); ctx.closePath(); };
+/** Điểm có nằm trong vùng có mái không. */
+export const inShape = (shape: Shape, x: number, y: number): boolean => shape.reduce((inside, [ax, ay], i) => { const [bx, by] = shape[(i + 1) % shape.length] ?? [ax, ay]; return (ay > y) !== (by > y) && x < ((bx - ax) * (y - ay)) / (by - ay) + ax ? !inside : inside; }, false);
 const frac = (v: number): number => v - Math.floor(v);
 
 // --- Vũng nước -------------------------------------------------------------
@@ -43,10 +49,11 @@ export function drawPuddles(ctx: CanvasRenderingContext2D, wet: number, raining:
     ctx.globalAlpha = Math.min(1, size * 1.05);
     ctx.drawImage(image, Math.round(p.x - w / 2), Math.round(p.y - h / 2), w, h);
     ctx.globalAlpha = 1;
-    if (raining) for (let i = 0; i < 3; i++) {
-      const t = frac(time * 0.9 + i / 3 + p.seed * 0.17), n = Math.floor(time * 0.9 + i / 3 + p.seed * 0.17);
-      ctx.strokeStyle = `rgba(245,251,255,${0.85 * (1 - t)})`; ctx.lineWidth = 0.75;
-      ctx.beginPath(); ctx.ellipse(p.x + (hash2(n, i) - 0.5) * p.rx * 1.1 * size, p.y + (hash2(n, i + 9) - 0.5) * ry * 0.9, 1 + t * 7, 0.6 + t * 2.2, 0, 0, Math.PI * 2); ctx.stroke();
+    if (raining) for (let i = 0; i < 4; i++) {
+      // Giọt rơi xuống vũng: vòng gợn nở qua ba nấc bán kính rồi tắt.
+      const beat = time * 0.9 + i / 4 + p.seed * 0.17, n = Math.floor(beat), step = Math.floor(frac(beat) * 3);
+      ctx.fillStyle = ['rgba(245,251,255,.9)', 'rgba(245,251,255,.6)', 'rgba(245,251,255,.3)'][step] ?? '';
+      pixelRing(ctx, p.x + (hash2(n, i) - 0.5) * p.rx * 1.1 * size, p.y + (hash2(n, i + 9) - 0.5) * ry * 0.9, 2 + step * 3, 1 + Math.min(step, ry - 1));
     }
   }
 }
@@ -83,10 +90,10 @@ function paintBolt(seed: number): ReturnType<typeof finePx> {
   fork(45, 0, 14, 1.5, 0);
   return px;
 }
-/** Nhịp sét: mỗi lượt chừng bảy giây có thể lóe một lần, chớp hai nhịp rồi tắt dần. */
+/** Nhịp sét: mỗi lượt chừng bảy giây có thể lóe một lần, chớp hai nhịp rồi tắt theo từng bậc. */
 export function flashAt(time: number): { power: number; seed: number } {
   const turn = Math.floor(time / 6.8), t = time - turn * 6.8 - hash2(turn, 3) * 5;
-  return { seed: turn, power: hash2(turn, 8) > 0.72 || t < 0 || t > 0.6 ? 0 : t < 0.09 ? 1 : t < 0.15 ? 0.25 : t < 0.24 ? 0.8 : (0.6 - t) * 1.6 };
+  return { seed: turn, power: hash2(turn, 8) > 0.72 || t < 0 || t > 0.6 ? 0 : t < 0.09 ? 1 : t < 0.16 ? 0 : t < 0.25 ? 0.85 : t < 0.4 ? 0.3 : 0.12 };
 }
 /** Phần nằm sau nhà cửa, vẽ theo tọa độ màn hình: cầu vồng và tia sét. */
 export function drawSkyPhenomena(ctx: CanvasRenderingContext2D, now: Phenomena, time: number, w: number, horizon: number): void {
@@ -127,41 +134,42 @@ function streaks(ctx: CanvasRenderingContext2D, n: number, speed: number, color:
 function flyingLeaves(ctx: CanvasRenderingContext2D, n: number, speed: number, fall: number, colors: readonly string[], view: View, time: number): void {
   const { x, y, w, h } = view;
   for (let i = 0; i < n; i++) {
-    const t = frac(time * speed * (0.8 + hash2(i, 2) * 0.5) + i * 0.137), px = x + t * (w + 60) - 30, py = y + frac(hash2(i, 6) + t * fall) * h + Math.sin(time * 4 + i) * 8, a = time * 7 + i;
+    const t = frac(time * speed * (0.8 + hash2(i, 2) * 0.5) + i * 0.137), px = x + t * (w + 60) - 30, py = y + frac(hash2(i, 6) + t * fall) * h + Math.sin(time * 4 + i) * 8; const flip = Math.floor(time * 6 + i) % 2;
     ctx.fillStyle = colors[i % colors.length] ?? '#8a7a3a';
-    ctx.beginPath(); ctx.ellipse(px, py, 2.6, 0.7 + Math.abs(Math.sin(a)) * 0.9, a, 0, Math.PI * 2); ctx.fill();
+    ctx.fillRect(Math.round(px) - (flip ? 2 : 1), Math.round(py), flip ? 4 : 2, flip ? 1 : 2);
   }
 }
 
-function rainfall(ctx: CanvasRenderingContext2D, weather: Weather, sunny: boolean, time: number, view: Scene): void {
+function rainfall(ctx: CanvasRenderingContext2D, weather: Weather, power: number, sunny: boolean, time: number, view: Scene, wind: Wind): void {
   const { x, y, w, h, building: b } = view;
   const drizzle = weather.kind === 'mua_phun', fierce = weather.kind === 'bao' || weather.kind === 'giong' || weather.kind === 'mua_lon';
-  const count = Math.min(900, Math.round((w * h) / (drizzle ? 1300 : sunny ? 1500 : fierce ? 620 : 850)));
+  const count = Math.round(Math.min(900, (w * h) / (drizzle ? 1300 : sunny ? 1500 : fierce ? 620 : 850)) * power);
   const fall = drizzle ? 150 : fierce ? 620 : 470, slant = weather.kind === 'bao' ? 0.62 : drizzle ? 0.1 : 0.24, length = drizzle ? 3 : fierce ? 13 : 10;
-  /** Hai lớp hạt: xa thì mảnh và mờ, gần thì dài và rõ. */
+  /** Hai lớp hạt: xa thì mảnh và mờ, gần thì dài và rõ. Độ xiên theo gió tại chỗ, nên cơn gió giật đi tới đâu mưa ngả tới đó. */
+  const slants = Array.from({ length: 33 }, (_, i) => slant + Math.min(0.75, wind.at(x + (i / 32) * w) * 0.42));
   const drops = (from: number, step: number) => { for (const near of [false, true]) {
-    ctx.strokeStyle = drizzle ? `rgba(232,240,246,${near ? 0.6 : 0.4})` : sunny ? `rgba(255,255,255,${near ? 0.85 : 0.5})` : `rgba(218,233,246,${near ? 0.72 : 0.42})`;
-    ctx.lineWidth = near ? 1 : 0.6;
-    ctx.beginPath();
+    ctx.fillStyle = drizzle ? `rgba(232,240,246,${near ? 0.6 : 0.4})` : sunny ? `rgba(255,255,255,${near ? 0.85 : 0.5})` : `rgba(218,233,246,${near ? 0.72 : 0.42})`;
     for (let i = from; i < count; i += step) {
       if ((i % 3 === 0) !== near) continue;
-      const top = (i * 53.7 + time * fall * (0.82 + (i % 10) / 28)) % (h + 20) - 12, left = (((i * 97.13 + (i % 7) * 31) % w) - top * slant + w * 4) % w, long = length * (near ? 1 : 0.65);
-      ctx.moveTo(x + left, y + top); ctx.lineTo(x + left - slant * long, y + top + long);
+      const top = (i * 53.7 + time * fall * (0.82 + (i % 10) / 28)) % (h + 20) - 12, left = (((i * 97.13 + (i % 7) * 31) % w) + top * slant) % w, long = length * (near ? 1 : 0.65);
+      const lean = slants[Math.floor((left / w) * 32)] ?? slant;
+      pixelStreak(ctx, x + left, y + top, lean * long, long);
     }
-    ctx.stroke();
   } };
   ctx.save();
-  ctx.beginPath(); ctx.rect(x, y, w, h); ctx.rect(b.x, b.y, b.w, b.h); ctx.clip('evenodd');
+  ctx.beginPath(); ctx.rect(x, y, w, h); ctx.rect(b.x, b.y, b.w, b.h);
+  if (view.roof) traceShape(ctx, view.roof);
+  ctx.clip('evenodd');
   drops(0, 1);
   // Giọt bắn tung trên sân, vỉa hè và mặt đường.
-  if (!drizzle) { ctx.fillStyle = 'rgba(236,246,252,.8)'; for (let i = 0; i < 90; i++) {
+  if (!drizzle) { ctx.fillStyle = 'rgba(236,246,252,.8)'; for (let i = 0; i < 90 * power; i++) {
     const beat = time * 2.4 + i * 0.37, t = frac(beat), n = Math.floor(beat), sx = x + hash2(i, n) * w, sy = 470 + hash2(n, i + 3) * 380;
     for (const s of [-1, 1]) ctx.fillRect(Math.round((sx + s * (1 + t * 3)) * 2) / 2, Math.round((sy - Math.sin(t * Math.PI) * 3) * 2) / 2, 1, 1);
   } }
   ctx.restore();
   ctx.save(); ctx.beginPath(); ctx.rect(b.x, b.y, b.w, b.h); ctx.clip(); ctx.globalAlpha = 0.5; drops(0, 4); ctx.restore();
-  ctx.fillStyle = sunny ? 'rgba(255,240,184,.1)' : drizzle ? 'rgba(222,230,236,.16)' : 'rgba(66,84,116,.15)';
-  ctx.fillRect(x, y, w, h);
+  ctx.globalAlpha = power; ctx.fillStyle = sunny ? 'rgba(255,240,184,.1)' : drizzle ? 'rgba(222,230,236,.16)' : 'rgba(66,84,116,.15)';
+  ctx.fillRect(x, y, w, h); ctx.globalAlpha = 1;
 }
 
 /** Đốm đá nảy trên sân rồi nằm lại, tan dần. */
@@ -178,11 +186,11 @@ function hail(ctx: CanvasRenderingContext2D, strength: number, falling: boolean,
 }
 
 /** Hiệu ứng trời phủ lên cảnh. Vẽ theo tọa độ thế giới để không trôi khi kéo camera. */
-export function drawWeather(ctx: CanvasRenderingContext2D, weather: Weather, now: Phenomena, minute: number, time: number, month: number, view: Scene): void {
+export function drawWeather(ctx: CanvasRenderingContext2D, weather: Weather, now: Phenomena, minute: number, time: number, view: Scene, wind: Wind): void {
   const { x, y, w, h, building: b } = view, on = (id: Parameters<Phenomena['get']>[0]): number => now.get(id) ?? 0, raining = isRaining(weather, minute);
   /** Gió và lá chỉ bay ngoài trời, không lọt vào các phòng đang mở vách. */
   const outside = (draw: () => void): void => { ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.rect(b.x, b.y, b.w, b.h); ctx.clip('evenodd'); draw(); ctx.restore(); };
-  if (raining) rainfall(ctx, weather, on('mua_bong_may') > 0, time, view);
+  if (raining) rainfall(ctx, weather, rainPower(weather, minute), on('mua_bong_may') > 0, time, view, wind);
   if (on('mua_da') > 0) hail(ctx, on('mua_da'), raining && on('mua_da') > 0.55, time, view);
   if (on('gio_bao') > 0) outside(() => { streaks(ctx, 22, 0.9, '#eef4f8', view, time); flyingLeaves(ctx, 30, 0.55, 0.5, ['#5f8a4a', '#8a9a4a', '#7a5a3a', '#4d7340'], view, time); });
   if (on('sam_set') > 0) { const { power } = flashAt(time); if (power > 0.05) { ctx.fillStyle = `rgba(240,244,255,${0.24 * power * on('sam_set')})`; ctx.fillRect(x, y, w, h); } }
@@ -199,13 +207,11 @@ export function drawWeather(ctx: CanvasRenderingContext2D, weather: Weather, now
   if (on('gio_lao') > 0) { ctx.fillStyle = `rgba(238,186,110,${0.1 * on('gio_lao')})`; ctx.fillRect(x, y, w, h); outside(() => streaks(ctx, 11, 0.26, '#f0cf98', view, time)); }
   if (on('nang_nong') > 0) {
     // Hơi nóng lượn sóng trên mặt sân và mặt đường.
-    ctx.strokeStyle = `rgba(255,252,238,${0.4 * on('nang_nong')})`; ctx.lineWidth = 1;
+    ctx.fillStyle = `rgba(255,252,238,${0.4 * on('nang_nong')})`;
     for (const [i, line] of [478, 520, 566, 612, 658, 716, 760, 790, 822].entries()) {
       if (line < y || line > y + h) continue;
       const to = line > 705 ? x + w : Math.min(b.x - 6, x + w), phase = time * 3 + i * 1.7;
-      ctx.beginPath();
-      for (let u = Math.max(0, Math.floor(x / 90)) * 90 + (i % 3) * 30; u < to; u += 90) for (let k = 0; k <= 46; k += 3) { const vy = line + Math.sin(k / 5 + phase) * 1.6 - frac(time * 0.4 + i * 0.3) * 7; if (k === 0) ctx.moveTo(u, vy); else if (u + k < to) ctx.lineTo(u + k, vy); }
-      ctx.stroke();
+      for (let u = Math.max(0, Math.floor(x / 90)) * 90 + (i % 3) * 30; u < to; u += 90) for (let n = 0; n <= 46 && u + n < to; n += 4) ctx.fillRect(u + n, Math.round(line + Math.sin(n / 5 + phase) * 1.6 - frac(time * 0.4 + i * 0.3) * 7), 4, 1);
     }
   }
   if (on('nom_am') > 0) {
@@ -218,11 +224,6 @@ export function drawWeather(ctx: CanvasRenderingContext2D, weather: Weather, now
     }
   }
   if (raining) return;
-  if (month >= 9 && month <= 11) for (let i = 0; i < 16; i++) {
-    const t = frac(time * (0.05 + (i % 4) * 0.014) + i * 0.131);
-    ctx.fillStyle = ['#d98a3a', '#c4622f', '#e3b04b'][i % 3] ?? '#d98a3a';
-    ctx.fillRect(Math.round(150 + ((i * 67) % 560) + Math.sin(time * 1.6 + i) * 12 + t * 50), Math.round(410 + t * 280), 3, i % 2 ? 2 : 1);
-  }
   if ((weather.kind === 'nang_diu' || weather.kind === 'nang_gat') && fog < 0.3 && minute > 390 && minute < 1010) {
     // Vệt nắng xiên qua sân, đậm hơn vào hôm nắng gắt.
     const strength = (weather.kind === 'nang_gat' ? 0.13 : 0.07) * Math.min(1, (minute - 390) / 60, (1010 - minute) / 60);
@@ -244,5 +245,5 @@ export function drawBreath(ctx: CanvasRenderingContext2D, x: number, y: number, 
   if (t > 0.6) return;
   const k = t / 0.6;
   ctx.fillStyle = `rgba(255,255,255,${0.7 * (1 - k)})`;
-  for (const [dx, dy, r] of [[0, 0, 2.2], [3.4, -1.4, 1.7], [-2.6, -1, 1.5]] as const) { ctx.beginPath(); ctx.ellipse(x + facing * (10 + k * 9 + dx), y - 35 - k * 5 + dy, r + k * 2, (r + k * 2) * 0.75, 0, 0, Math.PI * 2); ctx.fill(); }
+  for (const [dx, dy, r] of [[0, 0, 2.2], [3.4, -1.4, 1.7], [-2.6, -1, 1.5]] as const) { pixelDisc(ctx, x + facing * (10 + k * 9 + dx), y - 35 - k * 5 + dy, r + k * 2, (r + k * 2) * 0.75); }
 }

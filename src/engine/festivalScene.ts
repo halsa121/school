@@ -10,7 +10,7 @@ import { isRaining, weatherToday } from './weather';
 
 /** Món cầm trên tay trong ngày hội. */
 export type FestProp = 'den_cam_tay' | 'bang_dap_an' | 'bo_hoa' | 'may_anh';
-export interface ShowSpot { id: string; x: number; y: number; pose: Pose; facing: 1 | -1; prop?: FestProp; costume?: Costume; /** Ngồi ghế nhựa; cầm biển lớp nào. */ stool?: true; sign?: ClassId }
+export interface ShowSpot { id: string; x: number; y: number; pose: Pose; facing: 1 | -1; prop?: FestProp; costume?: Costume; /** Ngồi ghế nhựa; cầm biển lớp nào. */ stool?: true; /** Thầy cô ngồi ghế gỗ. */ chair?: true; sign?: ClassId }
 export interface ShowCast {
   spots: ShowSpot[];
   /** Tám em kéo co, bốn em mỗi bên. */
@@ -52,7 +52,8 @@ export function castShow(state: Pick<SchoolState, 'date' | 'officers' | 'place' 
       spots.push({ ...at, pose: seat ?? (sign ? 'idle' : held ? 'hold_up' : poses[i % poses.length] as Pose), facing: at.x < look ? 1 : -1, ...(held ? { prop } : {}), ...(sign ? { sign } : {}), ...(seat ? { stool: true as const } : {}) });
     });
   };
-  const staff = (n: number, x: number, y: number, prop?: FestProp) => teachers.slice(0, n).forEach((t, i) => spots.push({ id: t.id, x: x + i * 19, y: y + (i % 2) * 5, pose: i % 3 === 1 ? 'talk' : 'idle', facing: 1, ...(prop ? { prop } : {}) }));
+  /** Thầy cô ngồi ghế gỗ thành một hàng xem các em. */
+  const staff = (n: number, x: number, y: number, from = 0) => teachers.slice(from, from + n).forEach((t, i) => spots.push({ id: t.id, x: x + i * 24, y, pose: 'sit_side', facing: 1, chair: true }));
   let tug: ShowCast['tug'] = null;
 
   switch (kind) {
@@ -61,7 +62,7 @@ export function castShow(state: Pick<SchoolState, 'date' | 'officers' | 'place' 
       const team = take(6, [...turnClass].sort((a, b) => Number(b.traits.some((t) => ARTISTS.includes(t))) - Number(a.traits.some((t) => ARTISTS.includes(t)))));
       const order = [2, 3, 1, 4, 0, 5];
       team.forEach((s, i) => { const slot = order[i] ?? i; spots.push({ id: s.id, x: 288 + slot * 19, y: 465 + (slot % 2) * 3, pose: i === 0 ? 'talk' : i % 2 ? 'cheer' : 'wave', facing: slot < 3 ? 1 : -1 }); });
-      staff(5, 154, 506, 'bo_hoa');
+      staff(5, 132, 506);
       // Khán giả ngồi ghế nhựa theo lớp, nhìn lên sân khấu; trường nhỏ thì tụm lại phía trước.
       const fans = Math.min(120, Math.ceil(queue.length * 0.7)), wide = fans > 40, all = fans > 80;
       crowd(fans, { x: all ? 50 : wide ? 110 : 206, y: 528, w: all ? 740 : wide ? 500 : 260, gapX: 19, gapY: 15, depth: wide ? 8 : 5 }, 336, { seat: 'sit_back' });
@@ -69,6 +70,7 @@ export function castShow(state: Pick<SchoolState, 'date' | 'officers' | 'place' 
     }
     case 'keo_co': {
       const players = take(8);
+      staff(3, 150, 508);
       if (players.length === 8) tug = { ...TUG, players: players.map((s) => s.id) };
       crowd(Math.min(56, Math.ceil(queue.length * 0.5)), { x: 416, y: 498, w: 290, gapX: 20, gapY: 12, depth: 4, front: 'duoi' }, TUG.x);
       take(4).forEach((s, i) => spots.push({ id: s.id, x: 232 + i * 27, y: 520 + (i % 2) * 3, pose: i < 2 ? 'sit_floor' : 'talk', facing: i % 2 ? -1 : 1 }));
@@ -78,7 +80,7 @@ export function castShow(state: Pick<SchoolState, 'date' | 'officers' | 'place' 
       const band = bandOn(state), lantern = state.date.slice(5, 7) === '09' || state.date.slice(5, 7) === '10';
       if (band) take(1).forEach((s) => spots.push({ id: s.id, ...band.drum, pose: 'drum', facing: 1 }));
       if (band?.cymbal) for (const s of take(1)) spots.push({ id: s.id, ...band.cymbal, pose: 'cymbal', facing: 1 });
-      staff(3, 180, 512);
+      staff(3, 168, 512);
       crowd(Math.min(75, Math.ceil(queue.length * 0.7)), { x: 422, y: 478, w: 280, gapX: 20, gapY: 11, depth: 6, front: 'duoi' }, LION.x, lantern ? { prop: 'den_cam_tay' } : {});
       break;
     }
@@ -87,6 +89,7 @@ export function castShow(state: Pick<SchoolState, 'date' | 'officers' | 'place' 
       const players = Array.from({ length: 28 }, (_, i) => take(1, classes[i % Math.max(1, classes.length)]?.[1] ?? [])[0] ?? take(1)[0]).filter((s) => s !== undefined).sort((a, b) => compareClass(a.classId ?? '10A1', b.classId ?? '10A1'));
       players.forEach((s, i) => spots.push({ id: s.id, x: 470 + Math.floor(i / 4) * 33, y: 508 + (i % 4) * 24, pose: 'sit_side', facing: -1, prop: 'bang_dap_an', stool: true }));
       teachers.slice(0, 1).forEach((t) => spots.push({ id: t.id, x: 428, y: 500, pose: 'teach', facing: 1 }));
+      staff(3, 328, 500, 1);
       crowd(Math.min(60, queue.length), { x: 162, y: 530, w: 262, gapX: 20, gapY: 14, depth: 6 }, 540, { seat: 'sit_side' });
       break;
     }

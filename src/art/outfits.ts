@@ -5,11 +5,13 @@ import { DEFAULT_UNIFORMS, uniformHex } from '../data/uniforms';
 import { bow } from './hair';
 import { gloveOf } from './staffGear';
 import { tailoredDetails, tailoredLook } from './tailoredArt';
-import { CHARCOAL, DENIM, HAIR, LEATHER, SCHOOL, SHOES_DARK, SHOES_WHITE, SKIN, WHITE, cloth, flat, paletteHex, tone, tube, weave, type Skin } from './materials';
+import { CHARCOAL, DENIM, HAIR, LEATHER, SCHOOL, SHOES_DARK, SHOES_WHITE, SKIN, WHITE, cloth, flat, paletteHex, shades, tone, tube, weave, type Skin } from './materials';
 import { mixHex, type Fill, type Hex, type Px, type Ramp } from './px';
 
 /** Trang phục có thể mặc lên người: đồng phục, đồ theo hoạt động và đồ của nhân viên. */
-export type Costume = Outfit | ActivityOutfit | WinterOutfit | SchoolOutfit | TailoredId | 'bao_ve' | 'co_can_tin';
+export type Costume = Outfit | ActivityOutfit | WinterOutfit | SchoolOutfit | TailoredId | 'bao_ve' | 'co_can_tin' | 'ngu_ktx';
+/** Áo mưa trùm cả người, vẽ thành một tấm cánh dơi. */
+export const isRaincoat = (costume: Costume): boolean => costume === 'bh_ao_mua' || costume === 'bv_ao_mua';
 
 export interface Look {
   skin: Skin; hair: Ramp; top: Ramp; sleeve: Ramp; bottom: Ramp; shoes: Ramp;
@@ -37,6 +39,12 @@ export interface Look {
   belt?: true;
   /** Đi ủng cao su. */
   boots?: true;
+  /** Vai người lớn rộng thêm mỗi bên. */
+  broad: number;
+  /** Dép lê: chân trần, quai màu. */
+  slippers?: Hex;
+  /** Băng đỏ trên bắp tay trái của Đội Xung kích. */
+  band?: true;
 }
 
 const KNITTED: ReadonlySet<Costume> = new Set<Costume>(['gile_len', 'cardigan', 'dong_len', 'dong_gile', 'dong_phao', 'dong_gio']);
@@ -44,19 +52,22 @@ const KNITTED: ReadonlySet<Costume> = new Set<Costume>(['gile_len', 'cardigan', 
 const TUCKED: ReadonlySet<Costume> = new Set<Costume>(['so_mi_quan_tay', 'so_mi_xanh', 'gv_so_mi', 'bao_ve', 'ao_doan']);
 /** Kiểu may của cả bộ, tính sau khi đã biết đang mặc gì. */
 export function lookOf(a: Appearance, costume: Costume, seed: number): Look {
-  const look = dress(a, costume, seed), wear = a.uniform ?? DEFAULT_UNIFORMS, winter = costume === 'dp_mua_dong' ? wear.winter.top : null;
+  const drawn = dress(a, costume, seed), rain = isRaincoat(costume) ? (RAINCOATS[costume === 'bv_ao_mua' ? 0 : seed % 3] as Ramp) : null, look: Look = rain ? { ...drawn, top: rain, sleeve: rain, longSleeve: true, loose: 0.4, outer: true } : drawn, wear = a.uniform ?? DEFAULT_UNIFORMS, winter = costume === 'dp_mua_dong' ? wear.winter.top : null;
   const shirt = costume === 'dp_chinh_khoa' && (wear.main.top === 'so_mi' || wear.main.top === 'vien_co');
-  return { ...look, ...(a.gear?.includes('ung') ? { boots: true as const, shoes: BOOT } : {}), ...(KNITTED.has(costume) || winter === 'gile_len' || winter === 'ao_len' || winter === 'ao_phao' ? { knit: true as const } : {}), ...(look.legs !== 'vay' && (shirt || TUCKED.has(costume)) ? { belt: true as const } : {}) };
+  return { ...look, ...(look.tall > 0 ? { broad: 0.5 } : {}), ...(a.gear?.includes('bang_xung_kich') ? { band: true as const } : {}), ...(a.gear?.includes('ung') ? { boots: true as const, shoes: BOOT } : {}), ...(KNITTED.has(costume) || winter === 'gile_len' || winter === 'ao_len' || winter === 'ao_phao' ? { knit: true as const } : {}), ...(look.legs !== 'vay' && (shirt || TUCKED.has(costume)) ? { belt: true as const } : {}) };
 }
 
-const NAVY_KNIT = cloth(0x3f5688), BEIGE_KNIT = cloth(0xd8b88e), NAVY_WOOL = cloth(0x33466f), WINE = cloth(0x8f3445), GREY_WOOL = cloth(0x8d93a3);
-const SKY = cloth(0xa9cdee), HUE_PURPLE = cloth(0x9a74bd), WIND_BLUE = cloth(0x3d74bd), BOMBER = cloth(0x3a5a4e), CREAM = cloth(0xf0e4cc);
-const OLIVE = cloth(0x7c8852), UNION = cloth(0x3a6cc0), CLASS_TEE = cloth(0x4fae9d), JERSEY = cloth(0xd9534a), VOVINAM = cloth(0x4a8fd0), PE_BLUE = cloth(0x4a83c4), PE_PANTS = cloth(0x35528a);
-const FLEECE = cloth(0x2f5fa3), GREY_VEST = cloth(0x55617d), PUFFER = cloth(0x34507f), PUFFER_RED = cloth(0xb0413f), PUFFER_MINT = cloth(0x5fa99a), PUFFER_CAMEL = cloth(0xc89a62), TURTLENECK = cloth(0xeadfc8), WOOL_SKIRT = cloth(0x4a5670), TIGHTS = cloth(0x3b3a49);
+export const RAINCOATS: readonly Ramp[] = [shades(0x84b8de, 0x3d7eb8, 0x2a5a8a, 0x19385c), shades(0xf6bdb4, 0xe29189, 0xb26468, 0x6b3340), shades(0xfbe08e, 0xe5b742, 0xb3853a, 0x634420)];
+const PAJAMAS: readonly (readonly [Ramp, Hex])[] = [[shades(0xb9d3e0, 0x89adc4, 0x64859f, 0x3b5268), 0xfaf7f0], [shades(0xf7d6d9, 0xe8b5bd, 0xbd8593, 0x744a5a), 0xfaf7f0], [shades(0xf8f2e2, 0xeae0ca, 0xbfae95, 0x746352), 0xb38354]];
+const NAVY_KNIT = cloth(0x3f5688), BEIGE_KNIT = cloth(0xd8b88e), NAVY_WOOL = shades(0x4f628a, 0x334163, 0x222b47, 0x151a2e), WINE = shades(0xa84752, 0x7a2a37, 0x521b29, 0x330f1a), GREY_WOOL = cloth(0x8d93a3);
+const SKY = cloth(0xa9cdee), HUE_PURPLE = cloth(0x9a74bd), WIND_BLUE = shades(0x6da5d9, 0x3e73ae, 0x2a4d80, 0x192f52), BOMBER = cloth(0x3a5a4e), CREAM = cloth(0xf0e4cc);
+const OLIVE = shades(0x919c6d, 0x657249, 0x444f33, 0x27301e), UNION = shades(0x5b9bd5, 0x2e6da8, 0x1d4978, 0x112a4a), CLASS_TEE = cloth(0x4fae9d), JERSEY = cloth(0xd9534a), VOVINAM = cloth(0x4a8fd0), PE_BLUE = shades(0x6da5d9, 0x3e73ae, 0x2a4d80, 0x192f52), PE_PANTS = shades(0x4f628a, 0x334163, 0x222b47, 0x151a2e);
+const FLEECE = shades(0x6da5d9, 0x3e73ae, 0x2a4d80, 0x192f52), GREY_VEST = cloth(0x55617d), PUFFER = cloth(0x34507f), PUFFER_RED = cloth(0xb0413f), PUFFER_MINT = cloth(0x5fa99a), PUFFER_CAMEL = cloth(0xc89a62), TURTLENECK = cloth(0xeadfc8), WOOL_SKIRT = cloth(0x4a5670), TIGHTS = cloth(0x3b3a49);
 const PUFFERS: readonly Ramp[] = [PUFFER, PUFFER_RED, PUFFER_MINT, PUFFER_CAMEL];
 const WOOLS: readonly Ramp[] = [0xc8463f, 0x3f6fb0, 0xe3b04b, 0x4f8f74, 0xe9e2d2, 0x8a5f9c].map(cloth);
 /** Màu len của khăn, mũ, găng: một người dùng cả bộ cùng màu. */
 export const woolOf = (seed: number): Ramp => WOOLS[seed % WOOLS.length] as Ramp;
+const GUARD = shades(0x5c7da6, 0x35527a, 0x223657, 0x142138);
 const BOOT = cloth(0x2f7454);
 const SOCKS_NAVY = cloth(0x3a4a70);
 const HOODIES: readonly Ramp[] = [0xc9b3e0, 0xf0b9c2, 0xa9cfd8, 0xd9d4c8, 0x9fb4d6].map(cloth);
@@ -64,7 +75,7 @@ export const hoodieOf = (seed: number): Ramp => HOODIES[seed % HOODIES.length] a
 
 /** Vải theo màu đã chọn cho đồng phục; mỗi màu chỉ pha một lần. */
 const DYES = new Map<Hex, Ramp>();
-const dye = (hex: Hex): Ramp => { let ramp = DYES.get(hex); if (!ramp) DYES.set(hex, (ramp = hex === uniformHex('trang') ? WHITE : cloth(hex))); return ramp; };
+const dye = (hex: Hex): Ramp => { let ramp = DYES.get(hex); if (!ramp) DYES.set(hex, (ramp = hex === uniformHex('trang') ? WHITE : hex === uniformHex('xanh_than') ? SCHOOL : hex === uniformHex('xanh_bien') ? WIND_BLUE : hex === uniformHex('do_do') ? WINE : cloth(hex))); return ramp; };
 
 /** Quần hoặc váy đã chọn, tính ra dáng và vải. */
 function bottomLook(kind: BoyBottom | GirlBottom | SportBottom, hex: Hex): Partial<Look> {
@@ -72,7 +83,7 @@ function bottomLook(kind: BoyBottom | GirlBottom | SportBottom, hex: Hex): Parti
   switch (kind) {
     case 'vay_xep_ly': return { legs: 'vay', bottom: ramp };
     case 'vay_dai': return { legs: 'vay', bottom: ramp, hem: 5 };
-    case 'vay_caro': case 'quan_ke': return { ...(kind === 'vay_caro' ? { legs: 'vay' as const } : {}), bottom: ramp, plaid: [mixHex(hex, 0x1d2338, 0.45), mixHex(hex, 0xffffff, 0.5)] };
+    case 'vay_caro': case 'quan_ke': return { ...(kind === 'vay_caro' ? { legs: 'vay' as const } : {}), bottom: ramp, plaid: [mixHex(hex, 0x1d2338, 0.45), mixHex(hex, 0xfaf7f0, 0.5)] };
     case 'quan_lung': return { legs: 'dui', bottom: ramp };
     case 'quan_suong': return { bottom: ramp, flare: 1.4 };
     case 'quan_soc': return { bottom: ramp, flare: 0.5, stripe: hex === uniformHex('trang') ? 0x9aa6b8 : 0xe4e7eb };
@@ -84,7 +95,7 @@ function dress(a: Appearance, costume: Costume, seed: number): Look {
   const girl = a.gender === 'nu', rubber = gloveOf(a.gear);
   const base: Look = {
     skin: SKIN[a.skin], hair: HAIR[a.hairColor], top: WHITE, sleeve: WHITE, bottom: SCHOOL,
-    shoes: a.accessories.includes('giay_trang') ? SHOES_WHITE : SHOES_DARK, dress: false, tall: 0, longSleeve: false, flare: 0.3,
+    shoes: a.accessories.includes('giay_trang') ? SHOES_WHITE : SHOES_DARK, dress: false, tall: 0, broad: 0, longSleeve: false, flare: 0.3,
     legs: 'quan', outer: false, loose: 0, socks: WHITE, ...(rubber ? { gloves: cloth(rubber) } : a.accessories.includes('gang_tay') ? { gloves: woolOf(seed) } : {}),
   };
   const color = cloth(paletteHex(a.outfitColor));
@@ -136,11 +147,12 @@ function dress(a: Appearance, costume: Costume, seed: number): Look {
     case 'ao_lop': return { ...base, top: CLASS_TEE, sleeve: CLASS_TEE, outer: true, loose: 1, bottom: DENIM, shoes: SHOES_WHITE };
     case 'ao_clb': return { ...base, top: JERSEY, sleeve: JERSEY, cuff: 0xfcfcfb, outer: true, legs: 'dui', bottom: WHITE, socks: JERSEY, shoes: SHOES_WHITE };
     case 'vo_phuc': return { ...base, top: VOVINAM, sleeve: VOVINAM, longSleeve: true, outer: true, loose: 0.8, bottom: VOVINAM, flare: 1.4 };
-    case 'gv_so_mi': return { ...base, top: color, sleeve: color, bottom: CHARCOAL, shoes: LEATHER, tall: 3, longSleeve: true, flare: 0.6 };
-    case 'gv_ao_dai': return { ...base, top: color, sleeve: color, bottom: WHITE, shoes: LEATHER, dress: true, tall: 3, longSleeve: true };
-    case 'gv_vest': return { ...base, top: CHARCOAL, sleeve: CHARCOAL, bottom: CHARCOAL, shoes: LEATHER, tall: 3, longSleeve: true, flare: 0.6, outer: true };
-    case 'gv_the_thao': return { ...base, top: color, sleeve: color, bottom: DENIM, shoes: SHOES_WHITE, tall: 3, longSleeve: true, flare: 0.8, outer: true };
-    case 'bao_ve': return { ...base, top: cloth(0x7fb2dc), sleeve: cloth(0x7fb2dc), tall: 3, flare: 0.6 };
+    case 'gv_so_mi': return { ...base, top: color, sleeve: color, bottom: CHARCOAL, shoes: LEATHER, tall: 2, longSleeve: true, flare: 0.6 };
+    case 'gv_ao_dai': return { ...base, top: color, sleeve: color, bottom: WHITE, shoes: LEATHER, dress: true, tall: 2, longSleeve: true };
+    case 'gv_vest': return { ...base, top: CHARCOAL, sleeve: CHARCOAL, bottom: CHARCOAL, shoes: LEATHER, tall: 2, longSleeve: true, flare: 0.6, outer: true };
+    case 'gv_the_thao': return { ...base, top: color, sleeve: color, bottom: DENIM, shoes: SHOES_WHITE, tall: 2, longSleeve: true, flare: 0.8, outer: true };
+    case 'ngu_ktx': { const [suit, trim] = PAJAMAS[seed % PAJAMAS.length] as readonly [Ramp, Hex]; return { ...base, top: suit, sleeve: suit, bottom: suit, longSleeve: seed % 2 === 0, outer: true, loose: 0.6, flare: 1, cuff: trim, slippers: [0x82bda2, 0xe29189, 0x6da5d9][seed % 3] as Hex }; }
+    case 'bao_ve': return { ...base, top: GUARD, sleeve: GUARD, tall: 2, flare: 0.6 };
     case 'co_can_tin': return { ...base, top: cloth(0xe78c9d), sleeve: cloth(0xe78c9d), bottom: DENIM };
   }
 }
@@ -170,10 +182,19 @@ export function arm(px: Px, look: Look, sx: number, sy: number, hx: number, hy: 
       if (cuff !== undefined) tube(p, wx, wy, 5, wx, wy + 0.5, 5, cuff); else if (!look.knit) tube(p, wx, wy, 5 + look.loose, wx, wy + 0.4, 5 + look.loose, tone(sleeve, sleeve === WHITE ? 3 : 2.4));
     }
   });
+  if (look.band && far) {
+    const [bx, by] = [sx + (ex - sx) * 0.62, sy + (ey - sy) * 0.62];
+    px.rect(bx - 2, by - 1, 5, 3, 0xd43b34); px.rect(bx - 2, by - 1, 5, 1, 0xf26e57); px.rect(bx - 2, by + 2, 5, 1, 0x99212b); px.dot(bx + 1, by, 0xfbe997);
+  }
 }
 
 export function shoe(px: Px, look: Look, x: number, y: number, w: number): void {
   const { shoes } = look;
+  if (look.slippers !== undefined) {
+    px.part(look.skin.line, (p) => { p.rect(x + 1, y - 2, w - 2, 2, look.skin.base); p.rect(x, y, w, 1, mixHex(look.slippers as Hex, 0x2a2140, 0.35)); });
+    px.rect(x + 2, y - 2, 3, 2, look.slippers);
+    return;
+  }
   if (look.boots) px.part(0x1f4a3a, (p) => p.rect(x, y - 9, w - 1, 8, (u) => (u < x + 1 ? 0x3f8f68 : 0x2f7454)));
   px.part(shoes[0] as Hex, (p) => {
     p.rect(x, y - 2, w, 2, (u, v) => tone(shoes, (v < y - 1 ? 3.4 : 2.4) + (u > x + 2 && u < x + w - 1 ? 1.6 : 0)));
@@ -233,7 +254,7 @@ export function skirtFill(look: Look, x0: number, y0: number): Fill {
 }
 
 export function standingSkirt(px: Px, look: Look, hx: number, hipY: number, swing: number): void {
-  const sw = swing * 1.6, wide = 7.2 + Math.abs(swing) * 1.4, hem = hipY + 8 + (look.hem ?? 0);
+  const sw = swing * 1.6, wide = 7.2 + Math.abs(swing) * 1.4, hem = hipY + 6 + (look.hem ? Math.max(1, look.hem - 2) : 0);
   px.part(look.bottom[0] as Hex, (p) => p.poly([[hx - 4.6, hipY - 3], [hx + 5.6, hipY - 3], [hx + 6.6, hipY], [hx + wide + sw, hem - 1], [hx + wide - 1 + sw, hem], [hx - wide + 1 + sw, hem], [hx - wide + 0.4 + sw, hem - 1], [hx - 5.6, hipY]], skirtFill(look, hx, hipY)));
   // Cạp váy, và đường may gấu.
   px.rect(hx - 4, hipY - 3, 10, 1, tone(look.bottom, 1)); px.rect(hx - 4, hipY - 2, 10, 1, tone(look.bottom, 4.4));
@@ -340,7 +361,7 @@ export function garmentDetails(px: Px, t: Torso): void {
   const tie = (length: number) => {
     const color = trim;
     if (a.gender === 'nu') bow(px, hx + 1, neckY + 2, color);
-    else { px.rect(hx + 1, neckY + 1, 1, length, color); px.dot(hx + 1, neckY + 1, mixHex(color, 0xffffff, 0.3)); if (length > 6) px.rect(hx + 1, neckY + length - 1, 2, 2, mixHex(color, 0x2a2140, 0.3)); }
+    else { px.rect(hx + 1, neckY + 1, 1, length, color); px.dot(hx + 1, neckY + 1, mixHex(color, 0xfaf7f0, 0.3)); if (length > 6) px.rect(hx + 1, neckY + length - 1, 2, 2, mixHex(color, 0x2a2140, 0.3)); }
   };
   /** Cổ vuông thủy thủ viền trắng. */
   const sailor = (color: Hex) => {
@@ -350,9 +371,15 @@ export function garmentDetails(px: Px, t: Torso): void {
   const poloCollar = (color: Hex) => { px.poly([[hx - 3, neckY], [hx + 5, neckY], [hx + 1, neckY + 4]], color); px.poly([[hx - 1, neckY], [hx + 3, neckY], [hx + 1, neckY + 2.6]], look.skin.shade); };
   const badge = (x: number, y: number) => { px.rect(x, y, 2, 3, uniformHex(wear.main.badge)); px.dot(x, y, 0xf7e2a0); };
   switch (costume) {
+    case 'ngu_ktx': {
+      // Cổ bẻ mềm, hàng cúc, túi ngực và vài chấm hoa nhỏ.
+      const trim = look.cuff as Hex; placket(); collar(tone(c, 6), true, trim); px.rect(hx + 3, neckY + 5, 3, 1, trim);
+      for (const [x, y] of [[-3, 6], [-2, 10], [4, 9]] as const) px.dot(hx + x, neckY + y, trim);
+      break;
+    }
     case 'dp_chinh_khoa':
       if (school === 'vien_co') { placket(); collar(tone(c, 6), true, trim); tie(9); }
-      else if (school === 'thuy_thu') { sailor(trim); if (a.gender === 'nu') bow(px, hx + 1, neckY + 7, mixHex(trim, 0xffffff, 0.25)); else px.rect(hx + 1, neckY + 6, 1, 5, trim); }
+      else if (school === 'thuy_thu') { sailor(trim); if (a.gender === 'nu') bow(px, hx + 1, neckY + 7, mixHex(trim, 0xfaf7f0, 0.25)); else px.rect(hx + 1, neckY + 6, 1, 5, trim); }
       else if (school === 'polo') { poloCollar(trim); px.rect(hx + 1, neckY + 3, 1, 3, trim); }
       else if (school === 'gile') { vNeck(px, t, 6, trim); if (a.gender === 'nu') bow(px, hx + 1, neckY + 2, trim); else px.rect(hx + 1, neckY + 1, 1, 5, trim); }
       else { placket(); collar(tone(c, 6)); }

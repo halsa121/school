@@ -209,7 +209,7 @@ const ART: Readonly<Record<SightId, SightArt>> = {
   } },
 };
 export const sightArt = (id: SightId): SightArt => ART[id];
-export const paintSight = (id: SightId, frame = 0): Px => { const { w, h, draw } = ART[id]; return object(w, h, (p) => draw(p, frame), { line: 0.6 }); };
+export const paintSight = (id: SightId, frame = 0): Px => { const { w, h, draw } = ART[id]; return object(w, h, (p) => draw(p, frame)); };
 
 /** Quét vôi trắng một khoảng thân cây sát gốc: chỉ đổi màu những điểm ảnh vỏ cây. */
 export function whitewash(px: Px, foot: number, tall: number): Px {
@@ -218,6 +218,17 @@ export function whitewash(px: Px, foot: number, tall: number): Px {
     const r = v & 255, g = (v >> 8) & 255, b = (v >> 16) & 255; if (r <= g + 6 || g < b || r - b < 18) continue;
     const light = Math.min(1, 0.62 + ((r + g + b) / 765) * 0.62), at = (c: number) => Math.min(255, Math.round(c * light));
     px.data[i] = ((v >>> 24) << 24 | at(238) << 16 | at(246) << 8 | at(250)) >>> 0;
+  }
+  return px;
+}
+
+/** Lá theo mùa: xuân xanh non, thu đông ngả vàng cam; chỉ đổi những điểm ảnh lá xanh, giữ nguyên thân và hoa. */
+export function seasonLeaves(px: Px, ramp: Ramp, amount: number): Px {
+  for (let i = 0; i < px.data.length; i++) {
+    const v = px.data[i] ?? 0; if (!(v >>> 24)) continue;
+    const r = v & 255, g = (v >> 8) & 255, b = (v >> 16) & 255; if (g < r + 6 || g < b + 6) continue;
+    const light = (r * 0.3 + g * 0.6 + b * 0.1) / 255, to = ramp[light > 0.56 ? 0 : light > 0.42 ? 1 : light > 0.3 ? 2 : 3] as Hex, c = mixHex((r << 16) | (g << 8) | b, to, amount);
+    px.data[i] = (((v >>> 24) << 24) | ((c & 255) << 16) | (((c >> 8) & 255) << 8) | ((c >> 16) & 255)) >>> 0;
   }
   return px;
 }

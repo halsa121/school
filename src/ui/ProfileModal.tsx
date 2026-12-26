@@ -40,6 +40,7 @@ import type { ClassId, Person, ProfileNote, SchoolState, Student, Teacher, Teach
 import { formatDate } from '../utils/date';
 import { formatVND } from '../utils/format';
 import { insightText } from '../engine/insight';
+import { NEED_NAMES, needsOf, type Needs } from '../engine/needs';
 import { Modal, Portrait, StatBar, TraitTag } from './common';
 import { InfoButton } from './Info';
 
@@ -135,7 +136,7 @@ function personGuide(student: Student, school: SchoolState): GuidePage {
 
 function StudentProfile({ student, school }: { student: Student; school: SchoolState }) {
   const family = getFamilyBackground(student.family.backgroundId);
-  const now = standingOf(student), drive = driveDays(student, school.date), talent = insightText(student);
+  const needs = needsOf(school, student), now = standingOf(student), drive = driveDays(student, school.date), talent = insightText(student);
   const aid = school.level >= GAME_CONFIG.alumniNet.minLevel && (student.aidUntil ?? '') <= school.date ? aidReason(school, student) : null;
   const encourageWait = cooldownLeft(student.lastEncouragedOn, school.date, GAME_CONFIG.encourage.cooldownDays);
   const remindWait = cooldownLeft(student.lastRemindedOn, school.date, GAME_CONFIG.remind.cooldownDays);
@@ -182,6 +183,8 @@ function StudentProfile({ student, school }: { student: Student; school: SchoolS
             {student.awards.map((a) => <li key={a.date + a.title} className="good-text">{a.title}</li>)}
           </ul>
           <button type="button" className="btn btn-small" onClick={() => game.openBook(student.id)}>Mở học bạ</button>
+          <h3 className="needs-head">Nhu cầu</h3>
+          {(Object.keys(NEED_NAMES) as (keyof Needs)[]).map((key) => <StatBar key={key} label={NEED_NAMES[key]} value={Math.round(needs[key])} />)}
         </section>
         <div className="stack">
           <Friends student={student} classmates={school.students} />

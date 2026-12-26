@@ -107,8 +107,10 @@ export interface Appearance {
   bag?: { code: number; worn: boolean };
   /** Mũ nón, thẻ, khẩu trang của nhân viên. Chỉ gắn vào lúc vẽ. */
   gear?: readonly StaffGear[];
+  /** Cao thêm (hoặc thấp đi) mấy điểm ảnh so với học sinh lớp 12. Chỉ gắn vào lúc vẽ. */
+  rise?: number;
 }
-export type StaffGear = 'mu_ke_pi' | 'mu_luoi_trai' | 'luoi_trum_toc' | 'mu_y_ta' | 'non_la' | 'khau_trang' | 'the_ten' | 'gang_vang' | 'gang_trong' | 'ung' | 'kinh_lao' | 'coi' | 'mu_cu_nhan' | 'khan_dong' | 'kinh_ram';
+export type StaffGear = 'mu_ke_pi' | 'mu_luoi_trai' | 'luoi_trum_toc' | 'mu_y_ta' | 'non_la' | 'khau_trang' | 'the_ten' | 'gang_vang' | 'gang_trong' | 'ung' | 'kinh_lao' | 'coi' | 'mu_cu_nhan' | 'khan_dong' | 'kinh_ram' | 'kinh_tron' | 'bang_xung_kich' | 'mu_vai';
 
 export type EmoteKind = 'cham_than' | 'not_nhac' | 'ngu' | 'buc' | 'tim' | 'hoi';
 
@@ -1089,6 +1091,8 @@ export interface MeetingSpeaker { studentId: string; concern: ConcernId; /** Câ
 export interface ParentMeeting {
   date: ISODate;
   term: 1 | 2;
+  /** Phụ huynh gặp riêng ở phòng Hiệu trưởng, không phải họp cuối kỳ. */
+  office?: true;
   speakers: MeetingSpeaker[];
   reputation: number;
   closed: boolean;
@@ -1281,6 +1285,8 @@ export interface SchoolState {
   saturdayMorningClasses: boolean;
   /** Những tiết đổi riêng cho một tuần: lớp → ngày Thứ 2 → ô giờ. */
   weekCells: Partial<Record<ClassId, Record<ISODate, Record<number, TimetableCell>>>>;
+  /** Nếp buổi chiều và Thứ 7 đã chọn, chờ tới Thứ 2 `from` mới áp dụng. */
+  rhythm?: { from: ISODate; afternoonMode: AfternoonMode; saturdayMorningClasses: boolean };
   /** Chốt lúc mở cổng: hôm nay cả trường có nghỉ chiều không, để đổi lịch giữa ngày không làm xáo giờ giấc. */
   dayFree?: { date: ISODate; free: boolean };
   /** 2 = khung lịch có Sinh hoạt lớp sáng Thứ 7, buổi chiều chỉ phụ đạo. */

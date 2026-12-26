@@ -1,3 +1,4 @@
+import { warmTie } from './relations';
 import { GAME_CONFIG } from '../config/gameConfig';
 import type { ClassId, FeedItem, SchoolState, Student } from '../types';
 import { scaled } from '../data/rooms';
@@ -67,7 +68,7 @@ export function admitMembers(state: SchoolState): Out {
 const roomLift = (state: SchoolState): number => 1 + scaled(GAME_CONFIG.roomEffects.unionLift, bestRoom(state, 'phong_doan')) / 100;
 const warm = (state: SchoolState, amount: (id: ClassId, mates: readonly Student[]) => { bond: number; conduct: number }): Student[] => {
   const lift = roomLift(state), by = groupByClass(state.students), gain = new Map([...by].map(([id, mates]) => { const g = amount(id, mates); return [id, { bond: g.bond * lift, conduct: g.conduct * lift }]; }));
-  return state.students.map((s) => { const g = s.classId && gain.get(s.classId); return g ? { ...s, conduct: clamp(s.conduct + g.conduct, 0, 100), friends: s.friends.map((f) => (f.affinity > 4 ? { ...f, affinity: Math.min(100, f.affinity + g.bond) } : f)) } : s; });
+  return state.students.map((s) => { const g = s.classId && gain.get(s.classId); return g ? { ...s, conduct: clamp(s.conduct + g.conduct, 0, 100), friends: s.friends.map((f) => warmTie(s.id, f, g.bond)) } : s; });
 };
 /** Mỗi tháng một lần, chiều Thứ 6 đầu tháng. */
 export function branchMeeting(state: SchoolState): Out {

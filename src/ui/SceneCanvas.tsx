@@ -6,10 +6,12 @@ import { FixedStepLoop } from '../engine/clock';
 import { visitStall } from '../engine/vendors';
 import { WORLD } from '../engine/worldLayout';
 import { clearTextCache } from '../render/assets';
-import { ZOOM_STEPS } from '../render/camera';
+import { ZOOM_LEVELS } from '../render/camera';
 import { crewName } from '../engine/crew';
 import { CampusRenderer } from '../render/campusRenderer';
 import { PLAN, planWidth } from '../engine/campusScene';
+import { gaitRate } from '../render/motion/clock';
+import { stage } from '../render/motion/stage';
 import { SchoolRenderer, type HitTarget } from '../render/schoolRenderer';
 import type { RoomTypeId, SchoolState } from '../types';
 
@@ -34,6 +36,20 @@ interface Props {
 }
 
 const DRAG_THRESHOLD = 5;
+/** Màn chuyển khu dài chừng này giây, nửa đầu khép, nửa sau mở. */
+const CURTAIN = 0.32;
+/** Màn ô vuông: từng ô lớn dần rồi nhỏ lại, lệch nhịp theo đường chéo. */
+function drawCurtain(canvas: HTMLCanvasElement, t: number): void {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const cell = Math.max(24, Math.round(canvas.width / 18 / 8) * 8), cols = Math.ceil(canvas.width / cell), rows = Math.ceil(canvas.height / cell), cover = t < 0.5 ? t * 2 : 2 - t * 2;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = '#3a4a5c';
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const late = ((t < 0.5 ? i + j : cols + rows - i - j) / (cols + rows)) * 0.5, size = Math.round((cell * Math.max(0, Math.min(1, (cover - late) / 0.5))) / 4) * 4;
+    if (size > 0) ctx.fillRect(i * cell + ((cell - size) >> 1), j * cell + ((cell - size) >> 1), size, size);
+  }
+  ctx.restore();
+}
 
 export function SceneCanvas({ actors, read, speed, onTick, interactive = false, selected = null, placing = null, onPick, campus = null, label }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -41,7 +57,9 @@ export function SceneCanvas({ actors, read, speed, onTick, interactive = false, 
   const rendererRef = useRef<SchoolRenderer | CampusRenderer | null>(null);
   const calls = useRef({ read, speed, onTick });
   calls.current = { read, speed, onTick };
-  const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const drag = useRef<{ x: number; y: number; moved: boolean; at: number; vx: number; vy: number } | null>(null);
+  /** Bấm chuyển khu: màn ô vuông khép lại trên cảnh cũ rồi mở ra ở cảnh mới. */
+  const curtain = useRef(0), first = useRef(true);
   const [step, setStep] = useState(1);
   const [tip, setTip] = useState<{ x: number; y: number; text: string } | null>(null);
 
@@ -56,13 +74,15 @@ export function SceneCanvas({ actors, read, speed, onTick, interactive = false, 
     fit();
     if (campus) { renderer.camera.fitWorld(0, planWidth); renderer.camera.x = renderer.camera.viewWidth >= 1150 ? 400 : PLAN.stairX; }
     else renderer.camera.x = renderer.camera.viewWidth >= 1150 ? 0 : interactive ? WORLD.corridorX : 90;
+    renderer.camera.y = WORLD.height;
     renderer.camera.clampToWorld();
     // Khung vẽ không tự gọi phông chữ như trang web nên phải tải trước rồi vẽ lại các biển tên.
     void Promise.all(['400 16px VT323', '400 14px "Space Mono"'].map((font) => document.fonts.load(font, 'Trường học ế 1'))).catch(() => []).then(() => { clearTextCache(); renderer.fontsReady = true; });
 
     let pending = 0;
     /** Máy vẽ không kịp thì giãn nhịp vẽ, mô phỏng vẫn chạy đủ. */
-    let cost = 0, drawnAt = 0;
+    let cost = 0, drawnAt = 0, curtainAt = performance.now() / 1000;
+    curtain.current = first.current ? 1 : 0; first.current = false;
     const loop = new FixedStepLoop(
       (dt) => {
         const live = calls.current.read();
@@ -74,15 +94,18 @@ export function SceneCanvas({ actors, read, speed, onTick, interactive = false, 
         pending = 0;
         const rate = calls.current.speed();
         loop.speedMultiplier = rate;
-        actors.animRate = rate > 2 ? 2 / rate : 1;
+        actors.animRate = rate > 0 ? gaitRate(rate) / rate : 1;
         actors.talkRate = rate > 0 ? 1 / rate : 1;
         const live = calls.current.read();
         if (!live) return;
         actors.sync(live.state, live.minute);
-        if (time - drawnAt < (cost > 40 ? 0.09 : cost > 14 ? 0.045 : cost > 9 ? 0.03 : 0)) return;
+        // Máy vẽ không kịp thì thưa nhịp vẽ nhưng mô phỏng vẫn chạy đủ.
+        if (time - drawnAt < (cost > 40 ? 0.09 : cost > 24 ? 0.045 : cost > 14 ? 0.03 : 0)) return;
         drawnAt = time;
-        const start = performance.now();
-        renderer.render(live.state, actors, live.minute, time);
+        const start = performance.now(), beat = stage.tick(time, rate);
+        if (curtain.current < 1) curtain.current = Math.min(1, curtain.current + Math.min(0.12, time - curtainAt) / CURTAIN); curtainAt = time;
+        if (curtain.current >= 0.5) renderer.render(live.state, actors, live.minute, beat);
+        if (curtain.current < 1) drawCurtain(canvas, curtain.current);
         cost = cost * 0.85 + (performance.now() - start) * 0.15;
       },
     );
@@ -131,7 +154,7 @@ export function SceneCanvas({ actors, read, speed, onTick, interactive = false, 
   };
 
   const describe = (target: HitTarget, state: SchoolState): string => {
-    if (target.type === 'person') return [...state.students, ...state.teachers].find((p) => p.id === target.id)?.fullName ?? crewName(state, target.id);
+    if (target.type === 'person') return [...state.students, ...state.teachers].find((p) => p.id === target.id)?.fullName ?? (actors.guestLooks.get(target.id)?.name || crewName(state, target.id));
     if (target.type === 'stall') return visitStall(state, target.id).name;
     if (target.type === 'sight') return getSight(target.id).name;
     if (target.type === 'dorm') return rendererRef.current instanceof CampusRenderer ? rendererRef.current.describe(target) : '';
@@ -142,7 +165,8 @@ export function SceneCanvas({ actors, read, speed, onTick, interactive = false, 
 
   const onPointerDown = (event: PointerEvent<HTMLCanvasElement>) => {
     event.currentTarget.setPointerCapture(event.pointerId);
-    drag.current = { x: event.clientX, y: event.clientY, moved: false };
+    rendererRef.current?.camera.halt();
+    drag.current = { x: event.clientX, y: event.clientY, moved: false, at: event.timeStamp, vx: 0, vy: 0 };
   };
 
   const onPointerMove = (event: PointerEvent<HTMLCanvasElement>) => {
@@ -153,7 +177,9 @@ export function SceneCanvas({ actors, read, speed, onTick, interactive = false, 
     if (start) {
       const dx = event.clientX - start.x, dy = event.clientY - start.y;
       if (!start.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
-      drag.current = { x: event.clientX, y: event.clientY, moved: true };
+      // Nhớ tốc độ tay kéo, trung bình vài lần gần nhất, để thả ra còn trớn.
+      const gap = Math.max(1, event.timeStamp - start.at) / 1000, keep = Math.exp(-gap / 0.05);
+      drag.current = { x: event.clientX, y: event.clientY, moved: true, at: event.timeStamp, vx: start.vx * keep + (dx / gap) * (1 - keep), vy: start.vy * keep + (dy / gap) * (1 - keep) };
       renderer.camera.panByScreen(dx, dy);
       renderer.hovered = null;
       setTip(null);
@@ -172,6 +198,7 @@ export function SceneCanvas({ actors, read, speed, onTick, interactive = false, 
     const start = drag.current;
     drag.current = null;
     const live = read();
+    if (start?.moved && event.timeStamp - start.at < 60 && Math.hypot(start.vx, start.vy) > 90) rendererRef.current?.camera.fling(start.vx, start.vy);
     if (!start || start.moved || !rendererRef.current || !live) return;
     const point = localPoint(event);
     const target = rendererRef.current.hitTest(point.x, point.y, live.state);
@@ -192,7 +219,7 @@ export function SceneCanvas({ actors, read, speed, onTick, interactive = false, 
     const move = moves[event.key];
     if (!move) return;
     event.preventDefault();
-    rendererRef.current?.camera.panByScreen(...move);
+    rendererRef.current?.camera.nudge(...move);
     clearHover();
   };
 
@@ -209,7 +236,7 @@ export function SceneCanvas({ actors, read, speed, onTick, interactive = false, 
       {tip && <div className="scene-tip" style={{ left: tip.x, top: tip.y }}>{tip.text}</div>}
       {interactive && (
         <div className="zoom-tools">
-          <button type="button" className="hud-btn" aria-label="Phóng to" disabled={step === ZOOM_STEPS.length - 1} onClick={() => zoom(1)}>+</button>
+          <button type="button" className="hud-btn" aria-label="Phóng to" disabled={step === ZOOM_LEVELS - 1} onClick={() => zoom(1)}>+</button>
           <button type="button" className="hud-btn" aria-label="Thu nhỏ" disabled={step === 0} onClick={() => zoom(-1)}>−</button>
         </div>
       )}

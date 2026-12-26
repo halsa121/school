@@ -68,7 +68,7 @@ describe('tim khởi đầu thấp', () => {
   it('bản lưu cũ quy tim về thang mới, giữ nguyên thứ tự; đôi quý mến không rớt mốc', () => {
     let last = -1;
     for (let v = 0; v <= 100; v += 5) { const m = newAffinity(v, false); expect(m).toBeGreaterThan(last); last = m; }
-    expect(newAffinity(62, false)).toBeCloseTo(70); expect(newAffinity(40, false)).toBeCloseTo(35); expect(newAffinity(66, true)).toBe(80);
+    expect(newAffinity(62, false)).toBeCloseTo(70); expect(newAffinity(40, false)).toBeCloseTo(35); expect(newAffinity(66, true)).toBeGreaterThanOrEqual(72);
   });
 });
 

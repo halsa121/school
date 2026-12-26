@@ -1,6 +1,6 @@
 import { shadow } from './furniture';
 import { INK, R } from './ramps';
-import { soften } from './soften';
+import { crisp } from './crisp';
 import { Px, ditherRamp, finePx, mixHex, type Hex, type Pt, type Ramp } from './px';
 
 /** Xe đạp nhìn ngang, quay mặt sang phải. Bánh chạm đất ở `BIKE_BASE`, tâm khung ở `BIKE_X`. */
@@ -31,7 +31,7 @@ export function paintBicycle(color: Hex, frame: number): Px {
   // Bàn đạp.
   const a = (frame / 8) * Math.PI * 2;
   px.line(BIKE_X + 1 - Math.cos(a) * 4, y + 2 - Math.sin(a) * 4, BIKE_X + 1 + Math.cos(a) * 4, y + 2 + Math.sin(a) * 4, 0x6b7078, 2);
-  return soften(px, { blend: 30, line: 0.7, warmth: 0.04 });
+  return crisp(px, { blend: 30 });
 }
 
 /** Xe máy tay ga có chỗ cho hai người, quay mặt sang phải. */
@@ -59,7 +59,7 @@ export function paintMoto(ramp: Ramp, frame: number): Px {
   px.path([[x + 10, b - 29], [x + 6, b - 33]], 0x6b7078, 2);
   px.path([[x + 11, b - 30], [x + 13, b - 36]], 0x8e959e); px.rect(x + 11, b - 38, 4, 3, 0xb9d3dd);
   px.ellipse(x + 15, b - 25, 2.4, 2.4, 0xfff0b8, 0xc9a873);
-  return soften(px, { line: 0.66 });
+  return crisp(px);
 }
 
 /** Xe máy điện học sinh: thân gọn, một yên, đèn tròn, giỏ trước. */
@@ -90,51 +90,10 @@ export function paintEScooter(color: Hex, frame: number): Px {
   px.path([[x + 9, b - 28], [x + 10, b - 34]], 0x8e959e); px.ellipse(x + 10, b - 36, 2, 2, 0xb9d3dd, 0x6b7078);
   px.box(x + 11, b - 27, 8, 7, (i, j) => ((i + j) % 2 ? 0xd9b98a : 0xb8925f), 0x8a6a48);
   px.ellipse(x + 13, b - 17, 2, 2, 0xfff0b8, 0xc9a873);
-  return soften(px, { line: 0.66 });
+  return crisp(px);
 }
 
-/** Xe buýt trường, đầu xe hướng sang trái để chữ trên thân luôn đọc xuôi. */
-export const BUS_W = 168;
-export const BUS_BASE = 76;
-export const BUS_WINDOWS = { x: 30, y: 21, w: 19, h: 17, step: 21, count: 6 } as const;
-export function paintBus(frame: number): Px {
-  const px = finePx(BUS_W, 82);
-  const b = BUS_BASE;
-  const paint: Ramp = [0xffe39a, 0xfbd077, 0xf2bb59, 0xdb9c45], line = 0x8a5f3c;
-  shadow(px, 84, b, 82, 4, 0.24);
-  px.part(line, (p) => {
-    p.poly([[6, 30], [10, 14], [16, 9], [158, 9], [163, 14], [163, 64], [160, 67], [6, 67], [3, 62], [3, 44]], (x, y) => ditherRamp(paint, 0.4 + (y - 10) / 26 + (x > 150 ? 0.5 : 0), x, y));
-    p.poly([[14, 13], [18, 6], [154, 6], [160, 13]], 0xfff6e2);
-  });
-  px.rect(18, 7, 134, 1, 0xffffff);
-  for (const x of [48, 100]) px.box(x, 3, 24, 4, 0xf3e4c4, line);
-  // Sọc trắng xanh dọc thân.
-  px.rect(5, 44, 157, 3, 0xfffaf0); px.rect(4, 47, 158, 3, 0x6fa3c7); px.rect(4, 50, 158, 1, 0x4f82a8);
-  // Kính lái và cửa sổ.
-  const glass = (x: number, y: number, w: number, h: number) => px.box(x, y, w, h, (i, j) => ((i - j + 200) % 17 < 4 ? 0xe4f3f7 : ditherRamp([0xb8dcea, 0x98c6da], (j - y) / h, i, j)), 0x6b5a5e);
-  px.part(0x6b5a5e, (p) => p.poly([[8, 38], [12, 17], [25, 17], [25, 38]], (i, j) => ((i + j) % 15 < 4 ? 0xe4f3f7 : 0xa9d2e2)));
-  const { x, y, w, h, step, count } = BUS_WINDOWS;
-  for (let i = 0; i < count; i++) glass(x + i * step, y - 2, w, h + 2);
-  // Đèn, cản, bánh.
-  px.ellipse(6, 56, 3, 3, 0xfff6cc, line); px.rect(161, 53, 3, 7, 0xe0685c); px.rect(2, 63, 162, 4, 0x8e8c92);
-  for (const wx of [36, 132]) {
-    px.ellipse(wx, b - 10, 13, 12, 0x6a5a5c);
-    px.ellipse(wx, b - 10, 10, 10, 0x4d4a55, 0x36333c); px.ellipse(wx, b - 10, 5, 5, R.metal[0], R.metal[3]);
-    for (let k = 0; k < 3; k++) { const a = (k / 3 + frame / 12) * Math.PI * 2; px.dot(wx + Math.cos(a) * 3, b - 10 + Math.sin(a) * 3, R.metal[4]); }
-  }
-  return soften(px, { line: 0.7 });
-}
-
-/** Biển trạm xe buýt trên vỉa hè. */
-export function paintBusStop(): Px {
-  const px = finePx(30, 66);
-  shadow(px, 15, 61, 10, 3, 0.2);
-  px.box(13, 18, 4, 43, R.steelBlue[1], INK); px.box(9, 59, 12, 4, R.stone[1], INK);
-  px.part(INK, (p) => { p.rect(4, 2, 22, 20, 0x6fa3c7); p.rect(3, 3, 24, 18, 0x6fa3c7); });
-  px.part(0x4f6f86, (p) => p.rect(8, 7, 14, 9, 0xfff3cf));
-  px.rect(10, 9, 4, 3, 0x9fc6da); px.rect(16, 9, 4, 3, 0x9fc6da); px.dot(10, 16, 0x4d4a55); px.dot(11, 16, 0x4d4a55); px.dot(18, 16, 0x4d4a55); px.dot(19, 16, 0x4d4a55);
-  return soften(px);
-}
+export * from './buses';
 
 // --- Đồ chơi giờ ra chơi ----------------------------------------------------
 

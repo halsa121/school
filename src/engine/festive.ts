@@ -10,7 +10,7 @@ import { reputationChange, withReputation } from './fame';
 import { bellsOf } from './bells';
 import { placeInfo } from './place';
 import { festivalDiscount } from './posts';
-import { dayKindFor } from './timetable';
+import { dayKindFor, talkDay } from './timetable';
 
 /** Rằm tháng Tám âm lịch theo năm dương lịch. */
 const MID_AUTUMN: Readonly<Record<number, ISODate>> = {
@@ -37,7 +37,7 @@ export function festivalsOf(year: number): FestivalDate[] {
   const fixed = (id: string) => calendar.find((e) => e.id === id)?.start ?? `${year}-09-05`;
   const days: Record<FestivalId, ISODate> = {
     khai_giang: fixed('khai_giang'), trung_thu: schoolDayBefore(MID_AUTUMN[year] ?? `${year}-09-20`), nha_giao: fixed('nha_giao'), giang_sinh: `${year}-12-24`, chuong_vang: quiz === contest ? schoolDayBefore(addDays(contest, -1)) : quiz,
-    phu_nu_vn: schoolDayBefore(`${year}-10-20`), quan_doi: schoolDayBefore(`${year}-12-22`), cho_xuan: schoolDayBefore(addDays(spring, -5)), gio_to: kings === unity ? schoolDayBefore(addDays(kings, -1)) : kings,
+    phu_nu_vn: schoolDayBefore(`${year}-10-20`), quan_doi: talkDay(String(year)), cho_xuan: schoolDayBefore(addDays(spring, -5)), gio_to: kings === unity ? schoolDayBefore(addDays(kings, -1)) : kings,
     tet: spring, phu_nu: schoolDayBefore(`${n}-03-08`), hoi_trai: fixed('hoi_trai'), thong_nhat: unity, be_giang: fixed('be_giang'),
   };
   const list = FESTIVALS_IN_YEAR.map((def): FestivalDate => ({ def, day: days[def.id], from: addDays(days[def.id], -def.before), to: def.id === 'tet' ? addDays(tet.end, 3) : addDays(days[def.id], def.after) })).sort((a, b) => a.day.localeCompare(b.day));
@@ -70,18 +70,22 @@ export function decorOn(state: FestState): { festival: FestivalDate; items: Deco
 /** Món trống trong đồ trang trí; trống chỉ được khiêng ra khi có người đánh. */
 export const DRUM = 'trong_truong_hoa';
 /** Chỗ đứng của người đánh trống và người chập chũm chọe (chỉ có khi múa lân). */
-export function bandOn(state: FestState): { drum: { x: number; y: number }; cymbal: { x: number; y: number } | null } | null {
+export function bandOn(state: FestState): { at: { x: number; base: number }; drum: { x: number; y: number }; cymbal: { x: number; y: number } | null } | null {
   const today = decorOn(state), drum = today?.items.find((d) => d.art === DRUM);
   if (!today || !drum) return null;
-  return { drum: { x: drum.x - 41, y: drum.base - 4 }, cymbal: today.festival.def.show === 'mua_lan' ? { x: drum.x - 74, y: drum.base + 2 } : null };
+  return { at: { x: drum.x, base: drum.base }, drum: { x: drum.x - 41, y: drum.base + 2 }, cymbal: today.festival.def.show === 'mua_lan' ? { x: drum.x - 74, y: drum.base + 2 } : null };
 }
 
 /** Giờ diễn ra hoạt động: ngày lễ thì sau phần nghi thức, ngày học thì sau giờ tan trường. */
-export function showAt(state: Pick<SchoolState, 'seed' | 'place' | 'date' | 'saturdayMorningClasses'>, minute: number): { kind: ShowKind; festival: FestivalDate; from: number } | null {
+export function showSpan(state: Pick<SchoolState, 'seed' | 'place' | 'date' | 'saturdayMorningClasses'>): readonly [from: number, to: number] | null {
   const festival = festivalOn(state.date);
   if (!festival?.def.show || festival.day !== state.date) return null;
-  const kind = dayKindFor(state, state.date), { recess, noon, leave } = bellsOf(state), [from, to] = kind === 'ceremony' ? [recess[1], noon] : [leave, leave + (festival.def.id === 'trung_thu' ? 135 : 75)];
-  return minute >= from && minute < to ? { kind: festival.def.show, festival, from } : null;
+  const { recess, noon, leave } = bellsOf(state);
+  return dayKindFor(state, state.date) === 'ceremony' ? [recess[1], noon] : [leave, leave + (festival.def.id === 'trung_thu' ? 135 : 75)];
+}
+export function showAt(state: Pick<SchoolState, 'seed' | 'place' | 'date' | 'saturdayMorningClasses'>, minute: number): { kind: ShowKind; festival: FestivalDate; from: number } | null {
+  const span = showSpan(state), festival = span && festivalOn(state.date);
+  return span && festival?.def.show && minute >= span[0] && minute < span[1] ? { kind: festival.def.show, festival, from: span[0] } : null;
 }
 /** Hiệu trưởng đứng dưới cột cờ nói chuyện với cả trường. */
 export function speechAt(state: Pick<SchoolState, 'seed' | 'place' | 'date'>, minute: number): readonly string[] | null {

@@ -64,12 +64,12 @@ export function drawScooter(p: Px, { color, kind, electric }: Scooter, x = C, ba
   p.rect(k - r + 1, y - 11, 3, 3, 0xe0594a);
   if (electric) { const [bx, by] = [k + 8, y - 13]; p.poly([[bx + 3, by], [bx, by + 4], [bx + 2, by + 4], [bx + 1, by + 8], [bx + 5, by + 3], [bx + 3, by + 3]], 0xf9d94a, 0xb0883a); }
 }
-const bike = (b: Bike) => still(b.id, b.label, () => object(W, H, (p) => drawBike(p, b), { line: 0.66, warmth: 0.04 }));
-const moto = (id: string, label: string, s: Scooter) => still(id, label, () => object(W, H, (p) => drawScooter(p, s), { line: 0.66 }));
+const bike = (b: Bike) => still(b.id, b.label, () => object(W, H, (p) => drawBike(p, b)));
+const moto = (id: string, label: string, s: Scooter) => still(id, label, () => object(W, H, (p) => drawScooter(p, s)));
 type Rider = readonly [Appearance, number, number];
 /** Người ngồi trên xe: vẽ người trước hay sau tùy thứ tự truyền vào. */
 const riding = (id: string, label: string, w: number, vehicle: (p: Px, f: number) => void, riders: readonly Rider[], costumes: readonly string[], pose: 'ride' | 'bike' = 'ride') => clip(id, label, 4, 6, (f) => {
-  const s = new Stage(w, 88).prop((p) => vehicle(p, f), { line: 0.66 });
+  const s = new Stage(w, 88).prop((p) => vehicle(p, f));
   riders.forEach(([who, x, y], i) => s.who(x, y - (pose === 'ride' && f % 2 ? 0.5 : 0), who, costumes[i] as 'dp_chinh_khoa', pose, pose === 'bike' ? f * 2 : f % 2, false, { noShadow: true }));
   return s.px;
 });

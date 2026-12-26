@@ -18,13 +18,11 @@ export function mixHex(a: Hex, b: Hex, t: number): Hex {
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 export const bayer = (x: number, y: number) => ((BAYER[(y & 3) * 4 + (x & 3)] ?? 0) + 0.5) / 16;
 
-/** Lấy màu trên dải theo vị trí t (0..1) thành các mảng mềm. */
-export function ditherRamp(ramp: Ramp, t: number, x: number, y: number): Hex {
+/** Lấy màu trên dải theo vị trí t (0..1), chia mỗi bậc thành bốn sắc phẳng mép gọn. */
+export function ditherRamp(ramp: Ramp, t: number, ..._at: readonly number[]): Hex {
   const p = Math.max(0, Math.min(0.9999, t)) * (ramp.length - 1);
   const i = Math.floor(p);
-  // Chia mỗi bậc thành bốn sắc trung gian, mép các mảng hơi lượn thay cho lưới chấm đều.
-  const wobble = (smoothNoise(x / 7, y / 5, 21) - 0.5) * 0.3 + (bayer(x, y) - 0.5) * 0.1;
-  const step = Math.max(0, Math.min(1, Math.round((p - i + wobble) * 4) / 4));
+  const step = Math.max(0, Math.min(1, Math.round((p - i) * 4) / 4));
   return mixHex(ramp[i] ?? 0, ramp[i + 1] ?? ramp[i] ?? 0, step);
 }
 

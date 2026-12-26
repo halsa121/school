@@ -108,7 +108,7 @@ export const LOBBY_SLOT = 't1-1';
 /** Chỗ đứng chơi trong sảnh, tính từ góc ô. */
 export const LOBBY_SPOTS: readonly Spot[] = [
   { x: 132, y: 172, pose: 'talk', facing: 1 }, { x: 158, y: 174, pose: 'talk', facing: -1 }, { x: 192, y: 138, pose: 'read', facing: 1 },
-  { x: 238, y: 178, pose: 'wave', facing: 1 }, { x: 266, y: 176, pose: 'talk', facing: -1 }, { x: 320, y: 184, pose: 'idle', facing: -1 },
+  { x: 238, y: 178, pose: 'wave', facing: 1 }, { x: 266, y: 176, pose: 'talk', facing: -1 }, { x: 214, y: 148, pose: 'idle', facing: -1 },
 ];
 /** Ngồi chờ trên hai ghế dài ở sảnh. */
 export const LOBBY_SEATS: readonly Spot[] = [42, 76, 318, 350].map((x, i) => ({ x, y: 139, pose: 'sit_chat', facing: i % 2 ? -1 : 1 }));
@@ -118,6 +118,8 @@ export const roofBase = (g: Grounds): number => frameTop(g) - 46;
 /** Dòng chân người đi trên hành lang, và bề rộng mà họ tản ra hai bên dòng ấy. */
 export const hallLine = (floor: number): number => floorBaseline(floor) + 21;
 export const HALL_SPREAD = 7;
+/** Vế thang nhìn thấy ở mỗi tầng: chân thang cách nền tầng bao xa, cao bao nhiêu, mấy bậc. Hình vẽ và bước chân cùng theo số này. */
+export const STAIR_FLIGHT = { foot: 46, rise: 122, steps: 19 } as const;
 export const floorBaseline = (floor: number): number => WORLD.baseY - (floor - 1) * FLOOR_STRIDE;
 
 export type SpotPose = 'mark' | 'sit_back' | 'sit_side' | 'read' | 'idle' | 'racket' | 'run' | 'talk' | 'wave' | 'write' | 'sit_chat' | 'back' | 'sweep' | 'push';
@@ -320,8 +322,6 @@ export const BOARD_READERS: readonly Spot[] = [
 ];
 /** Đứng sau bồn, tay với xuống vòi. */
 export const WASHERS: readonly Spot[] = [{ x: 12, y: 463, pose: 'push', facing: 1, task: 'rua_tay', still: 0 }, { x: 46, y: 463, pose: 'push', facing: 1, task: 'rua_tay', still: 0 }];
-/** Hàng người chờ mua ở quầy căng tin, tính từ người đứng đầu. */
-export const CANTEEN_QUEUE: readonly Spot[] = [168, 188, 207, 226].map((x, i) => ({ x: x + 46, y: 149 + (i % 2), pose: 'talk', facing: -1, task: 'xep_hang' }));
 /** Chỗ trực nhật trong lớp: quét lớp, kê bàn, mang sọt rác. */
 export const DUTY_SPOTS: Readonly<Record<'quet_lop' | 'ke_ban' | 'do_rac', Spot>> = {
   quet_lop: { x: 340, y: 195.4, pose: 'sweep', facing: -1, task: 'quet_lop' }, ke_ban: { x: 366, y: 176, pose: 'push', facing: -1, task: 'ke_ban', still: 0 }, do_rac: { x: 24, y: 195.4, pose: 'push', facing: 1, task: 'do_rac', still: 0 },

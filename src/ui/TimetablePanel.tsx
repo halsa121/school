@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { COMBOS } from '../data/combos';
 import { SCORED_SUBJECTS, SUBJECTS, getSubject, getSubjectGroup, isNearGroup } from '../data/subjects';
-import { CELLS, TUTOR_DAYS, WEEKDAY_NAMES, allClashes, arrangeTimetables, inWeek, isTutorSlot, setAfternoon, setCell, setCombo, setSaturday, slotActive, slotLabel, subjectCounts, swapCells, swapProblem, swapSuggestions, teacherOptions } from '../engine/scheduler';
+import { CELLS, TUTOR_DAYS, WEEKDAY_NAMES, allClashes, inWeek, isTutorSlot, slotActive, slotLabel, subjectCounts, swapProblem, swapSuggestions, teacherOptions } from '../engine/scheduler';
+import { dayLocked, editAll, editCell, editCombo, editSwap, planRhythm, rhythmOf, slotLocked } from '../engine/timetableEdits';
 import { PERIODS_PER_DAY, mondayOf } from '../engine/timetable';
 import { WEEKS_AHEAD, weekView, type WeekCell, type WeekDay } from '../engine/weekPlan';
 import { game } from '../state/store';
@@ -22,7 +23,7 @@ const PERIOD_LABEL = ['1', '2', '3', '4', '5', '1', '2', '3'];
 const teacherShort = (name: string) => name.split(' ').slice(-2).join(' ');
 const dayMonth = (date: string) => formatDate(date).slice(0, 5);
 
-/** Sửa một tiết: đổi môn, đổi người dạy, hoặc đổi chỗ với tiết khác; áp dụng riêng tuần đang xem hoặc mọi tuần. */
+/** Sửa một tiết: đổi môn, đổi người dạy, hoặc đổi chỗ với tiết khác; áp dụng riêng tuần đang xem hoặc từ tuần ấy trở đi. */
 function CellEditor({ school, classId, slot, monday, once, onOnce, swapping, onSwap, onClose }: { school: SchoolState; classId: ClassId; slot: number; monday: string; once: boolean; onOnce: (on: boolean) => void; swapping: boolean; onSwap: (on: boolean) => void; onClose: () => void }) {
   const week = once ? monday : undefined, view = inWeek(school, monday), tutor = isTutorSlot(slot);
   const current: TimetableCell = view.timetables[classId]?.[slot] ?? { subject: null, teacherId: null };
@@ -32,13 +33,13 @@ function CellEditor({ school, classId, slot, monday, once, onOnce, swapping, onS
   const subject = draft.subject && getSubject(draft.subject);
   const options = subject ? teacherOptions(school, classId, slot, subject, week) : [];
   const chosen = options.find((o) => o.teacher.id === draft.teacherId), clash = chosen?.clash ?? null;
-  const suggestions = swapSuggestions(school, classId, slot, week);
+  const suggestions = swapSuggestions(school, classId, slot, week, CELLS).filter((s) => !slotLocked(school, monday, s)).slice(0, 4);
   const pickSubject = (id: SubjectId | null) => {
     const best = id ? teacherOptions(school, classId, slot, getSubject(id), week).find((o) => o.clash === null) : undefined;
     setDraft({ subject: id, teacherId: best?.teacher.id ?? null });
   };
   const changed = draft.subject !== current.subject || draft.teacherId !== current.teacherId;
-  const save = () => { if (game.run((s) => setCell(s, classId, slot, draft, week))) onClose(); };
+  const save = () => { if (game.run((s) => editCell(s, classId, slot, draft, monday, once))) onClose(); };
   const free = options.filter((o) => o.clash === null).slice(0, 3);
   const list = tutor ? SCORED_SUBJECTS.map((id) => getSubject(id)) : SUBJECTS;
   return (
@@ -46,7 +47,7 @@ function CellEditor({ school, classId, slot, monday, once, onOnce, swapping, onS
       <header><h3>{slotLabel(slot)}, lớp {classId}</h3><button type="button" className="btn btn-small" onClick={onClose}>Đóng ô này</button></header>
       <div className="segmented" role="group" aria-label="Phạm vi thay đổi">
         <button type="button" aria-pressed={once} onClick={() => onOnce(true)}>Riêng tuần {dayMonth(monday)}</button>
-        <button type="button" aria-pressed={!once} onClick={() => onOnce(false)}>Mọi tuần</button>
+        <button type="button" aria-pressed={!once} onClick={() => onOnce(false)}>Từ tuần {dayMonth(monday)} trở đi</button>
       </div>
       <div className="cell-form">
         <label>{tutor ? 'Phụ đạo môn' : 'Môn học'}
@@ -77,7 +78,7 @@ function CellEditor({ school, classId, slot, monday, once, onOnce, swapping, onS
       )}
       {!clash && suggestions.length > 0 && current.subject && (
         <div className="button-row"><span className="muted">Đổi nhanh, không ai trùng giờ:</span>
-          {suggestions.map((s) => { const other = view.timetables[classId]?.[s]?.subject; return <button key={s} type="button" className="btn btn-small" onClick={() => { game.run((st) => swapCells(st, classId, slot, s, week)); onClose(); }}>{slotLabel(s)}{other ? ` (${getSubject(other).short})` : ''}</button>; })}
+          {suggestions.map((s) => { const other = view.timetables[classId]?.[s]?.subject; return <button key={s} type="button" className="btn btn-small" onClick={() => { game.run((st) => editSwap(st, classId, slot, s, monday, once)); onClose(); }}>{slotLabel(s)}{other ? ` (${getSubject(other).short})` : ''}</button>; })}
         </div>
       )}
     </aside>
@@ -97,13 +98,15 @@ export function TimetablePanel({ school }: { school: SchoolState }) {
   );
 }
 
-function Cell({ school, classId, cell, clash, picked, swapping, week, onPick }: { school: SchoolState; classId: ClassId; cell: WeekCell; clash: boolean; picked: number | null; swapping: boolean; week: string | undefined; onPick: (slot: number) => void }) {
+function Cell({ school, classId, cell, locked, clash, picked, swapping, week, onPick }: { school: SchoolState; classId: ClassId; cell: WeekCell; locked: boolean; clash: boolean; picked: number | null; swapping: boolean; week: string | undefined; onPick: (slot: number) => void }) {
   const { slot, kind, teacher } = cell, subject = cell.subject && getSubject(cell.subject), tutor = isTutorSlot(slot);
   if (kind === 'chao_co') return <td className="cell-flag"><b>Chào cờ</b></td>;
+  if (kind === 'noi_chuyen') return <td className="cell-flag"><b>Nói chuyện 22/12</b><small>Cựu chiến binh</small></td>;
   if (kind === 'sinh_hoat') return <td className="cell-flag"><b>Sinh hoạt lớp</b>{teacher && <small>{teacherShort(teacher.fullName)}</small>}</td>;
   if (kind === 'thi' || kind === 'kiem_tra') return <td className="cell-test"><b>{subject && subject.short}</b><small>{kind === 'thi' ? 'Thi học kỳ' : 'Kiểm tra 45’'}</small></td>;
   const open = kind !== 'nghi' || (tutor && school.afternoonMode !== 'tu_do');
   if (!open) return <td className="cell-off" aria-label="Nghỉ" />;
+  if (locked) return <td><div className={`cell is-past ${subject ? `cell-${subject.field}` : 'cell-rest'}`}><b>{subject ? subject.short : tutor ? 'Nghỉ' : 'Tự học'}</b><small>{teacher ? teacherShort(teacher.fullName) : ''}</small></div></td>;
   const problem = swapping && picked !== null && picked !== slot ? swapProblem(school, classId, picked, slot, week) : null;
   const guest = subject && teacher && teacher.subjectGroup !== subject.group;
   return (
@@ -120,16 +123,16 @@ function StudyTable({ school }: { school: SchoolState }) {
   const { classId, classes } = useClass(school), now = mondayOf(school.date);
   const [slot, setSlot] = useState<number | null>(null), [swapping, setSwapping] = useState(false), [shift, setShift] = useState(0), [once, setOnce] = useState(false);
   if (!classId) return <p className="panel-intro">Trường chưa có lớp nào đang học nên chưa cần thời khóa biểu.</p>;
-  const monday = addDays(now, shift * 7), view = inWeek(school, monday), week = once ? monday : undefined, days = weekView(school, classId, monday), cells = view.timetables[classId] ?? [];
-  const active = Array.from({ length: CELLS }, (_, i) => i).filter((s) => slotActive(s, school.afternoonMode, school.saturdayMorningClasses));
+  const monday = addDays(now, shift * 7), view = inWeek(school, monday), week = once ? monday : undefined, rhythm = rhythmOf(school), days = weekView(school, classId, monday), cells = view.timetables[classId] ?? [];
+  const active = Array.from({ length: CELLS }, (_, i) => i).filter((s) => slotActive(s, view.afternoonMode, view.saturdayMorningClasses));
   const clashes = allClashes(view), bad = new Set(clashes.filter((c) => c.classes.includes(classId)).map((c) => c.slot));
   const idle = active.filter((s) => cells[s]?.subject && !cells[s]?.teacherId).length;
-  const rows = Array.from({ length: PERIODS_PER_DAY - 1 }, (_, p) => p).filter((p) => p < 5 || school.afternoonMode !== 'tu_do');
+  const rows = Array.from({ length: PERIODS_PER_DAY - 1 }, (_, p) => p).filter((p) => p < 5 || view.afternoonMode !== 'tu_do');
   const close = () => { setSlot(null); setSwapping(false); };
   const go = (n: number) => { close(); setShift(Math.max(0, Math.min(WEEKS_AHEAD, n))); };
   const pick = (target: number) => {
     if (swapping && slot !== null) {
-      if (target !== slot && game.run((s) => swapCells(s, classId, slot, target, week))) close();
+      if (target !== slot && game.run((s) => editSwap(s, classId, slot, target, monday, once))) close();
       return;
     }
     setSlot(target === slot ? null : target);
@@ -143,13 +146,13 @@ function StudyTable({ school }: { school: SchoolState }) {
         <ClassPicker school={school} />
         {school.level >= GAME_CONFIG.combos.minLevel && (
           <label className="combo-pick">Tổ hợp
-            <select value={school.combos[classId] ?? ''} onChange={(e) => { const id = COMBOS.find((c) => c.id === e.target.value)?.id; if (id) game.run((s) => setCombo(s, classId, id)); }}>
+            <select value={school.combos[classId] ?? ''} onChange={(e) => { const id = COMBOS.find((c) => c.id === e.target.value)?.id; if (id) game.run((s) => editCombo(s, classId, id)); }}>
               {!school.combos[classId] && <option value="">Chưa chọn</option>}
               {COMBOS.map((c) => <option key={c.id} value={c.id}>{c.short}</option>)}
             </select>
           </label>
         )}
-        <button type="button" className="btn btn-primary btn-small" onClick={() => { close(); game.run(arrangeTimetables); }}>Sắp xếp tự động{classes.length > 1 ? ` cho ${classes.length} lớp` : ''}</button>
+        <button type="button" className="btn btn-primary btn-small" onClick={() => { close(); game.run((s) => editAll(s, monday)); }}>Sắp xếp tự động{classes.length > 1 ? ` cho ${classes.length} lớp` : ''}</button>
       </div>
       <div className="week-nav" role="group" aria-label="Chọn tuần">
         <button type="button" className="btn btn-small" aria-label="Tuần trước" disabled={shift === 0} onClick={() => go(shift - 1)}>◀</button>
@@ -161,7 +164,7 @@ function StudyTable({ school }: { school: SchoolState }) {
       <div className="table-scroll">
         <table className="timetable week-table">
           <thead>
-            <tr><th>Tiết</th>{days.map((d) => <th key={d.date} className={d.date === school.date ? 'is-today' : ''}>{WEEKDAY_NAMES[d.weekday]} <small className="num">{dayMonth(d.date)}</small></th>)}</tr>
+            <tr><th>Tiết</th>{days.map((d) => <th key={d.date} className={d.date === school.date ? 'is-today' : dayLocked(school, d.date) ? 'is-past' : ''}>{WEEKDAY_NAMES[d.weekday]} <small className="num">{dayMonth(d.date)}</small></th>)}</tr>
             {days.some((d) => d.notes.length > 0) && <tr className="week-notes"><th scope="row">Ghi chú</th>{days.map((d) => <td key={d.date}>{d.notes.map((n) => <span key={n.text} className={`day-note is-${n.tone}`}>{n.text}</span>)}</td>)}</tr>}
           </thead>
           <tbody>
@@ -169,7 +172,7 @@ function StudyTable({ school }: { school: SchoolState }) {
               <tr key={p} className={p === 5 ? 'is-afternoon' : ''}>
                 <th scope="row">{p < 5 ? '' : 'Chiều '}{PERIOD_LABEL[p]}</th>
                 {days.map((d, n) => (whole(d) ? (i === 0 && days[n - 1]?.off !== d.off ? <td key={d.date} rowSpan={rows.length} colSpan={run(n)} className="cell-off day-off"><b>{d.off}</b></td> : null)
-                  : <Cell key={d.date} school={school} classId={classId} cell={d.cells[p] as WeekCell} clash={bad.has(d.cells[p]?.slot ?? -1)} picked={slot} swapping={swapping} week={week} onPick={pick} />))}
+                  : <Cell key={d.date} school={view} locked={dayLocked(school, d.date) || (school.rhythm !== undefined && monday >= school.rhythm.from && p >= 5)} classId={classId} cell={d.cells[p] as WeekCell} clash={bad.has(d.cells[p]?.slot ?? -1)} picked={slot} swapping={swapping} week={week} onPick={pick} />))}
               </tr>
             ))}
           </tbody>
@@ -177,12 +180,12 @@ function StudyTable({ school }: { school: SchoolState }) {
       </div>
       {slot !== null && <CellEditor key={`${classId}-${slot}-${monday}-${once}`} school={school} classId={classId} slot={slot} monday={monday} once={once} onOnce={setOnce} swapping={swapping} onSwap={(on) => { setSwapping(on); if (on) document.querySelector('.timetable')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }} onClose={close} />}
       <section>
-        <h3>Buổi chiều và Thứ 7, áp dụng cả trường</h3>
+        <h3>Buổi chiều và Thứ 7, áp dụng cả trường{school.rhythm ? ` từ ${dayMonth(school.rhythm.from)}` : ''}</h3>
         <div className="mode-row">
-          {MODES.map((m) => <button key={m.id} type="button" className={`btn ${school.afternoonMode === m.id ? 'btn-on' : ''}`} aria-pressed={school.afternoonMode === m.id} onClick={() => { close(); game.run((s) => setAfternoon(s, m.id)); }}>{m.label}</button>)}
+          {MODES.map((m) => <button key={m.id} type="button" className={`btn ${rhythm.afternoonMode === m.id ? 'btn-on' : ''}`} aria-pressed={rhythm.afternoonMode === m.id} onClick={() => { close(); game.run((s) => planRhythm(s, { afternoonMode: m.id })); }}>{m.label}</button>)}
         </div>
         <div className="mode-row">
-          {[true, false].map((on) => <button key={String(on)} type="button" className={`btn ${school.saturdayMorningClasses === on ? 'btn-on' : ''}`} aria-pressed={school.saturdayMorningClasses === on} onClick={() => { if (school.saturdayMorningClasses !== on) { close(); game.run((s) => setSaturday(s, on)); } }}>{on ? 'Học sáng Thứ 7' : 'Nghỉ Thứ 7'}</button>)}
+          {[true, false].map((on) => <button key={String(on)} type="button" className={`btn ${rhythm.saturdayMorningClasses === on ? 'btn-on' : ''}`} aria-pressed={rhythm.saturdayMorningClasses === on} onClick={() => { if (rhythm.saturdayMorningClasses !== on) { close(); game.run((s) => planRhythm(s, { saturdayMorningClasses: on })); } }}>{on ? 'Học sáng Thứ 7' : 'Nghỉ Thứ 7'}</button>)}
         </div>
       </section>
       <section>

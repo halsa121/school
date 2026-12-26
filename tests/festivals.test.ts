@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { gateSpan } from '../src/art/gate';
+import { FEST_TRIMS } from '../src/art/library/festTrims';
+import { CLUB_NIGHT, FEST_GROUPS } from '../src/data/festivals';
 import { FEST_AUTUMN, FEST_EXTRA, FEST_SPRING, FEST_WINTER } from '../src/art/library/festivals';
 import { measure } from '../src/art/library/glyphs';
 import { FESTIVAL_CHATS, FESTIVAL_STAFF_CHATS } from '../src/data/festivalChats';
@@ -48,7 +51,7 @@ describe('lịch lễ hội', () => {
 
 describe('trang trí', () => {
   it('món nào cũng có hình, chữ trên băng rôn có đủ nét', () => {
-    const art = new Set([...FEST_AUTUMN, ...FEST_WINTER, ...FEST_SPRING, ...FEST_EXTRA].map((i) => i.id));
+    const art = new Set([...FEST_AUTUMN, ...FEST_WINTER, ...FEST_SPRING, ...FEST_EXTRA, ...FEST_TRIMS].map((i) => i.id));
     for (const f of FESTIVALS_IN_YEAR) {
       for (const d of f.decor) expect(art, `${f.id}/${d.art}`).toContain(d.art);
       for (const text of [f.banner, f.chalk?.text]) if (text) for (const ch of text) expect(measure(ch).w, `${text}: ${ch}`).toBeGreaterThan(0);
@@ -56,11 +59,32 @@ describe('trang trí', () => {
       if (f.chalk) expect(measure(f.chalk.text).w).toBeLessThanOrEqual(96);
     }
   });
+  it('đủ 32 món của sáu nhóm lễ hội, món nào cũng có lễ dùng tới và vẽ ra được', () => {
+    const groups: Record<string, string[]> = {
+      'Tết và Hội chợ Xuân': ['day_den_long', 'chau_dao_nho', 'cay_neu', 'phong_tet', 'phao_giay', 'gian_hang_tre', 'day_cau_doi'],
+      '20/11, 8/3 và 20/10': ['cong_hoa', 'tranh_bang_nha_giao', 'tru_bong', 'gia_bao_tuong', 'gio_hoa_qua', 'tuong_giay_nho'],
+      'Trung thu': ['den_bong_kinh', 'phong_trung_thu', 'ban_ngu_qua', 'tua_rua_tran'],
+      'Khai giảng, Hội trại, Bế giảng': ['co_nheo', 'cong_trai_vom', 'co_phuon', 'vai_xep_ly', 'bong_heli', 'khung_phuong'],
+      '30/4, 1/5 và 2/9': ['co_lan_can', 'hoa_ngoi_sao', 'pa_no_co'],
+      'Giáng sinh và Halloween': ['kim_tuyen', 'tuyet_cua_so', 'cay_thong', 'rem_den_led', 'day_doi_giay'],
+    };
+    // Món thứ 32 là băng rôn căng ngang cổng, đi theo từng lễ chứ không nằm trong danh sách đồ.
+    expect(Object.values(groups).flat()).toHaveLength(31);
+    expect(FESTIVALS_IN_YEAR.find((f) => f.id === 'thong_nhat')?.banner).toBeTruthy();
+    for (const g of FEST_GROUPS) {
+      const arts = new Set(g.fests.flatMap((id) => (id === 'halloween' ? CLUB_NIGHT.decor : FESTIVALS_IN_YEAR.find((f) => f.id === id)?.decor ?? []).map((d) => d.art)));
+      for (const art of groups[g.name] ?? ['thiếu nhóm']) expect([...arts], g.name).toContain(art);
+    }
+    for (const item of FEST_TRIMS) for (let f = 0; f < item.frames; f++) expect(item.paint(f).data.some((v) => v >>> 24 > 0), `${item.id}/${f}`).toBe(true);
+  });
+  it('băng rôn co giãn theo cổng: lọt lòng hai trụ ở cả 20 cấp', () => {
+    for (let level = 1; level <= 20; level++) { const { w, y } = gateSpan(level); expect(w).toBeLessThanOrEqual(339 - 151); expect(y).toBeGreaterThanOrEqual(614); expect(y + 26).toBeLessThan(660); }
+  });
   it('đào ở miền Bắc, mai ở miền Nam, sân khấu chỉ dựng sát ngày', () => {
     const arts = (s: SchoolState) => decorOn(s)?.items.map((d) => d.art) ?? [];
-    expect(arts(on('2027-01-25', 600))).toContain('dao');
-    expect(arts(on('2027-01-25', 600, SOUTH))).toContain('mai');
-    expect(arts(on('2027-01-25', 600, SOUTH))).not.toContain('dao');
+    expect(arts(on('2027-01-25', 600))).toContain('chau_dao_nho');
+    expect(arts(on('2027-01-25', 600, SOUTH))).toContain('chau_mai_nho');
+    expect(arts(on('2027-01-25', 600, SOUTH))).not.toContain('chau_dao_nho');
     expect(arts(on('2026-11-14', 600))).not.toContain('san_khau_van_nghe');
     expect(arts(on('2026-11-19', 600))).toContain('san_khau_van_nghe');
   });

@@ -1,15 +1,20 @@
 import { WORLD, worldTop, worldWidth } from '../engine/worldLayout';
 import { clamp } from '../utils/format';
+import { easeInOutCubic } from './motion/easing';
 
-/** Bậc đầu lùi xa để nhìn trọn tòa nhà cao tầng, bậc thứ hai là khung nhìn mặc định. */
-export const ZOOM_STEPS = [0.5, 1, 1.25, 1.75, 2.5, 3.5] as const;
+/**
+ * Năm bậc phóng, tính bằng số điểm màn hình cho một đơn vị cảnh. Hình vẽ ở mật độ 2 điểm mỗi đơn vị nên từ 2 trở lên chỉ dùng số chẵn:
+ * điểm nào cũng to bằng nhau, không phải kéo giãn hay làm mịn. Bậc đầu lùi xa để nhìn trọn tòa nhà cao tầng, bậc thứ hai là khung nhìn mặc định.
+ */
+const ZOOMS = { 1: [0.5, 1, 2, 4, 6], 2: [1, 2, 4, 6, 8], 4: [2, 4, 6, 8, 10] } as const;
+export const ZOOM_LEVELS = 5;
 
 /** Từ mép trái sân trường đến hết lán xe. */
 const OVERVIEW_WIDTH = 1650;
 
 /**
  * Camera của cảnh. `scale` là số pixel thiết bị cho 1 pixel nghệ thuật.
- * Mức mặc định thấy trọn sân trường và ba cột phòng đầu tiên; tỉ lệ gần số nguyên được làm tròn để pixel vuông vức tuyệt đối.
+ * Mức mặc định thấy gần trọn sân trường và các cột phòng đầu tiên.
  */
 export class Camera {
   step = 1;
@@ -20,6 +25,11 @@ export class Camera {
   private cssWidth = 1;
   private cssHeight = 1;
   private dpr = 1;
+
+  /** Trớn còn lại sau khi thả tay, tính bằng đơn vị cảnh mỗi giây. */
+  private vx = 0;
+  private vy = 0;
+  private glide: { x0: number; y0: number; x1: number; y1: number; age: number; seconds: number } | null = null;
 
   resize(cssWidth: number, cssHeight: number, dpr: number): void {
     const center = this.x + this.viewWidth / 2, bottom = this.y + this.viewHeight;
@@ -43,9 +53,7 @@ export class Camera {
   get scale(): number {
     const landscape = this.cssWidth > this.cssHeight;
     const fit = Math.min((this.cssHeight * this.dpr) / WORLD.height, (this.cssWidth * this.dpr) / (landscape ? OVERVIEW_WIDTH : 560));
-    const raw = Math.max(0.5, fit) * (ZOOM_STEPS[this.step] ?? 1);
-    const whole = Math.round(raw);
-    return whole >= 1 && Math.abs(raw - whole) < 0.12 ? whole : raw;
+    return ZOOMS[fit < 1.5 ? 1 : fit < 3.2 ? 2 : 4][this.step] ?? 1;
   }
   get pixelRatio(): number {
     return this.dpr;
@@ -67,13 +75,52 @@ export class Camera {
   panByScreen(dxCss: number, dyCss: number): void {
     this.x -= (dxCss * this.dpr) / this.scale;
     this.y -= (dyCss * this.dpr) / this.scale;
+    this.glide = null;
     this.clampToWorld();
+  }
+  /** Thả tay lúc đang kéo nhanh: cảnh trôi thêm một đoạn rồi hãm êm. Tốc độ tính bằng điểm màn hình mỗi giây. */
+  fling(vxCss: number, vyCss: number): void {
+    const k = this.dpr / this.scale, most = 2600;
+    this.vx = -clamp(vxCss, -most, most) * k; this.vy = -clamp(vyCss, -most, most) * k;
+  }
+  halt(): void { this.vx = 0; this.vy = 0; this.glide = null; }
+  /** Lướt tới một chỗ trong chừng 0,4 giây rồi dừng đúng tọa độ nguyên. */
+  glideTo(worldX: number, worldY: number, seconds = 0.4): void {
+    const { x, y } = this;
+    this.centerOn(worldX, worldY);
+    const x1 = Math.round(this.x), y1 = Math.round(this.y);
+    this.x = x; this.y = y; this.vx = 0; this.vy = 0;
+    this.glide = { x0: x, y0: y, x1, y1, age: 0, seconds };
+  }
+  /** Đẩy khung nhìn một bước bằng phím, có lướt chứ không nhảy. */
+  nudge(dxCss: number, dyCss: number): void {
+    const to = this.glide ? { x: this.glide.x1, y: this.glide.y1 } : { x: this.x, y: this.y }, k = this.dpr / this.scale;
+    this.glideTo(to.x + this.viewWidth / 2 - dxCss * k, to.y + this.viewHeight / 2 - dyCss * k, 0.22);
+  }
+  get moving(): boolean { return this.glide !== null || this.vx !== 0 || this.vy !== 0; }
+  /** Gọi mỗi khung hình với số giây thật vừa trôi. */
+  update(raw: number): void {
+    const g = this.glide;
+    if (g) {
+      g.age += raw;
+      const t = easeInOutCubic(g.age / g.seconds);
+      this.x = g.x0 + (g.x1 - g.x0) * t; this.y = g.y0 + (g.y1 - g.y0) * t;
+      if (g.age >= g.seconds) this.glide = null;
+      this.clampToWorld();
+    } else if (this.vx !== 0 || this.vy !== 0) {
+      this.x += this.vx * raw; this.y += this.vy * raw;
+      const keep = Math.exp(-raw * 6.5);
+      this.vx *= keep; this.vy *= keep;
+      if (Math.hypot(this.vx, this.vy) < 8) { this.vx = 0; this.vy = 0; this.x = Math.round(this.x); this.y = Math.round(this.y); }
+      this.clampToWorld();
+    }
   }
 
   /** Đổi mức phóng và giữ nguyên điểm thế giới dưới con trỏ. */
   zoomBy(direction: 1 | -1, cssX = this.cssWidth / 2, cssY = this.cssHeight / 2): void {
-    const next = clamp(this.step + direction, 0, ZOOM_STEPS.length - 1);
+    const next = clamp(this.step + direction, 0, ZOOM_LEVELS - 1);
     if (next === this.step) return;
+    this.halt();
     const before = this.screenToWorld(cssX, cssY);
     this.step = next;
     this.x = before.x - (cssX * this.dpr) / this.scale;

@@ -13,6 +13,12 @@ const DEEP = ROOM_H - FLOOR_LINE;
 /** Bề dài thật của tường bên khi duỗi thẳng, để gạch hai mặt tường đều nhau. */
 const LEN = 62;
 
+/** Đồ kê sát vách phải đứng trọn trên sàn: kéo chỗ đặt vào trong mép sàn ở độ sâu ấy. Đồ trên kệ, trên bàn thì giữ nguyên. */
+export function onFloor(px: Px, x: number, base: number, half: number): number {
+  if (px.h !== ROOM_H || px.w < 200 || px.oy !== 0 || base <= FLOOR_LINE + 3) return x;
+  const edge = INSET * Math.max(0, 1 - (base - FLOOR_LINE) / DEEP) + half;
+  return Math.round(Math.max(edge, Math.min(px.w - edge, x)));
+}
 /** Điểm trên tường phải (hoặc trái): u = 0 sát tường sau, 1 sát người xem; h = độ cao tính từ sàn. */
 export function wallPoint(w: number, side: 'left' | 'right', u: number, h: number): Pt {
   const x = side === 'right' ? w - INSET + INSET * u : INSET - INSET * u;
@@ -29,10 +35,10 @@ function shades(ramp: readonly Hex[]): readonly Hex[] {
   if (!list) steps.set(key, (list = Array.from({ length: (ramp.length - 1) * 5 + 1 }, (_, i) => mixHex(ramp[Math.floor(i / 5)] as Hex, ramp[Math.min(ramp.length - 1, Math.floor(i / 5) + 1)] as Hex, (i % 5) / 5))));
   return list;
 }
-/** Chọn màu theo độ đậm t (0 sáng, 1 tối); ranh giới các nấc lượn nhẹ như nét cọ. */
-export function wash(ramp: readonly Hex[], t: number, x: number, y: number): Hex {
-  const list = shades(ramp), sway = Math.sin(x / 21 + y / 34) * 0.35 + Math.sin(x / 9.5 - y / 17) * 0.2;
-  return list[Math.max(0, Math.min(list.length - 1, Math.round(t * (list.length - 1) + sway)))] as Hex;
+/** Chọn màu theo độ đậm t (0 sáng, 1 tối). */
+export function wash(ramp: readonly Hex[], t: number, ..._at: readonly number[]): Hex {
+  const list = shades(ramp);
+  return list[Math.max(0, Math.min(list.length - 1, Math.round(t * (list.length - 1))))] as Hex;
 }
 
 type Side = 'back' | 'left' | 'right';
@@ -68,7 +74,7 @@ export function roomShell(px: Px, w: number, wall: Ramp, floor: Ramp, kind: Floo
   // Tường: sáng ở giữa, dịu dần về góc trần. Hai tường bên ngả bóng hơn một chút.
   overWalls(px, w, 0, ROOM_H * 1.2, (s, h, at, u) => {
     const y = FLOOR_LINE - h;
-    if (at === 'back') return wash(face, 0.06 + Math.max(0, 0.9 - y / 48) * 0.55 + Math.abs(s / (w - INSET * 2) - 0.45) * 0.42, s, y);
+    if (at === 'back') return wash(face, 0.06 + Math.max(Math.max(0, 0.9 - y / 48) * 0.5, Math.max(0, Math.abs(s / (w - INSET * 2) - 0.45) - 0.3) * 1.1), s, y);
     return wash(at === 'left' ? side : face, (at === 'left' ? 0.3 : 0.38) + (1 - u) * 0.3 + Math.max(0, 0.35 - y / 100) * 0.7, s, y);
   });
   floorOf(px, w, floor, kind, wear > 0.4);
@@ -308,4 +314,10 @@ export function paving(px: Px, x0: number, y0: number, w: number, h: number, row
     const c = wash(tones, 0.15 + hash2((wrap ? mod(col, wrap) : col) + seed, row, 6) * 0.4 + (v / h) * 0.3, 0, y);
     return v - top < 1.4 && edge < 1.3 ? mixHex(c, 0xffffff, 0.22) : c;
   }, undefined, 1, true);
+}
+
+/** Mảng lam gỗ đứng trên tường sau: nan sáng, khe tối, viền chỉ đồng nếu có. */
+export function slats(px: Px, x0: number, x1: number, top: number, low: number, ramp: Ramp, brass = false): void {
+  px.slab(x0, top, x1 - x0, low - top, 0, (x, y) => { const a = mod(x - x0, 5); return a < 1 ? mixHex(ramp[2] as Hex, ramp[3] as Hex, 0.55) : a < 2 ? mixHex(ramp[0] as Hex, 0xffffff, 0.25) : a > 4 ? (ramp[1] as Hex) : y < top + 3 ? mixHex(ramp[1] as Hex, ramp[2] as Hex, 0.5) : (ramp[0] as Hex); }, undefined, 1, true);
+  if (brass) { for (const x of [x0 - 1, x1 - 0.5]) px.rect(x, top, 1.5, low - top, 0xe9c66a); px.rect(x0 - 1, top, x1 - x0 + 2, 1.5, 0xf7e192); }
 }

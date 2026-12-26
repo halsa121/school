@@ -1,6 +1,6 @@
 import { INK, INK_SOFT, R } from './ramps';
 import { Px, clump, hash2, mixHex, roundCorners, smoothNoise, type Fill, type Hex, type Pt, type Ramp } from './px';
-import { backWindow, onSide, outdoors, wash } from './shell';
+import { backWindow, onFloor, onSide, outdoors, wash } from './shell';
 
 export * from './shell';
 
@@ -235,6 +235,7 @@ function leaf(p: Px, x: number, y: number, angle: number, len: number, wide: num
   p.curve(spine.slice(0, n - 1), lift(ramp[tone] as Hex, 0.3), 0.5);
 }
 export function plant(px: Px, x: number, base: number, size = 1, pot: Ramp = R.red, seed = 3): void {
+  x = onFloor(px, x, base, 9 * size);
   shadow(px, x, base, 8 * size, 3);
   const h = 9 * size, top = base - h - 2, n = size > 0.7 ? 9 : 6;
   px.part(INK, (p) => {

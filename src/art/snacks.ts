@@ -1,7 +1,7 @@
 import type { SnackId } from '../data/vendors';
 import { finePx, mixHex, type Hex, type Px } from './px';
 import { INK_SOFT } from './ramps';
-import { soften } from './soften';
+import { crisp } from './crisp';
 
 /** Chỗ tay nắm trên hình món quà. */
 export const SNACK_GRIP: Record<SnackId, readonly [number, number]> = { banh_mi: [8, 9], xien: [8, 14], ly: [8, 12], goi: [8, 11], banh: [8, 10], kem: [8, 14], keo_bong: [10, 26], bong_bay: [9, 44], trai_cay: [8, 12], ngo: [8, 13], bim_bim: [8, 12], tui: [8, 4], ca_vang: [8, 4] };
@@ -26,5 +26,5 @@ export function paintSnack(id: SnackId, hue: number): Px {
     case 'tui': px.path([[5, 6], [6, 3], [10, 3], [11, 6]], dark); px.part(dark, (p) => p.rect(4, 6, 8, 9, (x) => (x < 6 ? mixHex(c, 0xffffff, 0.4) : c))); px.rect(6, 9, 4, 2, 0xfff3cf); break;
     case 'ca_vang': px.line(8, 1, 8, 5, 0xe0594a); px.part(0x6fa3c7, (p) => p.poly([[7, 4], [9, 4], [13, 10], [11, 16], [5, 16], [3, 10]], (_, y) => (y < 7 ? 0xeaf6fb : 0xa8d8ee))); px.ellipse(8, 11, 2.4, 1.5, 0xf08a3a); px.poly([[5.6, 11], [4, 9.4], [4, 12.6]], 0xe0594a); break;
   }
-  return soften(px, { warmth: 0.02 });
+  return crisp(px);
 }

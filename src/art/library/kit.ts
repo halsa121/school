@@ -4,7 +4,7 @@ import { FOOT_Y, MID_X, paintCharacter, type Costume, type Pose } from '../chara
 import { shadow } from '../furniture';
 import { INK, INK_SOFT, R } from '../ramps';
 import { Px, finePx, mixHex, smoothDouble, type Hex, type Pt } from '../px';
-import { soften, type SoftenOptions } from '../soften';
+import { crisp, type CrispOptions } from '../crisp';
 import { caption } from './glyphs';
 import { wear, type WornId } from './worn';
 
@@ -25,7 +25,7 @@ export const CAST = {
 export function person(who: Appearance, costume: Costume, pose: Pose = 'idle', frame = 0, worn: readonly WornId[] = [], mood: FaceExpression = 'binh_thuong'): Px {
   const px = paintCharacter(who, costume, mood, pose, frame);
   const adult = !costume.startsWith('ak_') && /^(co|th|bh)_|^gv_/.test(costume);
-  for (const id of worn) wear(px, id, { head: 29 - (adult ? 3 : 0), neck: 36 - (adult ? 3 : 0), hip: 50 - (adult ? 3 : 0) });
+  for (const id of worn) wear(px, id, { head: 35 - (adult ? 2 : 0), neck: 42 - (adult ? 2 : 0), hip: 55 - (adult ? 2 : 0) });
   return smoothDouble(px);
 }
 
@@ -33,10 +33,10 @@ export function person(who: Appearance, costume: Costume, pose: Pose = 'idle', f
 export class Stage {
   readonly px: Px;
   constructor(w: number, h: number) { this.px = finePx(w, h); }
-  prop(draw: (p: Px) => void, options?: SoftenOptions): this {
+  prop(draw: (p: Px) => void, options?: CrispOptions): this {
     const p = finePx(this.px.w, this.px.h);
     draw(p);
-    this.px.overlay(soften(p, options));
+    this.px.overlay(crisp(p, options));
     return this;
   }
   /** Chân đặt tại (x, y); `flip` là quay mặt sang trái. */

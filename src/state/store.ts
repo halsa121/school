@@ -6,13 +6,15 @@ import { DEFAULT_LOGO, type LogoId } from '../data/logos';
 import { DEFAULT_UNIFORMS } from '../data/uniforms';
 import type { ActionResult } from '../engine/actions';
 import { ActorSystem } from '../engine/actors';
+import { bellsOf } from '../engine/bells';
 import { buildRoom } from '../engine/building';
-import { advanceTime, blockReason, skipSummer, skipToNextEvent, skipToTomorrow, type AdvanceResult } from '../engine/dayEngine';
+import { advanceTime, blockReason, todayKind, skipSummer, skipHoliday, holidayNow, skipToTomorrow, type AdvanceResult } from '../engine/dayEngine';
 import { fillEventText, getEvent, resolveEvent } from '../engine/eventsEngine';
 import { generateStudentApplicants, generateTeacherCandidates, suggestStudents, suggestTeachers } from '../engine/recruitment';
 import { DEFAULT_PLACE } from '../engine/place';
 import { newRng, randomSeed } from '../engine/rng';
 import { createSchool, validateNewSchool } from '../engine/school';
+import { changeover } from '../engine/timetable';
 import { clearSave, parseSave, readSave, writeSave } from '../engine/storage';
 import type { ClassId, FeedItem, Gender, Place, RoomTypeId, SchoolState, Student, Teacher, UniformConfig } from '../types';
 
@@ -274,7 +276,9 @@ export const game = {
   tick(seconds: number): void {
     const school = liveSchool();
     if (!school || store.speed === 0 || game.isHeld()) return;
-    apply(advanceTime(school, seconds));
+    // Giải lao đổi tiết chỉ có 5 phút nên đồng hồ đi chậm lại, đủ để nhìn các em nghỉ rồi vào tiết sau.
+    const slow = changeover(school.minuteOfDay, todayKind(school), bellsOf(school)) ? GAME_CONFIG.changeoverPace : 1;
+    apply(advanceTime(school, seconds * slow));
   },
   skipSummer(): void {
     const school = liveSchool();
@@ -290,13 +294,13 @@ export const game = {
     apply(skipToTomorrow(school));
     save();
   },
-  skipToEvent(): void {
-    const school = liveSchool();
-    if (!school || game.isHeld()) return;
-    const result = skipToNextEvent(school);
+  skipHoliday(): void {
+    const school = liveSchool(), holiday = school && holidayNow(school);
+    if (!school || !holiday || game.isHeld()) return;
+    const result = skipHoliday(school);
     apply(result);
     save();
-    if (result.reached) toast(`Đã tua tới ${result.reached}.`);
+    if (!blockReason(result.state)) toast(`Đã qua kỳ nghỉ. Hôm nay cả trường đi học lại.`);
   },
   setPauseOnReport(pauseOnReport: boolean): void {
     set({ settings: { ...store.settings, pauseOnReport } });

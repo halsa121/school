@@ -40,10 +40,11 @@ export function write(px: Px, text: string, x: number, y: number, s: number, c: 
     u += (w + 1) * s;
   }
 }
-/** Viết các dòng vào giữa khung, tự chọn cỡ lớn nhất để cả dấu cũng nằm gọn bên trong. */
+/** Viết các dòng vào giữa khung, tự chọn cỡ lớn nhất để cả dấu cũng nằm gọn bên trong. Chỉ dùng cỡ chẵn và đặt đúng ô nguyên, để khi xem ở cỡ gốc mỗi chấm chữ vẫn là một điểm ảnh trọn vẹn. */
 export function caption(px: Px, text: string, x: number, y: number, w: number, h: number, c: Hex, most = 2): void {
   const lines = text.split('\n').map((t) => ({ t, ...measure(t) })), tall = lines.reduce((n, l) => n + l.up + 7 + l.low, (lines.length - 1) * 2);
-  const s = [2, 1.5, 1, 0.5].find((k) => k <= most && tall * k <= h && lines.every((l) => l.w * k <= w)) ?? 0.5;
+  const s = [2, 1, 0.5].find((k) => k <= most && tall * k <= h && lines.every((l) => l.w * k <= w)) ?? 0.5;
+  const snap = s < 1 ? 2 : 1, on = (n: number): number => Math.round(n * snap) / snap;
   let v = y + (h - tall * s) / 2;
-  for (const l of lines) { write(px, l.t, Math.round((x + (w - l.w * s) / 2) * 2) / 2, Math.round((v + l.up * s) * 2) / 2, s, c); v += (l.up + 9 + l.low) * s; }
+  for (const l of lines) { write(px, l.t, on(x + (w - l.w * s) / 2), on(v + l.up * s), s, c); v += (l.up + 9 + l.low) * s; }
 }

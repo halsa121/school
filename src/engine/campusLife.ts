@@ -1,3 +1,4 @@
+import { warmTie } from './relations';
 import type { FeedItem, SchoolState, Student } from '../types';
 import { clamp } from '../utils/format';
 import { spend } from './actions';
@@ -49,7 +50,7 @@ export function campusNight(state: SchoolState, kind: string): { state: SchoolSt
     let friends = s.friends;
     if (rank.bond > 0 || foe) {
       const near = new Set(mates.map((m) => m.id));
-      friends = friends.map((f) => (f.studentId === foe ? { ...f, affinity: f.affinity - 7 } : near.has(f.studentId) ? { ...f, affinity: Math.min(100, f.affinity + rank.bond * (f.affinity > 80 ? 0.5 : 1)) } : f));
+      friends = friends.map((f) => (f.studentId === foe ? { ...f, affinity: f.affinity - 7 } : near.has(f.studentId) ? warmTie(s.id, f, rank.bond) : f));
       if (friends.length < 26) { const fresh = mates.find((m) => m.id !== s.id && !known.has(m.id)); if (fresh) friends = [...friends, { studentId: fresh.id, affinity: 12 }]; }
     }
     const social = Math.max(hallLevel(site.dorm, 'tu_hoc'), hallLevel(site.dorm, 'sinh_hoat'), hallLevel(site.dorm, 'san'));

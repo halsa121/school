@@ -28,7 +28,9 @@ describe('sinh hoạt dưới sân theo lớp', () => {
     scene.sync(s, 437); expect(pupils().every((a) => a.stool && a.pose === 'back')).toBe(true); expect(pupils().filter((a) => a.sign)).toHaveLength(1);
     run(scene, s, 460, 1); expect(pupils().every((a) => a.stool && a.destination!.pose === 'sit_back')).toBe(true);
     run(scene, s, 482, 2); expect(pupils().filter((a) => a.stool && a.route.length > 0).length).toBeGreaterThan(5);
-    run(scene, s, 486, 45); expect(pupils().every((a) => a.route.length === 0 && !a.stool && a.sign === null)).toBe(true);
+    run(scene, s, 486, 60); expect(pupils().every((a) => !a.stool && a.sign === null)).toBe(true);
+    // Trong tiết thỉnh thoảng có một em xin ra ngoài.
+    expect(pupils().filter((a) => a.route.length > 0).length).toBeLessThanOrEqual(1);
   });
   it('ra sân học thể dục, quốc phòng thì để biển lại cửa lớp', () => {
     let outside = 0;

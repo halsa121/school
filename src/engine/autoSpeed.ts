@@ -3,6 +3,7 @@ import { bellsOf } from './bells';
 import { GATHER, bigDay, tripToday } from './dayOff';
 import { hasNight, nightsToday, NIGHT_EARLY } from './night';
 import { isFestivalDay } from './festive';
+import { parentsHour } from './occasions';
 import { teamDay } from './teamCore';
 import { NATIONAL_FROM, NATIONAL_TO } from './teamTable';
 import { dayKindFor, nationalExamOn } from './timetable';
@@ -15,6 +16,9 @@ export interface AutoSpeed { /** Đổi khi sang quãng khác, để biết ngư
 export function autoSpeed(state: SchoolState, minute: number): AutoSpeed | null {
   const kind = dayKindFor(state, state.date), free = kind === 'off' || kind === 'summer', trip = tripToday(state);
   if (minute >= bellsOf(state).night - NIGHT_EARLY && hasNight(state)) return { key: `${state.date}|hoc_toi`, speed: 1, label: nightsToday(state).every((n) => n.team) ? 'Đội tuyển học tối' : 'Học thêm buổi tối' };
+  // Phụ huynh đang tới họp thì để đồng hồ chạy bình thường.
+  const hour = parentsHour(state);
+  if (hour && minute >= hour[0] - 25 && minute < hour[1] + 12) return null;
   if (free) {
     // Ngày thi Quốc gia: đợi các em làm bài xong rồi mới lướt.
     if (minute >= NATIONAL_FROM - 45 && minute < NATIONAL_TO && nationalExamOn(state, state.date)) return null;

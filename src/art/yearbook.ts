@@ -1,3 +1,4 @@
+import { siteOf } from './site';
 import type { PhotoStyle } from '../data/yearbook';
 import type { Appearance, FaceExpression, StaffGear } from '../types';
 import { POSE_FRAMES, type Costume, type Pose } from './character';
@@ -53,7 +54,7 @@ function shoot(stage: Stage, people: readonly Appearance[], spots: readonly Spot
 /** Phông lớn chỉ vẽ một lần rồi dùng lại cho mọi tấm ảnh. */
 const once = (paint: () => Px): (() => Px) => { let kept: Px | null = null; return () => (kept ??= paint()); };
 const chunks = [once(() => paintBackdrop(0)), once(() => paintBackdrop(1))] as const;
-const backdrop = (k: number): Px => (chunks[k] ?? chunks[0])(), phuong = once(() => paintPhuong(1)), planter = once(() => paintPlanter('square', true)), gate = once(() => paintGate(false)), classroom = once(() => paintRoom('phong_hoc', 6).base);
+const backdrop = (k: number): Px => (chunks[k] ?? chunks[0])(), phuong = once(() => paintPhuong(1)), planter = once(() => paintPlanter('square', true)), gate = once(() => paintGate(siteOf(8))), classroom = once(() => paintRoom('phong_hoc', 6).base);
 
 // --- Phông nền ---------------------------------------------------------------
 const sky = (p: Px, h: number, top: Hex, mid: Hex, low: Hex): void => p.rect(0, 0, PHOTO_W, h, down([top, mixHex(top, mid, 0.5), mid, low], 0, h));
@@ -72,16 +73,16 @@ function board(stage: Stage, s: PhotoSubject, x: number, y: number, back: Hex = 
 }
 /** Hoa giấy, bột màu bay: những đốm vuông nhỏ. */
 const confetti = (p: Px, n: number, colors: readonly Hex[], top: number, h: number): void => { for (let i = 0; i < n; i++) p.rect(at(i, 21) * PHOTO_W, top + at(i, 22) * h, 1.5, i % 2 ? 1 : 2, any(colors, i, 23)); };
-/** Đám bụi màu mềm, nhiều đốm mờ chồng lên nhau. */
+/** Đám bụi màu: ba lớp trong suốt mép rõ, tâm đậm hơn rìa. */
 function puff(p: Px, x: number, y: number, r: number, c: Hex, seed: number): void {
-  for (let j = -r; j <= r; j += 0.5) for (let i = -r * 1.3; i <= r * 1.3; i += 0.5) { const d = (i / (r * 1.3)) ** 2 + (j / r) ** 2, n = smoothNoise((x + i) / 5, (y + j) / 4, seed); if (d < 0.35 + n * 0.8) p.veil(x + i, y + j, c, Math.max(0, 0.62 * (1 - d) * (0.4 + n))); }
+  for (let j = -r; j <= r; j += 0.5) for (let i = -r * 1.3; i <= r * 1.3; i += 0.5) { const d = (i / (r * 1.3)) ** 2 + (j / r) ** 2, n = smoothNoise((x + i) / 7, (y + j) / 6, seed); if (d < 0.35 + n * 0.8) p.veil(x + i, y + j, c, d < 0.22 ? 0.62 : d < 0.55 ? 0.42 : 0.24); }
 }
-/** Phủ màu cả tấm: ảnh cũ ngả vàng, phim đêm ngả xanh. `grain` là hạt phim. */
+/** Phủ màu cả tấm: ảnh cũ ngả vàng, phim đêm ngả xanh. `grain` là hạt phim lấm tấm. */
 function grade(p: Px, c: Hex, amount: number, grain = 0, edge = 0): void {
   for (let y = 0; y < p.ph; y++) for (let x = 0; x < p.pw; x++) {
-    const u = x / p.pw - 0.5, v = y / p.ph - 0.5, rim = edge * Math.max(0, (u * u + v * v) * 2.4 - 0.35);
+    const u = x / p.pw - 0.5, v = y / p.ph - 0.5, rim = edge * Math.max(0, Math.round(((u * u + v * v) * 2.4 - 0.35) * 5) / 5);
     p.tint(x / p.k, y / p.k, c, amount);
-    if (grain > 0) p.tint(x / p.k, y / p.k, hash2(x, y, 9) > 0.5 ? 0xffffff : 0x2a1c18, hash2(x, y, 3) * grain);
+    if (grain > 0 && hash2(x, y, 9) > 1 - grain * 0.12) p.tint(x / p.k, y / p.k, hash2(x, y, 3) > 0.4 ? 0xffffff : 0x2a1c18, 0.3);
     if (rim > 0) p.tint(x / p.k, y / p.k, 0x241a20, Math.min(0.6, rim));
   }
 }
@@ -116,8 +117,8 @@ const SHOTS: Readonly<Record<PhotoStyle, Shot>> = {
   bang_phan: (stage, s) => {
     stage.prop((p) => {
       p.rect(0, 0, PHOTO_W, PHOTO_H, down(R.wallCream, 0, PHOTO_H)); p.rect(0, 150, PHOTO_W, 46, (x, y) => ((x >> 4) + (y >> 3)) % 2 ? 0xdcbf8c : 0xceb07c);
-      p.box(8, 8, PHOTO_W - 16, 112, 0x9a6a3c, INK); p.box(13, 13, PHOTO_W - 26, 102, (x, y) => mixHex(0x2f6a52, 0x3f7f64, smoothNoise(x / 20, y / 12, 3)), 0x1f4a3a); p.box(14, 116, PHOTO_W - 28, 5, 0xb98350, INK);
-    }, { round: false });
+      p.box(8, 8, PHOTO_W - 16, 112, 0x9a6a3c, INK); p.box(13, 13, PHOTO_W - 26, 102, (x, y) => ((x * 0.7 + y) % 96 > 58 && (x * 0.7 + y) % 96 < 76 ? 0x397660 : 0x34705a), 0x1f4a3a); p.box(14, 116, PHOTO_W - 28, 5, 0xb98350, INK);
+    }, { corner: false });
     const p = stage.px, chalk = [0xfdfbf0, 0xf9d36a, 0xf5a3b8, 0x9fd6ee, 0xa9dfa0] as const;
     caption(p, `TẠM BIỆT ${s.classId}`, 74, 18, 172, 24, chalk[0], 3); caption(p, s.years, 122, 42, 76, 13, chalk[1], 2);
     // Hình vẽ phấn: tim, sao, mặt cười, cây phượng, máy bay, nốt nhạc.
@@ -132,7 +133,7 @@ const SHOTS: Readonly<Record<PhotoStyle, Shot>> = {
   },
   tren_cao: (stage, s) => {
     const p = stage.px;
-    p.rect(0, 0, PHOTO_W, PHOTO_H, (x, y) => ditherRamp([R.pave[0], R.pave[1], R.pave[2]], 0.2 + smoothNoise(x / 34, y / 28, 5) * 0.6, x, y));
+    p.rect(0, 0, PHOTO_W, PHOTO_H, (x, y) => ditherRamp([R.pave[0], R.pave[1], R.pave[2]], 0.15 + hash2(Math.floor(x / 25), Math.floor(y / 25), 5) * 0.35));
     for (let x = 0; x < PHOTO_W; x += 22) p.tintRect(x, 0, 1, PHOTO_H, R.pave[4], 0.35); for (let y = 0; y < PHOTO_H; y += 22) p.tintRect(0, y, PHOTO_W, 1, R.pave[4], 0.35);
     // Tán cây nhìn từ trên xuống ở hai góc.
     stage.prop((q) => { for (const [cx, cy, r, ramp] of [[-4, 4, 46, R.flame], [326, 190, 52, R.leaf]] as const) for (let i = 0; i < 70; i++) { const a = at(i, cx + 90) * 6.28, d = Math.sqrt(at(i, cy + 70)) * r; q.ellipse(cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.9, 8, 6, ramp[1 + (i % 3)] as Hex); } });
@@ -161,7 +162,7 @@ const SHOTS: Readonly<Record<PhotoStyle, Shot>> = {
   },
   thap_nien_90: (stage, s) => {
     stage.prop((p) => {
-      p.rect(0, 0, PHOTO_W, 138, (x, y) => ditherRamp(R.wallYellow, 0.15 + smoothNoise(x / 26, y / 20, 7) * 0.55, x, y)); p.rect(0, 138, PHOTO_W, 58, down([0xc9b492, 0xb59f7e, 0xa08a6c], 138, 58));
+      p.rect(0, 0, PHOTO_W, 138, (x, y) => ditherRamp(R.wallYellow, 0.1 + Math.max(0, 0.5 - y / 90) * 0.6 + Math.abs(x / PHOTO_W - 0.5) * 0.4)); p.rect(0, 138, PHOTO_W, 58, down([0xc9b492, 0xb59f7e, 0xa08a6c], 138, 58));
       // Tường vôi vàng, cửa chớp xanh, dây hoa giấy, tranh cổ động đã phai.
       for (const x of [24, 232]) { p.box(x, 22, 62, 78, 0x6a4a34, INK); for (const d of [0, 31]) { p.box(x + 2 + d, 24, 28, 74, R.green[2], INK_SOFT); for (let y = 28; y < 94; y += 5) p.rect(x + 5 + d, y, 22, 2, R.green[3]); } p.box(x - 4, 99, 70, 5, 0xd9cbb0, INK_SOFT); }
       for (const [x, y] of [[104, 60], [204, 88], [150, 116]] as const) for (let i = 0; i < 26; i++) p.tint(x + at(i, 4) * 26, y + at(i, 5) * 16, 0x9a7a4a, 0.4);
@@ -178,7 +179,7 @@ const SHOTS: Readonly<Record<PhotoStyle, Shot>> = {
       sky(p, 130, 0xf3c98a, 0xf9e2b4, 0xfdf2d8);
       p.rect(0, 128, PHOTO_W, 68, (x, y) => (((x + (y - 128) * 0.7) % 26 | 0) < 1 || (y - 128) % 13 === 0 ? 0xa8674a : 0xc4805c));
       // Tam quan: ba cửa vòm, mái cong lợp ngói, hai câu đối.
-      p.box(26, 58, 268, 74, (x, y) => ditherRamp(R.wallCream, 0.25 + smoothNoise(x / 18, y / 14, 2) * 0.5, x, y), INK);
+      p.box(26, 58, 268, 74, (x, y) => ditherRamp(R.wallCream, y < 64 ? 0.55 : y > 122 ? 0.5 : 0.25 + Math.abs(x / PHOTO_W - 0.5) * 0.3), INK);
       for (const [cx, w, h] of [[160, 40, 54], [78, 26, 42], [242, 26, 42]] as const) { p.box(cx - w / 2, 132 - h, w, h, 0x6b3a34, INK); p.ellipse(cx, 132 - h, w / 2, 9, 0x6b3a34, INK); p.rect(cx - w / 2 + 1, 132 - h, w - 2, h - 1, down([0x3f2a34, 0x5c3a3a, 0x7c4c40], 132 - h, h)); }
       const roof = (x0: number, x1: number, y: number, h: number): void => { p.poly([[x0 - 14, y - 5], [x0 + 6, y + 1], [x1 - 6, y + 1], [x1 + 14, y - 5], [x1 - 10, y - h], [x0 + 10, y - h]], (i, j) => ((i | 0) % 5 === 0 ? 0x8f3a2c : j > y - 3 ? 0xd9694a : 0xb84f38), INK); p.rect(x0 + 8, y - h - 2, x1 - x0 - 16, 3, 0xe9c46a); };
       roof(110, 210, 58, 20); roof(24, 118, 62, 13); roof(202, 296, 62, 13); p.box(126, 14, 68, 24, 0xf2dcae, INK); roof(120, 200, 16, 12);
@@ -243,7 +244,7 @@ const SHOTS: Readonly<Record<PhotoStyle, Shot>> = {
   may_bay_giay: (stage, s) => {
     const { px } = stage, n = s.people.length, floors = n > 14 ? 3 : 2, tall = PHOTO_H / floors;
     // Mặt trước toà nhà: từng tầng lan can, cả lớp đứng tràn ra thả máy bay.
-    for (let f = 0; f < floors; f++) { const y = f * tall; stage.prop((p) => { p.rect(0, y, 210, tall, down([0xe8ca80, 0xf2d995, 0xf8e5ae], y, tall)); for (const x of [16, 84, 152]) { p.box(x, y + 12, 46, tall, 0x9a6a3c, INK_SOFT); p.box(x + 3, y + 15, 40, 26, down([0xbfe0ee, 0x9fcbe0, 0x86b4cc], y + 15, 26), INK_SOFT); } p.rect(0, y, 210, 5, 0xc9beaa); }, { round: false }); }
+    for (let f = 0; f < floors; f++) { const y = f * tall; stage.prop((p) => { p.rect(0, y, 210, tall, down([0xe8ca80, 0xf2d995, 0xf8e5ae], y, tall)); for (const x of [16, 84, 152]) { p.box(x, y + 12, 46, tall, 0x9a6a3c, INK_SOFT); p.box(x + 3, y + 15, 40, 26, down([0xbfe0ee, 0x9fcbe0, 0x86b4cc], y + 15, 26), INK_SOFT); } p.rect(0, y, 210, 5, 0xc9beaa); }, { corner: false }); }
     stage.prop((p) => { p.rect(210, 0, 110, PHOTO_H, down([0x7dbbe4, 0xa4d3ec, 0xd6ecf0, 0xf6f1da], 0, PHOTO_H)); clouds(p, [[262, 30, 1.4], [294, 74, 1]]); p.rect(206, 0, 8, PHOTO_H, down(R.green, 0, PHOTO_H)); });
     let i = 0;
     for (let f = 0; f < floors; f++) {

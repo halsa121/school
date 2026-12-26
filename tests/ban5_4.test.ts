@@ -3,11 +3,13 @@ import { PROPS } from '../src/art/props';
 import { TOOLS } from '../src/art/tools';
 import { TASKS } from '../src/data/activities';
 import { CREW_JOBS } from '../src/data/crewLines';
+import { festivalsOf } from '../src/engine/festive';
 import { MOMENTS, type Moment } from '../src/data/moments';
 import { TAILORED } from '../src/data/tailored';
 import { ActorSystem } from '../src/engine/actors';
 import { bellsOf } from '../src/engine/bells';
-import { BELL_DRUM, crewAt, crewLook, crewName, drumTimes } from '../src/engine/crew';
+import { SCHOOL_DRUM } from '../src/engine/yardSet';
+import { crewAt, crewLook, crewName, drumTimes } from '../src/engine/crew';
 import { GRIP } from '../src/engine/grip';
 import { fits } from '../src/engine/moments';
 import { isCold, isRaining, weatherToday } from '../src/engine/weather';
@@ -38,14 +40,14 @@ describe('cảnh nhỏ trong ngày', () => {
       // Câu hai người nói thì phải có người thứ hai.
       if (m.players.length === 1 && !m.teacher) for (const l of m.lines) expect(l.length, m.id).toBe(1);
     }
-    // Đồ nào vẽ ra cũng phải có người dùng tới.
-    for (const id of Object.keys(PROPS)) expect(used.has(id) || id === 'cuon_bang', id).toBe(true);
+    // Đồ nào vẽ ra cũng phải có người dùng tới; chùm bóng bay thì thả trong lễ Khai giảng.
+    for (const id of Object.keys(PROPS)) expect(used.has(id) || id === 'cuon_bang' || id === 'bong_bay', id).toBe(true);
   });
   it('cảnh nào cũng có dịp diễn ra, đúng lúc đúng trời, không ai đứng đè lên ai', () => {
     const names = ['sang', 'ra_choi', 'trua', 'tan'] as const;
     const at = (s: SchoolState, when: (typeof names)[number]) => { const b = bellsOf(s); return when === 'sang' ? b.review - 18 : when === 'ra_choi' ? b.recess[0] + 5 : when === 'trua' ? b.noon + 30 : b.leave + 7; };
-    const days = [...Array.from({ length: 24 }, (_, i) => addDays('2026-10-05', i)), '2026-12-10', '2026-12-11', '2026-12-18', '2026-12-19', '2026-12-21', '2026-12-22', '2027-05-04', '2027-05-05', '2027-05-06', '2027-05-07'].filter((d) => new Date(d).getUTCDay() !== 0);
-    const seen = new Set<string>(), rainy = ['2026-11-10', '2026-11-11', '2026-11-12', '2026-11-18', '2027-05-11', '2027-05-12', '2027-05-13', '2027-05-14'];
+    const days = [...Array.from({ length: 40 }, (_, i) => addDays('2026-10-05', i)), ...festivalsOf(2026).filter((f) => ['cho_xuan', 'hoi_trai'].includes(f.def.id)).flatMap((f) => [addDays(f.day, -1), f.day]), '2026-12-10', '2026-12-11', '2026-12-18', '2026-12-19', '2026-12-21', '2026-12-22', '2027-05-04', '2027-05-05', '2027-05-06', '2027-05-07'].filter((d) => new Date(d).getUTCDay() !== 0);
+    const seen = new Set<string>(), rainy = ['2027-01-05', '2027-01-06', '2027-01-07', '2027-01-12', '2027-01-13', '2026-10-12', '2026-10-13', '2026-10-14', '2026-10-15', '2026-10-16', '2026-10-19', '2026-10-20', '2026-10-21', '2026-11-10', '2026-11-11', '2026-11-12', '2026-11-18', '2027-05-11', '2027-05-12', '2027-05-13', '2027-05-14'];
     for (const date of [...days, ...rainy]) for (const when of names) for (const wet of [false, true]) {
       if (wet && !rainy.includes(date)) continue;
       let s: SchoolState;
@@ -87,7 +89,7 @@ describe('nhân viên trường', () => {
     for (const t of drumTimes(bellsOf(s))) {
       const hit = crewAt(s, t).find((p) => p.pose === 'drum');
       expect(hit, String(t)).toBeDefined();
-      expect(Math.abs(hit!.x - BELL_DRUM.x)).toBeLessThan(50);
+      expect(Math.abs(hit!.x - SCHOOL_DRUM.x)).toBeLessThan(50);
     }
   });
   it('ai cũng có chỗ làm trong giờ, có tên và đủ đồ mặc', () => {
