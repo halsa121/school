@@ -140,6 +140,19 @@ function flyingLeaves(ctx: CanvasRenderingContext2D, n: number, speed: number, f
   }
 }
 
+const rainDrops = new Map<string, HTMLCanvasElement>();
+/** Vệt một hạt mưa, vẽ sẵn theo độ xiên: mỗi hạt chỉ còn một lần dán hình. */
+function rainDrop(lean: number, long: number, color: string): HTMLCanvasElement {
+  const key = `${lean}|${long}|${color}`, kept = rainDrops.get(key);
+  if (kept) return kept;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.abs(lean) + 1; canvas.height = long + 2;
+  const ctx = canvas.getContext('2d');
+  if (ctx) { ctx.fillStyle = color; pixelStreak(ctx, lean < 0 ? -lean : 0, 0, lean, long); }
+  rainDrops.set(key, canvas);
+  return canvas;
+}
+
 function rainfall(ctx: CanvasRenderingContext2D, weather: Weather, power: number, sunny: boolean, time: number, view: Scene, wind: Wind): void {
   const { x, y, w, h, building: b } = view;
   const drizzle = weather.kind === 'mua_phun', fierce = weather.kind === 'bao' || weather.kind === 'giong' || weather.kind === 'mua_lon';
@@ -147,27 +160,26 @@ function rainfall(ctx: CanvasRenderingContext2D, weather: Weather, power: number
   const fall = drizzle ? 150 : fierce ? 620 : 470, slant = weather.kind === 'bao' ? 0.62 : drizzle ? 0.1 : 0.24, length = drizzle ? 3 : fierce ? 13 : 10;
   /** Hai lớp hạt: xa thì mảnh và mờ, gần thì dài và rõ. Độ xiên theo gió tại chỗ, nên cơn gió giật đi tới đâu mưa ngả tới đó. */
   const slants = Array.from({ length: 33 }, (_, i) => slant + Math.min(0.75, wind.at(x + (i / 32) * w) * 0.42));
-  const drops = (from: number, step: number) => { for (const near of [false, true]) {
-    ctx.fillStyle = drizzle ? `rgba(232,240,246,${near ? 0.6 : 0.4})` : sunny ? `rgba(255,255,255,${near ? 0.85 : 0.5})` : `rgba(218,233,246,${near ? 0.72 : 0.42})`;
-    for (let i = from; i < count; i += step) {
+  // Trước khối nhà mưa thưa và mờ; dưới mái Nhà Thể chất thì không có. Tính thẳng từng hạt, khỏi phải khoét vùng vẽ.
+  const housed = (px: number, py: number) => px > b.x && px < b.x + b.w && py > b.y && py < b.y + b.h, dry = (px: number, py: number) => view.roof !== undefined && inShape(view.roof, px, py);
+  for (const near of [false, true]) {
+    const color = drizzle ? `rgba(232,240,246,${near ? 0.6 : 0.4})` : sunny ? `rgba(255,255,255,${near ? 0.85 : 0.5})` : `rgba(218,233,246,${near ? 0.72 : 0.42})`, long = Math.max(2, Math.round(length * (near ? 1 : 0.65)));
+    for (let i = 0; i < count; i++) {
       if ((i % 3 === 0) !== near) continue;
-      const top = (i * 53.7 + time * fall * (0.82 + (i % 10) / 28)) % (h + 20) - 12, left = (((i * 97.13 + (i % 7) * 31) % w) + top * slant) % w, long = length * (near ? 1 : 0.65);
-      const lean = slants[Math.floor((left / w) * 32)] ?? slant;
-      pixelStreak(ctx, x + left, y + top, lean * long, long);
+      const top = (i * 53.7 + time * fall * (0.82 + (i % 10) / 28)) % (h + 20) - 12, left = (((i * 97.13 + (i % 7) * 31) % w) + top * slant) % w;
+      const lean = Math.round((slants[Math.floor((left / w) * 32)] ?? slant) * long), px = Math.round(x + left), py = Math.round(y + top), inside = housed(px, py) || housed(px + lean, py + long);
+      if ((inside && i % 4 !== 0) || dry(px, py + long)) continue;
+      ctx.globalAlpha = inside ? 0.5 : 1;
+      ctx.drawImage(rainDrop(lean, long, color), px + Math.min(0, lean), py);
     }
-  } };
-  ctx.save();
-  ctx.beginPath(); ctx.rect(x, y, w, h); ctx.rect(b.x, b.y, b.w, b.h);
-  if (view.roof) traceShape(ctx, view.roof);
-  ctx.clip('evenodd');
-  drops(0, 1);
+  }
+  ctx.globalAlpha = 1;
   // Giọt bắn tung trên sân, vỉa hè và mặt đường.
   if (!drizzle) { ctx.fillStyle = 'rgba(236,246,252,.8)'; for (let i = 0; i < 90 * power; i++) {
     const beat = time * 2.4 + i * 0.37, t = frac(beat), n = Math.floor(beat), sx = x + hash2(i, n) * w, sy = 470 + hash2(n, i + 3) * 380;
+    if (housed(sx, sy) || dry(sx, sy)) continue;
     for (const s of [-1, 1]) ctx.fillRect(Math.round((sx + s * (1 + t * 3)) * 2) / 2, Math.round((sy - Math.sin(t * Math.PI) * 3) * 2) / 2, 1, 1);
   } }
-  ctx.restore();
-  ctx.save(); ctx.beginPath(); ctx.rect(b.x, b.y, b.w, b.h); ctx.clip(); ctx.globalAlpha = 0.5; drops(0, 4); ctx.restore();
   ctx.globalAlpha = power; ctx.fillStyle = sunny ? 'rgba(255,240,184,.1)' : drizzle ? 'rgba(222,230,236,.16)' : 'rgba(66,84,116,.15)';
   ctx.fillRect(x, y, w, h); ctx.globalAlpha = 1;
 }

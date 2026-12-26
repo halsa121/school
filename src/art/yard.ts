@@ -128,14 +128,16 @@ function chalkGames(px: Px, n: number): void {
 
 /** Bề ngang mỗi mảnh nền; cảnh rộng bao nhiêu cũng chỉ vẽ những mảnh đang nhìn thấy. */
 export const BACKDROP_CHUNK = 240;
+/** Bề ngang mỗi lát nền dùng lúc chơi: lát hẹp vẽ nhanh, kéo cảnh không bị khựng. */
+export const BACKDROP_SLICE = 80;
 const SEAM = 6;
 /** Mép phải của sân trường, từ đây trở đi là phố và đất trống. */
 const CAMPUS = WORLD.corridorX + 40;
 const CITY_LOOP = 1290;
 
 /** Một mảnh nền: phố xa, xóm sau rào, sân, vỉa hè và lòng đường. Hoa văn tính theo tọa độ thế giới nên các mảnh khớp nhau. */
-export function paintBackdrop(chunk: number, s: Site = CLASSIC): Px {
-  const from = chunk * BACKDROP_CHUNK - SEAM, wide = BACKDROP_CHUNK + SEAM * 2, to = from + wide;
+export function paintBackdrop(chunk: number, s: Site = CLASSIC, size = BACKDROP_CHUNK): Px {
+  const from = chunk * size - SEAM, wide = size + SEAM * 2, to = from + wide;
   const px = finePx(wide, WORLD.height);
   px.ox = -from;
   const seen = (x: number, w: number) => x < to && x + w > from;
