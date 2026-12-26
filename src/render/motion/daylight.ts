@@ -16,11 +16,13 @@ export class Daylight {
 
   /** Chạy thử một vòng ngày – đêm nhanh; giờ thật của trường không đổi. */
   playDemo(): void { this.demo = 0; }
+  /** Giữ nguyên một giờ trong ngày để ngắm cảnh; `null` là theo giờ thật. */
+  held: number | null = null;
   get demoing(): boolean { return this.demo >= 0; }
 
   /** Giờ dùng để tô trời và bật đèn. */
   minute(real: number): number {
-    if (this.demo < 0) return real;
+    if (this.demo < 0) return this.held ?? real;
     const t = this.demo / DEMO_SECONDS, day = 15.6 * 60, dark = 20.2 * 60;
     return t < 0.45 ? day + (dark - day) * easeInOutQuad(t / 0.45) : t < 0.65 ? dark : dark - (dark - day) * easeInOutQuad((t - 0.65) / 0.35);
   }

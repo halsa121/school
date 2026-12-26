@@ -3,8 +3,8 @@ import { BAG_SPECS, bagOf, wornBag, type BagId } from './bags';
 import { OUTDOOR_ACCESSORIES, TIED_HAIR } from '../data/looks';
 import type { Appearance, FaceExpression } from '../types';
 import { accent, bow, hairBack, hairBehind, hairFront } from './hair';
-import { WHITE, cloth, flat, tone, tube, weave, type Skin } from './materials';
-import { arm, chestItems, garmentDetails, hoodieOf, leg, lookOf, scarf, shoe, skirtFill, standingSkirt, sunHoodie, woolHat, type Costume, type Torso } from './outfits';
+import { EYE, GLINT, WHITE, cloth, flat, shades, tone, tube, weave, type Skin } from './materials';
+import { arm, chestItems, isRaincoat, garmentDetails, hoodieOf, leg, lookOf, scarf, shoe, skirtFill, standingSkirt, sunHoodie, woolHat, type Costume, type Torso } from './outfits';
 import { Px, mixHex, type Hex, type Pt } from './px';
 
 /** Khung sprite nhân vật. Chân chạm đất ở `FOOT_Y`, trục giữa ở `MID_X`. */
@@ -12,6 +12,12 @@ export const CHAR_W = 44;
 export const CHAR_H = 70;
 export const MID_X = 21;
 export const FOOT_Y = 67;
+/** Từ hông tới đất, và từ cổ tới hông: đầu chiếm hơn bốn phần mười chiều cao. */
+const LEG = 12, TRUNK = 13;
+/** Người đứng thấp hơn bộ hình cũ chừng này điểm; đồ cầm tay khai báo theo dáng cũ thì hạ xuống bấy nhiêu. */
+export const SHRUNK = 6;
+/** Người lớn cao hơn học sinh. */
+export const ADULT_RISE = 2;
 
 export type Pose = 'idle' | 'walk' | 'run' | 'cheer' | 'read' | 'teach' | 'racket' | 'sit_back' | 'sleep_back' | 'sit_side' | 'back' | 'walk_back'
   /** Trò chơi, trò chuyện giờ ra chơi. */
@@ -102,39 +108,79 @@ export type { Costume };
 const seedOf = (a: Appearance): number => a.hairStyle.length * 7 + a.fringe.length * 2 + a.skin.length * 3 + a.outfitColor.length * 5 + a.outfit.length + a.accessories.length + a.hairColor.length;
 
 // ---------------------------------------------------------------------------
-// Khuôn mặt: mắt to hai cột, mi đậm, má hồng, miệng nhỏ; không vẽ mũi.
+// Khuôn mặt: mắt hạt đậu 2×3 có một chấm sáng, mày mảnh, má hồng, miệng nhỏ; không vẽ mũi.
 // ---------------------------------------------------------------------------
 
-function face(px: Px, skin: Skin, cx: number, cy: number, ex: FaceExpression, blink: boolean, iris: Hex): void {
+/** Biểu cảm khi vẽ: năm nét mặt của game và các nét chỉ suy ra ở lớp hình. */
+export type Mood = FaceExpression | 'tap_trung' | 'lo_au' | 'ngai' | 'om' | 'dau';
+
+function face(px: Px, natural: Skin, cx: number, cy: number, ex: Mood, blink: boolean, lash: boolean): void {
+  // Ốm thì da nhợt đi, hai má lại ửng.
+  const pale = (c: Hex) => mixHex(c, 0xe6e6da, 0.34), skin = ex === 'om' ? { ...natural, base: pale(natural.base), light: pale(natural.light), shade: pale(natural.shade) } : natural;
   px.part(skin.line, (p) => {
     p.poly([[cx - 5, cy - 7], [cx + 4, cy - 7], [cx + 7, cy - 4], [cx + 7, cy + 3], [cx + 5, cy + 5], [cx + 3, cy + 6], [cx - 2, cy + 6], [cx - 5, cy + 4]], (x, y) => {
       if (y >= cy + 5 || (y >= cy + 4 && (x <= cx - 3 || x >= cx + 4))) return skin.shade;
-      if (x <= cx - 5 || x >= cx + 6) return skin.shade;
-      return y < cy - 4 ? skin.light : skin.base;
+      if (x >= cx + 6) return skin.shade;
+      return x >= cx + 5 || y >= cy + 3 || (y >= cy + 2 && x >= cx + 3) ? skin.base : skin.light;
     });
   });
   // Tai lấp ló qua tóc.
   px.part(skin.line, (p) => { p.rect(cx - 8, cy - 1, 2, 4, skin.base); p.dot(cx - 7, cy + 1, skin.deep); });
-  const lash = 0x120c10;
-  const [l, r] = [cx - 3, cx + 3];
-  px.rect(l, cy - 2, 3, 1, skin.lid); px.rect(r, cy - 2, 3, 1, skin.lid);
-  const shut = blink || ex === 'met';
-  if (shut) { px.rect(l, cy + 1, 3, 1, lash); px.rect(r, cy + 1, 3, 1, lash); }
-  else {
-    px.rect(l, cy - 1, 3, 1, lash); px.rect(r, cy - 1, 3, 1, lash);
-    px.rect(l, cy, 1, 2, 0xfff4ea); px.rect(r + 2, cy, 1, 2, 0xfff4ea);
-    px.rect(l + 1, cy, 2, 2, iris); px.rect(r, cy, 2, 2, iris);
-    px.dot(l + 1, cy, 0x17141a); px.dot(r, cy, 0x17141a);
-    px.dot(l + 2, cy + 1, mixHex(iris, 0xffffff, 0.22)); px.dot(r + 1, cy + 1, mixHex(iris, 0xffffff, 0.22));
-  }
-  const brow = mixHex(iris, skin.deep, 0.35);
-  if (ex === 'gian') { px.dot(l + 1, cy - 3, brow); px.dot(l + 2, cy - 2, brow); px.dot(r, cy - 2, brow); px.dot(r + 1, cy - 3, brow); }
-  if (ex === 'buon') { px.dot(l, cy - 3, brow); px.dot(l + 1, cy - 4, brow); px.dot(r + 2, cy - 3, brow); px.dot(r + 1, cy - 4, brow); }
-  const cheek = ex === 'vui' ? mixHex(skin.blush, 0xff6f6a, 0.2) : skin.blush;
-  px.rect(l - 1, cy + 2, 3, 1, cheek); px.rect(r + 1, cy + 2, 2, 1, cheek);
-  if (ex === 'vui') { px.dot(cx - 1, cy + 3, mixHex(skin.mouth, skin.base, 0.45)); px.rect(cx, cy + 4, 2, 1, skin.mouth); px.dot(cx + 2, cy + 3, mixHex(skin.mouth, skin.base, 0.45)); }
+  const [l, r] = [cx - 3, cx + 3], brow = mixHex(EYE, skin.deep, 0.35), wide = ex === 'ngai' ? 1 : 0;
+  // Má hồng nằm dưới mắt; ngại thì lan rộng thêm hai điểm.
+  const cheek = ex === 'vui' || ex === 'ngai' || ex === 'om' ? mixHex(skin.blush, 0xe0706c, 0.45) : skin.blush;
+  px.rect(l - 1 - wide, cy + 2, 2 + wide * 2, 1, cheek); px.rect(r + 2 - wide, cy + 2, 2 + wide, 1, cheek);
+  const eyes = (draw: (x: number, side: 1 | -1) => void) => { draw(l, -1); draw(r, 1); };
+  const line = (x: number, y: number) => px.rect(x, y, 3, 1, EYE);
+  if (ex === 'dau') eyes((x, side) => { const [out, inn] = side < 0 ? [x, x + 1] : [x + 2, x + 1]; px.dot(out, cy - 1, EYE); px.dot(inn, cy, EYE); px.dot(out, cy + 1, EYE); px.dot(side < 0 ? x : x + 2, cy - 3, brow); px.dot(x + 1, cy - 3, brow); });
+  else if (ex === 'vui') eyes((x) => { px.dot(x, cy + 1, EYE); px.dot(x + 1, cy, EYE); px.dot(x + 2, cy + 1, EYE); });
+  else if (blink) eyes((x) => line(x, cy + 1));
+  else if (ex === 'met' || ex === 'om') eyes((x) => { px.rect(x, cy - 1, 3, 1, skin.lid); line(x, cy); px.rect(x + 1, cy + 1, 2, 1, EYE); px.rect(x, cy + 2, 2, 1, mixHex(skin.shade, 0x7d6f94, 0.3)); });
+  else if (ex === 'tap_trung') eyes((x) => { px.rect(x, cy - 3, 3, 1, brow); px.rect(x, cy - 1, 3, 1, skin.deep); px.rect(x + 1, cy, 2, 2, EYE); px.dot(x + 1, cy, GLINT); });
+  else if (ex === 'lo_au') eyes((x, side) => { px.rect(x, cy - 1, 3, 3, GLINT); px.rect(x + 1, cy - 1, 2, 3, EYE); px.dot(x + 1, cy - 1, GLINT); px.dot(side < 0 ? x + 2 : x, cy - 4, brow); px.dot(x + 1, cy - 3, brow); px.dot(side < 0 ? x : x + 2, cy - 3, brow); });
+  else if (ex === 'gian') eyes((x, side) => { px.rect(x + 1, cy, 2, 2, EYE); px.dot(x + 1, cy, GLINT); px.dot(side < 0 ? x : x + 2, cy - 3, brow); px.dot(x + 1, cy - 2, brow); px.dot(side < 0 ? x + 2 : x, cy - 2, brow); px.rect(x, cy - 1, 3, 1, side < 0 ? skin.lid : skin.lid); });
+  else eyes((x, side) => {
+    const look = ex === 'ngai' ? 1 : 0;
+    if (look) px.rect(x + 1, cy - 1, 1, 3, GLINT);
+    px.rect(x + 1 + look, cy - 1, 2 - (look && side > 0 ? 0 : 0), 3, EYE); px.dot(x + 1 + look, cy - 1, GLINT);
+    if (lash) px.dot(side < 0 ? x : x + 3, cy - 1, EYE);
+    if (ex === 'buon') { px.dot(side < 0 ? x : x + 2, cy - 3, brow); px.dot(x + 1, cy - 4, brow); }
+  });
+  const lip = mixHex(skin.mouth, skin.base, 0.35);
+  if (ex === 'vui') { px.dot(cx - 1, cy + 3, lip); px.rect(cx, cy + 4, 2, 1, skin.mouth); px.dot(cx + 2, cy + 3, lip); }
   else if (ex === 'buon' || ex === 'gian') { px.rect(cx, cy + 4, 2, 1, skin.mouth); px.dot(cx + 2, cy + 5, skin.deep); }
-  else px.rect(cx, cy + 4, 2, 1, mixHex(skin.mouth, skin.base, 0.45));
+  else if (ex === 'lo_au') { px.dot(cx - 1, cy + 4, skin.mouth); px.dot(cx, cy + 3, skin.mouth); px.dot(cx + 1, cy + 4, skin.mouth); px.dot(cx + 2, cy + 3, skin.mouth); }
+  else if (ex === 'dau') px.rect(cx - 1, cy + 4, 4, 1, skin.mouth);
+  else if (ex === 'ngai') px.dot(cx + 1, cy + 4, skin.mouth);
+  else px.rect(cx, cy + 4, 2, 1, lip);
+}
+/** Dấu hiệu nằm đè lên tóc mái: giọt mồ hôi, vạch gân, miếng dán hạ sốt. */
+function faceMark(px: Px, x: number, y: number, ex: Mood): void {
+  if (ex === 'lo_au') { px.dot(x + 8, y - 4, 0xd8f0f8); px.rect(x + 8, y - 3, 1, 2, 0x6db3d9); px.rect(x + 9, y - 3, 1, 2, 0x4a8fc0); }
+  else if (ex === 'gian') { px.dot(x + 5, y - 7, 0xd43b34); px.dot(x + 6, y - 6, 0xd43b34); px.dot(x + 8, y - 8, 0xd43b34); px.dot(x + 8, y - 7, 0xd43b34); px.dot(x + 6, y - 8, 0xf26e57); }
+  else if (ex === 'om') px.part(0x5f9db8, (p) => p.rect(x, y - 5, 4, 2, (_, j) => (j < y - 4 ? 0xd9f1f5 : 0xa9d8e6)));
+}
+/** Kính gọng mảnh 1px: gọng tròn, gọng vuông, hoặc kính lão nửa gọng tụt xuống sống mũi. */
+export function glasses(px: Px, x: number, y: number, kind: 'tron' | 'vuong' | 'lao', frame: Hex): void {
+  if (kind === 'lao') { for (const g of [x - 4, x + 2]) { px.rect(g + 1, y + 3, 3, 1, frame); px.dot(g, y + 2, frame); px.dot(g + 4, y + 2, frame); } px.dot(x + 1, y + 1, frame); px.path([[x - 5, y + 1], [x - 6, y]], frame); return; }
+  for (const g of [x - 4, x + 2]) {
+    px.rect(g + 1, y - 2, 3, 1, frame); px.rect(g + 1, y + 2, 3, 1, frame); px.rect(g, y - 1, 1, 3, frame); px.rect(g + 4, y - 1, 1, 3, frame);
+    if (kind === 'vuong') { px.dot(g, y - 2, frame); px.dot(g + 4, y - 2, frame); }
+  }
+  px.dot(x + 1, y - 1, frame); px.dot(x - 5, y - 1, frame);
+}
+/** Cạnh ngoài đón nắng từ trên trái thì viền nhạt đi một bậc. */
+function sunlitRim(px: Px): void {
+  const { data, pw, ph } = px, from = data.slice(), at = (x: number, y: number) => (x < 0 || y < 0 || x >= pw || y >= ph ? 0 : (from[y * pw + x] as number));
+  const sum = (v: number) => (v & 255) + ((v >> 8) & 255) + ((v >> 16) & 255);
+  for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) {
+    const v = at(x, y);
+    if (v >>> 24 < 255 || (at(x - 1, y) >>> 24 && at(x, y - 1) >>> 24) || !(at(x + 1, y) >>> 24) || !(at(x, y + 1) >>> 24)) continue;
+    const inner = [at(x + 1, y + 1), at(x + 1, y), at(x, y + 1)].reduce((best, c) => (c >>> 24 === 255 && sum(c) > sum(best) ? c : best), v);
+    if (sum(inner) - sum(v) < 40) continue;
+    const m = (s: number) => Math.round(((v >> s) & 255) * 0.66 + ((inner >> s) & 255) * 0.34);
+    data[y * pw + x] = ((255 << 24) | (m(16) << 16) | (m(8) << 8) | m(0)) >>> 0;
+  }
 }
 
 const HELMETS: readonly Hex[] = [0xe08a7a, 0x7fa8cc, 0xf0c56a, 0x8dbf9a, 0xd9a5b8];
@@ -154,7 +200,7 @@ export type CharacterLayer = (typeof CHARACTER_LAYERS)[number];
  * Vẽ một khung hình nhân vật; mặc định nhìn sang phải, lật ngang khi nhìn trái.
  * Truyền `layers` để nhận thêm từng bộ phận trên lớp riêng (dùng khi xuất file .aseprite).
  */
-export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpression, pose: Pose, stamped: number, layers?: Map<CharacterLayer, Px>): Px {
+export function paintCharacter(a: Appearance, costume: Costume, ex: Mood, pose: Pose, stamped: number, layers?: Map<CharacterLayer, Px>): Px {
   const px = new Px(CHAR_W, CHAR_H), frame = stamped & 63, marked = (mark: number): boolean => (stamped & mark) !== 0;
   let before = px.data.slice();
   /** Những pixel vừa đổi từ lần gọi trước được chép sang lớp `name`. */
@@ -189,8 +235,8 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpressi
   const bob = moving ? Math.round(Math.abs(Math.cos(t)) * (run ? 2 : 1)) - 1 : pose !== 'bike' && pose !== 'jump' && frame % 4 === 2 ? 1 : 0;
   const jump = pose === 'cheer' ? [0, 4, 6, 3][frame % 4] ?? 0 : pose === 'jump' ? [0, 3, 7, 8, 5, 1][frame % 6] ?? 0 : 0;
   const cx = MID_X;
-  const hipY = (seated || pose === 'ride' ? FOOT_Y - 14 : pose === 'bike' ? FOOT_Y - 24 : grounded ? FOOT_Y - 5 : pose === 'sit_chat' ? FOOT_Y - 16 : sitting ? FOOT_Y - 19 : FOOT_Y - 17 - look.tall) - jump;
-  const neckY = hipY - 14 + bob;
+  const hipY = (seated || pose === 'ride' ? FOOT_Y - 14 : pose === 'bike' ? FOOT_Y - 24 : grounded ? FOOT_Y - 5 : pose === 'sit_chat' ? FOOT_Y - 16 : sitting ? FOOT_Y - 19 : FOOT_Y - LEG - look.tall - (a.rise ?? 0)) - jump;
+  const neckY = hipY - TRUNK + bob;
   const hx = cx + (run ? 2 : pose === 'bike' || pose === 'squat' ? 1 : 0);
   const headX = hx + (pose === 'sleep_back' ? 3 : marked(POSE_MARK.lieu) ? 1 : 0);
   const headY = neckY - 7 + (pose === 'sleep_back' ? 5 : pose === 'read' || pose === 'sit_side' || pose === 'mark' ? 1 : 0);
@@ -262,7 +308,7 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpressi
     limb(cx + 3, [cx + 4 + spread + swing * stride + lift6 * 9, FOOT_Y - lift(t) - jump - lift6 * 10], true);
   };
 
-  const [x0, x1] = [hx - 5 - look.loose, hx + 6 + look.loose];
+  const [x0, x1] = [hx - 5 - look.loose - look.broad, hx + 6 + look.loose + look.broad];
   const torso: Torso = { a, costume, look, seed, back, hx, neckY, hipY, x0, x1, standing: !sitting };
   const drawTorso = () => {
     const c = look.top, white = c === WHITE ? 0.9 : 0;
@@ -302,7 +348,7 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpressi
 
   const shoulderY = neckY + (marked(POSE_MARK.vai) ? 1 : 2);
   const farArm = () => {
-    const s = hx + 6;
+    const s = hx + 6 + look.broad;
     if (hands) arm(px, look, s, shoulderY, hx + hands.far[0], neckY + hands.far[1], hands.far[2], true);
     else if (pose === 'cheer') arm(px, look, s, shoulderY, hx + 14, neckY - 9, 3, true);
     else if (pose === 'kick') arm(px, look, s, shoulderY, hx + 13, neckY + 6 - lift6 * 3, 1, true);
@@ -321,7 +367,7 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpressi
     else arm(px, look, s, shoulderY, hx + 8 - swing * (run ? 7 : 4), neckY + (run ? 8 : 13), run ? 2 : 1, true);
   };
   const nearArm = () => {
-    const s = hx - 6;
+    const s = hx - 6 - look.broad;
     if (marked(POSE_MARK.ven)) arm(px, look, s, shoulderY, headX - 7, headY + 2, -3, false);
     else if (hands) arm(px, look, s, shoulderY, hx + hands.near[0], neckY + hands.near[1], hands.near[2], false);
     else if (pose === 'cheer') arm(px, look, s, shoulderY, hx - 14, neckY - 9, -3, false);
@@ -341,8 +387,7 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpressi
   const daily = costume !== 'the_duc' && costume !== 'the_duc_dong' && costume !== 'dp_the_duc' && costume !== 'dp_the_duc_dong' && costume !== 'quoc_phong' && costume !== 'ao_clb' && costume !== 'vo_phuc' && pose !== 'lie';
   const carried = a.bag ? a.bag.worn : daily, room = !sitting || riding;
   const bagId = carried && room && (a.bag !== undefined || has('cap_sach') || has('tui_vai')) ? bagOf(a.bag?.code ?? seed, a.accessories) : null, wear = bagId && BAG_SPECS[bagId].wear, pack = wear === 'lung';
-  const iris = mixHex(look.hair[2] as Hex, 0x2a1c18, 0.35);
-
+  
   if (back) {
     drawLegs(); layer('chan');
     farArm();
@@ -367,23 +412,20 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpressi
     if (bagId && pack) px.path([[hx - 3, neckY], [hx - 4, neckY + 7]], BAG_SPECS[bagId].strap);
     if (bagId && wear === 'cheo') sideBag(px, [hx + 3, neckY], hx - 12, hipY - 4, bagId);
     layer('than');
-    face(px, look.skin, headX, headY, ex, marked(POSE_MARK.chop), iris); layer('mat');
+    face(px, look.skin, headX, headY, ex, marked(POSE_MARK.chop), a.gender === 'nu'); layer('mat');
     hairFront(px, a, look.hair, look.skin, headX, headY, sway, seed);
-    if (costume === 'bh_ao_mua' && !has('non_la')) px.part(look.top[0] as Hex, (p) => p.poly([[headX - 7, headY + 8], [headX - 10, headY + 3], [headX - 10, headY - 6], [headX - 6, headY - 12], [headX + 2, headY - 13], [headX + 8, headY - 9], [headX + 9, headY - 2], [headX + 8, headY - 2], [headX + 6, headY - 6], [headX + 1, headY - 8], [headX - 4, headY - 6], [headX - 6, headY - 1], [headX - 5, headY + 5], [headX - 2, headY + 8]], (x, y) => tone(look.top, 4.4 - (x < headX - 7 ? 1 : 0) + (y < headY - 9 ? 0.7 : 0))));
+    if (isRaincoat(costume) && !has('non_la') && !a.gear?.includes('non_la')) px.part(look.top[0] as Hex, (p) => p.poly([[headX - 7, headY + 8], [headX - 10, headY + 3], [headX - 10, headY - 6], [headX - 6, headY - 12], [headX + 2, headY - 13], [headX + 8, headY - 9], [headX + 9, headY - 2], [headX + 8, headY - 2], [headX + 6, headY - 6], [headX + 1, headY - 8], [headX - 4, headY - 6], [headX - 6, headY - 1], [headX - 5, headY + 5], [headX - 2, headY + 8]], (x, y) => (y < headY - 9 || (x < headX - 7 && y < headY - 2) ? tone(look.top, 6) : y > headY + 4 ? tone(look.top, 2) : tone(look.top, 4))));
     layer('toc');
     if (bagId && (wear === 'vai' || wear === 'tay')) sideBag(px, [hx - 4, neckY + 1], hx - 11, wear === 'vai' ? hipY - 3 : hipY + 1, bagId);
     nearArm(); layer('tay_truoc');
   }
+  if (isRaincoat(costume)) raincoat(px, look.top, { hx, headX, neckY, hipY, riding, sitting: sitting && !riding, wide: bagId !== null && pack === true, flap: trail + blow });
 
   // --- Phụ kiện -------------------------------------------------------------
   if (!back) {
-    if (has('kinh')) {
-      const g = 0xab8f8f;
-      for (const x of [headX - 4, headX + 2]) { px.rect(x + 1, headY + 2, 3, 1, g); px.rect(x, headY - 1, 1, 3, g); px.rect(x + 4, headY - 1, 1, 3, g); }
-      px.rect(headX + 1, headY - 1, 1, 1, g);
-      px.dot(headX - 5, headY - 1, g);
-    }
-    if (has('kep_toc')) { px.rect(headX - 7, headY - 5, 4, 2, accent(seed + 2)); px.rect(headX - 6, headY - 5, 2, 1, mixHex(accent(seed + 2), 0xffffff, 0.6)); }
+    faceMark(px, headX, headY, ex);
+    if (has('kinh')) glasses(px, headX, headY, seed % 2 ? 'tron' : 'vuong', seed % 3 ? 0x4a4e5c : 0x8a6242);
+    if (has('kep_toc')) { px.rect(headX - 7, headY - 5, 4, 2, accent(seed + 2)); px.rect(headX - 6, headY - 5, 2, 1, mixHex(accent(seed + 2), 0xfaf7f0, 0.6)); }
     if (has('kep_tam')) { px.line(headX - 7, headY - 3, headX - 4, headY - 5, 0x0f0d13); px.line(headX - 7, headY - 5, headX - 4, headY - 7, 0x0f0d13); px.dot(headX - 5, headY - 6, 0xb9bfcb); px.dot(headX - 5, headY - 4, 0xb9bfcb); }
     if (has('bo_mong')) px.path([[headX - 9, headY - 3], [headX - 7, headY - 8], [headX - 3, headY - 10], [headX + 2, headY - 10], [headX + 6, headY - 8], [headX + 7, headY - 5]], accent(seed + 1));
     if (has('no_toc') && !(TIED_HAIR as readonly string[]).includes(a.hairStyle)) bow(px, headX - 7, headY - 6, accent(seed));
@@ -406,7 +448,7 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpressi
     const plastic = cloth(accent(seed + 3));
     px.line(hand[0], hand[1], fx, fy + 4, 0xf4f1ea);
     px.part(plastic[1] as Hex, (p) => p.ellipse(fx, fy, 4, 3.6, (x, y) => tone(plastic, (x - fx) % 2 === 0 ? 4.4 : 5.6 - (y > fy ? 1 : 0))));
-    px.dot(fx, fy, 0xffffff);
+    px.dot(fx, fy, 0xfaf7f0);
   }
   if (pose === 'ride') {
     const shell = cloth(HELMETS[seed % HELMETS.length] as Hex);
@@ -441,8 +483,30 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: FaceExpressi
   }
   if (pose === 'mark' && hands) { const [x, y] = hands.far; px.line(hx + x, neckY + y + 2, hx + x + 3, neckY + y - 5, 0xd8342c, 1); px.line(hx + x + 1, neckY + y + 1, hx + x + 4, neckY + y - 5, 0xf47a68, 1); }
   if (pose === 'teach') { const d = [0, 2, 4, 2][f4] ?? 0; px.line(hx - 14, neckY - 2 + d, hx - 20, neckY - 8 + d, 0xb98356); }
+  if (costume === 'quoc_phong' && !sitting && !a.gear && !has('mu_len')) {
+    // Mũ tai bèo: chỏm thấp, vành mềm rủ quanh đầu.
+    const olive = shades(0x919c6d, 0x657249, 0x444f33, 0x27301e);
+    px.part(olive[0] as Hex, (p) => { p.poly([[headX - 7, headY - 6], [headX - 6, headY - 12], [headX - 4, headY - 14], [headX + 4, headY - 14], [headX + 7, headY - 11], [headX + 8, headY - 6]], (x, y) => tone(olive, y < headY - 12 || x < headX - 4 ? 6 : x > headX + 5 ? 2 : 4)); p.poly([[headX - 9, headY - 6], [headX + 9, headY - 6], [headX + 11, headY - 3], [headX + 10, headY - 2], [headX - 10, headY - 2], [headX - 11, headY - 3]], (_, y) => tone(olive, y > headY - 4 ? 2 : 4)); });
+    px.rect(headX - 7, headY - 7, 15, 1, tone(olive, 1.6));
+    if (!back) px.dot(headX + 1, headY - 10, 0xe5b742);
+  }
   layer('phu_kien');
+  sunlitRim(px);
   return px;
+}
+
+/** Áo mưa cánh dơi: một tấm nhựa trùm vai, tay và ba lô, vạt xòe, có vài chấm bóng. */
+function raincoat(px: Px, c: ReturnType<typeof cloth>, at: { hx: number; headX: number; neckY: number; hipY: number; riding: boolean; sitting: boolean; wide: boolean; flap: number }): void {
+  const { hx, neckY, hipY, riding, wide } = at, rear = wide ? 3 : 0, sw = at.flap * 1.4, hem = riding ? hipY + 5 : Math.min(FOOT_Y - 5, hipY + 6);
+  const body: Pt[] = riding
+    ? [[hx - 4, neckY], [hx + 5, neckY], [hx + 15, neckY + 6], [hx + 16, neckY + 10], [hx + 8, hem - 4], [hx + 4, hem], [hx - 8 - rear, hem], [hx - 11 - rear, hem - 3], [hx - 8 - rear, neckY + 3]]
+    : [[hx - 4, neckY], [hx + 5, neckY], [hx + 9, neckY + 4], [hx + 12 + sw * 0.5, hem - 2], [hx + 11 + sw, hem], [hx - 10 - rear + sw, hem], [hx - 11 - rear + sw * 0.5, hem - 2], [hx - 8 - rear, neckY + 4]];
+  px.part(c[0] as Hex, (p) => p.poly(body, (x, y) => {
+    const u = Math.round(x - hx), v = Math.round(y - neckY);
+    return tone(c, u <= -6 + (v >> 2) - rear && v > 2 ? 6 : u >= 7 || y >= hem - 2 || (u === 2 && v > 6) || (u === -4 && v > 8) ? 2 : 4);
+  }));
+  for (const [x, y] of [[-3, 4], [-6, 8], [4, 6]] as const) px.rect(hx + x, neckY + y, 1, 2, GLINT);
+  px.path([[hx - 1, neckY], [hx + 1, neckY + 2], [hx + 3, neckY]], tone(c, 1.6));
 }
 
 const indoor = new WeakMap<Appearance, Appearance>();
@@ -452,4 +516,15 @@ export function indoors(a: Appearance): Appearance {
   let inside = indoor.get(a);
   if (!inside) indoor.set(a, (inside = { ...a, accessories: a.accessories.filter((x) => !OUTDOOR_ACCESSORIES.includes(x)) }));
   return inside;
+}
+
+const statures = new WeakMap<Appearance, Map<number, Appearance>>();
+/** Cao thêm hoặc thấp đi vài điểm ảnh theo khối lớp; cùng đầu vào luôn trả về cùng một đối tượng để kho hình nhận ra. */
+export function withStature(a: Appearance, rise: number): Appearance {
+  if (rise === 0) return a;
+  let table = statures.get(a);
+  if (!table) statures.set(a, (table = new Map()));
+  let out = table.get(rise);
+  if (!out) table.set(rise, (out = { ...a, rise }));
+  return out;
 }

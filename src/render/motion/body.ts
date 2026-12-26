@@ -3,7 +3,7 @@ import { hashId } from '../../engine/hash';
 import type { Actor } from '../../engine/actors';
 import { STAIR_FLIGHT, floorBaseline } from '../../engine/worldLayout';
 import type { Beat } from './clock';
-import { clamp01, easeInOutQuad, easeInQuad, easeOutBack, follow, sineWave } from './easing';
+import { clamp01, easeInOutQuad, easeInQuad, follow, sineWave } from './easing';
 
 /** Thời gian lấy đà và hãm lại khi đi đứng; bộ lọc này cho đúng chừng 0,15 giây. */
 const TAU = 0.05;
@@ -12,7 +12,7 @@ const SETTLE = 0.16;
 const LEAP = 90;
 
 /** Những gì lớp chuyển động cần biết về một người, dù ở trường hay ở Ký túc xá. */
-export type Mover = Pick<Actor, 'personId' | 'x' | 'y' | 'facing' | 'pose' | 'frame' | 'vehicle' | 'animTime' | 'bubble'> & { route: readonly unknown[]; zone: string };
+export type Mover = Pick<Actor, 'personId' | 'x' | 'y' | 'facing' | 'pose' | 'frame' | 'vehicle' | 'animTime'> & { route: readonly unknown[]; zone: string };
 type Posture = 'dung' | 'ngoi' | 'dat' | 'nam' | 'xe';
 const postureOf = (a: Pick<Actor, 'pose' | 'vehicle'>, pose: Pose): Posture =>
   a.vehicle ? 'xe' : pose === 'lie' ? 'nam' : pose === 'sit_floor' || pose === 'squat' ? 'dat' : pose.startsWith('sit') || pose.startsWith('sleep') || pose === 'eat' || pose === 'mark' ? 'ngoi' : 'dung';
@@ -35,16 +35,14 @@ export function treadAt(zone: string, y: number): { y: number; stride: number } 
 }
 
 type Quirk = 'nhin' | 'ven_toc' | 'nhun_vai' | 'viet';
-interface Bubble { kind: string; since: number; gone: number | null }
 interface Body {
   x: number; y: number; zone: string; seen: number;
   posture: Posture; pose: Pose; before: Pose; swap: number;
   blinkAt: number; blinks: number; quirk: Quirk | null; quirkEnd: number; quirkAt: number;
-  bubble: Bubble | null; glide: number;
+  glide: number;
 }
 /** Kết quả một khung hình: vẽ ở đâu, dáng nào, khung nào. */
 export interface Stance { x: number; y: number; pose: Pose; frame: number; /** Nhún lên bao nhiêu để bóng dưới chân co lại. */ rise: number; swapping: boolean }
-export interface Pop { kind: string; scale: number; lift: number }
 
 /**
  * Lớp chuyển động đặt lên trên vị trí mà mô phỏng tính ra. Mô phỏng vẫn quyết định ai ở đâu, làm gì;
@@ -65,7 +63,7 @@ export class Bodies {
     let b = this.bodies.get(a.personId);
     if (!b) {
       const posture = postureOf(a, a.pose);
-      b = { x: a.x, y: a.y, zone: a.zone, seen: this.real, posture, pose: a.pose, before: a.pose, swap: 0, blinkAt: this.beat.time + hashId(a.personId, 531) * 6, blinks: 1, quirk: null, quirkEnd: 0, quirkAt: this.beat.time + hashId(a.personId, 533) * 14, bubble: null, glide: 0 };
+      b = { x: a.x, y: a.y, zone: a.zone, seen: this.real, posture, pose: a.pose, before: a.pose, swap: 0, blinkAt: this.beat.time + hashId(a.personId, 531) * 6, blinks: 1, quirk: null, quirkEnd: 0, quirkAt: this.beat.time + hashId(a.personId, 533) * 14, glide: 0 };
       this.bodies.set(a.personId, b);
     }
     return b;
@@ -163,17 +161,6 @@ export class Bodies {
     // Hình lật ngang thì chiều gió trên hình cũng lật theo.
     if (blow > 0.5) mark |= a.facing > 0 ? POSE_MARK.gio_toi : POSE_MARK.gio_lui;
     return mark;
-  }
-
-  /** Bong bóng cảm xúc: bật nảy 0,2 giây, nhún nhẹ, hết giờ thì thu lại chứ không tắt phụt. */
-  bubble(a: Mover): Pop | null {
-    const b = this.of(a), now = this.real;
-    if (a.bubble) { if (!b.bubble || b.bubble.kind !== a.bubble.kind || b.bubble.gone !== null) b.bubble = { kind: a.bubble.kind, since: now, gone: null }; }
-    else if (b.bubble && b.bubble.gone === null) b.bubble.gone = now;
-    if (!b.bubble) return null;
-    const leaving = b.bubble.gone === null ? 0 : (now - b.bubble.gone) / 0.14;
-    if (leaving >= 1) { b.bubble = null; return null; }
-    return { kind: b.bubble.kind, scale: leaving > 0 ? 1 - leaving : easeOutBack((now - b.bubble.since) / 0.2), lift: sineWave(this.beat.time, 1.6, hashId(a.personId, 551)) };
   }
 }
 

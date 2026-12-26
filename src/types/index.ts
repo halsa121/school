@@ -107,8 +107,10 @@ export interface Appearance {
   bag?: { code: number; worn: boolean };
   /** Mũ nón, thẻ, khẩu trang của nhân viên. Chỉ gắn vào lúc vẽ. */
   gear?: readonly StaffGear[];
+  /** Cao thêm (hoặc thấp đi) mấy điểm ảnh so với học sinh lớp 12. Chỉ gắn vào lúc vẽ. */
+  rise?: number;
 }
-export type StaffGear = 'mu_ke_pi' | 'mu_luoi_trai' | 'luoi_trum_toc' | 'mu_y_ta' | 'non_la' | 'khau_trang' | 'the_ten' | 'gang_vang' | 'gang_trong' | 'ung' | 'kinh_lao' | 'coi' | 'mu_cu_nhan' | 'khan_dong' | 'kinh_ram';
+export type StaffGear = 'mu_ke_pi' | 'mu_luoi_trai' | 'luoi_trum_toc' | 'mu_y_ta' | 'non_la' | 'khau_trang' | 'the_ten' | 'gang_vang' | 'gang_trong' | 'ung' | 'kinh_lao' | 'coi' | 'mu_cu_nhan' | 'khan_dong' | 'kinh_ram' | 'kinh_tron' | 'bang_xung_kich' | 'mu_vai';
 
 export type EmoteKind = 'cham_than' | 'not_nhac' | 'ngu' | 'buc' | 'tim' | 'hoi';
 

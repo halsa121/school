@@ -6,18 +6,21 @@ import { POSE_FRAMES } from '../art/character';
 import { DETAIL, densityOf } from '../art/px';
 import type { RoomArt } from '../art/rooms';
 import type { ActorSystem } from '../engine/actors';
-import { livingFloors, siteById } from '../engine/campusCore';
+import { hallLevel, livingFloors, siteById } from '../engine/campusCore';
+import { GAME_CONFIG } from '../config/gameConfig';
 import { PLAN, busesAt, cellsOf, dwellersOf, planRight, planWidth, roomName, type Box, type Cell, type CellKind, type Dweller } from '../engine/campusScene';
 import { todayKind } from '../engine/dayEngine';
 import { crewLook } from '../engine/crew';
+import { castLook, dwellerWear, headTop } from './cast';
+import { drawEmotes, dwellerFeeling } from './feelings';
 import { adultLook } from '../engine/traffic';
 import { hashId } from '../engine/hash';
 import { phenomenaAt } from '../engine/phenomena';
-import { wardrobeOf, winterOutfitOf } from '../engine/wardrobe';
+import { withBag, wardrobeOf, winterOutfitOf } from '../engine/wardrobe';
 import { isRaining, weatherToday } from '../engine/weather';
 import { FLOOR_STRIDE, ROOM_H, SLAB, WALKWAY, WORLD } from '../engine/worldLayout';
 import type { RoomTypeId, SchoolState } from '../types';
-import { MID_X, FOOT_Y, asset, fitted, heightOf, lyingOf, stampSwaying, outlineOf, readySprite, setCharacterDetail, setCoarse, setPaintBudget, stamp, widthOf } from './assets';
+import { MID_X, FOOT_Y, asset, fitted, heightOf, lyingOf, stampSwaying, readySprite, setCharacterDetail, setCoarse, setPaintBudget, stamp, widthOf } from './assets';
 import { Camera } from './camera';
 import { ceilingFan, type HitTarget } from './schoolRenderer';
 import { baselineIn, drawSignTexts, plate, type SignText } from './signs';
@@ -27,7 +30,7 @@ import { paintNight, type LitRoom } from './nightLight';
 import { snores } from './motion/body';
 import { bodyLeft, busGeneration, drawBusBody, drawBusTrim } from './motion/busView';
 import type { Beat } from './motion/clock';
-import { drawSnores, pixelDisc } from './motion/shapes';
+import { drawCorners, drawSnores, pixelDisc } from './motion/shapes';
 import { stage } from './motion/stage';
 import { easeOutCubic } from './motion/easing';
 import { windOf } from './motion/wind';
@@ -69,7 +72,7 @@ export class CampusRenderer {
   private signs: SignText[] = [];
   private cells: Cell[] = [];
   private shades = new Map<string, Shade>();
-  private drawn: { id: string; x: number; y: number }[] = [];
+  private drawn: { id: string; x: number; y: number; up: number }[] = [];
   private seenAt = 0;
 
   constructor(private readonly canvas: HTMLCanvasElement, readonly siteId: string) {
@@ -154,9 +157,14 @@ export class CampusRenderer {
     drawWeather(ctx, weather, now, minute, time, { x: camX, y: camY, w, h, building: { x: PLAN.stairX - 16, y: top - 6, w: planRight - PLAN.stairX + 32, h: WORLD.baseY - top } }, wind);
     paintNight(ctx, { x: camX, y: camY, w, h }, sky, this.siteId, lit, [{ id: 'den_ktx_cong', x: PLAN.gateX + 44, y: 640, rx: 110 }, { id: 'den_ktx_san', x: PLAN.courtX + 150, y: 660, rx: 190 }, { id: 'den_ktx_thang', x: PLAN.stairX + 80, y: 560, rx: 90 }], beat.raw);
     this.watch(state.seed, site);
-    this.marks(ctx);
+    this.marks(ctx, time);
+    // Bong bóng nhu cầu: đói, buồn ngủ, chờ tắm, nhớ nhà; mỗi phòng chỉ hiện vài em.
+    const feel = { time, minute, month: Number(state.date.slice(5, 7)), temp: weather.temp, raining, testing: false }, who = new Map(people.map(({ d }) => [d.id, d])), dryer = hallLevel(site.dorm, 'giat_ui') >= GAME_CONFIG.campus.dryer;
+    for (const p of this.drawn) { const d = who.get(p.id); if (d) stage.emotes.offer(d.id, dwellerFeeling(d, feel, dryer), d.where.startsWith('tuan') ? d.where : `${d.where}:${Math.floor(p.x / 270)}:${Math.floor(p.y / FLOOR_STRIDE)}`, p.x, p.y - p.up - 3); }
+    stage.emotes.settle(); drawEmotes(ctx, stage.emotes, cam.scale / cam.pixelRatio);
     this.compose(clock, time, stage.daylight.cloud, camX, camY, w, h, k);
     if (this.fontsReady) drawSignTexts(this.ctx, this.signs, cam.scale, cam.x, cam.y, sky.night > 0.4);
+    stage.floats.draw(this.ctx, cam);
   }
 
   private part(ctx: CanvasRenderingContext2D, image: HTMLCanvasElement, w: number, x: number, y: number): void { const d = densityOf(image); ctx.drawImage(image, 0, 0, w * d, image.height, x, y, w, image.height / d); }
@@ -224,12 +232,13 @@ export class CampusRenderer {
   private person(ctx: CanvasRenderingContext2D, state: SchoolState, d: Dweller, s: Shade, minute: number, time: number, raining: boolean): void {
     if (s.alpha <= 0.02) return;
     const wardrobe = wardrobeOf(state), who = d.student ?? state.teachers.find((t) => t.id === d.id) ?? null, worker = who ? null : state.workers.find((m) => m.id === d.id);
-    const look = who ? wardrobe.look(who) : worker ? crewLook(worker, d.role === 'bep' ? ['luoi_trum_toc'] : []) : adultLook(d.id);
-    // Ở nhà thì mặc đồ thun cho thoải mái, ra đường thì đồng phục.
-    const costume: Costume = d.student ? (d.home ? (wardrobe.cold ? winterOutfitOf(d.student) : 'dp_the_duc') : wardrobe.outfit(d.student, minute)) : who ? wardrobe.outfit(who, minute) : d.role === 'bep' ? 'co_can_tin' : 'gv_so_mi';
+    const wear = dwellerWear(d, worker ?? null, wardrobe.cold, minute);
+    // Ở nhà thì mặc đồ thun cho thoải mái, tối thay đồ ngủ, ra đường thì đồng phục.
+    const costume: Costume = wear.costume ?? (d.student ? (d.home ? (wardrobe.cold ? winterOutfitOf(d.student) : 'dp_the_duc') : wardrobe.outfit(d.student, minute)) : d.role === 'quan_nhiem' && who ? (who.gender === 'nu' ? 'co_len_mong' : 'th_len_cai') : who ? wardrobe.outfit(who, minute) : 'gv_so_mi');
+    const look = wear.look ?? (who ? castLook(d.student ? withBag(wardrobe.look(who), who.id, !d.home) : wardrobe.look(who), who, costume, null, state.date) : worker ? crewLook(worker, []) : adultLook(d.id));
     const outdoors = s.where === 'duong' || s.where.startsWith('san'), pose: Pose = raining && outdoors && s.pose === 'walk' ? 'umbrella_walk' : s.pose, { count } = POSE_FRAMES[pose], blow = outdoors || s.where.startsWith('phoi_do') ? stage.wind.at(s.x) : 0;
-    const stance = stage.bodies.pose({ personId: d.id, x: s.x, y: s.y, zone: s.where, facing: s.facing, pose, frame: null, vehicle: null, animTime: time, route: d.walking ? MOVING : [], bubble: null }, pose, blow);
-    const sprite = readySprite(look, costume, 'binh_thuong', stance.pose, stance.frame % 64 >= count ? 0 : stance.frame);
+    const stance = stage.bodies.pose({ personId: d.id, x: s.x, y: s.y, zone: s.where, facing: s.facing, pose, frame: null, vehicle: null, animTime: time, route: d.walking ? MOVING : [] }, pose, blow);
+    const sprite = readySprite(look, costume, d.role === 'quan_nhiem' || s.pose === 'read' ? 'tap_trung' : s.where.startsWith('san') ? 'vui' : 'binh_thuong', stance.pose, stance.frame % 64 >= count ? 0 : stance.frame);
     if (!sprite) return;
     const x = Math.round(stance.x), y = Math.round(stance.y), flip = s.facing < 0;
     const paint = (image: HTMLCanvasElement, pad: number) => {
@@ -239,12 +248,25 @@ export class CampusRenderer {
       ctx.restore();
     };
     ctx.globalAlpha = s.alpha;
-    if (!roofed.has(pose) && !pose.startsWith('sit')) { ctx.fillStyle = 'rgba(74,50,62,.28)'; pixelDisc(ctx, x + 1, y, 14 - stance.rise, 4); }
-    for (const t of [this.hovered, this.selected]) if (t?.type === 'person' && t.id === d.id) { paint(outlineOf(sprite), 2); break; }
+    if (!roofed.has(pose) && !pose.startsWith('sit')) { ctx.fillStyle = 'rgba(37,42,64,.26)'; pixelDisc(ctx, x + 1, y, 14 - stance.rise, 4); }
+    if (stage.showFrames > 0 || [this.hovered, this.selected].some((t) => t?.type === 'person' && t.id === d.id)) drawCorners(ctx, pose === 'lie' ? { x: x - 40, y: y - BED - 14, w: 66, h: 24 } : { x: x - 15, y: y - 5, w: 31, h: 10 }, time, '#fbe997', 6);
     paint(sprite, 0);
+    if (d.role === 'quan_nhiem' && s.where.startsWith('tuan')) this.torch(ctx, x, y, flip ? -1 : 1);
     if (pose === 'lie') drawSnores(ctx, x - 40, y - BED - 4, snores(time, hashId(d.id, 557)), s.alpha);
     ctx.globalAlpha = 1;
-    this.drawn.push({ id: d.id, x, y });
+    this.drawn.push({ id: d.id, x, y, up: pose === 'lie' ? BED + 24 : headTop(pose) });
+  }
+
+  /** Quản nhiệm đi điểm danh sau giờ giới nghiêm: sổ kẹp tay trái, đèn pin nhỏ tay phải, vệt sáng mảnh hai nấc sắc mép. */
+  private torch(ctx: CanvasRenderingContext2D, x: number, y: number, dir: 1 | -1): void {
+    const hx = x + 11 * dir, hy = y - 22, put = (color: string, dx: number, dy: number, w: number, h: number) => { ctx.fillStyle = color; ctx.fillRect(dir > 0 ? hx + dx : hx - dx - w, hy + dy, w, h); };
+    for (const [alpha, slope, long] of [[0.18, 0.3, 62], [0.3, 0.16, 46]] as const) {
+      ctx.globalAlpha = alpha;
+      for (let i = 0; i < long; i += 4) { const half = 1 + Math.round(i * slope); put('#fff3bf', 5 + i, Math.round(i * 0.22) - half, 4, half * 2); }
+    }
+    ctx.globalAlpha = 1;
+    put('#2f3347', -2, -1, 6, 3); put('#fff3bf', 4, -1, 1, 3);
+    put('#4a3427', -17, -4, 8, 10); put('#b38354', -16, -3, 6, 8); put('#faf7f0', -15, -1, 4, 2);
   }
 
   /** Bản xem thử: một chuyến xe ghé cổng, số là giây đã trôi. */
@@ -252,14 +274,18 @@ export class CampusRenderer {
   private watch(seed: number, site: NonNullable<ReturnType<typeof siteById>>): void {
     const levels = this.cells.map((c) => ({ id: c.key, level: c.what.kind === 'room' ? 1 : 'level' in c.what ? c.what.level : 0, rect: c.rect }));
     if (stage.granted('nang_cap')) { const cam = this.camera, at = (r: Box) => Math.hypot(r.x + r.w / 2 - cam.x - cam.viewWidth / 2, r.y + r.h / 2 - cam.y - cam.viewHeight / 2), near = [...levels].sort((a, b) => at(a.rect) - at(b.rect))[0]; if (near) stage.celebrate(near.id, near.rect); }
+    if (stage.showFrames > 0) for (const c of levels) if (c.level > 0) drawCorners(this.world[1], c.rect, stage.beat.time);
+    const cx = this.camera.x + this.camera.viewWidth / 2, cy = this.camera.y + this.camera.viewHeight * 0.6;
+    if (stage.granted('phao_giay')) stage.particles.confetti(cx, cy + 60, Math.min(150, this.camera.viewWidth * 0.3));
+    if (stage.granted('chu_noi')) { stage.floats.add('+150k', 'thu', cx, cy); stage.floats.add('+2 Uy tín', 'uy_tin', cx, cy); stage.floats.add('+3 Hạnh phúc', 'hanh_phuc', cx, cy); stage.floats.add('Tiềm năng!', 'tiem_nang', cx, cy); }
+    if (stage.granted('lap_lanh')) stage.particles.sparkle(cx - 60, cy - 60, 120, 70);
     stage.watch(`${seed}:${site.no}`, levels);
   }
-  private marks(ctx: CanvasRenderingContext2D): void {
+  private marks(ctx: CanvasRenderingContext2D, time: number): void {
     for (const target of [this.selected, this.hovered]) {
       const cell = target?.type === 'dorm' ? this.cells.find((c) => c.key === target.id) : undefined;
       if (!cell) continue;
-      const r = cell.rect; ctx.fillStyle = '#ffe58a';
-      ctx.fillRect(r.x - 2, r.y - 2, r.w + 4, 3); ctx.fillRect(r.x - 2, r.y + r.h - 1, r.w + 4, 3); ctx.fillRect(r.x - 2, r.y - 2, 3, r.h + 4); ctx.fillRect(r.x + r.w - 1, r.y - 2, 3, r.h + 4);
+      drawCorners(ctx, cell.rect, time);
     }
   }
   private compose(minute: number, time: number, grey: number, camX: number, camY: number, w: number, h: number, k: number): void {

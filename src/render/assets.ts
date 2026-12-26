@@ -1,9 +1,6 @@
-import { CHAR_H, CHAR_W, FOOT_Y, MID_X, paintCharacter, type Costume, type Pose } from '../art/character';
-import { INK } from '../art/ramps';
-import { crisp } from '../art/crisp';
-import { Px, densityOf, markDensity, smoothDouble, type Pt } from '../art/px';
-import type { Bubble } from '../engine/actors';
-import type { Appearance, FaceExpression } from '../types';
+import { CHAR_H, CHAR_W, FOOT_Y, MID_X, paintCharacter, type Costume, type Mood, type Pose } from '../art/character';
+import { type Px, densityOf, markDensity, smoothDouble } from '../art/px';
+import type { Appearance } from '../types';
 
 /**
  * Kho hình của game. Mặc định mọi hình được vẽ bằng mã trong `src/art`;
@@ -13,6 +10,9 @@ const overrides = new Map<string, HTMLCanvasElement>();
 const cache = new Map<string, HTMLCanvasElement>();
 const measured = new WeakSet<HTMLCanvasElement>();
 export const assetState = { version: 0 };
+
+/** Bỏ khỏi bộ nhớ những hình không còn dùng, như mặt tiền của cấp trường cũ. */
+export const forgetAssets = (test: (name: string) => boolean): void => { for (const name of cache.keys()) if (test(name)) cache.delete(name); };
 
 export function asset(name: string, paint: () => Px): HTMLCanvasElement {
   const own = overrides.get(name);
@@ -74,7 +74,7 @@ const lookKeys = new WeakMap<Appearance, string>();
 
 function lookKey(a: Appearance): string {
   let key = lookKeys.get(a);
-  if (!key) lookKeys.set(a, (key = [a.gender, a.hairStyle, a.fringe, a.hairColor, a.skin, a.outfit, a.outfitColor, ...a.accessories, a.uniform ? JSON.stringify(a.uniform) : '', a.bag ? `${a.bag.code}${a.bag.worn ? 'd' : 'c'}` : '', a.gear?.join('') ?? ''].join('.')));
+  if (!key) lookKeys.set(a, (key = [a.gender, a.hairStyle, a.fringe, a.hairColor, a.skin, a.outfit, a.outfitColor, ...a.accessories, a.uniform ? JSON.stringify(a.uniform) : '', a.bag ? `${a.bag.code}${a.bag.worn ? 'd' : 'c'}` : '', a.gear?.join('') ?? '', a.rise ?? ''].join('.')));
   return key;
 }
 
@@ -89,7 +89,7 @@ export const setCharacterDetail = (k: number): void => { detail = k; };
 export const setPaintBudget = (milliseconds: number): void => { budget = milliseconds; };
 
 /** `null` khi đã hết thời gian vẽ của khung hình này. */
-export function readySprite(look: Appearance, costume: Costume, expression: FaceExpression, pose: Pose, frame: number): HTMLCanvasElement | null {
+export function readySprite(look: Appearance, costume: Costume, expression: Mood, pose: Pose, frame: number): HTMLCanvasElement | null {
   const key = `${lookKey(look)}|${costume}|${expression}|${pose}|${frame}|${detail}`;
   let sprite = characters.get(key);
   if (sprite) return sprite;
@@ -105,7 +105,7 @@ export function readySprite(look: Appearance, costume: Costume, expression: Face
   characters.set(key, sprite);
   return sprite;
 }
-export function characterSprite(look: Appearance, costume: Costume, expression: FaceExpression, pose: Pose, frame: number): HTMLCanvasElement {
+export function characterSprite(look: Appearance, costume: Costume, expression: Mood, pose: Pose, frame: number): HTMLCanvasElement {
   const kept = budget;
   budget = Infinity;
   const sprite = readySprite(look, costume, expression, pose, frame) as HTMLCanvasElement;
@@ -113,7 +113,7 @@ export function characterSprite(look: Appearance, costume: Costume, expression: 
   return sprite;
 }
 /** Ảnh chân dung trong bảng luôn dùng lưới gốc, không theo mức phóng của cảnh. */
-export function portraitSprite(look: Appearance, costume: Costume, expression: FaceExpression, pose: Pose, frame: number): HTMLCanvasElement {
+export function portraitSprite(look: Appearance, costume: Costume, expression: Mood, pose: Pose, frame: number): HTMLCanvasElement {
   const kept = detail;
   detail = 1;
   const sprite = characterSprite(look, costume, expression, pose, frame);
@@ -121,27 +121,8 @@ export function portraitSprite(look: Appearance, costume: Costume, expression: F
   return sprite;
 }
 
-const outlines = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>();
-/** Viền sáng 1px quanh nhân vật đang được trỏ hoặc chọn. */
-export function outlineOf(sprite: HTMLCanvasElement): HTMLCanvasElement {
-  let out = outlines.get(sprite);
-  if (!out) {
-    const k = densityOf(sprite);
-    out = markDensity(document.createElement('canvas'), k);
-    out.width = sprite.width + 4 * k;
-    out.height = sprite.height + 4 * k;
-    const ctx = out.getContext('2d') as CanvasRenderingContext2D;
-    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-2, 0], [2, 0], [0, -2], [0, 2], [-1, -1], [1, 1], [1, -1], [-1, 1]] as const) ctx.drawImage(sprite, (2 + dx) * k, (2 + dy) * k);
-    ctx.globalCompositeOperation = 'source-in';
-    ctx.fillStyle = '#ffe58a';
-    ctx.fillRect(0, 0, out.width, out.height);
-    outlines.set(sprite, out);
-  }
-  return out;
-}
-
 // ---------------------------------------------------------------------------
-// Chữ pixel & bong bóng cảm xúc
+// Chữ pixel
 // ---------------------------------------------------------------------------
 
 const texts = new Map<string, HTMLCanvasElement>();
@@ -171,26 +152,6 @@ export function pixelText(text: string, size: number, color: string): HTMLCanvas
   return out;
 }
 export const clearTextCache = (): void => texts.clear();
-
-export function bubbleSprite(kind: Bubble['kind']): HTMLCanvasElement {
-  return asset(`bong_bong/${kind}`, () => {
-    const px = new Px(32, 30);
-    px.part(INK, (p) => { p.rect(3, 1, 26, 21, 0xffffff); p.rect(1, 3, 30, 17, 0xffffff); p.poly([[11, 21], [18, 21], [12, 28]], 0xffffff); });
-    px.rect(3, 19, 26, 2, 0xdce2e9);
-    const heart: Pt[] = [[16, 18], [8, 10], [8, 7], [11, 5], [16, 8], [21, 5], [24, 7], [24, 10]];
-    switch (kind) {
-      case 'tim': px.poly(heart, 0xe63946, 0x8a1c26); px.rect(11, 7, 2, 2, 0xffb3ba); break;
-      case 'but': px.line(9, 17, 21, 6, 0x8a5a1c, 5); px.line(10, 16, 21, 6, 0xf5b93a, 3); px.rect(20, 4, 4, 4, 0xe78c9d); px.poly([[7, 19], [8, 15], [11, 18]], INK); break;
-      case 'banh_mi': px.ellipse(16, 11, 10, 5, (_, y) => (y < 11 ? 0xf0b45c : 0xd38c4b), 0x7d4a22); for (const x of [11, 16, 21]) px.line(x - 1, 8, x + 1, 12, 0xffe0a0); break;
-      case 'not_nhac': px.rect(13, 5, 2, 11, 0x7d5f9c); px.rect(21, 4, 2, 10, 0x7d5f9c); px.rect(13, 4, 10, 3, 0x7d5f9c); px.ellipse(12, 16, 3, 2, 0x7d5f9c); px.ellipse(20, 14, 3, 2, 0x7d5f9c); break;
-      case 'ngu': for (const [x, y, w] of [[8, 11, 6], [15, 7, 6], [22, 4, 5]] as const) { px.rect(x, y, w, 1, 0x4077ab); px.line(x + w - 1, y, x, y + w - 1, 0x4077ab); px.rect(x, y + w - 1, w, 1, 0x4077ab); } break;
-      case 'cham_than': px.rect(14, 4, 4, 9, 0x4077ab); px.rect(14, 15, 4, 3, 0x4077ab); break;
-      case 'hoi': px.path([[12, 7], [14, 5], [18, 5], [20, 7], [20, 9], [16, 12]], 0xdca02d, 3); px.rect(15, 16, 3, 3, 0xdca02d); break;
-      case 'buc': for (const [x, y] of [[12, 7], [20, 7], [12, 15], [20, 15]] as const) { const sx = x < 16 ? 1 : -1, sy = y < 11 ? 1 : -1; px.path([[x, y + sy * 2], [x + sx * 2, y + sy * 2], [x + sx * 2, y]], 0xdc4a3a, 2); } break;
-    }
-    return crisp(px);
-  });
-}
 
 /** Bề ngang, bề cao của hình tính theo đơn vị cảnh, bất kể mật độ điểm ảnh. */
 export const widthOf = (image: HTMLCanvasElement): number => image.width / densityOf(image);

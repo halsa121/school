@@ -2,6 +2,7 @@ import type { Room } from '../../types';
 import { Bodies } from './body';
 import { AmbientClock, type Beat } from './clock';
 import { Daylight } from './daylight';
+import { Emotes } from './emotes';
 import { clamp01 } from './easing';
 import { Floats } from './floats';
 import { Fans, Lamps } from './lamps';
@@ -9,8 +10,12 @@ import { Particles } from './particles';
 import { GateMotion, Transit } from './transit';
 import { Wind } from './wind';
 
+/** Những cảnh bảng thử nghiệm có thể gọi ra. */
+export type Demo = 'nang_cap' | 'xe_buyt' | 'phao_giay' | 'lap_lanh' | 'khung_chon' | 'chu_noi';
 /** Trường vừa được nâng cấp thì công trình nảy 1px trong chừng 0,6 giây. */
 const BOUNCE = 0.6;
+export interface Preview { level: number | null; floors: number | null; month: number | null; weather: 'nong' | 'ret' | 'giong' | null }
+export const NO_PREVIEW: Preview = { level: null, floors: null, month: null, weather: null };
 type Rect = { x: number; y: number; w: number; h: number };
 
 /**
@@ -26,14 +31,19 @@ export class Stage {
   readonly bodies = new Bodies();
   readonly daylight = new Daylight();
   readonly floats = new Floats();
+  readonly emotes = new Emotes();
   readonly transit = new Transit();
   readonly gate = new GateMotion();
   /** Mép trái khung nhìn, để cơn gió bấm tay bắt đầu từ đó. */
   viewLeft = 0;
+  /** Còn hiện khung chọn quanh mọi phòng chừng này giây, để xem thử. */
+  showFrames = 0;
+  /** Xem thử mặt tiền ở cấp khác, số tầng khác, mùa khác; chỉ đổi hình, không đụng dữ liệu trường. */
+  preview: Preview = NO_PREVIEW;
   /** Khung hình thật mỗi giây, trung bình trượt. */
   fps = 60;
   /** Yêu cầu từ bảng thử hoạt cảnh, chờ khung hình kế tiếp lấy ra. */
-  private wishes = new Set<'nang_cap' | 'xe_buyt'>();
+  private wishes = new Set<Demo>();
   private levels: Map<string, number> | null = null;
   private school = '';
   private readonly bounces = new Map<string, number>();
@@ -43,14 +53,17 @@ export class Stage {
     const beat = this.clock.tick(nowSeconds, speed);
     if (beat.raw > 0) this.fps += (1 / beat.raw - this.fps) * 0.06;
     this.bodies.tick(beat);
+    if (this.granted('khung_chon')) this.showFrames = 5;
+    this.showFrames = Math.max(0, this.showFrames - beat.raw);
     this.floats.update(beat.raw);
+    this.emotes.tick(beat.raw, beat.time, speed);
     this.particles.update(beat.dt, this.wind);
     for (const [id, left] of this.bounces) { if (left <= beat.raw) this.bounces.delete(id); else this.bounces.set(id, left - beat.raw); }
     this.transit.prune(beat.time);
     return beat;
   }
-  wish(what: 'nang_cap' | 'xe_buyt'): void { this.wishes.add(what); }
-  granted(what: 'nang_cap' | 'xe_buyt'): boolean { return this.wishes.delete(what); }
+  wish(what: Demo): void { this.wishes.add(what); }
+  granted(what: Demo): boolean { return this.wishes.delete(what); }
 
   celebrate(id: string, rect: Rect): void { this.particles.celebrate(rect); this.bounces.set(id, BOUNCE); }
   /** So bậc của từng công trình với khung hình trước; cái nào vừa lên bậc hoặc vừa xây thì có khói bụi và sao. */

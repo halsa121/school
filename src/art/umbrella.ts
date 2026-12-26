@@ -5,7 +5,7 @@ import { finePx, mixHex, type Hex, type Pt, type Px } from './px';
 import type { Appearance } from '../types';
 
 /** Bàn tay nắm cán ô, tính từ chân nhân vật nhìn sang phải. */
-export const UMBRELLA_HAND = { x: 11, y: -31 } as const;
+export const UMBRELLA_HAND = { x: 11, y: -25 } as const;
 /** Điểm tay cầm trên hình ô. */
 export const UMBRELLA_GRIP = { x: 28, y: 38 } as const;
 /** `nghieng`: chúc về phía trước cho đỡ gió; `lat`: bị gió lật ngược. */

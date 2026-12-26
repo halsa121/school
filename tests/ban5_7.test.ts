@@ -1,3 +1,4 @@
+import { siteOf } from '../src/art/site';
 import { describe, expect, it } from 'vitest';
 import { FENCE_END, GATE_ORIGIN, paintGate } from '../src/art/scenery';
 import { ActorSystem } from '../src/engine/actors';
@@ -13,7 +14,7 @@ const base = fullDays(makeSchool());
 
 describe('sân trường cân giữa, rào liền tòa nhà', () => {
   it('trụ cuối của hàng rào là trụ đầu của lan can hành lang Tầng 1, chân hai bên thẳng hàng', () => {
-    const end = GATE_ORIGIN.x + paintGate(false).w;
+    const end = GATE_ORIGIN.x + paintGate(siteOf(8)).w;
     expect(FENCE_END).toBe(WORLD.corridorX - 20); expect(end).toBeGreaterThan(FENCE_END + 12); expect(end).toBeLessThan(WORLD.corridorX + 16);
     expect(Math.abs(WORLD.baseY + WALKWAY - WORLD.groundY)).toBeLessThanOrEqual(3); expect(hallLine(1)).toBeGreaterThan(WORLD.baseY); expect(hallLine(1)).toBeLessThan(WORLD.baseY + WALKWAY);
   });

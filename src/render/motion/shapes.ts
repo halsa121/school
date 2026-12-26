@@ -67,3 +67,18 @@ export function drawSnores(ctx: Ctx, x: number, y: number, list: readonly { x: n
   }
   ctx.globalAlpha = 1;
 }
+
+/** Khung chọn: bốn dấu ngoặc góc vát 1px màu vàng viền nâu, co giãn nhẹ một điểm theo nhịp thở. */
+export function drawCorners(ctx: Ctx, r: { x: number; y: number; w: number; h: number }, time: number, color = '#fbe997', long = Math.max(5, Math.min(18, Math.round(Math.min(r.w, r.h) * 0.22)))): void {
+  const out = Math.sin((time / 1.6) * Math.PI * 2) > 0 ? 1 : 0, x0 = Math.round(r.x) - 2 - out, y0 = Math.round(r.y) - 2 - out, x1 = Math.round(r.x + r.w) + 2 + out, y1 = Math.round(r.y + r.h) + 2 + out, tall = Math.min(long, Math.max(3, Math.floor((y1 - y0) / 2) - 1));
+  for (const pass of [0, 1] as const) {
+    ctx.fillStyle = pass ? color : '#5c3f17';
+    const e = pass ? 0 : 1;
+    for (const right of [false, true]) for (const low of [false, true]) {
+      const cx = right ? x1 : x0, cy = low ? y1 : y0;
+      // Nét ngang rồi nét đứng, chừa đúng điểm ở góc cho vát.
+      ctx.fillRect(right ? cx - long - e : cx + 1 - e, (low ? cy - 2 : cy) - e, long - 1 + e * 2, 2 + e * 2);
+      ctx.fillRect((right ? cx - 2 : cx) - e, low ? cy - tall - e : cy + 1 - e, 2 + e * 2, tall - 1 + e * 2);
+    }
+  }
+}

@@ -74,7 +74,7 @@ describe('cầm ô', () => {
       // Mép tán ở ngang trán, phủ kín bề ngang của đầu (rộng chừng 18).
       expect(left - UMBRELLA_GRIP.x + UMBRELLA_HAND.x).toBeLessThan(-9);
       expect(right - UMBRELLA_GRIP.x + UMBRELLA_HAND.x).toBeGreaterThan(12);
-      expect(low + top).toBeLessThan(-40);
+      expect(low + top).toBeLessThanOrEqual(-36);
       expect(paintUmbrellaBack(kind, 'nghieng').w).toBe(front.w);
     });
     expect(paintUmbrellaFist('vang').alphaAt(3, 3)).toBeTruthy();

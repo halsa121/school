@@ -1,3 +1,4 @@
+import { siteOf } from './site';
 import type { PhotoStyle } from '../data/yearbook';
 import type { Appearance, FaceExpression, StaffGear } from '../types';
 import { POSE_FRAMES, type Costume, type Pose } from './character';
@@ -53,7 +54,7 @@ function shoot(stage: Stage, people: readonly Appearance[], spots: readonly Spot
 /** Phông lớn chỉ vẽ một lần rồi dùng lại cho mọi tấm ảnh. */
 const once = (paint: () => Px): (() => Px) => { let kept: Px | null = null; return () => (kept ??= paint()); };
 const chunks = [once(() => paintBackdrop(0)), once(() => paintBackdrop(1))] as const;
-const backdrop = (k: number): Px => (chunks[k] ?? chunks[0])(), phuong = once(() => paintPhuong(1)), planter = once(() => paintPlanter('square', true)), gate = once(() => paintGate(false)), classroom = once(() => paintRoom('phong_hoc', 6).base);
+const backdrop = (k: number): Px => (chunks[k] ?? chunks[0])(), phuong = once(() => paintPhuong(1)), planter = once(() => paintPlanter('square', true)), gate = once(() => paintGate(siteOf(8))), classroom = once(() => paintRoom('phong_hoc', 6).base);
 
 // --- Phông nền ---------------------------------------------------------------
 const sky = (p: Px, h: number, top: Hex, mid: Hex, low: Hex): void => p.rect(0, 0, PHOTO_W, h, down([top, mixHex(top, mid, 0.5), mid, low], 0, h));

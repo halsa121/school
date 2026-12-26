@@ -25,7 +25,7 @@ export const CAST = {
 export function person(who: Appearance, costume: Costume, pose: Pose = 'idle', frame = 0, worn: readonly WornId[] = [], mood: FaceExpression = 'binh_thuong'): Px {
   const px = paintCharacter(who, costume, mood, pose, frame);
   const adult = !costume.startsWith('ak_') && /^(co|th|bh)_|^gv_/.test(costume);
-  for (const id of worn) wear(px, id, { head: 29 - (adult ? 3 : 0), neck: 36 - (adult ? 3 : 0), hip: 50 - (adult ? 3 : 0) });
+  for (const id of worn) wear(px, id, { head: 35 - (adult ? 2 : 0), neck: 42 - (adult ? 2 : 0), hip: 55 - (adult ? 2 : 0) });
   return smoothDouble(px);
 }
 

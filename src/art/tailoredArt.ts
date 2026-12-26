@@ -13,7 +13,7 @@ export function tailoredLook(base: Look, t: Tailored): Look {
   const student = t.group === 'ao_khoac_hoc_sinh', top = dye(t.top);
   return {
     ...base, top, sleeve: t.sleeve === undefined ? top : dye(t.sleeve),
-    ...(student ? {} : { tall: t.group === 'ky_yeu' ? 0 : 3, bottom: dye(t.bottom ?? 0x35353b), legs: t.legs ?? 'quan', shoes: t.shoes === 'trang' ? SHOES_WHITE : t.shoes === 'den' ? SHOES_DARK : LEATHER, ...(t.legs === 'vay' ? { tights: cloth(0xd9b59a) } : {}) }),
+    ...(student ? {} : { tall: t.group === 'ky_yeu' ? 0 : 2, bottom: dye(t.bottom ?? 0x35353b), legs: t.legs ?? 'quan', shoes: t.shoes === 'trang' ? SHOES_WHITE : t.shoes === 'den' ? SHOES_DARK : LEATHER, ...(t.legs === 'vay' ? { tights: cloth(0xd9b59a) } : {}) }),
     longSleeve: !t.short, dress: t.dress ?? false, outer: t.outer ?? false, loose: t.loose ?? 0, flare: t.flare ?? (student ? base.flare : 0.7),
     ...(t.hem === undefined ? {} : { hem: t.hem }), ...(t.trims?.includes('soc_tay') ? { stripe: 0xf4f6f8, cuff: 0xf4f6f8 } : {}),
   };
@@ -25,20 +25,20 @@ function pattern(px: Px, t: Tailored, at: Torso, bottom: number): void {
   const [l, r] = [Math.round(x0) + 1, Math.round(x1) - 1];
   const each = (draw: (x: number, y: number, u: number, v: number) => void) => { for (let y = Math.round(neckY) + 1; y <= bottom; y++) for (let x = l; x <= r; x++) draw(x, y, x - Math.round(hx) + 40, y - Math.round(neckY)); };
   switch (t.print) {
-    case 'hoa': each((x, y, u, v) => { if ((u + (v >> 2) * 3) % 6 === 0 && v % 4 === 1) { px.dot(x, y, ink); if (x < r) px.dot(x + 1, y, mixHex(ink, 0xffffff, 0.35)); if ((u + v) % 3 === 0) px.dot(x, y + 1, 0x5f9a5a); } }); break;
+    case 'hoa': each((x, y, u, v) => { if ((u + (v >> 2) * 3) % 6 === 0 && v % 4 === 1) { px.dot(x, y, ink); if (x < r) px.dot(x + 1, y, mixHex(ink, 0xfaf7f0, 0.35)); if ((u + v) % 3 === 0) px.dot(x, y + 1, 0x5f9a5a); } }); break;
     case 'sen': {
       const y = bottom - 9;
       px.path([[hx + 2, bottom], [hx + 1, y + 4], [hx + 2, y + 1]], 0x4f8a5a); px.path([[hx - 2, bottom], [hx - 2, y + 7]], 0x4f8a5a);
-      px.poly([[hx, y], [hx + 2, y - 3], [hx + 4, y], [hx + 2, y + 2]], ink); px.dot(hx + 2, y - 1, mixHex(ink, 0xffffff, 0.6)); px.rect(hx - 3, y + 5, 3, 2, mixHex(ink, 0xffffff, 0.3)); px.rect(hx + 3, y + 6, 3, 1, 0x6fae72);
-      px.dot(hx - 3, neckY + 5, ink); px.dot(hx - 2, neckY + 6, mixHex(ink, 0xffffff, 0.4));
+      px.poly([[hx, y], [hx + 2, y - 3], [hx + 4, y], [hx + 2, y + 2]], ink); px.dot(hx + 2, y - 1, mixHex(ink, 0xfaf7f0, 0.6)); px.rect(hx - 3, y + 5, 3, 2, mixHex(ink, 0xfaf7f0, 0.3)); px.rect(hx + 3, y + 6, 3, 1, 0x6fae72);
+      px.dot(hx - 3, neckY + 5, ink); px.dot(hx - 2, neckY + 6, mixHex(ink, 0xfaf7f0, 0.4));
       break;
     }
-    case 'gam': each((x, y, u, v) => { const d = Math.abs((u % 6) - 3) + Math.abs((v % 6) - 3); if (d === 1) px.dot(x, y, ink); else if (d === 0) px.dot(x, y, mixHex(ink, 0xffffff, 0.45)); }); break;
+    case 'gam': each((x, y, u, v) => { const d = Math.abs((u % 6) - 3) + Math.abs((v % 6) - 3); if (d === 1) px.dot(x, y, ink); else if (d === 0) px.dot(x, y, mixHex(ink, 0xfaf7f0, 0.45)); }); break;
     case 'chuyen_sac': each((x, y, _u, v) => px.tint(x, y, ink, Math.min(0.75, (v / (bottom - neckY)) ** 1.4 * 0.8))); break;
     case 'nhung': each((x, y, u, v) => { if (smoothNoise(u / 2.4, v / 5, 6) > 0.64) px.tint(x, y, ink, 0.5); }); break;
     case 'soc': each((x, y, u) => { if (u % 3 === 0) px.tint(x, y, ink, 0.55); }); break;
     case 'caro': each((x, y, u, v) => { const n = (u % 3 === 0 ? 1 : 0) + (v % 3 === 0 ? 1 : 0); if (n) px.tint(x, y, ink, n * 0.34); }); break;
-    case 'da': each((x, y, u, v) => { const n = hash2(u, v, 5); if (n > 0.72) px.tint(x, y, ink, 0.4); else if (n < 0.16) px.tint(x, y, 0xffffff, 0.4); }); px.path([[hx - 1, neckY + 1], [hx + 1, neckY + 3], [hx + 1, bottom]], ink); break;
+    case 'da': each((x, y, u, v) => { const n = hash2(u, v, 5); if (n > 0.72) px.tint(x, y, ink, 0.4); else if (n < 0.16) px.tint(x, y, 0xfaf7f0, 0.4); }); px.path([[hx - 1, neckY + 1], [hx + 1, neckY + 3], [hx + 1, bottom]], ink); break;
     case 'tran_bong': each((x, y, u, v) => { if ((u + v) % 5 === 0 || (u - v + 60) % 5 === 0) px.dot(x, y, tone(c, 2.4)); }); break;
     case 'tran_ngang': for (let y = Math.round(neckY) + 4; y <= bottom; y += 4) { px.rect(l - 1, y, r - l + 3, 1, tone(c, 1.8)); px.rect(l, y + 1, r - l - 1, 1, t.ink ? mixHex(tone(c, 5.5), t.ink, 0.4) : tone(c, 5.4)); } break;
     case 'long_cuu': each((x, y, u, v) => { const n = hash2(u >> 1, v >> 1, 8); if (n > 0.66) px.dot(x, y, tone(c, 6)); else if (n < 0.3) px.dot(x, y, tone(c, 2.8)); }); break;
@@ -74,7 +74,7 @@ export function tailoredDetails(px: Px, t: Tailored, at: Torso): void {
   }
   const collar = (color: Hex) => { px.poly([[hx - 1, neckY], [hx + 3, neckY], [hx + 1, neckY + 2.6]], look.skin.shade); px.path([[hx - 2, neckY], [hx + 1, neckY + 3], [hx + 4, neckY]], color); };
   const buttons = (n: number, from: number, color: Hex) => { for (let i = 0; i < n; i++) px.dot(hx + 1, neckY + from + i * 3, color); };
-  const tie = () => { if (a.gender === 'nu') return; px.rect(hx + 1, neckY + 1, 1, 7, accent); px.dot(hx + 1, neckY + 1, mixHex(accent, 0xffffff, 0.3)); px.rect(hx + 1, neckY + 7, 2, 2, mixHex(accent, 0x2a2140, 0.25)); };
+  const tie = () => { if (a.gender === 'nu') return; px.rect(hx + 1, neckY + 1, 1, 7, accent); px.dot(hx + 1, neckY + 1, mixHex(accent, 0xfaf7f0, 0.3)); px.rect(hx + 1, neckY + 7, 2, 2, mixHex(accent, 0x2a2140, 0.25)); };
   const vee = (depth: number) => px.poly([[hx - 2, neckY], [hx + 4.6, neckY], [hx + 1.4, neckY + depth]], (x, y) => tone(under, 5.2 - ((x + y) % 3 === 0 ? 0.8 : 0)));
   switch (t.neck) {
     case 'ao_dai': px.rect(hx - 1, neckY - 1, 4, 2, light); px.path([[hx + 1, neckY + 1], [hx + 3, neckY + 4], [hx + 5, neckY + 7]], t.ink ?? dark); px.dot(hx + 3, neckY + 4, 0xf2d58a); break;
@@ -98,6 +98,7 @@ export function tailoredDetails(px: Px, t: Tailored, at: Torso): void {
   }
   if (trims.has('quan_ham')) { for (const x of [hx - 4, hx + 3]) { px.rect(x, neckY + 5, 3, 3, tone(c, 2.6)); px.rect(x, neckY + 5, 3, 1, light); } px.rect(hx - 3, neckY, 2, 1, 0xd9483e); px.rect(hx + 4, neckY, 2, 1, 0xd9483e); }
   if (trims.has('doan')) { px.rect(hx + 3, neckY + 4, 2, 2, 0xf2cf5c); px.dot(hx + 3, neckY + 4, 0xd9483e); for (const x of [hx - 4, hx + 3]) px.rect(x, neckY + 7, 3, 1, light); }
+  if (trims.has('chu_thap')) { px.rect(hx + 5, neckY + 4, 1, 3, 0xd43b34); px.rect(hx + 4, neckY + 5, 3, 1, 0xd43b34); }
   if (trims.has('huy_hieu')) { px.rect(hx + 4, neckY + 5, 2, 3, 0xe9c46a); px.dot(hx + 4, neckY + 6, 0xb4483e); }
   if (trims.has('tui_duoi')) { px.rect(hx - 4, hipY - 4, 3, 1, dark); px.rect(hx + 4, hipY - 4, 2, 1, dark); }
   if (trims.has('cau_vai')) { for (const x of [x0, x1 - 2]) { px.rect(x, neckY + 1, 3, 1, 0x26304e); px.dot(x + 1, neckY + 1, 0xf2c95c); } px.rect(hx - 4, neckY + 5, 3, 3, tone(c, 2.8)); px.rect(hx - 4, neckY + 5, 3, 1, light); }

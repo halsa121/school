@@ -1,16 +1,18 @@
 import type { StaffGear } from '../types';
-import { cloth, tone } from './materials';
+import { cloth, shades, tone } from './materials';
+import { glasses } from './character';
 import type { Hex, Px } from './px';
 
 /** Tâm đầu, giữa ngực và chân cổ của người đang vẽ. */
 interface Body { x: number; y: number; hx: number; neckY: number; back: boolean }
 
-const palm = cloth(0xecd9a6), navy = cloth(0x33456e), grey = cloth(0x4f6f8f);
+const palm = cloth(0xecd9a6), navy = shades(0x5c7da6, 0x35527a, 0x223657, 0x142138), grey = cloth(0x4f6f8f);
 
 /** Mũ nón và đồ đeo trên người của nhân viên trường; vẽ sau cùng, đè lên tóc. */
 export function staffGear(px: Px, gear: readonly StaffGear[], { x, y, hx, neckY, back }: Body): void {
   const has = (id: StaffGear) => gear.includes(id);
-  if (has('kinh_lao') && !back) for (const g of [x - 4, x + 2]) { px.rect(g, y + 3, 5, 1, 0x7a4a2e); px.rect(g, y, 1, 3, 0x7a4a2e); px.rect(g + 4, y, 1, 3, 0x7a4a2e); px.rect(g, y, 5, 1, 0x7a4a2e); }
+  if (has('kinh_lao') && !back) glasses(px, x, y, 'lao', 0xb3854a);
+  if (has('kinh_tron') && !back) glasses(px, x, y, 'tron', 0x8a6242);
   if (has('khau_trang') && !back) { px.part(0x6d9fae, (p) => p.poly([[x - 4, y + 2], [x + 6, y + 2], [x + 6, y + 5], [x + 3, y + 7], [x - 1, y + 7], [x - 4, y + 5]], 0xd8f0f0)); px.rect(x - 2, y + 4, 7, 1, 0xb4d8dc); }
   if (has('the_ten') && !back) {
     px.path([[hx - 2, neckY], [hx + 1, neckY + 7]], 0x2f6fb0); px.path([[hx + 4, neckY], [hx + 1, neckY + 7]], 0x5f97cc);
@@ -25,6 +27,11 @@ export function staffGear(px: Px, gear: readonly StaffGear[], { x, y, hx, neckY,
   if (has('mu_luoi_trai')) {
     px.part(grey[0] as Hex, (p) => { p.ellipse(x, y - 5, 9.6, 7.4, (i, j) => (j > y - 4 ? null : tone(grey, 4.6 + (i > x + 3 ? 1 : 0)))); if (!back) p.poly([[x + 1, y - 5], [x + 12, y - 4], [x + 13, y - 2], [x + 2, y - 3]], tone(grey, 2.4)); });
     if (!back) { px.rect(x + 1, y - 9, 3, 2, 0xfdfbf4); px.path([[x - 3, y - 11], [x - 4, y - 5]], tone(grey, 3)); }
+  }
+  if (has('mu_vai')) {
+    // Mũ vải nhỏ của nhân viên quầy: chỏm mềm, một dải viền.
+    const c = cloth(0x82bda2);
+    px.part(c[0] as Hex, (p) => { p.poly([[x - 8, y - 6], [x - 8, y - 9], [x - 5, y - 12], [x + 4, y - 12], [x + 8, y - 9], [x + 8, y - 6]], (i, j) => tone(c, j < y - 10 || i < x - 5 ? 6 : i > x + 5 ? 2 : 4)); p.rect(x - 9, y - 6, 18, 2, tone(c, 2)); });
   }
   if (has('luoi_trum_toc')) {
     // Lưới mỏng ôm sát tóc, chun trắng chạy ngang trán.

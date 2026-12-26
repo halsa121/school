@@ -221,3 +221,14 @@ export function whitewash(px: Px, foot: number, tall: number): Px {
   }
   return px;
 }
+
+/** Lá theo mùa: xuân xanh non, thu đông ngả vàng cam; chỉ đổi những điểm ảnh lá xanh, giữ nguyên thân và hoa. */
+export function seasonLeaves(px: Px, ramp: Ramp, amount: number): Px {
+  for (let i = 0; i < px.data.length; i++) {
+    const v = px.data[i] ?? 0; if (!(v >>> 24)) continue;
+    const r = v & 255, g = (v >> 8) & 255, b = (v >> 16) & 255; if (g < r + 6 || g < b + 6) continue;
+    const light = (r * 0.3 + g * 0.6 + b * 0.1) / 255, to = ramp[light > 0.56 ? 0 : light > 0.42 ? 1 : light > 0.3 ? 2 : 3] as Hex, c = mixHex((r << 16) | (g << 8) | b, to, amount);
+    px.data[i] = (((v >>> 24) << 24) | ((c & 255) << 16) | (((c >> 8) & 255) << 8) | ((c >> 16) & 255)) >>> 0;
+  }
+  return px;
+}

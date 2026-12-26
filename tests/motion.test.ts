@@ -3,6 +3,10 @@ import { Camera } from '../src/render/camera';
 import { Bodies, restingFrame, treadAt, type Mover } from '../src/render/motion/body';
 import { AmbientClock, ambientRate, gaitRate } from '../src/render/motion/clock';
 import { alphaStep, easeInOutCubic, easeInOutQuad, easeInQuad, easeOutBack, easeOutCubic, follow } from '../src/render/motion/easing';
+import { crowdLimit, Emotes, type Cue } from '../src/render/motion/emotes';
+import { fadeOf, Floats, LIFE } from '../src/render/motion/floats';
+import { ICON_GROUPS, ICONS } from '../src/art/emotes';
+import { feelingOf } from '../src/render/feelings';
 import { Lamps } from '../src/render/motion/lamps';
 import { Particles, POOL_SIZE } from '../src/render/motion/particles';
 import { Stage } from '../src/render/motion/stage';
@@ -11,7 +15,7 @@ import { STAIR_FLIGHT, floorBaseline } from '../src/engine/worldLayout';
 import { Wind } from '../src/render/motion/wind';
 import { POSE_FRAMES, POSE_MARK } from '../src/art/character';
 
-const someone = (over: Partial<Mover> = {}): Mover => ({ personId: 'hs-1', x: 100, y: 600, zone: 'yard', facing: 1, pose: 'idle', frame: null, vehicle: null, animTime: 0, bubble: null, route: [], ...over });
+const someone = (over: Partial<Mover> = {}): Mover => ({ personId: 'hs-1', x: 100, y: 600, zone: 'yard', facing: 1, pose: 'idle', frame: null, vehicle: null, animTime: 0, route: [], ...over });
 const beatOf = (time: number, raw = 1 / 60, speed = 1) => ({ time, dt: raw, raw, speed });
 
 describe('Đường cong và đồng hồ', () => {
@@ -123,11 +127,6 @@ describe('Nhịp sống của nhân vật', () => {
     const bodies = new Bodies(); bodies.tick(beatOf(0));
     expect(bodies.pose(someone(), 'idle', 1).frame & POSE_MARK.gio_toi).toBeTruthy(); expect(bodies.pose(someone({ facing: -1 }), 'idle', 1).frame & POSE_MARK.gio_lui).toBeTruthy();
   });
-  it('bong bóng cảm xúc bật nảy rồi thu lại', () => {
-    const bodies = new Bodies(), sizes: number[] = [];
-    for (let i = 0; i < 80; i++) { bodies.tick(beatOf(i / 60)); const pop = bodies.bubble(someone({ bubble: i < 50 ? { kind: 'cham_than', timeLeft: 1 } : null })); sizes.push(pop?.scale ?? 0); }
-    expect(Math.max(...sizes)).toBeGreaterThan(1.05); expect(sizes[30]).toBeCloseTo(1); expect(sizes[54]!).toBeLessThan(1); expect(sizes[79]).toBe(0);
-  });
   it('chân dung chỉ dùng khung thở và chớp mắt', () => { for (let t = 0; t < 20; t += 0.05) expect([0, 2, 64, 66]).toContain(restingFrame(t, 0.4)); });
 });
 
@@ -156,5 +155,47 @@ describe('bước cầu thang', () => {
   it('đứng ở sàn hay đi trong sân thì không đụng tới', () => {
     expect(treadAt('hall:2', floorBaseline(2) + 21)).toBeNull();
     expect(treadAt('yard', base - 40)).toBeNull();
+  });
+});
+
+describe('Bong bóng và chữ nổi', () => {
+  const chat: Cue = { frame: 'cam_xuc', icon: 'tim', rank: 0 }, ill: Cue = { frame: 'canh_bao_do', icon: 'y_te', rank: 3 };
+  const run = (emotes: Emotes, frames: number, speed: number, offers: () => void) => { for (let i = 0; i < frames; i++) { emotes.tick(1 / 60, i / 60, speed); offers(); emotes.settle(); } };
+  it('mỗi hình đúng 9 × 9 ô, nhiều nhất ba màu, nằm trong đúng một nhóm', () => {
+    for (const i of Object.values(ICONS)) { expect(i.rows.length).toBe(9); for (const r of i.rows) expect(r.length).toBe(9); expect(Object.keys(i.colors).length).toBeLessThanOrEqual(3); expect([...new Set(i.rows.join(''))].filter((c) => c !== '.').every((c) => c in i.colors)).toBe(true); }
+    expect(ICON_GROUPS.flatMap((g) => g.icons).sort()).toEqual(Object.keys(ICONS).sort());
+  });
+  it('bật nảy quá cỡ rồi đứng yên, hết giờ thì thu lại và không hiện lại chuyện cũ', () => {
+    const emotes = new Emotes(), sizes: number[] = [];
+    for (let i = 0; i < 300; i++) { emotes.tick(1 / 60, i / 60, 1); emotes.offer('a', { key: 'k', cue: chat }, 'san', 0, 0); emotes.settle(); let k = 0; emotes.each((s) => { k = s.scale; }); sizes.push(k); }
+    expect(Math.max(...sizes)).toBeGreaterThan(1.05); expect(sizes[40]).toBeCloseTo(1); expect(sizes.slice(200).every((k) => k === 0)).toBe(true);
+  });
+  it('đám đông 20 em chỉ hiện 3 đến 5 bong bóng thưa nhau, việc gấp được chen vào', () => {
+    const emotes = new Emotes(), crowd = () => { for (let i = 0; i < 20; i++) emotes.offer(`hs-${i}`, { key: 'k', cue: chat }, 'san', i * 40, 0); };
+    run(emotes, 20, 1, crowd);
+    expect(emotes.countIn('san')).toBe(crowdLimit('san', 1)); expect(crowdLimit('san', 1)).toBeGreaterThanOrEqual(3); expect(crowdLimit('san', 1)).toBeLessThanOrEqual(5);
+    run(emotes, 20, 1, () => { crowd(); emotes.offer('om', { key: 'y', cue: ill }, 'san', 5000, 0); });
+    const seen: (string | null)[] = []; emotes.each((s) => seen.push(s.icon)); expect(seen).toContain('y_te'); expect(emotes.countIn('san')).toBeLessThanOrEqual(crowdLimit('san', 1));
+  });
+  it('tua ×16 thì cất chuyện trò, giữ huy hiệu cảnh báo', () => {
+    const emotes = new Emotes();
+    run(emotes, 20, 16, () => { emotes.offer('a', { key: 'k', cue: chat }, 'san', 0, 0); emotes.offer('b', { key: 'k', cue: ill }, 'san', 200, 0); });
+    expect(emotes.count).toBe(1); emotes.each((s) => expect(s.icon).toBe('y_te'));
+  });
+  it('bốn dòng chữ bay cùng lúc không dòng nào đè dòng nào', () => {
+    const floats = new Floats();
+    for (const t of ['a', 'b', 'c', 'd']) floats.add(t, 'thu', 100, 100);
+    for (let i = 0; i < 70; i++) { floats.update(1 / 60); const ups = floats.lines().map((l) => l.up).sort((a, b) => a - b); for (let j = 1; j < ups.length; j++) expect(ups[j]! - ups[j - 1]!).toBeGreaterThanOrEqual(12); }
+    for (let i = 0; i < 90; i++) floats.update(1 / 60); expect(floats.count).toBe(0);
+    expect(fadeOf(LIFE * 0.6)).toBe(1); expect(fadeOf(LIFE * 0.75)).toBeLessThan(1);
+  });
+  it('biểu tượng khớp với chuyện đang xảy ra', () => {
+    const base = { personId: 'hs-1', kind: 'student' as const, pose: 'idle' as const, task: null, rush: false, bubble: null, zone: 'room:x' as const, waitFor: null, costume: null, route: [] }, scene = { time: 0, minute: 700, month: 10, temp: 25, raining: false, testing: false };
+    const room = { type: 'phong_hoc' as const, level: 1 as const }, cool = { ...room, level: 10 as const }, over = (f: (t: number) => string | null | undefined) => new Set(Array.from({ length: 60 }, (_, t) => f(t)).filter(Boolean));
+    expect(feelingOf({ ...base, bubble: { kind: 'tim', timeLeft: 1 } }, scene, room, null)?.cue.icon).toBe('tim');
+    expect(feelingOf({ ...base, bubble: { kind: 'banh_mi', timeLeft: 1 } }, scene, room, null)?.cue).toMatchObject({ frame: 'suy_nghi', icon: 'com' });
+    expect([...over((time) => feelingOf(base, { ...scene, temp: 37, time }, room, null)?.cue.icon)]).toEqual(['nong']);
+    expect(over((time) => feelingOf(base, { ...scene, temp: 37, time }, cool, null)?.cue.icon).size).toBe(0);
+    expect([...over((time) => feelingOf({ ...base, pose: 'lie' }, { ...scene, time }, { type: 'phong_y_te', level: 1 }, null)?.cue.icon)]).toEqual(['y_te']);
   });
 });
