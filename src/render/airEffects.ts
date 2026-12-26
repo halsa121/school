@@ -70,15 +70,22 @@ export function drawGroundAir(ctx: Ctx, air: Air): void {
   ctx.restore();
 }
 
+let pane: HTMLCanvasElement | undefined;
 /** Chép một mảng cảnh đã vẽ rồi lật ngược xuống, như soi gương. Toạ độ thế giới. */
 function mirror(ctx: Ctx, from: Box, y: number, h: number, wave: number, time: number): void {
+  pane ??= document.createElement('canvas');
   const m = ctx.getTransform(), k = m.a, rows = Math.ceil(h / 3), sw = Math.min(ctx.canvas.width, Math.round(from.w * k)), sx = Math.round(from.x * k + m.e);
   if (sx + sw <= 0 || sx >= ctx.canvas.width) return;
   const left = Math.max(0, sx), width = Math.min(ctx.canvas.width, sx + sw) - left;
+  // Chép mảng cần soi ra tấm riêng một lần: đọc thẳng từ khung đang vẽ thì mỗi dải lại phải sao cả khung.
+  const from0 = Math.max(0, Math.floor(from.y * k + m.f)), to0 = Math.min(ctx.canvas.height, Math.ceil((from.y + from.h) * k + m.f) + 1), copy = pane.getContext('2d');
+  if (to0 <= from0 || !copy) return;
+  if (pane.width < width) pane.width = width; if (pane.height < to0 - from0) pane.height = to0 - from0;
+  copy.imageSmoothingEnabled = false; copy.globalCompositeOperation = 'copy'; copy.drawImage(ctx.canvas, left, from0, width, to0 - from0, 0, 0, width, to0 - from0);
   for (let i = 0; i < rows; i++) {
     const src = Math.round((from.y + from.h - ((i + 1) * from.h) / rows) * k + m.f), band = Math.max(1, Math.round((from.h / rows) * k));
-    if (src < 0 || src + band > ctx.canvas.height) continue;
-    ctx.drawImage(ctx.canvas, left, src, width, band, (left - m.e) / k + Math.sin(time * 2 + i * 0.9) * wave, y + i * 3, width / k, 3.2);
+    if (src < from0 || src + band > to0) continue;
+    ctx.drawImage(pane, 0, src - from0, width, band, (left - m.e) / k + Math.sin(time * 2 + i * 0.9) * wave, y + i * 3, width / k, 3.2);
   }
 }
 /** Vũng nước lớn trên sân soi bóng cây và trời. */
