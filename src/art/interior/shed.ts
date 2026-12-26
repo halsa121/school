@@ -100,7 +100,7 @@ const shed = (staff: boolean): Interior => (px, w, lv: RoomLevel, art: RoomArt, 
     if (lv < 5) px.part(INK_SOFT, (p) => p.slab(x, FL + 11, long, 2.4, 1.2, (lv === 1 ? R.wood[2] : R.metal[1]) as Hex));
     else px.part(INK_SOFT, (p) => { for (let k = 5; k < long - 8; k += 12) p.curve([[x + k, FL + 14], [x + k, FL + 5], [x + k + 3.2, FL + 1.6], [x + k + 6.4, FL + 5], [x + k + 6.4, FL + 14]], (lv >= 8 ? PAL_NAVY[0] : R.metal[0]) as Hex, 1.5); p.slab(x + 2, FL + 12, long - 4, 3, 1.4, R.metal[0]); });
   }
-  if (lv >= 2) { K.sign(px, art, near - 24, over ? 30 : 29, 28, 13, 'NAM', NAM, 0xffffff, 0x2f5f8c); K.sign(px, art, w - near + 24, over ? 30 : 29, 28, 13, 'NỮ', NU, 0x5a2430, 0xb8655f); }
+  if (lv >= 2) { const sign = near - (w < 300 ? 37 : 34); K.sign(px, art, sign, over ? 30 : 29, 28, 13, 'NAM', NAM, 0xffffff, 0x2f5f8c); K.sign(px, art, w - sign, over ? 30 : 29, 28, 13, 'NỮ', NU, 0x5a2430, 0xb8655f); }
   if (staff) {
     if (lv === 2 || lv === 3) raincoats(px, 34, 72, 4);
     if (lv >= 4 && lv < 6) { px.part(INK, (p) => p.slab(30, 84, near - 42, 3, 1.4, R.wood[1])); for (let i = 0; i < 4; i++) helmet(px, 36 + i * 10.4, 84, ([0xee6b5b, 0x7fb2dc, 0xfffdf6, 0xfbd266] as Hex[])[i % 4] as Hex); }

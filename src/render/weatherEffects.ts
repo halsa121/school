@@ -9,7 +9,11 @@ import type { Wind } from './motion/wind';
 
 interface View { x: number; y: number; w: number; h: number }
 /** Vùng ngoài trời và khối nhà: mưa rơi dày ngoài sân, trước mặt phòng thì thưa để còn nhìn rõ bên trong. */
-interface Scene extends View { building: { x: number; y: number; w: number; h: number }; roof?: readonly (readonly [number, number])[] }
+interface Scene extends View { building: { x: number; y: number; w: number; h: number }; roof?: Shape }
+type Shape = readonly (readonly [number, number])[];
+export const traceShape = (ctx: CanvasRenderingContext2D, shape: Shape): void => { shape.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py))); ctx.closePath(); };
+/** Điểm có nằm trong vùng có mái không. */
+export const inShape = (shape: Shape, x: number, y: number): boolean => shape.reduce((inside, [ax, ay], i) => { const [bx, by] = shape[(i + 1) % shape.length] ?? [ax, ay]; return (ay > y) !== (by > y) && x < ((bx - ax) * (y - ay)) / (by - ay) + ax ? !inside : inside; }, false);
 const frac = (v: number): number => v - Math.floor(v);
 
 // --- Vũng nước -------------------------------------------------------------
@@ -154,7 +158,7 @@ function rainfall(ctx: CanvasRenderingContext2D, weather: Weather, sunny: boolea
   } };
   ctx.save();
   ctx.beginPath(); ctx.rect(x, y, w, h); ctx.rect(b.x, b.y, b.w, b.h);
-  if (view.roof) { view.roof.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py))); ctx.closePath(); }
+  if (view.roof) traceShape(ctx, view.roof);
   ctx.clip('evenodd');
   drops(0, 1);
   // Giọt bắn tung trên sân, vỉa hè và mặt đường.

@@ -1139,7 +1139,8 @@ body:has(.countdown) .toasts { top: 102px; }
 .motion-lab { position: absolute; z-index: 3; left: 10px; bottom: 74px; width: 324px; max-height: calc(100dvh - 150px); display: flex; flex-direction: column; gap: 7px; padding: 8px 10px 10px; border-image: var(--fr-panel); animation: pop .15s var(--ease-out); }
 .motion-lab header { display: flex; align-items: center; justify-content: space-between; gap: 6px; font: 400 20px/1 var(--pixel); }
 .motion-lab .lab-pace { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-.motion-lab .lab-pace.is-tabs { grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); }
+.motion-lab .lab-pace.is-tabs { display: flex; flex-wrap: wrap; }
+.motion-lab .lab-pace.is-tabs .btn { flex: 1 1 auto; padding-inline: 6px; }
 .motion-lab .lab-pick select { min-width: 0; width: 100%; }
 .motion-lab .lab-now { margin: 0 auto 0 0; font: 400 17px/1 var(--pixel); color: var(--ink-soft); }
 .motion-lab .btn { min-height: 34px; padding: 2px 6px 4px; font-size: 17px; }

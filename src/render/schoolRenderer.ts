@@ -64,7 +64,7 @@ import { dressedFor, previewOf, weatherShown } from './preview';
 import { boardingOver, type Boarding } from './motion/transit';
 import { windOf } from './motion/wind';
 import { getSubject } from '../data/subjects';
-import { drawBreath, drawPuddles, drawSkyPhenomena, drawSplash, drawWeather, leafWhirl } from './weatherEffects';
+import { drawBreath, drawPuddles, drawSkyPhenomena, drawSplash, drawWeather, inShape, leafWhirl, traceShape } from './weatherEffects';
 import { drawFootprints, drawFrontAir, drawGroundAir, drawLongShadow, drawRoomAir, drawTermites, drawUmbrellaDrops, hallLamps, type Air } from './airEffects';
 import { UMBRELLAS, UMBRELLA_GRIP, UMBRELLA_HAND, paintUmbrellaBack, paintUmbrellaFist, paintUmbrellaFront, type UmbrellaState } from '../art/umbrella';
 import type { Phenomena } from '../engine/phenomena';
@@ -312,6 +312,11 @@ export class SchoolRenderer {
   private decor: readonly Placed[] = [];
   /** Sân thể dục đã có mái thì mưa không lọt vào trong. */
   private roofed = false;
+  private outsideHall(ctx: CanvasRenderingContext2D, draw: () => void): void {
+    if (!this.roofed) return draw();
+    const { x, y, viewWidth, viewHeight } = this.camera;
+    ctx.save(); ctx.beginPath(); ctx.rect(x - 60, y - 60, viewWidth + 120, viewHeight + 120); traceShape(ctx, Art.HALL_ROOF); ctx.clip('evenodd'); draw(); ctx.restore();
+  }
   private plate(ctx: CanvasRenderingContext2D, text: string, cx: number, y: number, brass = false): void {
     this.signs.push(plate(ctx, text, cx, y, brass));
   }
@@ -510,7 +515,7 @@ export class SchoolRenderer {
       if ((!person && !helper) || (!whole && !seen({ x: a.x - 30, y: a.y - 90, w: 60, h: 100 }))) return;
       const worn = helper ? crewLook(helper, scene.crewPosts.get(a.personId)?.gear ?? []) : person ? this.wardrobe.look(person) : null;
       if (!worn) return;
-      const open = raining && (a.zone === 'yard' || a.zone === 'walk' || a.zone === 'roof'), coat = open && a.task !== 'chung_o' && (a.vehicle ? person !== undefined : (helper && a.costume !== 'bv_ao_mua') || (person?.kind === 'student' && hashId(a.personId, 63) < 0.2));
+      const open = raining && (a.zone === 'yard' || a.zone === 'walk' || a.zone === 'roof') && !(this.roofed && a.zone === 'yard' && inShape(Art.HALL_ROOF, a.x, a.y)), coat = open && a.task !== 'chung_o' && (a.vehicle ? person !== undefined : (helper && a.costume !== 'bv_ao_mua') || (person?.kind === 'student' && hashId(a.personId, 63) < 0.2));
       const costume: Costume = coat ? 'bh_ao_mua' : a.costume ? this.wardrobe.activity(a.costume) : person ? this.wardrobe.outfit(person, minute) : 'gv_so_mi';
       const look = person ? castLook(person.kind === 'student' ? withBag(worn, person.id, a.bag) : worn, person, costume, a.task, state.date) : worn, grown = person?.kind !== 'student';
       // Ngoài mưa thì cầm ô hoặc khoác áo mưa, đi xe thì trùm áo mưa kín cả cặp; ngồi, chơi thì giữ nguyên tư thế.
@@ -594,7 +599,7 @@ export class SchoolRenderer {
     const boss = principalAt(state, minute, todayKind(state));
     const bossLayer = (to: () => CanvasRenderingContext2D): Layered[] => (boss ? [{ baseline: boss.y, draw: () => this.drawExtra(to(), { look: principalLook(state.principal), costume: principalCostume(state), pose: boss.place === 'san' ? 'idle' : 'sit_side', x: boss.x, y: boss.y }, time) }] : []);
     if (this.court) stamp(ctx, this.court.image, this.court.x, this.court.y);
-    drawGroundAir(ctx, air);
+    this.outsideHall(ctx, () => drawGroundAir(ctx, air));
     this.litter(beat.dt, air.month, raining);
     stage.particles.draw(ctx, air.view, 'san');
     layered(this.yard, inZone((z) => z === 'yard'), [...(boss?.place === 'san' ? bossLayer(() => ctx) : []), ...scene.games.filter((g) => g.zone === 'yard').map((g) => this.toy(ctx, g)), ...dress('san'), ...sights('san'), ...this.visitors(ctx, state, minute, time), ...decor((d) => d.def.at === 'san'), ...this.bellDrum(ctx, scene), ...leafWhirl(ctx, now.get('loc_la') ?? 0, time), ...(scene.show?.kind === 'mua_lan' ? [this.lion(ctx, time)] : [])]);
