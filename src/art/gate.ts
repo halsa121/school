@@ -15,6 +15,8 @@ import { gateIron, type Site } from './site';
 export const GATE_ORIGIN = { x: 0, y: 548 } as const;
 /** Khoảng đặt chữ trên biển, tọa độ thế giới. */
 export const GATE_SIGN = { cx: 245.5, y: 591, w: 176 } as const;
+/** Bề rộng và mép trên của băng rôn theo từng cấp cổng: nằm lọt lòng hai trụ, dưới mọi biển phụ và bảng chữ chạy. */
+export const gateSpan = (level: number): { w: number; y: number } => ({ w: level < 3 ? 168 : level < 13 ? 178 : 184, y: level < 4 ? 616 : level < 6 ? 618 : level < 10 ? 619 : level < 13 ? 628 : level < 15 ? 620 : level < 17 ? 629 : 620 });
 /** Tâm huy hiệu trường trên đỉnh dầm, tọa độ thế giới. */
 export const GATE_LOGO = { cx: 245, cy: 572 } as const;
 /** Hàng rào chạy từ đầu sân tới mép hành lang Tầng 1; trụ cuối cũng là trụ đầu của lan can hành lang. */

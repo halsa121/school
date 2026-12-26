@@ -75,7 +75,7 @@ export const hoodieOf = (seed: number): Ramp => HOODIES[seed % HOODIES.length] a
 
 /** Vải theo màu đã chọn cho đồng phục; mỗi màu chỉ pha một lần. */
 const DYES = new Map<Hex, Ramp>();
-const dye = (hex: Hex): Ramp => { let ramp = DYES.get(hex); if (!ramp) DYES.set(hex, (ramp = hex === uniformHex('trang') ? WHITE : hex === uniformHex('xanh_than') ? SCHOOL : cloth(hex))); return ramp; };
+const dye = (hex: Hex): Ramp => { let ramp = DYES.get(hex); if (!ramp) DYES.set(hex, (ramp = hex === uniformHex('trang') ? WHITE : hex === uniformHex('xanh_than') ? SCHOOL : hex === uniformHex('xanh_bien') ? WIND_BLUE : hex === uniformHex('do_do') ? WINE : cloth(hex))); return ramp; };
 
 /** Quần hoặc váy đã chọn, tính ra dáng và vải. */
 function bottomLook(kind: BoyBottom | GirlBottom | SportBottom, hex: Hex): Partial<Look> {

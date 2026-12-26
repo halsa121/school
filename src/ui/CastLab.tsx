@@ -66,8 +66,8 @@ export function CastControls({ choice, set }: { choice: CastChoice; set: Set }) 
       <Chips name="Giới tính" items={[['nu', 'Nữ'], ['nam', 'Nam']]} value={choice.gender} onPick={(gender) => recast(role, gender)} />
       <Chips name="Tư thế" items={POSES.map((p) => [p.id, p.name] as const)} value={choice.pose} onPick={(pose) => set({ pose })} />
       <Chips name="Nét mặt" items={MOODS} value={choice.mood} onPick={(mood) => set({ mood })} />
-      <Chips name="Trang phục" items={outfits} value={choice.outfit} onPick={(outfit) => set({ outfit })} />
-      <section><h3>Kiểu tóc</h3><div className="lab-pick"><button type="button" className="btn" aria-label="Kiểu tóc trước" onClick={() => turn(-1)}>&lt;</button><span>{hairs[at]?.label}</span><button type="button" className="btn" aria-label="Kiểu tóc sau" onClick={() => turn(1)}>&gt;</button></div></section>
+      <Chips name="Đồng phục, trang phục" items={outfits} value={choice.outfit} onPick={(outfit) => set({ outfit })} />
+      <section><h3>Tóc ({at + 1}/{hairs.length})</h3><div className="lab-pick"><button type="button" className="btn" aria-label="Kiểu tóc trước" onClick={() => turn(-1)}>&lt;</button><span>{hairs[at]?.label}</span><button type="button" className="btn" aria-label="Kiểu tóc sau" onClick={() => turn(1)}>&gt;</button></div></section>
       <Chips name="Màu da" items={SKINS} value={choice.skin} onPick={(skin) => set({ skin })} />
       <Chips name="Kính" items={GLASSES} value={choice.glasses ?? (castOf(choice).look.gear?.includes('kinh_lao') ? 'lao' : castOf(choice).look.gear?.includes('kinh_tron') ? 'tron' : 'khong')} onPick={(glasses) => set({ glasses })} />
     </>

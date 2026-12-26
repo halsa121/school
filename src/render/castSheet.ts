@@ -1,3 +1,4 @@
+import { DEFAULT_UNIFORMS } from '../data/uniforms';
 import { CREW_GEAR } from '../engine/crew';
 import { principalLook } from '../engine/principal';
 import { getVendor } from '../data/vendors';
@@ -6,7 +7,7 @@ import { HAIR_STYLES, type AnyHair, type HairStyle } from '../data/looks';
 import type { ToolId } from '../data/activities';
 import type { TailoredId } from '../data/tailored';
 import { withStature, type Costume, type Mood, type Pose } from '../art/character';
-import type { Appearance, Gender, HairColor, SkinTone, StaffGear } from '../types';
+import type { Appearance, Gender, HairColor, SkinTone, StaffGear, UniformConfig } from '../types';
 
 /** Bảng phân vai để soi nhân vật trong bảng thử nghiệm: mỗi vai một kiểu tóc, bộ đồ, đồ đeo và món đồ cầm tay. */
 type Wear = readonly [costume: Costume, hair: AnyHair, color?: HairColor];
@@ -40,11 +41,16 @@ export const ROLES: readonly Role[] = [
   { id: 'thanh_tra', name: 'Thanh tra Sở', group: 'Khách', nam: ['th_vest_xam', 'gvm_vuot_bong'], nu: ['co_bo_vest', 'gvn_cuon_dung', 'nau_dam'], gear: ['the_ten'], prop: 'giao_an' },
 ];
 
-export type OutfitChoice = 'theo_vai' | 'ao_dai' | 'the_duc' | 'mua_dong' | 'quoc_phong' | 'xung_kich' | 'ao_mua' | 'do_ngu';
-const OUTFITS: Readonly<Record<OutfitChoice, string>> = { theo_vai: 'Thường ngày', ao_dai: 'Áo dài', the_duc: 'Thể dục', mua_dong: 'Mùa đông', quoc_phong: 'Quốc phòng', xung_kich: 'Xung kích', ao_mua: 'Áo mưa', do_ngu: 'Đồ ngủ KTX' };
-const STUDENT_WEAR: Readonly<Record<Exclude<OutfitChoice, 'theo_vai'>, Costume>> = { ao_dai: 'ao_dai_trang', the_duc: 'dp_the_duc', mua_dong: 'dp_mua_dong', quoc_phong: 'quoc_phong', xung_kich: 'dp_chinh_khoa', ao_mua: 'bh_ao_mua', do_ngu: 'ngu_ktx' };
+export type OutfitChoice = 'theo_vai' | 'ao_dai' | 'the_duc' | 'mua_dong' | 'quoc_phong' | 'xung_kich' | 'ao_mua' | 'do_ngu' | 'khoac_gio' | 'blazer_do';
+const OUTFITS: Readonly<Record<OutfitChoice, string>> = { theo_vai: 'Thường ngày', ao_dai: 'Áo dài', the_duc: 'Thể dục', mua_dong: 'Mùa đông', khoac_gio: 'Khoác gió xanh', blazer_do: 'Blazer đỏ đô', quoc_phong: 'Quốc phòng', xung_kich: 'Xung kích', ao_mua: 'Áo mưa', do_ngu: 'Đồ ngủ KTX' };
+const STUDENT_WEAR: Readonly<Record<Exclude<OutfitChoice, 'theo_vai'>, Costume>> = { ao_dai: 'ao_dai_trang', the_duc: 'dp_the_duc', mua_dong: 'dp_mua_dong', khoac_gio: 'dp_mua_dong', blazer_do: 'dp_mua_dong', quoc_phong: 'quoc_phong', xung_kich: 'dp_chinh_khoa', ao_mua: 'bh_ao_mua', do_ngu: 'ngu_ktx' };
 const ADULT_WEAR: Partial<Record<OutfitChoice, Readonly<Record<Gender, TailoredId>>>> = {
   ao_dai: { nam: 'th_dai_gam', nu: 'co_dai_sen' }, the_duc: { nam: 'th_the_thao', nu: 'co_the_thao' }, mua_dong: { nam: 'th_khoac_da', nu: 'co_mang_to' }, quoc_phong: { nam: 'th_quan_phuc', nu: 'co_quan_phuc' }, ao_mua: { nam: 'bh_ao_mua', nu: 'bh_ao_mua' },
+};
+/** Hai bộ mùa đông mẫu, mặc kèm khăn len. */
+const WINTER_SETS: Partial<Record<OutfitChoice, UniformConfig>> = {
+  khoac_gio: { ...DEFAULT_UNIFORMS, winter: { ...DEFAULT_UNIFORMS.winter, top: 'ao_gio', color: 'xanh_bien' } },
+  blazer_do: { ...DEFAULT_UNIFORMS, winter: { ...DEFAULT_UNIFORMS.winter, top: 'vest_mong', color: 'do_do', girl: 'vay_xep_ly' } },
 };
 /** Những bộ vai này mặc được: nam sinh không có áo dài, băng Xung kích và đồ ngủ chỉ dành cho học sinh. */
 export const outfitsFor = (role: Role, gender: Gender): [OutfitChoice, string][] =>
@@ -74,7 +80,8 @@ export function castOf(c: CastChoice): { look: Appearance; costume: Costume; stu
   const costume: Costume = c.outfit === 'theo_vai' ? own : student ? STUDENT_WEAR[c.outfit] : ADULT_WEAR[c.outfit]?.[c.gender] ?? own;
   const worn = c.outfit === 'theo_vai' ? [...(role.gear ?? []), ...(CREW_GEAR[costume as TailoredId] ?? [])] : (role.gear ?? []).filter((g) => EYEWEAR.has(g));
   const lens = c.glasses === null ? undefined : LENS[c.glasses], gear = [...worn.filter((g) => c.glasses === null || !EYEWEAR.has(g)), ...(lens ? [lens] : []), ...(c.outfit === 'xung_kich' ? (['bang_xung_kich'] as const) : [])];
-  const base: Appearance = { gender: c.gender, hairStyle: hair, fringe: fringeOf(hair), hairColor: color ?? 'den', skin: c.skin, outfit: 'so_mi_quan_tay', outfitColor: 'blue', accessories: c.glasses === 'can' ? ['kinh'] : [], ...(gear.length > 0 ? { gear } : {}) };
+  const winter = student ? WINTER_SETS[c.outfit] : undefined;
+  const base: Appearance = { gender: c.gender, hairStyle: hair, fringe: fringeOf(hair), hairColor: color ?? 'den', skin: c.skin, outfit: 'so_mi_quan_tay', outfitColor: 'blue', accessories: [...(c.glasses === 'can' ? (['kinh'] as const) : []), ...(winter ? (['khan_len'] as const) : [])], ...(winter ? { uniform: winter } : {}), ...(gear.length > 0 ? { gear } : {}) };
   return { look: withStature(base, role.rise ?? 0), costume, student, prop: role.prop };
 }
 

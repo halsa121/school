@@ -41,6 +41,8 @@ import { bellsOf } from '../engine/bells';
 import { PRINCIPAL_ID, principalAt, principalLook } from '../engine/principal';
 import type { Speech } from '../engine/talks';
 import { lyingOf, stampSwaying, CHAR_H, CHAR_W, FOOT_Y, MID_X, asset, assetState, forgetAssets, characterSprite, fitted, inFullDetail, readySprite, setCharacterDetail, setCoarse, setPaintBudget, pixelText, heightOf, stamp, widthOf } from './assets';
+import { balloonRelease, hangTrims, isBunting, railTrims, roomTrims, slantBunting } from './trims';
+import { festivalOn, speechAt } from '../engine/festive';
 import { GRIP, bannerSprite, chalkSprite, decorBox, decorToday, festSprite, isTool, toolSprite } from './festive';
 import { DRUM } from '../engine/festive';
 import { BELL_DRUM, crewLook, crewOf } from '../engine/crew';
@@ -577,7 +579,7 @@ export class SchoolRenderer {
     // Đồ trang trí của dịp lễ, xếp chung lớp với người và cây cối.
     const fest = decorToday(state);
     const drummed = scene.actors.some((a) => (a.destination?.pose ?? a.pose) === 'drum');
-    const dress = (at: 'san' | 'cong' | 'sanh'): Layered[] => (fest?.items ?? []).filter((d) => d.at === at && !(d.idle && scene.show) && (d.art !== DRUM || drummed)).map((d) => ({ baseline: d.sort ?? (at === 'cong' ? 698 : d.base), draw: () => { const picture = festSprite(d.art, wind.local(d.x)), box = decorBox(picture, d); if (visible(box.x, widthOf(picture))) stamp(ctx, picture, box.x, box.y); } }));
+    const dress = (at: 'san' | 'cong' | 'sanh'): Layered[] => (fest?.items ?? []).filter((d) => d.at === at && !isBunting(d) && !(d.idle && scene.show) && (d.art !== DRUM || drummed)).map((d) => ({ baseline: d.sort ?? (at === 'cong' ? 698 : d.base), draw: () => { const picture = festSprite(d.art, wind.local(d.x)), box = decorBox(picture, d); if (visible(box.x, widthOf(picture))) stamp(ctx, picture, box.x, box.y); } }));
     // Đồ kê tạm thì cất đi khi cả trường xếp hàng hoặc sân đang có hội.
     const folded = scene.show !== null || actors.some((a) => a.zone === 'yard' && (a.stool || a.sign));
     this.sightBoxes = [];
@@ -604,7 +606,7 @@ export class SchoolRenderer {
     this.outsideHall(ctx, () => drawGroundAir(ctx, air));
     this.litter(beat.dt, air.month, raining);
     stage.particles.draw(ctx, air.view, 'san');
-    layered(this.yard, inZone((z) => z === 'yard'), [...(boss?.place === 'san' ? bossLayer(() => ctx) : []), ...scene.games.filter((g) => g.zone === 'yard').map((g) => this.toy(ctx, g)), ...dress('san'), ...sights('san'), ...this.visitors(ctx, state, minute, time), ...decor((d) => d.def.at === 'san'), ...this.bellDrum(ctx, scene), ...leafWhirl(ctx, now.get('loc_la') ?? 0, time), ...(scene.show?.kind === 'mua_lan' ? [this.lion(ctx, time)] : [])]);
+    layered(this.yard, inZone((z) => z === 'yard'), [...(boss?.place === 'san' ? bossLayer(() => ctx) : []), ...scene.games.filter((g) => g.zone === 'yard').map((g) => this.toy(ctx, g)), ...dress('san'), ...(fest?.items ?? []).filter(isBunting).map((d): Layered => ({ baseline: 447, draw: () => slantBunting(ctx, state, d, time, wind.at(d.x + 100)) })), ...sights('san'), ...this.visitors(ctx, state, minute, time), ...decor((d) => d.def.at === 'san'), ...this.bellDrum(ctx, scene), ...leafWhirl(ctx, now.get('loc_la') ?? 0, time), ...(scene.show?.kind === 'mua_lan' ? [this.lion(ctx, time)] : [])]);
     if (scene.show?.kind === 'chup_anh') for (const [x, y, lag] of [[520, 420, 0], [270, 400, 0.5]] as const) stamp(ctx, festSprite('may_bay_giay', time + lag), x, y);
     // Cờ phần phật nhanh chậm theo gió ngay tại cột cờ.
     this.flap += beat.dt * (5 + Math.min(1.3, wind.at(BACK_LEFT + 330)) * 12);
@@ -614,7 +616,9 @@ export class SchoolRenderer {
     this.porch(ctx, seen);
     for (const d of fest?.items ?? []) if (d.at === 'cua_so') for (let f = 0; f < state.grounds.floors; f++) for (const left of [WORLD.corridorX, ...stairBays(state.grounds)]) {
       const picture = festSprite(d.art, time), box = decorBox(picture, { x: d.x + left - WORLD.corridorX, base: d.base - f * FLOOR_STRIDE });
-      if (seen({ ...box, w: 26, h: 60 })) stamp(ctx, picture, box.x, box.y);
+      // Chỗ nào đã treo tranh trang trí thì nhường tranh.
+      const area = { ...box, w: widthOf(picture), h: heightOf(picture) };
+      if (seen(area) && !this.decor.some((p) => p.x < area.x + area.w && p.x + p.w > area.x && p.y < area.y + area.h && p.y + p.h > area.y)) stamp(ctx, picture, box.x, box.y);
     }
     const staffRoom = scene.visit ? state.rooms.find((r) => r.type === 'phong_giao_vien') : undefined, seat = ROOM_SPOTS.phong_giao_vien[2];
     this.guest = staffRoom && seat ? { x: roomRect(staffRoom).x + seat.x, y: roomRect(staffRoom).y + seat.y } : null;
@@ -655,8 +659,8 @@ export class SchoolRenderer {
       pen.beginPath();
       pen.rect(rect.x, rect.y, rect.w, rect.h);
       pen.clip();
-      const words = room.type === 'phong_hoc' && room.classId && fest ? chalkSprite(fest.festival.def, room.level >= 9) : null;
-      if (words) stamp(pen, words, rect.x + BOARD.x + 14, rect.y + BOARD.y + 3);
+      const words = room.type === 'phong_hoc' && room.classId && fest?.def ? chalkSprite(fest.def, room.level >= 9) : null;
+      if (!(fest && roomTrims(pen, fest.items, room, rect, wind.local(rect.x))) && words) stamp(pen, words, rect.x + BOARD.x + 14, rect.y + BOARD.y + 3);
       this.fixtures(pen, room, rect, time, inside.length > 0 || games.length > 0);
       const parked = !isShed(room.type) ? [] : [...scene.parked].filter((id) => people.get(id)?.kind === (room.type === 'lan_xe_gv' ? 'teacher' : 'student') || !twoSheds).map((id): Layered => {
         const spot = scene.parkingOf(id, room);
@@ -723,11 +727,14 @@ export class SchoolRenderer {
     drawFootprints(ctx, air, [WORLD.corridorX, ...stairBays(state.grounds)], state.grounds.floors);
     layered([], inZone((z) => z.startsWith('hall:') || z === 'roof'), [...dress('sanh'), ...sights('sanh'), ...sights('mai'), ...decor((d) => d.def.at === 'mai' || (d.floor === 1 && low(d)))]);
     this.drawFrontRails(ctx, state, seen);
+    this.trimGlows = [];
+    if (fest) { hangTrims(ctx, fest.items, this.frameSlots, seen, (x) => wind.local(x), this.trimGlows); railTrims(ctx, fest.items, state, seen, time); }
+    this.freeBalloons(ctx, state, minute, beat.raw, wind.at(500));
     this.ledBoard(ctx, state, time, seen);
     if (state.sights.includes('gio_hoa')) this.baskets(ctx, state, seen);
 
     // Biển cổng, bảo vệ, xe cộ và người đi trên vỉa hè.
-    this.drawStreet(ctx, state, inZone((z) => z === 'walk'), scene.fleet, people, layered, beat, raining, scene.stalls.map((s): Layered => ({ baseline: s.y, draw: () => this.drawStall(ctx, s, scene, sky.night, raining, time) })), [...dress('cong'), ...sights('cong'), ...(fest?.festival.def.banner ? [this.gateBanner(ctx, fest.festival.def.banner, time)] : [])]);
+    this.drawStreet(ctx, state, inZone((z) => z === 'walk'), scene.fleet, people, layered, beat, raining, scene.stalls.map((s): Layered => ({ baseline: s.y, draw: () => this.drawStall(ctx, s, scene, sky.night, raining, time) })), [...dress('cong'), ...sights('cong'), ...(fest?.def?.banner ? [this.gateBanner(ctx, fest.def.banner, time)] : [])]);
     this.stalls = scene.stalls;
     stage.particles.draw(ctx, air.view, 'bay');
     drawWeather(ctx, weather, now, minute, time, { ...air.view, building: air.building, ...(this.roofed ? { roof: Art.HALL_ROOF } : {}) }, wind);
@@ -826,7 +833,7 @@ export class SchoolRenderer {
   }
   /** Chữ đỏ chạy từ phải sang trái; hết câu này tới câu khác. */
   private ledText(state: SchoolState, x: number, y: number, width: number, time: number, color = '#ff5a48'): void {
-    const size = 17, fits = Math.floor(width / (size * 0.4)), pad = ' '.repeat(fits), festival = decorToday(state)?.festival.def.banner;
+    const size = 17, fits = Math.floor(width / (size * 0.4)), pad = ' '.repeat(fits), festival = decorToday(state)?.def?.banner;
     const line = `${pad}${festival || `CHÀO MỪNG TỚI ${state.name.toLocaleUpperCase('vi')}`}${pad}ĐI ĐÚNG GIỜ, MẶC ĐÚNG ĐỒNG PHỤC`, from = Math.floor(time * 5) % line.length;
     const text = [...line].slice(from, from + fits).join('').padEnd(fits, ' ');
     this.signs.push({ text, cx: x + width / 2, base: baselineIn(y, 20, size), size, color, night: color === '#ff5a48' ? '#ff7a66' : '#ffc46a' });
@@ -878,8 +885,19 @@ export class SchoolRenderer {
     const t = time * 0.5, x = LION.x + Math.sin(t) * LION.sway, right = Math.cos(t) > 0;
     return { baseline: LION.y, draw: () => { const picture = festSprite('lan_mua', time); this.flipped(ctx, picture, x, LION.y - Math.max(0, Math.sin(time * 3.1) - 0.6) * 12, widthOf(picture) / 2, heightOf(picture) - 5, right); } };
   }
+  private trimGlows: Glow[] = [];
+  private freed: { speaking: boolean; since: number } = { speaking: false, since: Infinity };
+  /** Lễ Khai giảng: Hiệu trưởng nói xong thì cả trường thả bóng bay. */
+  private freeBalloons(ctx: CanvasRenderingContext2D, state: SchoolState, minute: number, dt: number, blow: number): void {
+    const f = this.freed, speaking = festivalOn(state.date)?.def.id === 'khai_giang' && speechAt(state, minute) !== null;
+    if (stage.granted('tha_bong')) { f.since = 0; this.camera.centerOn(500, 420); }
+    else if (f.speaking && !speaking) f.since = 0;
+    f.speaking = speaking;
+    if (f.since < 14) balloonRelease(ctx, f.since, blow);
+    f.since += dt;
+  }
   private gateBanner(ctx: CanvasRenderingContext2D, text: string, time: number): Layered {
-    return { baseline: 698, draw: () => { const picture = bannerSprite(text, time); stamp(ctx, picture, Math.round(Art.GATE_SIGN.cx - widthOf(picture) / 2), 615); } };
+    return { baseline: 698, draw: () => { const picture = bannerSprite(text, Art.gateSpan(this.site.level).w, time); stamp(ctx, picture, Math.round(Art.GATE_SIGN.cx - widthOf(picture) / 2), Art.gateSpan(this.site.level).y); } };
   }
 
   private drawStall(ctx: CanvasRenderingContext2D, s: Stall, scene: ActorSystem, night: number, raining: boolean, time: number): void {
@@ -1239,10 +1257,16 @@ export class SchoolRenderer {
       { id: 'den_cong_1', x: 143, y: 629, rx: 52 }, { id: 'den_cong_2', x: 347, y: 629, rx: 52 }, { id: 'den_hanh_lang', x: WORLD.corridorX + 80, y: WORLD.baseY - 100, rx: 80 }, { id: 'den_sanh', x: getSlot(LOBBY_SLOT).rect.x + 192, y: WORLD.baseY - 110, rx: 150 },
       ...this.stalls.filter((s) => s.moving === 0).map((s): Glow => ({ id: `den_quay_${s.vendor.id}`, x: s.x, y: s.y - 48, rx: 50 })),
       ...this.sightBoxes.filter((b) => GLOWING.has(b.id)).map((b): Glow => ({ id: `den_${b.id}`, x: b.x + b.w / 2, y: b.y + b.h * 0.3, rx: b.id === 'den_quan_nuoc' ? 78 : 44 })),
-      ...(decorToday(state)?.items ?? []).filter((d) => d.glow).map((d, i): Glow => ({ id: `den_le_${i}`, x: d.x, y: d.base - 34, rx: 46 })),
+      ...this.trimGlows,
+      ...(decorToday(state)?.items ?? []).filter((d) => d.glow && (d.at === 'san' || d.at === 'sanh' || d.at === 'cong')).map((d, i): Glow => ({ id: `den_le_${i}`, x: d.x, y: d.base - 34, rx: 46 })),
       ...actors.filter((a) => a.prop === 'den_cam_tay' && a.route.length === 0).map((a): Glow => ({ id: `den_tay_${a.personId}`, x: a.x + 9 * a.facing, y: a.y - 58, rx: 16 })),
     ];
     paintNight(ctx, { x: camX, y: camY, w, h }, stage.daylight.now, 'truong', lit, glows, beat.raw);
+    // Đèn lồng tự sáng nên vẽ lại lên trên lớp màn đêm.
+    const { night } = stage.daylight.now;
+    if (night > 0.3 && this.trimGlows.length > 0) { ctx.save(); ctx.globalAlpha = Math.min(0.75, night * 0.8); hangTrims(ctx, decorToday(state)?.items.filter((d) => d.glow) ?? [], this.frameSlots, (r) => r.x + r.w > camX && r.x < camX + w && r.y + r.h > camY && r.y < camY + h, (x) => stage.wind.local(x), []); ctx.restore(); }
+    const curtains = night > 0.3 ? decorToday(state)?.items.filter((d) => d.glow && d.at === 'clb') ?? [] : [];
+    if (curtains.length > 0) { ctx.save(); ctx.globalAlpha = Math.min(0.9, night); for (const r of state.rooms) { const rect = roomRect(r); if (r.type === 'phong_clb' && rect.x + rect.w > camX && rect.x < camX + w && rect.y + rect.h > camY && rect.y < camY + h) roomTrims(ctx, curtains, r, rect, stage.wind.local(rect.x)); } ctx.restore(); }
     drawBusLights(ctx, this.litBuses, stage.daylight.now.night, this.rainy);
   }
 

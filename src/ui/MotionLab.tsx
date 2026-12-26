@@ -10,6 +10,7 @@ import { game, useGame } from '../state/store';
 import type { SchoolState } from '../types';
 import { FIRST_ROOM, RoomControls, RoomStage, type RoomChoice } from './RoomLab';
 import { CampusTab, FIRST_FACE, FaceStage, type FaceChoice } from './CampusLab';
+import { FestTab } from './FestLab';
 import { ActControls, ActStage, CastControls, CastStage, EmoteControls } from './CastLab';
 
 let shown = false;
@@ -19,8 +20,8 @@ export const toggleLab = (on = !shown): void => { shown = on; if (!on) { stage.p
 const subscribe = (w: () => void) => { watchers.add(w); return () => { watchers.delete(w); }; };
 
 const SPEEDS = [1, 4, 8, 16] as const;
-type Tab = 'canh' | 'cong_trinh' | 'phong' | 'ktx' | 'xe_buyt' | 'nhan_vat' | 'dong_tac' | 'cam_xuc';
-const TABS: readonly (readonly [Tab, string])[] = [['canh', 'Cảnh'], ['cong_trinh', 'Khung nhà'], ['phong', 'Phòng'], ['ktx', 'Ký túc xá'], ['xe_buyt', 'Xe buýt'], ['nhan_vat', 'Nhân vật'], ['dong_tac', 'Động tác'], ['cam_xuc', 'Cảm xúc']];
+type Tab = 'canh' | 'cong_trinh' | 'phong' | 'ktx' | 'xe_buyt' | 'nhan_vat' | 'dong_tac' | 'cam_xuc' | 'le_hoi';
+const TABS: readonly (readonly [Tab, string])[] = [['canh', 'Cảnh'], ['cong_trinh', 'Khung nhà'], ['phong', 'Phòng'], ['ktx', 'Ký túc xá'], ['xe_buyt', 'Xe buýt'], ['nhan_vat', 'Nhân vật'], ['dong_tac', 'Động tác'], ['cam_xuc', 'Cảm xúc'], ['le_hoi', 'Lễ hội']];
 const setPace = (m: number): void => game.setSpeed(GAME_CONFIG.speedMultipliers.findIndex((s) => s === m));
 
 /** Số khung hình thật, số hạt đang bay và các nút xem thử hình vẽ. Không nút nào đụng tới dữ liệu trường. */
@@ -64,6 +65,7 @@ function Lab({ school, area }: { school: SchoolState; area: string | null }) {
         {tab === 'ktx' && <CampusTab choice={face} set={(part) => setFace((f) => ({ ...f, ...part }))} view={view} look={look} hour={hour} hold={hold} school={school} area={area} />}
         {tab === 'xe_buyt' && <BusTab hour={hour} hold={hold} view={view} look={look} school={school} area={area} />}
         {tab === 'nhan_vat' && <CastControls choice={choice} set={set} />}
+        {tab === 'le_hoi' && <FestTab hour={hour} hold={hold} view={view} look={look} school={school} area={area} />}
         {tab === 'dong_tac' && <ActControls act={act} setAct={setAct} />}
         {tab === 'cam_xuc' && <EmoteControls frame={frame} setFrame={setFrame} choice={choice} set={set} scene={scene} />}
       </div>
@@ -99,7 +101,7 @@ function SceneTab({ hour, hold, view, look, school, area }: Shared & { hour: num
           <button type="button" className="btn" onClick={() => stage.wish('lap_lanh')}>Lấp lánh lau dọn</button>
           <button type="button" className="btn" onClick={() => stage.wish('khung_chon')}>Khung chọn bốn góc</button>
           <button type="button" className="btn" onClick={() => stage.wish('chu_noi')}>Bốn dòng chữ nổi</button>
-          <button type="button" className="btn" onClick={() => stage.wind.gust(stage.viewLeft, 1.4)}>Thổi gió mạnh</button>
+          <button type="button" className="btn" onClick={() => stage.wind.gust(stage.viewLeft, 1.4)}>Gió mạnh quét sân</button>
           <button type="button" className="btn" onClick={() => stage.daylight.playDemo()}>Ngày đêm nhanh</button>
           <button type="button" className="btn" onClick={() => stage.wish('xe_buyt')}>Gọi xe buýt</button>
         </div>
