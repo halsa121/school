@@ -28,7 +28,7 @@ const chair = (art: Parameters<Painter>[3], x: number, base: number, dir: 1 | -1
 
 /** Phòng chưa có ai dọn vào: bàn ghế gấp, thùng giấy và tấm bảng ghi "chờ thành lập". */
 const empty: Painter = (px, w, lv, art, level) => {
-  shell(px, w, lv, level, { walls: [R.wallCream, R.wallWhite, R.wallCream], accents: [R.steelBlue, R.steelBlue, R.wood], floors: [R.floorGrey, R.floorGrey, R.woodPale] });
+  shell(px, w, lv, level, { accents: [R.steelBlue, R.steelBlue, R.wood], floors: [R.floorGrey, R.floorGrey, R.woodPale] });
   F.sideWindow(px, w, 'right', 0.14, 0.82, 36, 92, 'tree');
   px.part(INK, (p) => p.slab(85, 44, 86, 40, 4, R.metal[0])); px.slab(87, 46, 82, 36, 2.6, 0xfffdf8); for (let i = 0; i < 3; i++) F.scribble(px, 95, 56 + i * 9, [52, 62, 38][i] as number, i + 4, 0xb9c3d0); px.part(INK_SOFT, (p) => p.slab(150, 81, 13, 3.5, 1.6, R.blue[0]));
   px.part(INK, (p) => { for (let i = 0; i < 3; i++) p.slab(40 + i * 8, WALL - 40 + i, 6, 39, 2, (x) => (x < 42 + i * 8 ? mixHex(R.woodPale[0], 0xffffff, 0.35) : R.woodPale[1]), undefined, 1, true); });
@@ -36,7 +36,7 @@ const empty: Painter = (px, w, lv, art, level) => {
 };
 
 const theThao: Painter = (px, w, lv, art, level) => {
-  shell(px, w, lv, level, { walls: [R.wallBlue, R.wallBlue, R.wallWhite], accents: [R.blue, R.blue, R.red], floors: [R.floorTeal, R.floorTeal, R.woodPale] });
+  shell(px, w, lv, level, { accents: [R.blue, R.blue, R.red], floors: [R.floorTeal, R.floorTeal, R.woodPale] });
   F.sideWindow(px, w, 'right', 0.14, 0.82, 36, 92, 'tree');
   // Áo đấu treo tường, huy hiệu đội.
   for (let i = 0; i < 3; i++) { const x = 40 + i * 26, c = [R.red, R.blue, R.gold][i] as typeof R.red; px.part(INK, (p) => { p.poly([[x, 47], [x + 5, 42], [x + 14, 42], [x + 19, 47], [x + 16, 53], [x + 14, 51], [x + 5, 51], [x + 3, 53]], c[0]); p.slab(x + 4, 43, 11, 24, 2.6, c[0]); p.ellipse(x + 9, 42, 3, 1.8, mixHex(c[2], INK, 0.2)); }); px.slab(x + 7, 49, 5, 10, 1.6, 0xfffaf0); px.slab(x + 4.5, 62, 10, 1.5, 0.7, 0xfffaf0); }
@@ -52,7 +52,7 @@ const theThao: Painter = (px, w, lv, art, level) => {
 };
 
 const myThuat: Painter = (px, w, lv, art, level) => {
-  shell(px, w, lv, level, { walls: [R.wallPeach, R.wallCream, R.wallWhite], accents: [R.clay, R.leafCool, R.purple], floors: [R.floorTan, R.wood, R.woodPale] });
+  shell(px, w, lv, level, { accents: [R.clay, R.leafCool, R.purple], floors: [R.floorTan, R.wood, R.woodPale] });
   F.sideWindow(px, w, 'right', 0.14, 0.82, 34, 92, 'sky');
   frame(px, 36, 42, 34, 26, 0xbfe3f0, 0x8fc04f); frame(px, 76, 46, 24, 30, 0xffd9a0, 0xcb6b80, R.gold[3]); F.poster(px, 106, 42, 30, 26, 'art'); frame(px, 142, 44, 36, 24, 0xe6dcee, 0x5a93c6);
   if (lv >= 2) { frame(px, 184, 42, 26, 32, 0xfff0d0, 0xe2432f, R.gold[3]); }
@@ -68,7 +68,7 @@ const myThuat: Painter = (px, w, lv, art, level) => {
 };
 
 const co: Painter = (px, w, lv, art, level) => {
-  shell(px, w, lv, level, { walls: [R.wallMint, R.wallMint, R.wallCream], accents: [R.green, R.green, R.woodDark], floors: [R.wood, R.floorGrey, R.wood] });
+  shell(px, w, lv, level, { accents: [R.green, R.green, R.woodDark], floors: [R.wood, R.floorGrey, R.wood] });
   F.sideWindow(px, w, 'right', 0.14, 0.82, 36, 92, 'tree');
   // Bàn cờ treo tường để giảng thế cờ.
   px.part(INK, (p) => p.slab(92, 40, 62, 50, 3.5, R.wood[1])); px.slab(95, 43, 56, 42, 1.6, (i, j) => ((Math.floor((i - 95) / 7) + Math.floor((j - 43) / 7)) % 2 ? 0xb47a4e : 0xfbe6bd));
@@ -85,7 +85,7 @@ const co: Painter = (px, w, lv, art, level) => {
 };
 
 const sach: Painter = (px, w, lv, art, level) => {
-  shell(px, w, lv, level, { walls: [R.wallCream, R.wallPeach, R.wallCream], accents: [R.brick, R.brick, R.woodDark], floors: [R.wood, R.floorTan, R.wood] });
+  shell(px, w, lv, level, { accents: [R.brick, R.brick, R.woodDark], floors: [R.wood, R.floorTan, R.wood] });
   F.sideWindow(px, w, 'right', 0.12, 0.84, 34, 94, 'tree');
   const wood = lv === 3 ? R.woodDark : R.wood;
   F.bookcase(px, 32, WALL, 58, lv === 1 ? 56 : 74, wood, 3, lv === 1 ? 3 : 4); F.bookcase(px, 94, WALL, 40, lv === 3 ? 74 : 40, wood, 7, lv === 3 ? 4 : 2);
@@ -101,7 +101,7 @@ const sach: Painter = (px, w, lv, art, level) => {
 };
 
 const thienNguyen: Painter = (px, w, lv, art, level) => {
-  shell(px, w, lv, level, { walls: [R.wallMint, R.wallMint, R.wallCream], accents: [R.leafCool, R.leafCool, R.leafCool], floors: [R.floorTan, R.floorTeal, R.woodPale] });
+  shell(px, w, lv, level, { accents: [R.leafCool, R.leafCool, R.leafCool], floors: [R.floorTan, R.floorTeal, R.woodPale] });
   F.sideWindow(px, w, 'right', 0.12, 0.84, 34, 94, 'tree');
   // Cây việc tốt: mỗi chiếc lá là một buổi đi.
   px.part(INK, (p) => { p.curve([[70, 98], [69, 84], [71, 72], [70, 60]], R.bark[0], 5); p.curve([[70, 80], [62, 70], [55, 62]], R.bark[0], 2.6); p.curve([[71, 76], [79, 67], [87, 59]], R.bark[0], 2.6); p.slab(63, 96, 15, 4, 2, R.bark[1]); });
@@ -116,7 +116,7 @@ const thienNguyen: Painter = (px, w, lv, art, level) => {
 };
 
 const phatThanh: Painter = (px, w, lv, art, level) => {
-  shell(px, w, lv, level, { walls: [R.wallLilac, R.wallBlue, R.wallBlue], accents: [R.navy, R.navy, R.navy], floors: [R.floorTan, R.floorGrey, R.wood] });
+  shell(px, w, lv, level, { accents: [R.navy, R.navy, R.navy], floors: [R.floorTan, R.floorGrey, R.wood] });
   F.sideWindow(px, w, 'right', 0.16, 0.82, 36, 92, 'sky');
   const foam = lv === 1 ? R.steelBlue : R.navy;
   for (let r = 0; r < 4; r++) for (let c = 0; c < 9; c++) { const x = 34 + c * 14, y = 40 + r * 13; if (lv === 1 && hash2(c, r, 3) > 0.7) continue; F.foam(px, x, y, 13, 12, (r + c) % 2 ? foam : R.steelBlue); }
@@ -133,7 +133,7 @@ const phatThanh: Painter = (px, w, lv, art, level) => {
 };
 
 const amNhac: Painter = (px, w, lv, art, level) => {
-  shell(px, w, lv, level, { walls: [R.wallPeach, R.wallLilac, R.wallLilac], accents: [R.clay, R.purple, R.purple], floors: [R.wood, R.wood, R.woodDark] });
+  shell(px, w, lv, level, { accents: [R.clay, R.purple, R.purple], floors: [R.wood, R.wood, R.woodDark] });
   F.sideWindow(px, w, 'right', 0.14, 0.82, 34, 92, 'tree');
   F.staves(px, 34, 42, 88, 6);
   guitar(px, 142, 48, R.wood); guitar(px, 164, 50, R.red); if (lv >= 2) guitar(px, 186, 48, R.blue); px.part(INK, (p) => p.slab(133, 43, 64, 3.5, 1.7, R.wood[1]));
@@ -151,7 +151,7 @@ const amNhac: Painter = (px, w, lv, art, level) => {
 };
 
 const kyNang: Painter = (px, w, lv, art, level) => {
-  shell(px, w, lv, level, { walls: [R.wallWhite, R.wallWhite, R.wallMint], accents: [R.red, R.red, R.red], floors: [R.floorGrey, R.floorTeal, R.woodPale] });
+  shell(px, w, lv, level, { accents: [R.red, R.red, R.red], floors: [R.floorGrey, R.floorTeal, R.woodPale] });
   F.sideWindow(px, w, 'right', 0.14, 0.82, 36, 92, 'tree');
   px.slab(38, 42, 40, 32, 3, 0xfffdfb, 0xee8a7c, 1); cross(px, 58, 58, 11);
   // Sơ đồ sáu bước sơ cứu.
@@ -164,7 +164,7 @@ const kyNang: Painter = (px, w, lv, art, level) => {
 };
 
 const nauAn: Painter = (px, w, lv, art, level) => {
-  shell(px, w, lv, level, { walls: [R.wallYellow, R.wallCream, R.wallWhite], accents: [R.clay, R.leafCool, R.clay], floors: [R.brick, R.floorTan, R.floorTan], wet: true });
+  shell(px, w, lv, level, { accents: [R.clay, R.leafCool, R.clay], floors: [R.brick, R.floorTan, R.floorTan], wet: true });
   F.sideWindow(px, w, 'right', 0.12, 0.8, 34, 88, 'tree');
   // Giá treo xoong chảo, kệ gia vị.
   px.part(INK, (p) => p.slab(36, 43, 74, 3, 1.5, R.metal[1])); for (let i = 0; i < 4; i++) { const x = 46 + i * 18, c = [0xf5a08c, R.plastic[0], 0x9cc9ea, 0xfbd98a][i] as Hex; px.part(INK, (p) => { p.slab(x - 0.7, 45, 2.4, 11, 1.1, R.wood[1]); p.ellipse(x, 62, 6.8, 6.8, c); }); px.ellipse(x, 62, 4.8, 4.8, mixHex(c, INK, 0.16)); px.slab(x - 4, 58, 3, 1.4, 0.7, 0xffffff); }
@@ -180,7 +180,7 @@ const nauAn: Painter = (px, w, lv, art, level) => {
 };
 
 const truyenThong: Painter = (px, w, lv, art, level) => {
-  shell(px, w, lv, level, { walls: [R.wallBlue, R.wallWhite, R.wallWhite], accents: [R.steelBlue, R.navy, R.navy], floors: [R.floorGrey, R.floorGrey, R.woodPale] });
+  shell(px, w, lv, level, { accents: [R.steelBlue, R.navy, R.navy], floors: [R.floorGrey, R.floorGrey, R.woodPale] });
   F.sideWindow(px, w, 'right', 0.16, 0.82, 36, 92, 'sky', lv === 1);
   // Phông chụp cuộn xuống sàn.
   F.group(px, () => { px.part(0x5d9a72, (p) => p.polyFine([[41, 42], [97, 42], [97, 122], [98.5, 132], [104, 146], [32, 146], [39.5, 132], [41, 122]], (x, y) => (y > 122 && y < 130 ? 0xc2e6c4 : Math.sin((x - 41) / 9) > 0.8 ? 0xb9e0bd : 0xa6d5ad))); px.part(INK, (p) => p.slab(37, 37, 64, 5, 2.4, R.metal[1])); });
@@ -194,7 +194,7 @@ const truyenThong: Painter = (px, w, lv, art, level) => {
 };
 
 const vuDao: Painter = (px, w, lv, art, level) => {
-  shell(px, w, lv, level, { walls: [R.wallPeach, R.wallLilac, R.wallPeach], accents: [R.pinkCloth, R.pinkCloth, R.purple], floors: [R.woodPale, R.woodPale, R.woodPale] });
+  shell(px, w, lv, level, { accents: [R.pinkCloth, R.pinkCloth, R.purple], floors: [R.woodPale, R.woodPale, R.woodPale] });
   F.sideWindow(px, w, 'right', 0.14, 0.82, 36, 92, 'tree');
   // Gương suốt một bức tường, có tay vịn; gương phản chiếu cả phòng.
   const x1 = lv === 1 ? 158 : 212;
@@ -210,7 +210,7 @@ const vuDao: Painter = (px, w, lv, art, level) => {
 };
 
 const tranhBien: Painter = (px, w, lv, art, level) => {
-  shell(px, w, lv, level, { walls: [R.wallCream, R.wallCream, R.wallPeach], accents: [R.red, R.navy, R.woodDark], floors: [R.floorTan, R.wood, R.wood] });
+  shell(px, w, lv, level, { accents: [R.red, R.navy, R.woodDark], floors: [R.floorTan, R.wood, R.wood] });
   F.sideWindow(px, w, 'right', 0.14, 0.82, 36, 92, 'tree');
   F.blackboard(px, 72, 42, 108, 42, lv === 3); 
   F.wavingFlag(px, 36, 46, 28, 22); papers(px, 188, 46, 2, [0xfff0d0, 0xfbfaf4]);
@@ -222,7 +222,7 @@ const tranhBien: Painter = (px, w, lv, art, level) => {
 };
 
 const ngoaiNgu: Painter = (px, w, lv, art, level) => {
-  shell(px, w, lv, level, { walls: [R.wallBlue, R.wallBlue, R.wallWhite], accents: [R.blue, R.blue, R.navy], floors: [R.floorGrey, R.floorTan, R.woodPale] });
+  shell(px, w, lv, level, { accents: [R.blue, R.blue, R.navy], floors: [R.floorGrey, R.floorTan, R.woodPale] });
   F.sideWindow(px, w, 'right', 0.14, 0.82, 36, 92, 'sky');
   F.poster(px, 78, 46, 98, 44, 'map'); for (const [x, y] of [[96, 60], [118, 68], [142, 58], [160, 70]] as const) px.part(INK_SOFT, (p) => { p.slab(x, y, 1, 5, 0.5, R.metal[1]); p.ellipse(x, y - 1, 2, 2, 0xee6b5b); });
   bunting(px, 32, 214, 34, [0xdc4a3a, 0xf3f5f7, 0x5a93c6, 0xf9c846, 0x55904a]);
@@ -236,7 +236,7 @@ const ngoaiNgu: Painter = (px, w, lv, art, level) => {
 };
 
 const khkt: Painter = (px, w, lv, art, level) => {
-  shell(px, w, lv, level, { walls: [R.wallWhite, R.wallWhite, R.wallBlue], accents: [R.steelBlue, R.steelBlue, R.navy], floors: [R.cement, R.floorGrey, R.floorGrey] });
+  shell(px, w, lv, level, { accents: [R.steelBlue, R.steelBlue, R.navy], floors: [R.cement, R.floorGrey, R.floorGrey] });
   F.sideWindow(px, w, 'right', 0.14, 0.82, 36, 92, 'sky');
   // Bảng treo dụng cụ, bản vẽ rô bốt.
   F.toolBoard(px, 36, 42, 66, 40);
@@ -251,7 +251,7 @@ const khkt: Painter = (px, w, lv, art, level) => {
 };
 
 const lichSu: Painter = (px, w, lv, art, level) => {
-  shell(px, w, lv, level, { walls: [R.wallYellow, R.wallCream, R.wallCream], accents: [R.brick, R.brick, R.woodDark], floors: [R.brick, R.brick, R.wood] });
+  shell(px, w, lv, level, { accents: [R.brick, R.brick, R.woodDark], floors: [R.brick, R.brick, R.wood] });
   F.sideWindow(px, w, 'right', 0.14, 0.82, 36, 92, 'tree');
   // Mặt trống đồng, tranh dân gian đàn lợn và gà.
   F.bronzeDrum(px, 126, 62, 23);
@@ -269,7 +269,7 @@ const lichSu: Painter = (px, w, lv, art, level) => {
 };
 
 const thienVan: Painter = (px, w, lv, art, level) => {
-  shell(px, w, lv, level, { walls: [R.wallLilac, R.wallBlue, R.wallLilac], accents: [R.navy, R.navy, R.navy], floors: [R.floorGrey, R.wood, R.woodDark] });
+  shell(px, w, lv, level, { accents: [R.navy, R.navy, R.navy], floors: [R.floorGrey, R.wood, R.woodDark] });
   F.sideWindow(px, w, 'right', 0.1, 0.86, 30, 96, 'sky');
   // Bản đồ sao cả một mảng tường.
   px.part(INK, (p) => p.slab(35, 37, 106, 52, 4, R.gold[1])); px.slab(38, 40, 100, 46, 2.6, (_, y) => mixHex(0x4f6aa6, 0x7a62a8, (y - 40) / 46), undefined, 1, true);

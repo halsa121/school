@@ -1,9 +1,9 @@
 import * as F from './furniture';
 import { bush, shadow } from './furniture';
 import { crisp } from './crisp';
-import { at, bougainvillea, bricks, ironSpan, lowWall, pale, plaster, rod, smallPost, tileCap } from './masonry';
+import { at, bougainvillea, bricks, ironSpan, lowWall, pale, plaster, smallPost, tileCap } from './masonry';
 import { CREAM, PAL } from './palette';
-import { Px, clump, finePx, hash2, mixHex, roundCorners, type Hex, type Pt } from './px';
+import { Px, clump, finePx, hash2, roundCorners, type Hex, type Pt } from './px';
 import { INK, R } from './ramps';
 import type { Site } from './site';
 
@@ -12,42 +12,7 @@ export * from './gate';
 export * from './landmark';
 export * from './yard';
 
-/** Sân cầu lông / bóng rổ, đẹp dần theo bậc của Sân thể dục. Bậc 0 = sân đất kẻ vạch tạm. */
-export function paintCourt(grade: number): Px {
-  const level = grade === 0 ? 0 : grade < 4 ? 1 : grade < 7 ? 2 : 3;
-  const px = finePx(262, 92);
-  const q: Pt[] = [[40, 4], [256, 4], [222, 88], [4, 88]];
-  if (level === 0) {
-    const chalk = (a: Pt, b: Pt, n: number) => { for (let i = 0; i < n; i++) { const at = (t: number): Pt => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; px.curve([at((i + 0.12) / n), at((i + 0.68) / n)], 0xfffaf0, 1); } };
-    chalk([40, 4], [256, 4], 16); chalk([4, 88], [222, 88], 16); chalk([40, 4], [4, 88], 7); chalk([256, 4], [222, 88], 7);
-    return px;
-  }
-  const ramp = level === 1 ? R.clay : level === 2 ? R.green : R.blue;
-  px.part(mixHex(ramp[3] as Hex, INK, 0.2), (p) => p.poly(roundCorners(q, 4), (x, y) => F.wash([pale(ramp[0] as Hex, 0.18), ramp[0], ramp[1]] as Hex[], 0.2 + (y / 92) * 0.45, x, y)));
-  const L = 0xfff6e6;
-  px.path([[48, 9], [246, 9], [215, 83], [15, 83]], L, 1, true);
-  px.line(41, 22, 240, 22, L); px.line(24, 69, 221, 69, L);
-  px.line(100, 9, 69, 83, L); px.line(196, 9, 163, 83, L); px.line(148, 9, 116, 83, L);
-  if (level === 3) px.curve(Array.from({ length: 16 }, (_, i): Pt => { const a = (i * Math.PI) / 8; return [132 + Math.cos(a) * 20 - Math.sin(a) * 5, 46 + Math.sin(a) * 13]; }), L, 1, true);
-  // Mỗi bậc sắm thêm một món quanh sân.
-  if (grade >= 2) { px.path(roundCorners([[44, 6], [251, 6], [219, 86], [9, 86]], 3), 0xfbd98a, 1, true); }
-  if (grade >= 3) for (const x of [26, 58]) px.part(INK, (p) => { for (const d of [2, 20]) p.slab(x + d, 16, 2.4, 6, 1.2, R.wood[2]); p.slab(x, 13, 24, 4, 1.9, (_, j) => (j < 14.4 ? pale(R.wood[0], 0.25) : R.wood[1]), undefined, 1, true); });
-  if (grade >= 5) { for (const [i, x] of [232, 244, 238].entries()) F.ball(px, x, i === 2 ? 57 : 60, 3.6, [0xf5907a, 0xfbd266, 0xffffff][i] as Hex); px.part(INK, (p) => p.slab(227, 61, 22, 10, 3, R.steelBlue[0])); }
-  if (grade >= 6) for (const x of [36, 246]) px.part(INK, (p) => { rod(p, x, 2, 2, 20, R.steelBlue); p.slab(x - 4, 1, 10, 4, 1.8, 0xfff3c0); });
-  if (grade >= 8) { px.part(INK, (p) => p.slab(120, 1, 44, 13, 3.4, R.plastic[0])); px.slab(123.5, 4, 14, 6.5, 1.8, 0xf08a74); px.slab(146.5, 4, 14, 6.5, 1.8, 0x8fc4ea); for (const y of [5, 8]) px.slab(141, y, 1.6, 1.6, 0.8, 0xfbd98a); }
-  if (grade >= 9) px.path(roundCorners(q, 4), 0xffffff, 1.5, true);
-  if (grade >= 10) px.path(roundCorners([[42, 5], [254, 5], [221, 87], [7, 87]], 4), 0xf9c846, 1, true);
-  return crisp(px);
-}
-
-export function paintNet(level: number): Px {
-  const px = finePx(60, 92);
-  px.polyFine([[8, 58], [50, 5.5], [50, 28], [8, 80]], (x, y) => { const v = y - 58 + (x - 8) * 1.25, a = (((x + v) % 4) + 4) % 4, b = (((x - v) % 4) + 4) % 4; return a < 0.7 || b < 0.7 ? 0xf3f6f7 : null; });
-  px.curve([[8, 58.5], [50, 6]], 0xffffff, 2); px.part(INK, (p) => { rod(p, 6, 54, 4, 36, R.steelBlue); rod(p, 49, 2, 4, 36, R.steelBlue); });
-  if (level >= 4) for (const [x, y] of [[8, 53], [51, 2.5]] as const) px.part(INK, (p) => p.ellipse(x - 0.5, y, 2, 2, 0xee6b5b));
-  return crisp(px);
-}
-
+export { COURT_BACK, HOOP_POST, paintCourt, paintCourtBack, paintHoopPost, paintNet } from './gym';
 export { paintBanyan, paintPhuong, paintStreetTree } from './trees';
 
 /** Bồn quanh gốc cây: gạch đỏ vuông, rồi lục giác quét vôi; bồn tròn có ghế đá mài. */

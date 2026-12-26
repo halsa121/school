@@ -1,6 +1,7 @@
 import type { DormRank, HallId, RoomLevel } from '../types';
 import * as F from './furniture';
 import { finePx, hash2, mixHex, type Hex, type Pt, type Px, type Ramp } from './px';
+import { nhaAn as diningHall } from './interior/service';
 import { INK, INK_SOFT, R } from './ramps';
 import { finishRoom, prop, shell, type Painter, type RoomArt } from './rooms';
 
@@ -64,7 +65,7 @@ const heater = (px: Px, x: number, y: number): void => { px.part(INK_SOFT, (p) =
 const basins = (px: Px, x: number, n: number): void => { for (let i = 0; i < n; i++) { const c = [R.pinkCloth, R.blue, R.leafCool][i % 3] as Ramp; px.part(INK, (p) => { p.poly([[x + i * 15 + 0.5, WALL - 8], [x + 13 + i * 15, WALL - 8], [x + 11 + i * 15, WALL], [x + 2.5 + i * 15, WALL]], c[1] as Hex); p.slab(x - 0.5 + i * 15, WALL - 9.5, 14.5, 3, 1.5, c[0] as Hex); }); } };
 
 const phoThong: Painter = (px, w, lv, art, level) => {
-  shell(px, w, lv, level, { walls: [R.wallCream, R.wallCream, R.wallCream], accents: [R.leafCool, R.leafCool, R.leafCool], floors: [R.floorTan, R.floorTan, R.floorTan] });
+  shell(px, w, lv, level, { accents: [R.leafCool, R.leafCool, R.leafCool], floors: [R.floorTan, R.floorTan, R.floorTan] });
   F.sideWindow(px, w, 'right', 0.14, 0.82, 32, 84, 'tree');
   for (let i = 0; i < 4; i++) towel(px, 96 + i * 13, 44 + (i % 2) * 2, SHEETS[i] as Ramp); px.part(INK_SOFT, (p) => p.slab(91, 42.5, 60, 2, 1, R.metal[1]));
   F.locker(px, 100, WALL, 54, 58, R.steelBlue); px.part(INK, (p) => { p.slab(105, WALL - 73, 20, 10, 3, 0xe9b57e); p.slab(130, WALL - 71, 16, 8, 3, 0x7fa3d6); }); for (const [x, w0] of [[105, 20], [130, 16]] as const) px.slab(x + w0 / 2 - 2, WALL - 70, 4, 1.4, 0.7, 0xfff3d8);
@@ -75,7 +76,7 @@ const phoThong: Painter = (px, w, lv, art, level) => {
   art.fixtures.push({ kind: 'fan', x: 80, y: 14 }, { kind: 'fan', x: 176, y: 14 });
 };
 const kha: Painter = (px, w, lv, art, level) => {
-  shell(px, w, lv, level, { walls: [R.wallBlue, R.wallBlue, R.wallBlue], accents: [R.blue, R.steelBlue, R.blue], floors: [R.floorTan, R.woodPale, R.woodPale] });
+  shell(px, w, lv, level, { accents: [R.blue, R.steelBlue, R.blue], floors: [R.floorTan, R.woodPale, R.woodPale] });
   F.sideWindow(px, w, 'right', 0.14, 0.82, 32, 84, 'sky'); F.aircon(px, 108, 40, 40);
   px.part(INK, (p) => p.slab(160, 40, 18, 18, 4, 0xe6ecef)); px.ellipse(169, 49, 7, 7, 0x7d8c98); for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.5; px.ellipse(169 + Math.cos(a) * 3.4, 49 + Math.sin(a) * 3.4, 2.4, 2.4, 0xb9d9e6); } px.ellipse(169, 49, 1.5, 1.5, 0xf3f6f7);
   for (let i = 0; i < 3; i++) { F.locker(px, 100 + i * 19, WALL, 16, 50, i === 1 ? R.steelBlue : R.white); px.dot(112 + i * 19, WALL - 24, R.gold[1]); }
@@ -97,7 +98,7 @@ const loft = (art: RoomArt, x: number, base: number, cloth: Ramp, below: Ramp): 
   p.part(INK_SOFT, (q) => { for (let i = 0; i < 8; i++) bar(q, x + 53, base - 72 + i * 9, 11, 1.5); bar(q, x + 52.5, base - 78, 1.6, 77); });
 });
 const tieuChuan: Painter = (px, w, lv, art, level) => {
-  shell(px, w, lv, level, { walls: [R.wallMint, R.wallMint, R.wallMint], accents: [R.leafCool, R.leafCool, R.leafCool], floors: [R.woodPale, R.woodPale, R.woodPale] });
+  shell(px, w, lv, level, { accents: [R.leafCool, R.leafCool, R.leafCool], floors: [R.woodPale, R.woodPale, R.woodPale] });
   F.aircon(px, 36, 40, 42); ensuite(px, 116, false); F.poster(px, 176, 40, 24, 18, 'art'); F.poster(px, 88, 60, 18, 24, 'calendar');
   prop(art, 92, 70, 26, 58, 122, (p) => { F.block(p, 96, 124, 14, 30, 4, R.white, 0); p.slab(98.5, 98, 4, 3, 1.2, 0x7fb2dc); p.slab(104.5, 98, 4, 3, 1.2, 0xee6b5b); p.part(INK, (q) => q.slab(98, 77, 11, 16, 4, (i) => (i < 100.5 ? 0xd9f0fa : 0xa9d6ee), undefined, 1, true)); });
   loft(art, 22, 156, R.blue, R.gold); loft(art, 166, 156, R.pinkCloth, R.leafCool);
@@ -105,7 +106,7 @@ const tieuChuan: Painter = (px, w, lv, art, level) => {
   seat(art, 88, 192, 1, R.leafCool); seat(art, 152, 192, 1, R.leafCool);
 };
 const caoCap: Painter = (px, w, lv, art, level) => {
-  shell(px, w, lv, level, { walls: [R.wallWhite, R.wallWhite, R.wallWhite], accents: [R.wood, R.wood, R.wood], floors: [R.wood, R.wood, R.wood] });
+  shell(px, w, lv, level, { accents: [R.wood, R.wood, R.wood], floors: [R.wood, R.wood, R.wood] });
   F.aircon(px, 92, 38, 44); ensuite(px, 188, true); F.poster(px, 40, 48, 34, 24, 'photo');
   F.bookcase(px, 92, WALL, 40, 64, R.woodPale, 4, 4);
   prop(art, 138, 84, 42, 44, 122, (p) => washer(p, 144, 125));
@@ -117,7 +118,7 @@ const caoCap: Painter = (px, w, lv, art, level) => {
   prop(art, 216, 112, 24, 30, 138, (p) => { p.part(INK, (q) => q.slab(220, 118, 14, 22, 4, (i) => (i < 222.4 ? 0xdcebf3 : 0xb9d2e0), undefined, 1, true)); p.slab(222.5, 121, 9, 3, 1.2, 0x9fe0f2); for (let i = 0; i < 4; i++) p.slab(223, 127 + i * 2.8, 8, 1.2, 0.6, 0x8fb0c2); });
 };
 const dacBiet: Painter = (px, w, lv, art, level) => {
-  shell(px, w, lv, level, { walls: [R.wallLilac, R.wallLilac, R.wallLilac], accents: [R.purple, R.purple, R.purple], floors: [R.woodDark, R.woodDark, R.woodDark] });
+  shell(px, w, lv, level, { accents: [R.purple, R.purple, R.purple], floors: [R.woodDark, R.woodDark, R.woodDark] });
   // Tấm cách âm so le trên tường.
   for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) F.foam(px, 38 + i * 17, 42 + j * 15, 15, 13, (i + j) % 2 ? R.purple : R.wallLilac);
   F.aircon(px, 146, 40, 34); ensuite(px, 190, true); px.slab(198, WALL - 74, 16, 4, 2, 0xffc27d);
@@ -131,7 +132,7 @@ const dacBiet: Painter = (px, w, lv, art, level) => {
 
 /** Phòng tắm chung: vách giữa chia khu Nam và khu Nữ, buồng có cửa đóng kín, bồn rửa mặt phía trước. */
 const phongTam: Painter = (px, w, lv, art, level) => {
-  shell(px, w, lv, level, { walls: [R.wallMint, R.wallBlue, R.wallWhite], accents: [R.leafCool, R.blue, R.steelBlue], floors: [R.floorTeal, R.floorGrey, R.floorGrey], wet: true });
+  shell(px, w, lv, level, { accents: [R.leafCool, R.blue, R.steelBlue], floors: [R.floorTeal, R.floorGrey, R.floorGrey], wet: true });
   const stalls = lv === 1 ? 2 : 3, sw = lv === 1 ? 32 : 26, up = level >= 6 ? 12 : 0;
   for (const [x0, c, sign] of [[34, R.blue, 0], [138, R.pinkCloth, 1]] as const) {
     for (let i = 0; i < stalls; i++) {
@@ -151,21 +152,10 @@ const phongTam: Painter = (px, w, lv, art, level) => {
   if (level >= 9) { F.plant(px, 118, 142, 0.7, R.white, 4); F.plant(px, 236, 176, 0.9, R.white, 6); }
 };
 
-const nhaAn: Painter = (px, w, lv, art, level) => {
-  shell(px, w, lv, level, { walls: [R.wallPeach, R.wallPeach, R.wallWhite], accents: [R.flame, R.clay, R.leafCool], floors: [R.floorTan, R.floorTan, R.floorGrey] });
-  F.sideWindow(px, w, 'right', 0.14, 0.82, 36, 88, 'tree');
-  px.part(INK, (p) => p.slab(35, 37, 94, 28, 4, R.wood[1])); px.slab(38, 40, 88, 22, 2, 0x427f63); for (let i = 0; i < 3; i++) { F.scribble(px, 43, 45.5 + i * 6, [40, 48, 34][i] as number, i + 2, 0xf1f7ee); px.slab(108, 44.5 + i * 6, 12, 2, 1, 0xfbd98a); }
-  // Quầy bếp: ba nồi lớn, khay thức ăn có kính che.
-  prop(art, 28, 70, 116, 62, 128, (p) => { F.block(p, 34, 132, 100, 30, 8, lv === 3 ? R.metal : R.woodPale, 4); for (let i = 0; i < 4; i++) { const x = 40 + i * 23; p.part(INK_SOFT, (q) => { q.ellipse(x + 8.5, 97, 6.4, 3, [0xffffff, 0xa3cf72, 0xe3ae78, 0xf08a74][i] as Hex); q.slab(x, 97, 18, 6, 2.4, 0xe9eef1); }); } if (level >= 3) { p.part(0x9fc4d2, (q) => q.polyFine([[39, 93], [130, 93], [126, 80], [43, 80]], (x, y) => ((x + y) % 30 < 5 ? 0xffffff : 0xdff2f7))); } });
-  F.block(px, 150, WALL, 21, 38, 4, R.metal, 0); px.slab(153, WALL - 34, 14, 14, 2.4, null, R.metal[2], 0.5); px.slab(164, WALL - 28, 1.6, 6, 0.8, R.metal[3]); F.block(px, 174, WALL, 23, 38, 4, R.white, 0); disc(px, 185, WALL - 22, 7, 0xe6ecef); px.ellipse(185, WALL - 22, 4.6, 4.6, 0xf9b98a); px.slab(178, WALL - 35, 8, 2, 1, 0x9fc4d8); art.fixtures.push({ kind: 'steam', x: 64, y: 90 }, { kind: 'steam', x: 110, y: 90 });
-  if (level >= 5) F.aircon(px, 146, 42, 38);
-  const wood = lv === 1 ? R.steelBlue : lv === 2 ? R.woodPale : R.wood;
-  for (const [x, y, n] of [[34, 164, 0], [140, 168, 1], [52, 188, 2], [150, 190, 3]] as const) {
-    prop(art, x - 6, y - 34, 90, 38, y - 3, (p) => { F.table(p, x, y, 72, 19, 9, wood, 0); for (let i = 0; i < 3; i++) { p.part(INK_SOFT, (q) => q.slab(x + 8 + i * 22, y - 26, 14, 5, 2.2, 0xe9eef1)); p.ellipse(x + 12 + i * 22, y - 24, 2, 1.2, 0xffffff); p.ellipse(x + 17 + i * 22, y - 24, 2, 1.2, [0xa3cf72, 0xf08a74, 0xfbd98a][(i + n) % 3] as Hex); } });
-  }
-};
+/** Nhà ăn dùng chung thiết kế mười cấp với nhà ăn bán trú của trường. */
+const nhaAn: Painter = (px, w, _era, art, level) => diningHall(px, w, level, art, '');
 const tuHoc: Painter = (px, w, lv, art, level) => {
-  shell(px, w, lv, level, { walls: [R.wallMint, R.wallBlue, R.wallCream], accents: [R.leafCool, R.blue, R.woodDark], floors: [R.floorTan, R.woodPale, R.wood] });
+  shell(px, w, lv, level, { accents: [R.leafCool, R.blue, R.woodDark], floors: [R.floorTan, R.woodPale, R.wood] });
   F.sideWindow(px, w, 'right', 0.14, 0.82, 36, 88, 'sky');
   F.blackboard(px, 102, 44, 58, 32);
   F.bookcase(px, 32, WALL, 60, 70, lv === 1 ? R.wood : R.woodPale, 3, 4); F.bookcase(px, 170, WALL, 44, 70, lv === 1 ? R.wood : R.woodPale, 9, 4);
@@ -177,7 +167,7 @@ const tuHoc: Painter = (px, w, lv, art, level) => {
   });
 };
 const sinhHoat: Painter = (px, w, lv, art, level) => {
-  shell(px, w, lv, level, { walls: [R.wallYellow, R.wallPeach, R.wallCream], accents: [R.clay, R.pinkCloth, R.wood], floors: [R.floorTan, R.woodPale, R.wood] });
+  shell(px, w, lv, level, { accents: [R.clay, R.pinkCloth, R.wood], floors: [R.floorTan, R.woodPale, R.wood] });
   F.sideWindow(px, w, 'right', 0.14, 0.82, 36, 88, 'tree');
   const tv = lv === 1 ? 34 : lv === 2 ? 46 : 58; px.part(INK, (p) => p.slab(108 - tv / 2, 48, tv, round(tv * 0.58), 4, R.plastic[0])); px.slab(110.5 - tv / 2, 50.5, tv - 5, round(tv * 0.58) - 5, 2, (x, y) => (y > 50 + tv * 0.3 ? 0xa3cf72 : F.wash([0xa9dcf0, 0xd8f1f4], (y - 50) / 14, x, y)), undefined, 1, true); F.ball(px, 108, 50 + tv * 0.32, 2.6, 0xffffff);
   F.block(px, 74, WALL, 66, 18, 6, R.wood, 3); px.part(INK_SOFT, (p) => p.slab(80, WALL - 14, 16, 8, 2.4, R.plastic[0])); px.slab(90, WALL - 11, 3, 2, 1, 0x7fdc98);
@@ -191,7 +181,7 @@ const sinhHoat: Painter = (px, w, lv, art, level) => {
   if (level >= 5) F.aircon(px, 36, 38, 38); if (level >= 8) F.plant(px, 230, 178, 1, R.white, 5);
 };
 const giatUi: Painter = (px, w, lv, art, level) => {
-  shell(px, w, lv, level, { walls: [R.wallBlue, R.wallWhite, R.wallWhite], accents: [R.blue, R.blue, R.steelBlue], floors: [R.floorGrey, R.floorGrey, R.floorTeal], wet: true });
+  shell(px, w, lv, level, { accents: [R.blue, R.blue, R.steelBlue], floors: [R.floorGrey, R.floorGrey, R.floorTeal], wet: true });
   F.sideWindow(px, w, 'right', 0.14, 0.82, 36, 88, 'sky');
   const n = Math.min(6, 2 + Math.ceil(level / 2)), dry = level >= 6;
   for (let i = 0; i < n; i++) { const x = 34 + i * 31; if (dry) { prop(art, x - 2, 46, 34, 82, 120, (p) => { washer(p, x, 124); F.block(p, x, 91, 26, 30, 0, R.metal, 0); disc(p, x + 13, 77, 9.4, 0xf3f6f7); p.ellipse(x + 13, 77, 7, 7, 0xa5b4bf); p.ellipse(x + 13, 77, 6, 6, 0xffcf9a); p.ellipse(x + 12, 79, 3.6, 2.6, 0xffffff); p.slab(x + 9, 72.4, 4, 1.8, 0.9, 0xfff6e8); }); } else prop(art, x - 2, 80, 34, 48, 120, (p) => washer(p, x, 124, R.white, i % 2)); }
@@ -200,7 +190,7 @@ const giatUi: Painter = (px, w, lv, art, level) => {
   for (const [x, c] of [[164, R.leafCool], [196, R.pinkCloth]] as const) prop(art, x - 4, 148, 34, 38, 180, (p) => { F.shadow(p, x + 12, 182, 12, 3); p.part(INK_SOFT, (q) => { q.ellipse(x + 15, 160, 8, 5, 0xffffff); q.ellipse(x + 8, 159, 7, 5, c[0]); }); p.part(INK, (q) => { q.poly([[x + 0.5, 163], [x + 23.5, 163], [x + 21, 182], [x + 3, 182]], (i, j) => { const u = Math.floor((i - x) / 4) + Math.floor((j - 163) / 4); return u % 2 ? mixHex(c[0], 0xffffff, 0.3) : c[0]; }); q.slab(x - 1, 160.5, 26, 4, 2, c[1]); }); });
 };
 const tapHoa: Painter = (px, w, lv, art, level) => {
-  shell(px, w, lv, level, { walls: [R.wallYellow, R.wallYellow, R.wallWhite], accents: [R.red, R.red, R.leafCool], floors: [R.floorTan, R.floorGrey, R.floorGrey] });
+  shell(px, w, lv, level, { accents: [R.red, R.red, R.leafCool], floors: [R.floorTan, R.floorGrey, R.floorGrey] });
   const goods = (x: number, y: number, sw: number, rows: number, seed: number) => { px.part(INK, (p) => p.slab(x, y, sw, rows * 21 + 5, 3, R.woodPale[1])); for (let r = 0; r < rows; r++) { px.slab(x + 2.5, y + 3 + r * 21, sw - 5, 18, 2, mixHex(R.wood[3], R.wood[4], 0.3)); px.slab(x + 1.5, y + 21 + r * 21, sw - 3, 1.5, 0.7, mixHex(R.woodPale[0], 0xffffff, 0.4)); for (let i = 0; i < Math.floor((sw - 6) / 8); i++) { const c = [0xf08a74, 0xfbd98a, 0x9cc9ea, 0xa3cf72, 0xf9b6c4, 0xfffdf6, 0xfdb97a][Math.floor(hash2(i, r, seed) * 7)] as Hex, h = 9 + round(hash2(r, i, seed) * 5); px.slab(x + 4 + i * 8, y + 21 + r * 21 - h, 7, h, 2, (a) => (a < x + 5.6 + i * 8 ? mixHex(c, 0xffffff, 0.45) : c), mixHex(c, INK, 0.45), 0.5, true); px.slab(x + 5.5 + i * 8, y + 24.5 + r * 21 - h, 4, 2.5, 1, 0xffffff); } } };
   goods(34, 54, 62, 3, 2); goods(100, 54, 54, 3, 5);
   prop(art, 160, 46, 60, 82, 122, (p) => { for (let i = 0; i < (lv === 1 ? 1 : 2); i++) { const x = 164 + i * 27; F.block(p, x, 124, 24, 66, 5, R.red, 2); F.showcase(p, x + 2.5, 62, 19, 53); for (let r = 0; r < 4; r++) { for (let k = 0; k < 4; k++) { const c = [0xf08a74, 0xa3cf72, 0xfdb97a, 0x7fc4e2][(k + r) % 4] as Hex; p.slab(x + 4.4 + k * 4, 67 + r * 12, 3, 7.5, 1.2, c); p.slab(x + 5.2 + k * 4, 65.6 + r * 12, 1.4, 2, 0.6, c); } p.slab(x + 4, 74.5 + r * 12, 16, 1, 0.5, R.metal[1]); } } });
@@ -209,7 +199,7 @@ const tapHoa: Painter = (px, w, lv, art, level) => {
   if (level >= 5) F.aircon(px, 100, 36, 40);
 };
 const phongTruc: Painter = (px, w, lv, art, level) => {
-  shell(px, w, lv, level, { walls: [R.wallWhite, R.wallMint, R.wallWhite], accents: [R.leafCool, R.leafCool, R.steelBlue], floors: [R.floorGrey, R.floorGrey, R.floorGrey] });
+  shell(px, w, lv, level, { accents: [R.leafCool, R.leafCool, R.steelBlue], floors: [R.floorGrey, R.floorGrey, R.floorGrey] });
   F.sideWindow(px, w, 'right', 0.14, 0.82, 36, 88, 'sky');
   // Bảng chìa khóa, sổ điểm danh, đồng hồ 22 giờ.
   px.part(INK, (p) => p.slab(38, 44, 54, 30, 3.5, R.woodPale[0])); for (let i = 0; i < 12; i++) { const x = 42 + (i % 6) * 8, y = 49 + Math.floor(i / 6) * 12; px.slab(x + 1.5, y - 0.5, 1.5, 1.5, 0.7, R.wood[3]); px.ring(x + 2.2, y + 2.8, 1.9, 1.9, 0.9, R.gold[2]); px.slab(x + 1.6, y + 4, 1.4, 4, 0.6, R.gold[2]); }

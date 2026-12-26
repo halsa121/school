@@ -309,3 +309,9 @@ export function paving(px: Px, x0: number, y0: number, w: number, h: number, row
     return v - top < 1.4 && edge < 1.3 ? mixHex(c, 0xffffff, 0.22) : c;
   }, undefined, 1, true);
 }
+
+/** Mảng lam gỗ đứng trên tường sau: nan sáng, khe tối, viền chỉ đồng nếu có. */
+export function slats(px: Px, x0: number, x1: number, top: number, low: number, ramp: Ramp, brass = false): void {
+  px.slab(x0, top, x1 - x0, low - top, 0, (x, y) => { const a = mod(x - x0, 5); return a < 1 ? mixHex(ramp[2] as Hex, ramp[3] as Hex, 0.55) : a < 2 ? mixHex(ramp[0] as Hex, 0xffffff, 0.25) : a > 4 ? (ramp[1] as Hex) : y < top + 3 ? mixHex(ramp[1] as Hex, ramp[2] as Hex, 0.5) : (ramp[0] as Hex); }, undefined, 1, true);
+  if (brass) { for (const x of [x0 - 1, x1 - 0.5]) px.rect(x, top, 1.5, low - top, 0xe9c66a); px.rect(x0 - 1, top, x1 - x0 + 2, 1.5, 0xf7e192); }
+}

@@ -230,7 +230,7 @@ export function drawUmbrellaDrops(ctx: Ctx, air: Air, x: number, y: number, cloc
 }
 
 /** Phòng nào có cửa sổ ở vách phải; các phòng khác vách kín. */
-const BLIND: ReadonlySet<Room['type']> = new Set(['can_tin', 'lab_tin', 'hoi_truong', 'vuon_sinh_hoc', 'nha_the_chat', 'lan_xe', 'lan_xe_gv', 'cong_phu', 'nha_ve_sinh', 'san_the_duc']);
+const BLIND: ReadonlySet<Room['type']> = new Set(['hoi_truong', 'vuon_sinh_hoc', 'nha_the_chat', 'lan_xe', 'lan_xe_gv', 'cong_phu', 'nha_ve_sinh', 'san_the_duc']);
 /** Khung kính nghiêng theo phối cảnh, cắt bằng từng cột pixel để mép không bị nhòe. */
 function quadPath(ctx: Ctx, pts: readonly (readonly [number, number])[]): void {
   const xs = pts.map((p) => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs), near = pts.filter((p) => Math.abs(p[0] - x0) < 1).map((p) => p[1]), far = pts.filter((p) => Math.abs(p[0] - x1) < 1).map((p) => p[1]);
@@ -241,6 +241,11 @@ function quadPath(ctx: Ctx, pts: readonly (readonly [number, number])[]): void {
 /** Hiệu ứng bên trong một căn phòng, vẽ sau người và đồ đạc. `ctx` đã cắt theo khung phòng. */
 export function drawRoomAir(ctx: Ctx, air: Air, room: Room, rect: Box, people: number): void {
   const { weather, minute, time, now } = air, wet = isRaining(weather, minute), glass = !BLIND.has(room.type), lesson = room.type === 'phong_hoc', seed = rect.x * 0.013 + rect.y * 0.07;
+  // Vườn sân thượng để trời: mưa rơi thẳng xuống luống rau, chừa phần có nhà kính.
+  if (room.type === 'vuon_sinh_hoc' && wet) {
+    const dry = room.level >= 6 ? rect.x + 196 : Infinity, n = weather.heavy ? 46 : 26;
+    for (let i = 0; i < n; i++) { const t = frac(time * (1.1 + (i % 5) * 0.14) + hash2(i, 41)), x = rect.x + hash2(i, 17) * rect.w, y = rect.y + t * 190; ctx.fillStyle = 'rgba(214,236,250,.7)'; if (x < dry || x > dry + 158 || y > rect.y + 128) ctx.fillRect(half(x - t * 6), half(y), 1, 5); if (t > 0.94 && x < dry) ctx.fillRect(half(x - 7), Math.round(rect.y + 150 + hash2(i, 5) * 42), 3, 1); }
+  }
   if (glass) {
     const quad = wallQuad(rect.w, 'right', 0.14, 0.82, 30, lesson ? 86 : 74).map(([x, y]) => [rect.x + x, rect.y + y] as const), xs = quad.map((p) => p[0]), ys = quad.map((p) => p[1]);
     const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
@@ -268,9 +273,9 @@ export function drawRoomAir(ctx: Ctx, air: Air, room: Room, rect: Box, people: n
     if (room.level >= 4) curtainSway(ctx, air, rect, lesson);
     if (lesson && sun > 0 && !wet) sunbeam(ctx, air, rect, sun, [x0, y0, y1]);
   }
-  // Phòng có máy lạnh, ngày nóng thì thấy luồng hơi mát lượn xuống.
-  if (room.level >= 6 && glass && weather.temp >= 28 && people > 0 && room.type !== 'phong_hieu_truong') {
-    const ax = rect.x + (lesson ? 335 : rect.w * 0.73), ay = rect.y + (lesson ? 33 : 28);
+  // Phòng có máy lạnh, trời trên 35 độ thì thấy luồng hơi mát lượn xuống.
+  if (room.level >= 6 && glass && weather.temp > 35 && people > 0) {
+    const ax = rect.x + rect.w - 47, ay = rect.y + 29;
     for (let i = 0; i < 5; i++) for (let k = 0; k < 11; k++) { const t = frac(time * 0.32 + i / 5) * 0.8 + k * 0.018, x = ax - 12 + i * 6 - t * 30 + Math.sin(t * 9 + i) * 3; ctx.fillStyle = `rgba(217,242,250,${0.85 * Math.sin(Math.min(1, t) * Math.PI)})`; ctx.fillRect(half(x), half(ay + t * 38), 2.5, 1.5); }
   }
   // Giông to, đèn ống chập chờn rồi sáng lại.

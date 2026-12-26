@@ -48,7 +48,8 @@ import { paintSandpit } from '../art/props';
 import { CLASS_SIGN, STACK_MAX, STOOL, STOOL_COLORS, UNDER, paintClassSign, paintStool, paintStoolStack, paintBasketball, paintHandSign, paintHoop, paintNoticeBoard, paintSchoolDrum, paintWashTrough } from '../art/tools';
 import type { ToolId } from '../data/activities';
 import { GUEST_ID } from '../engine/activities';
-import { banner, baselineIn, drawSignTexts, fitText, plate, sizeIn, type SignText } from './signs';
+import { banner, baselineIn, drawSignTexts, fitText, plate, sizeIn, wallText, type SignText } from './signs';
+import { roomLooks } from './roomLooks';
 import { Camera } from './camera';
 import { mix, type RGB, type SkyState } from './skyLighting';
 import { paintNight, type Glow } from './nightLight';
@@ -260,9 +261,11 @@ export class SchoolRenderer {
 
   private rebuild(state: SchoolState): void {
     const month = Number(state.date.slice(5, 7));
-    const court = state.rooms.find((r) => countsAs(r.type, 'san_the_duc'))?.level ?? 0;
+    // Đã có Nhà Thể chất trong tòa nhà thì sân ngoài giữ nguyên là sân mở.
+    const sport = state.rooms.find((r) => countsAs(r.type, 'san_the_duc')), court = !sport ? 0 : sport.type === 'nha_the_chat' ? Math.min(5, sport.level) : sport.level, back = Art.COURT_BACK[court >= 6 ? 'hall' : 'open'];
     const site = (this.site = siteOf(state.level)), c = `c${site.level}`;
-    const key = [assetState.version, c, month, state.grounds.floors, state.grounds.columns, stairBays(state.grounds).length, state.sights.join(), state.rooms.map((r) => `${r.id}${r.type}${r.club ?? ''}${r.level}${r.slot}`).join()].join('|');
+    looks.clear(); for (const [id, look] of roomLooks(state)) looks.set(id, look);
+    const key = [assetState.version, c, month, state.grounds.floors, state.grounds.columns, stairBays(state.grounds).length, state.sights.join(), state.rooms.map((r) => `${r.id}${r.type}${r.club ?? ''}${looks.get(r.id) ?? ''}${r.level}${r.slot}`).join()].join('|');
     if (key === this.key) return;
     this.key = key;
     // Đổi cấp thì mặt tiền cũ không dùng nữa: trả lại bộ nhớ, dải nền vẽ lại từ đầu.
@@ -291,7 +294,7 @@ export class SchoolRenderer {
       { ...put(`cay_da_${season}${lime ? '_voi' : ''}`, () => limed(turned(Art.paintBanyan(), 0.86)), BACK_LEFT + 391, BACK_ROW - 260, BACK_ROW - 27), sways: true },
       put('bang_tin', paintNoticeBoard, NOTICE_BOARD.x - 38, NOTICE_BOARD.base - 88, NOTICE_BOARD.base),
       put('bon_rua', paintWashTrough, WASH_TROUGH.x - 37, WASH_TROUGH.base - 31, WASH_TROUGH.base),
-      ...(court > 0 ? [put(`luoi_${court}`, () => Art.paintNet(court), 108, 502, 590)] : []),
+      ...(court > 0 ? [put(`luoi_${court}`, () => Art.paintNet(court), 108, 502, 590), put(`san_sau_${court}`, () => Art.paintCourtBack(court), back.x, back.y, back.baseline), put(`cot_ro_${court}`, () => Art.paintHoopPost(court), Art.HOOP_POST.x, Art.HOOP_POST.y, Art.HOOP_POST.baseline)] : []),
     ];
     this.street = [
       put(`cong_${c}`, () => Art.paintGate(site), Art.GATE_ORIGIN.x, Art.GATE_ORIGIN.y, 697),
@@ -694,6 +697,7 @@ export class SchoolRenderer {
       const rect = roomRect(room), slot = getSlot(room.slot);
       const line = banner(ctx, room.type, slot.floor, slot.column, rect.x, rect.y);
       if (line) this.signs.push(line);
+      if (room.type !== 'san_the_duc') for (const t of paintRoomOnce(room).texts ?? []) this.signs.push(wallText(t, rect.x, rect.y));
       this.plate(ctx, getRoomSign(room), rect.x + rect.w / 2, rect.y + (room.type === 'phong_hoc' ? 1 : 6));
       if (room.classId && getSlot(room.slot).id !== 'san') this.classCorner(ctx, room.classId, rect, corner.get(room.classId));
       if (room.type === 'lan_xe') for (const s of sights('nha_xe')) s.draw();
@@ -1208,6 +1212,15 @@ export class SchoolRenderer {
       } else if (f.kind === 'steam') {
         ctx.fillStyle = 'rgba(255,255,255,.5)';
         for (let i = 0; i < 4; i++) { const t = (time * 0.7 + i / 4) % 1; if (t < 0.85) ctx.fillRect(Math.round(x + Math.sin(time * 3 + i * 2) * 3 + i * 3 - 5), Math.round(y - t * 18), 2, 3); }
+      } else if (f.kind === 'led') {
+        // Đèn báo của máy chủ, hộp mạng: chớp lệch nhịp nhau.
+        if ((time * 2.6 + i * 0.37) % 1 < 0.62) { ctx.fillStyle = '#7dffa0'; ctx.fillRect(Math.round(x), Math.round(y), 1.5, 1); }
+      } else if (f.kind === 'mist') {
+        // Máy khuếch tán: hơi trắng mảnh một, hai điểm ảnh bay lên rồi tan.
+        ctx.fillStyle = 'rgba(255,255,255,.7)'; for (let k = 0; k < 5; k++) { const t = (time * 0.35 + k / 5) % 1; ctx.fillRect(Math.round(x + Math.sin(time * 1.7 + k * 2) * 2 * t), Math.round(y - t * 15), t < 0.5 ? 1 : 2, 1); }
+      } else if (f.kind === 'glow') {
+        // Đèn báo phát sóng, đèn âm thanh: sáng dịu theo nhịp.
+        const t = 0.5 + 0.5 * Math.sin(time * 2.4 + i); ctx.fillStyle = `rgba(255,120,96,${0.18 + 0.32 * t})`; ctx.fillRect(Math.round(x), Math.round(y), 18, 7);
       }
     }
   }
@@ -1346,16 +1359,19 @@ export class SchoolRenderer {
 
 }
 
-type RoomFace = Pick<Room, 'type' | 'level' | 'club'>;
+type RoomFace = Pick<Room, 'type' | 'level' | 'club'> & { id?: string; look?: string };
 /** Tên hình của một phòng; Phòng câu lạc bộ mỗi câu lạc bộ một hình. */
-const artName = (room: RoomFace): string => `phong/${room.type}${room.club ? `_${room.club}` : ''}/${room.level}`;
+const artName = (room: RoomFace): string => { const look = faceLook(room); return `phong/${room.type}${room.club ? `_${room.club}` : ''}${look ? `-${look}` : ''}/${room.level}`; };
+/** Biến thể của từng phòng trong trường đang xem, tính lại mỗi khi khung cảnh đổi; không lưu vào bản lưu. */
+const looks = new Map<string, string>();
+const faceLook = (room: RoomFace): string => room.look ?? (room.id ? looks.get(room.id) ?? '' : '');
 const flatRooms = new Map<string, HTMLCanvasElement>();
 const roomArt = new Map<string, ReturnType<typeof paintRoom>>();
 /** Nội thất của một loại phòng ở một bậc chỉ cần vẽ một lần. */
 export function paintRoomOnce(room: RoomFace): ReturnType<typeof paintRoom> {
   const key = artName(room);
   let art = roomArt.get(key);
-  if (!art) roomArt.set(key, (art = paintRoom(room.type, room.level, room.club)));
+  if (!art) roomArt.set(key, (art = paintRoom(room.type, room.level, room.club, faceLook(room))));
   return art;
 }
 
@@ -1403,7 +1419,7 @@ export const roomPreviewWidth = (type: RoomTypeId): number => SLOT_WIDTH[ROOM_DE
 export const PREVIEW_SCALE = 2;
 /** Vẽ phòng trống kèm đồ đạc để xem trước trong bảng. */
 export function drawRoomPreview(...args: Parameters<typeof previewRoom>): void { inFullDetail(() => previewRoom(...args)); }
-function previewRoom(canvas: HTMLCanvasElement, type: RoomTypeId, level: RoomLevel, at: { floor: number; column: number }, club?: SocietyId): void {
+function previewRoom(canvas: HTMLCanvasElement, type: RoomTypeId, level: RoomLevel, at: { floor: number; column: number }, club?: SocietyId, look?: string): void {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   ctx.imageSmoothingEnabled = false;
@@ -1412,14 +1428,16 @@ function previewRoom(canvas: HTMLCanvasElement, type: RoomTypeId, level: RoomLev
   if (type === 'san_the_duc') {
     ctx.fillStyle = '#ead0a0';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    stamp(ctx, asset(`canh/san_${level}`, () => Art.paintCourt(level)), 19, 40);
-    stamp(ctx, asset(`canh/luoi_${level}`, () => Art.paintNet(level)), 113, 36);
+    // Thu cảnh ngoài sân vào khung xem trước: phần đứng sau, mặt sân, lưới, trụ rổ.
+    const back = Art.COURT_BACK[level >= 6 ? 'hall' : 'open'], k = level >= 6 ? 0.68 : 0.88; ctx.save(); ctx.scale(k, k); ctx.translate(level >= 6 ? 100 : 60, level >= 6 ? -314 : -388);
+    stamp(ctx, asset(`canh/san_${level}`, () => Art.paintCourt(level)), 14, 506); stamp(ctx, asset(`canh/san_sau_${level}`, () => Art.paintCourtBack(level)), back.x, back.y);
+    stamp(ctx, asset(`canh/cot_ro_${level}`, () => Art.paintHoopPost(level)), Art.HOOP_POST.x, Art.HOOP_POST.y); stamp(ctx, asset(`canh/luoi_${level}`, () => Art.paintNet(level)), 108, 502); ctx.restore();
     return;
   }
-  const face: RoomFace = club ? { type, level, club } : { type, level }, art = paintRoomOnce(face), name = artName(face);
+  const face: RoomFace = { type, level, ...(club ? { club } : {}), ...(look ? { look } : {}) }, art = paintRoomOnce(face), name = artName(face);
   stamp(ctx, asset(name, () => art.base), 0, 0);
   art.props.forEach((p, i) => stamp(ctx, asset(`${name}/do_dac_${i}`, () => p.sprite), p.x, p.y));
   const line = banner(ctx, type, at.floor, at.column, 0, 0);
-  if (line) drawSignTexts(ctx, [line], PREVIEW_SCALE, 0, 0);
+  drawSignTexts(ctx, [...(line ? [line] : []), ...(art.texts ?? []).map((t) => wallText(t, 0, 0))], PREVIEW_SCALE, 0, 0);
 }
 export { CHAR_H, CHAR_W };
