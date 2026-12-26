@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { GAME_CONFIG } from '../config/gameConfig';
 import type { FrameId } from '../art/emotes';
 import { CastScene } from '../render/castScene';
 import { FIRST_CAST, roleOf, type CastChoice } from '../render/castSheet';
-import { busGeneration } from '../render/motion/busView';
+import { busGeneration, drawBusPreview, stopStage } from '../render/motion/busView';
 import { NO_PREVIEW, stage, type BusTrial, type Preview } from '../render/motion/stage';
 import { sitesOf } from '../engine/campusCore';
 import { game, useGame } from '../state/store';
@@ -55,6 +55,7 @@ function Lab({ school, area }: { school: SchoolState; area: string | null }) {
       {(tab === 'nhan_vat' || tab === 'cam_xuc') && <CastStage choice={choice} scene={scene} label={`${roleOf(choice.role).name} trên nền tường vàng và nền sân đá`} />}
       {tab === 'phong' && <RoomStage choice={room} />}
       {tab === 'ktx' && <FaceStage choice={face} />}
+      {tab === 'xe_buyt' && <BusStage bus={trialOf(view, school, area)} level={view.level ?? school.level} />}
       <div className="lab-body">
         {tab === 'canh' && <SceneTab hour={hour} hold={hold} view={view} look={look} school={school} area={area} />}
         {tab === 'cong_trinh' && <SiteTab view={view} look={look} school={school} area={area} />}
@@ -130,9 +131,20 @@ const FLEETS = [['hs', 'Học sinh, vàng'], ['ktx', 'Ký túc xá, trắng xanh
 const MAKES = [[1, 'Đời 1'], [2, 'Đời 2'], [3, 'Đời 3'], [4, 'Đời 4'], [5, 'Đời 5']] as const;
 const MAKE_NAMES = { 1: 'Xe nhỏ 16 chỗ', 2: 'Xe 29 chỗ', 3: 'Xe 35 chỗ có điều hòa', 4: 'Xe 45 chỗ hai cửa', 5: 'Xe điện thông minh' } as const;
 const DUSKS = [[null, 'Theo giờ'], [990, 'Chiều'], [1085, 'Hoàng hôn'], [1170, 'Tối']] as const;
+const trialOf = (view: Preview, school: SchoolState, area: string | null): BusTrial => view.bus ?? { fleet: area ? 'ktx' : 'hs', gen: busGeneration(view.level ?? school.level), parked: true };
+/** Khung ngắm riêng, vì trên điện thoại bảng này che mất lòng đường. */
+function BusStage({ bus, level }: { bus: BusTrial; level: number }) {
+  const ref = useRef<HTMLCanvasElement>(null), { fleet, gen, parked } = bus, stop = stopStage(level);
+  useEffect(() => {
+    const draw = () => { if (ref.current) drawBusPreview(ref.current, { fleet, gen, parked }, stop, performance.now() / 1000); };
+    draw(); const id = setInterval(draw, 120);
+    return () => clearInterval(id);
+  }, [fleet, gen, parked, stop]);
+  return <canvas ref={ref} className="pixel lab-stage" width={400} height={208} role="img" aria-label={`${MAKE_NAMES[gen]}, bến chờ giai đoạn ${stop}`} />;
+}
 /** Xem từng đời xe trước cổng Trường Chính hoặc cổng khu Ký túc xá, đang chạy hoặc đỗ mở cửa. */
 function BusTab({ hour, hold, view, look, school, area }: Shared & { hour: number | null; hold: (at: number | null) => void }) {
-  const bus: BusTrial = view.bus ?? { fleet: area ? 'ktx' : 'hs', gen: busGeneration(view.level ?? school.level), parked: true };
+  const bus = trialOf(view, school, area);
   const show = (part: Partial<BusTrial>) => { if (!view.bus) stage.wish('tim_xe'); look({ bus: { ...bus, ...part } }); };
   return (
     <>

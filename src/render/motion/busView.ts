@@ -3,7 +3,7 @@ import { asset, stamp } from '../assets';
 import type { Stage } from './stage';
 import { BOARD_STEP, BOARD_WALK, boardingAt, type Boarding, type BusView } from './transit';
 import { easeInOutQuad, easeOutCubic } from './easing';
-import type { SignText } from '../signs';
+import { drawSignTexts, type SignText } from '../signs';
 
 type Ctx = CanvasRenderingContext2D;
 /** Đời xe theo cấp trường: đời 1–4 chạy dầu nên có khói, đời 5 chạy điện, sàn thấp có bậc phụ thò ra. */
@@ -92,4 +92,17 @@ export function drawBoarding(ctx: Ctx, list: readonly Boarding[], part: 'le' | '
     draw(b, door + easeInOutQuad(Math.max(0, up - 0.5) * 2) * 16, floor + 9 - easeOutCubic(up * 1.6) * 8);
     ctx.restore();
   }
+}
+
+/** Một chiếc xe trước bến chờ để xem thử trong bảng, cỡ 200 × 104. */
+export function drawBusPreview(canvas: HTMLCanvasElement, { fleet, gen, parked }: { fleet: Ride.BusFleet; gen: Ride.BusGen; parked: boolean }, stop: Ride.BusGen, time: number): void {
+  const ctx = canvas.getContext('2d'), skin: BusSkin = { fleet, gen, crowd: 5 }, left = 18, top = 24, roll = parked ? 0 : Math.floor(time * 8) % 4, step = parked ? Ride.BUS_DOOR.steps : 0;
+  if (!ctx) return;
+  ctx.imageSmoothingEnabled = false; ctx.setTransform(2, 0, 0, 2, 0, 0);
+  ctx.fillStyle = '#cfe6ee'; ctx.fillRect(0, 0, 200, 52); ctx.fillStyle = '#d9d2c4'; ctx.fillRect(0, 52, 200, 34); ctx.fillStyle = '#fbf8f0'; ctx.fillRect(0, 84, 200, 2); ctx.fillStyle = '#9b9a9c'; ctx.fillRect(0, 86, 200, 18);
+  stamp(ctx, asset(`canh/tram_${fleet}_thu_${stop}`, () => Ride.paintBusStop(stop, fleet)), 46, 0);
+  const jolt = parked ? 0 : roll % 2;
+  stamp(ctx, asset(`xe/buyt_${fleet}_${gen}_5_${roll}`, () => Ride.paintBus(roll, gen, fleet, 5)), left, top - jolt);
+  stamp(ctx, asset(`xe/cua_buyt_${fleet}_${gen}_${step}`, () => Ride.paintBusDoor(step, gen, fleet)), left + Ride.BUS_DOOR.x, top + Ride.BUS_DOOR.y - jolt);
+  drawSignTexts(ctx, busSigns(skin, left, top - jolt, time), 2, 0, 0);
 }
