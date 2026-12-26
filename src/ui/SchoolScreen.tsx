@@ -238,7 +238,7 @@ function Toolbar({ school }: { school: SchoolState }) {
               {badges.has(item.id) && <Badge />}
             </button>
           ))}
-          <button type="button" onClick={() => { setOpen(false); toggleLab(); }}><Icon name="lich" /><span>Thử hoạt cảnh</span></button>
+          <button type="button" onClick={() => { setOpen(false); toggleLab(); }}><Icon name="lich" /><span>Thử nghiệm</span></button>
         </div>
       )}
     </nav>
@@ -491,7 +491,7 @@ export function SchoolScreen({ school }: { school: SchoolState }) {
       <Feed />
       {speechPending(school) ? <SpeechCard school={school} /> : <FestivalCard school={school} />}
       <MomentButton school={school} />
-      <MotionLab />
+      <MotionLab school={school} area={area} />
       <Toolbar school={school} />
       <PanelWindow school={school} />
       {blocked === 'game_over' ? <GameOverDialog school={school} /> : showReport ? <ReportDialog school={school} /> : blocked === 'meeting' ? <MeetingDialog school={school} /> : blocked === 'exam_rooms' ? <ExamRoomsDialog school={school} /> : <EventDialog school={school} />}

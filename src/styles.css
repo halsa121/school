@@ -1131,19 +1131,25 @@ body:has(.countdown) .toasts { top: 102px; }
 
 /* --- Số bay ở ngân quỹ --- */
 .fund-floats { position: absolute; left: 6px; top: 100%; display: grid; pointer-events: none; }
-.fund-floats span { grid-area: 1 / 1; font: 400 20px/1 var(--pixel); color: #2f7d46; text-shadow: 1px 0 #fffaf0, -1px 0 #fffaf0, 0 1px #fffaf0, 0 -1px #fffaf0; white-space: nowrap; animation: fund-up 1.2s var(--ease-out) both; }
-.fund-floats .is-bad { color: #b8342b; }
+.fund-floats span { grid-area: 1 / 1; font: 400 20px/1 var(--pixel); color: #fbe997; text-shadow: 1px 0 #5c3f17, -1px 0 #5c3f17, 0 1px #5c3f17, 0 -1px #5c3f17, 1px 1px #5c3f17, -1px 1px #5c3f17, 1px -1px #5c3f17, -1px -1px #5c3f17; white-space: nowrap; animation: fund-up 1.2s var(--ease-out) both; }
+.fund-floats .is-bad { color: #f26e57; text-shadow: 1px 0 #59121d, -1px 0 #59121d, 0 1px #59121d, 0 -1px #59121d, 1px 1px #59121d, -1px 1px #59121d, 1px -1px #59121d, -1px -1px #59121d; }
 @keyframes fund-up { from { translate: 0 22px; opacity: 1; } 70% { opacity: 1; } to { translate: 0 0; opacity: 0; } }
 
-/* --- Bảng thử hoạt cảnh --- */
-.motion-lab { position: absolute; z-index: 3; left: 10px; bottom: 74px; width: 232px; display: grid; gap: 7px; padding: 8px 10px 10px; border-image: var(--fr-panel); animation: pop .15s var(--ease-out); }
+/* --- Bảng thử nghiệm --- */
+.motion-lab { position: absolute; z-index: 3; left: 10px; bottom: 74px; width: 324px; max-height: calc(100dvh - 150px); display: flex; flex-direction: column; gap: 7px; padding: 8px 10px 10px; border-image: var(--fr-panel); animation: pop .15s var(--ease-out); }
 .motion-lab header { display: flex; align-items: center; justify-content: space-between; gap: 6px; font: 400 20px/1 var(--pixel); }
-.motion-lab dl { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0; }
-.motion-lab dl div { padding: 3px 8px; background: #f3e6cc; }
-.motion-lab dt { font-size: 11px; color: var(--ink-soft); }
-.motion-lab dd { margin: 0; font: 400 22px/1 var(--pixel); }
-.motion-lab .lab-speeds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.motion-lab .lab-pace { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.motion-lab .lab-now { margin: 0 auto 0 0; font: 400 17px/1 var(--pixel); color: var(--ink-soft); }
 .motion-lab .btn { min-height: 34px; padding: 2px 6px 4px; font-size: 17px; }
-@media (max-width: 720px) { .motion-lab { left: 6px; right: 6px; bottom: 70px; width: auto; } .motion-lab .lab-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; } }
-.motion-lab .lab-acts { display: grid; gap: 5px; }
-@media (max-width: 720px) { .motion-lab .lab-acts { grid-template-columns: 1fr 1fr; } }
+.motion-lab .lab-body { display: grid; align-content: start; gap: 8px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.motion-lab section { display: grid; gap: 4px; }
+.motion-lab h3 { font-size: 17px; font-weight: 400; color: var(--ink-soft); }
+.motion-lab .lab-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(56px, 1fr)); gap: 4px; }
+.motion-lab .lab-row.is-wide { grid-template-columns: 1fr 1fr; }
+.motion-lab .lab-pick { display: grid; grid-template-columns: 34px 1fr 34px; align-items: center; gap: 4px; text-align: center; font: 400 17px/1.1 var(--pixel); }
+.motion-lab input[type='range'] { width: 100%; height: 32px; margin: 0; accent-color: #47759f; }
+.motion-lab .lab-stage { width: 100%; height: auto; border: 2px solid transparent; border-image: var(--fr-photo); }
+.motion-lab .lab-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 4px; }
+.motion-lab .lab-icons .btn { display: grid; place-items: center; min-height: 38px; padding: 2px; }
+.motion-lab select { min-height: 36px; padding: 2px 8px; font-size: 13px; width: 100%; }
+@media (max-width: 720px) { .motion-lab { left: 6px; right: 6px; bottom: 70px; width: auto; max-height: 54dvh; } .motion-lab .lab-stage { justify-self: center; align-self: center; width: auto; height: 138px; } }

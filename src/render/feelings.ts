@@ -1,5 +1,5 @@
 import type { FrameId, IconId } from '../art/emotes';
-import { ICONS, beatsOf, paintEmote, TAIL_X } from '../art/emotes';
+import { ICONS, beatsOf, paintEmote, paintIcon, TAIL_X } from '../art/emotes';
 import { cooled } from '../data/rooms';
 import type { Actor } from '../engine/actors';
 import type { Dweller } from '../engine/campusScene';
@@ -82,6 +82,8 @@ export function dwellerFeeling(d: Pick<Dweller, 'id' | 'role' | 'where' | 'pose'
   return d.pose === 'talk' || d.pose === 'sit_chat' ? every(614, 11, 2.2, cue('tro_chuyen', null, 0)) : null;
 }
 
+/** Riêng biểu tượng, để làm mặt nút trong bảng thử nghiệm. */
+export const emoteIconSprite = (id: IconId): HTMLCanvasElement => asset(`bieu_tuong/rieng/${id}`, () => paintIcon(id));
 const emoteSprite = (frame: FrameId, icon: IconId | null, beat: number): HTMLCanvasElement => asset(`bieu_tuong/${frame}/${icon ?? 'trong'}/${beat}`, () => paintEmote(frame, icon, beat));
 /** Nhìn xa thì mỗi điểm của bong bóng to gấp đôi, gấp ba điểm cảnh, để trên màn hình lúc nào cũng rõ như nhau. */
 export const emoteSize = (zoom: number): number => (zoom < 0.75 ? 3 : zoom < 1.5 ? 2 : 1);

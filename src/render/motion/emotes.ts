@@ -25,6 +25,7 @@ export class Emotes {
   private readonly spent = new Map<string, { key: string; at: number }>();
   /** Bong bóng do bảng thử nghiệm gọi. */
   private readonly forced = new Map<string, Cue & { key: string; until: number }>();
+  private asked: { frame: FrameId; icon: IconId | null } | null = null;
   private crowdUntil = 0;
   private real = 0;
   private ambient = 0;
@@ -39,6 +40,15 @@ export class Emotes {
   }
   /** Bảng thử nghiệm: cho người này hiện đúng khung, đúng biểu tượng. */
   force(id: string, frame: FrameId, icon: IconId | null): void { this.forced.set(id, { frame, icon, rank: 3, key: `thu:${++this.forcedCount}`, until: this.real + 2.4 }); }
+  /** Bảng thử nghiệm: gọi một biểu tượng, cảnh đang mở sẽ trao cho người đang chọn, không chọn ai thì người đứng gần giữa màn hình nhất. */
+  call(frame: FrameId, icon: IconId | null): void { this.asked = { frame, icon }; }
+  get asking(): boolean { return this.asked !== null; }
+  answer(chosen: string | null, people: readonly { id: string; x: number; y: number }[], cx: number, cy: number): void {
+    if (!this.asked) return;
+    const far = (p: { x: number; y: number }) => Math.hypot(p.x - cx, p.y - cy), target = people.find((p) => p.id === chosen) ?? people.reduce<{ id: string; x: number; y: number } | null>((best, p) => (best && far(best) <= far(p) ? best : p), null);
+    if (target) this.force(target.id, this.asked.frame, this.asked.icon);
+    this.asked = null;
+  }
   /** Bảng thử nghiệm: cả đám đông cùng kêu nóng một lúc. */
   crowd(seconds = 9): void { this.crowdUntil = this.real + seconds; this.forcedCount++; }
   get crowding(): boolean { return this.crowdUntil > this.real; }

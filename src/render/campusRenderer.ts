@@ -17,7 +17,7 @@ import { adultLook } from '../engine/traffic';
 import { hashId } from '../engine/hash';
 import { phenomenaAt } from '../engine/phenomena';
 import { withBag, wardrobeOf, winterOutfitOf } from '../engine/wardrobe';
-import { isRaining, weatherToday } from '../engine/weather';
+import { isRaining } from '../engine/weather';
 import { FLOOR_STRIDE, ROOM_H, SLAB, WALKWAY, WORLD } from '../engine/worldLayout';
 import type { RoomTypeId, SchoolState } from '../types';
 import { MID_X, FOOT_Y, asset, fitted, heightOf, lyingOf, stampSwaying, readySprite, setCharacterDetail, setCoarse, setPaintBudget, stamp, widthOf } from './assets';
@@ -35,6 +35,7 @@ import { stage } from './motion/stage';
 import { easeOutCubic } from './motion/easing';
 import { windOf } from './motion/wind';
 import { drawPuddles, drawSkyPhenomena, drawWeather } from './weatherEffects';
+import { dressedFor, previewOf, weatherShown } from './preview';
 
 const newCanvas = (w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] => {
   const canvas = document.createElement('canvas');
@@ -87,7 +88,8 @@ export class CampusRenderer {
   }
   focusPlacement(_state: SchoolState): void { this.placing = null; }
 
-  render(state: SchoolState, _scene: ActorSystem, minute: number, beat: Beat): void {
+  render(real: SchoolState, _scene: ActorSystem, minute: number, beat: Beat): void {
+    const state = previewOf(real);
     const { time } = beat;
     const site = siteById(state, this.siteId);
     if (!site) return;
@@ -96,7 +98,7 @@ export class CampusRenderer {
     const camX = Math.floor(cam.x), camY = Math.floor(cam.y), w = Math.ceil(cam.viewWidth) + 2, h = Math.ceil(cam.viewHeight) + 2, k = cam.scale > 1.05 ? DETAIL : 1;
     setCharacterDetail(k); setCoarse(k === 1);
     if (this.world[0].width !== w * k || this.world[0].height !== h * k) { this.world = newCanvas(w * k, h * k); this.frame = newCanvas(w * k, h * k); }
-    const ctx = this.world[1], kind = todayKind(state), weather = weatherToday(state), raining = isRaining(weather, minute), now = phenomenaAt(state, minute), { wind } = stage;
+    const ctx = this.world[1], kind = todayKind(state), { weather, now } = weatherShown(state, minute), raining = isRaining(weather, minute), { wind } = stage;
     stage.daylight.update(beat.raw, minute, raining ? 0.8 : weather.kind === 'nhieu_may' ? 0.45 : 0);
     wind.setWeather(windOf(now)); wind.update(beat.dt, camX, w); stage.viewLeft = camX;
     const sky = stage.daylight.now;
@@ -161,7 +163,7 @@ export class CampusRenderer {
     // Bong bóng nhu cầu: đói, buồn ngủ, chờ tắm, nhớ nhà; mỗi phòng chỉ hiện vài em.
     const feel = { time, minute, month: Number(state.date.slice(5, 7)), temp: weather.temp, raining, testing: false }, who = new Map(people.map(({ d }) => [d.id, d])), dryer = hallLevel(site.dorm, 'giat_ui') >= GAME_CONFIG.campus.dryer;
     for (const p of this.drawn) { const d = who.get(p.id); if (d) stage.emotes.offer(d.id, dwellerFeeling(d, feel, dryer), d.where.startsWith('tuan') ? d.where : `${d.where}:${Math.floor(p.x / 270)}:${Math.floor(p.y / FLOOR_STRIDE)}`, p.x, p.y - p.up - 3); }
-    stage.emotes.settle(); drawEmotes(ctx, stage.emotes, cam.scale / cam.pixelRatio);
+    if (stage.emotes.asking) stage.emotes.answer(this.selected?.type === 'person' ? this.selected.id : null, this.drawn, cam.x + cam.viewWidth / 2, cam.y + cam.viewHeight / 2); stage.emotes.settle(); drawEmotes(ctx, stage.emotes, cam.scale / cam.pixelRatio);
     this.compose(clock, time, stage.daylight.cloud, camX, camY, w, h, k);
     if (this.fontsReady) drawSignTexts(this.ctx, this.signs, cam.scale, cam.x, cam.y, sky.night > 0.4);
     stage.floats.draw(this.ctx, cam);
@@ -231,7 +233,7 @@ export class CampusRenderer {
 
   private person(ctx: CanvasRenderingContext2D, state: SchoolState, d: Dweller, s: Shade, minute: number, time: number, raining: boolean): void {
     if (s.alpha <= 0.02) return;
-    const wardrobe = wardrobeOf(state), who = d.student ?? state.teachers.find((t) => t.id === d.id) ?? null, worker = who ? null : state.workers.find((m) => m.id === d.id);
+    const wardrobe = wardrobeOf(dressedFor(state)), who = d.student ?? state.teachers.find((t) => t.id === d.id) ?? null, worker = who ? null : state.workers.find((m) => m.id === d.id);
     const wear = dwellerWear(d, worker ?? null, wardrobe.cold, minute);
     // Ở nhà thì mặc đồ thun cho thoải mái, tối thay đồ ngủ, ra đường thì đồng phục.
     const costume: Costume = wear.costume ?? (d.student ? (d.home ? (wardrobe.cold ? winterOutfitOf(d.student) : 'dp_the_duc') : wardrobe.outfit(d.student, minute)) : d.role === 'quan_nhiem' && who ? (who.gender === 'nu' ? 'co_len_mong' : 'th_len_cai') : who ? wardrobe.outfit(who, minute) : 'gv_so_mi');

@@ -33,7 +33,7 @@ import { bagOf, type BagId } from '../art/bags';
 import { STOWED, paintStowedBag } from '../art/stowed';
 import { LION } from '../engine/festivalScene';
 import type { Stall } from '../engine/vendors';
-import { isRaining, weatherToday } from '../engine/weather';
+import { isRaining } from '../engine/weather';
 import { roofBase, bagSpot, EDGE, FLOOR_STRIDE, NOTICE_BOARD, ROOM_H, ROOM_SPOTS, SHED_DOOR, shedDoorX, BOARD, LOBBY_SLOT, SLOT_WIDTH, SLAB, SLOTS, WALKWAY, WASH_TROUGH, WORLD, frameRight, frameTop, getSlot, inFrame, roomRect, stairBays, worldTop, worldWidth, type Rect, type Slot } from '../engine/worldLayout';
 import type { ClassId, Appearance, Person, Room, RoomLevel, RoomTypeId, SchoolState, SocietyId } from '../types';
 import { todayKind } from '../engine/dayEngine';
@@ -58,14 +58,15 @@ import { busGeneration, drawBoarding, drawBusBody, drawBusTrim } from './motion/
 import type { Beat } from './motion/clock';
 import { easeOutCubic } from './motion/easing';
 import { drawCorners, drawSnores, pixelDisc } from './motion/shapes';
-import { NO_PREVIEW, buildsOf, stage, type Preview } from './motion/stage';
+import { buildsOf, stage } from './motion/stage';
+import { dressedFor, previewOf, weatherShown } from './preview';
 import { boardingOver, type Boarding } from './motion/transit';
 import { windOf } from './motion/wind';
 import { getSubject } from '../data/subjects';
 import { drawBreath, drawPuddles, drawSkyPhenomena, drawSplash, drawWeather, leafWhirl } from './weatherEffects';
 import { drawFootprints, drawFrontAir, drawGroundAir, drawLongShadow, drawRoomAir, drawTermites, drawUmbrellaDrops, hallLamps, type Air } from './airEffects';
 import { UMBRELLAS, UMBRELLA_GRIP, UMBRELLA_HAND, paintUmbrellaBack, paintUmbrellaFist, paintUmbrellaFront, type UmbrellaState } from '../art/umbrella';
-import { phenomenaAt, type Phenomena } from '../engine/phenomena';
+import type { Phenomena } from '../engine/phenomena';
 import { drawEmotes, feelingOf, type Scene as Feel } from './feelings';
 import { castLook, handDrop, headTop, moodOf, principalCostume } from './cast';
 
@@ -186,19 +187,6 @@ const CROWDED_ROOMS = 14;
 const boardsUp = (time: number): boolean => time % 7 > 4;
 /** Hai gốc cây và cột cờ đứng sát hàng rào cuối sân, nhường cả khoảng sân cho học sinh. */
 const cssOf = (c: number): string => `#${c.toString(16).padStart(6, '0')}`;
-let shownAs: { from: SchoolState; preview: Preview; state: SchoolState } | null = null;
-/** Trường như bảng thử nghiệm muốn xem: đổi cấp, số tầng, mùa trên một bản sao chỉ dùng để vẽ. */
-function previewOf(real: SchoolState): SchoolState {
-  const { preview } = stage;
-  if (preview === NO_PREVIEW) return real;
-  if (shownAs?.from === real && shownAs.preview === preview) return shownAs.state;
-  const { level, floors, month } = preview, state = { ...real };
-  if (level !== null) state.level = level;
-  if (floors !== null) state.grounds = { ...real.grounds, floors };
-  if (month !== null) state.date = `${real.date.slice(0, 5)}${String(month).padStart(2, '0')}${real.date.slice(7)}`;
-  shownAs = { from: real, preview, state };
-  return state;
-}
 const BACK_ROW = 426;
 /** Cây phượng, cột cờ, cây đa đứng cân hai bên giữa sân; đây là mép trái của cả cụm. */
 const BACK_LEFT = 124;
@@ -415,6 +403,8 @@ export class SchoolRenderer {
       const y = WORLD.baseY - (f - 1) * FLOOR_STRIDE + WALKWAY - Art.RAIL_H + 2, rail = (from: number, to: number) => this.tiled(seen, from, to, y, Art.RAIL_H, (w, x) => stampPart(ctx, asset(`canh/lan_can${pots && f > 1 ? '_chau' : ''}_${c}`, () => Art.paintHallRail(site, pots && f > 1)), 0, w, x, y));
       // Diềm ngói hoặc dây lá rủ ôm mép sàn, phủ trên nóc phòng của tầng dưới.
       if (f > 1 && ((site.level >= 7 && site.level < 13) || site.level >= 16)) { const top = WORLD.baseY - (f - 1) * FLOOR_STRIDE + WALKWAY + EDGE - 3; this.tiled(seen, WORLD.corridorX - 20, end + 3, top, Art.EAVE.h, (w, x) => stampPart(ctx, asset(`canh/diem_mai_${c}`, () => Art.paintEave(site)), 0, w, x, top)); }
+      // Từ Cấp 12 cắm cờ đuôi nheo dọc lan can tầng cao nhất.
+      if (f > 1 && f === g.floors && site.level >= 12) this.tiled(seen, WORLD.corridorX, end - 6, y - 16, 30, (w, x) => stampPart(ctx, asset(`canh/co_lan_can_${c}`, () => Art.paintPennants(site)), 0, w, x, y - 16));
       if (f === 1) {
         if (site.level >= 6) [...doors, end + 3 + half].reduce((from, door) => { this.tiled(seen, from, door - half, y + Art.RAIL_H - 1, FOOT_BED.h, (w, x) => stampPart(ctx, asset(`canh/bon_chan_${c}`, () => paintFootBed(Art.WALK_TILE, site)), 0, w, x, y + Art.RAIL_H - 1)); return door + half; }, WORLD.corridorX - 12);
         [...doors, end + 3 + half].reduce((from, door) => { rail(from, door - half); return door + half; }, WORLD.corridorX - 20);
@@ -463,8 +453,8 @@ export class SchoolRenderer {
     const actors = [...scene.actors, ...scene.crew];
     this.rebuild(state);
     this.minute = minute;
-    this.wardrobe = wardrobeOf(state);
-    const weather = weatherToday(state), raining = isRaining(weather, minute), { cold } = this.wardrobe;
+    this.wardrobe = wardrobeOf(dressedFor(state));
+    const { weather, now } = weatherShown(state, minute), raining = isRaining(weather, minute), { cold } = this.wardrobe;
     const cam = this.camera;
     cam.fitGrounds(state.grounds); if (state.level >= 6) cam.fitWorld(worldTop(state.grounds) - (state.level >= 18 ? 90 : 40), worldWidth(state.grounds));
     cam.update(beat.raw);
@@ -482,7 +472,6 @@ export class SchoolRenderer {
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, w * k, h * k);
     ctx.setTransform(k, 0, 0, k, -camX * k, -camY * k);
-    const now = phenomenaAt(state, minute);
     this.now = now;
     const grey = now.has('cau_vong') || now.has('mua_bong_may') ? 0.1 : raining ? 0.8 : weather.kind === 'nhieu_may' || weather.rain ? 0.45 : (now.get('suong_mu') ?? 0) * 0.7;
     stage.daylight.update(beat.raw, minute, grey);
@@ -509,7 +498,7 @@ export class SchoolRenderer {
     this.gateCrowd = actors.filter((a) => a.zone === 'yard');
     const kinds = new Map(state.rooms.map((r) => [`room:${r.id}`, r.type])), testing = papersOn(state.date) !== null;
     const drawActor = (a: Actor) => {
-      if (a.shown === 0 || a.zone.startsWith('stair:')) return;
+      if (a.shown === 0 || a.zone.startsWith('stair:') || (stage.preview.floors !== null && a.y < frameTop(state.grounds) + 20)) return;
       const person = people.get(a.personId), helper = a.kind === 'nhan_vien' ? staff.get(a.personId) : undefined;
       if ((!person && !helper) || (!whole && !seen({ x: a.x - 30, y: a.y - 90, w: 60, h: 100 }))) return;
       const worn = helper ? crewLook(helper, scene.crewPosts.get(a.personId)?.gear ?? []) : person ? this.wardrobe.look(person) : null;
@@ -1159,6 +1148,7 @@ export class SchoolRenderer {
     const was = this.marks, awards = was && was.students === state.students ? was.awards : state.students.reduce((n, s) => n + s.awards.length, 0);
     this.marks = { school: state.seed, reputation: state.reputation, happiness: state.happiness, students: state.students, awards, passed: state.accreditation.status === 'dat', best: state.emulation.flagClass };
     if (stage.granted('phao_giay')) stage.particles.confetti(this.camera.x + this.camera.viewWidth / 2, this.camera.y + this.camera.viewHeight * 0.72, Math.min(150, this.camera.viewWidth * 0.3));
+    if (stage.granted('lap_lanh')) stage.particles.sparkle(this.camera.x + this.camera.viewWidth / 2 - 60, this.camera.y + this.camera.viewHeight / 2 - 40, 120, 80);
     if (stage.granted('chu_noi')) { const { floats } = stage, x = this.camera.x + this.camera.viewWidth / 2, y = this.camera.y + this.camera.viewHeight * 0.55; floats.add('+150k', 'thu', x, y); floats.add('+2 Uy tín', 'uy_tin', x, y); floats.add('+3 Hạnh phúc', 'hanh_phuc', x, y); floats.add('Tiềm năng!', 'tiem_nang', x, y); }
     if (!was || was.school !== state.seed) return;
     const { x, y } = GATE_TOP, change = (now: number, before: number, least: number) => { const d = Math.round((now - before) * 10) / 10; return Math.abs(d) >= least && Math.abs(d) < 25 ? `${d > 0 ? '+' : '−'}${String(Math.abs(d)).replace('.', ',')}` : null; };
@@ -1171,11 +1161,13 @@ export class SchoolRenderer {
   private watch(state: SchoolState): void {
     this.cheer(state);
     const gate = { x: 119, y: 575, w: 252, h: 122 };
-    if (this.watched !== state.rooms || stage.granted('nang_cap')) {
-      const demo = this.watched === state.rooms;
-      this.watched = state.rooms;
+    // Đang ngó số tầng khác thì danh sách phòng chỉ là bản xem thử, không tính là vừa xây.
+    const demo = stage.granted('nang_cap'), changed = stage.preview.floors === null && this.watched !== state.rooms;
+    if (demo || changed) {
       const cam = this.camera, middle = (r: Room) => { const q = roomRect(r); return Math.hypot(q.x + q.w / 2 - cam.x - cam.viewWidth / 2, q.y + q.h / 2 - cam.y - cam.viewHeight / 2); };
       if (demo) { const room = state.rooms.filter((r) => r.type !== 'san_the_duc').sort((a, b) => middle(a) - middle(b))[0]; if (room) stage.celebrate(room.id, roomRect(room)); }
+      if (!changed) return;
+      this.watched = state.rooms;
       stage.watch(`${state.seed}`, [...buildsOf(state.rooms, (r) => (r.type === 'san_the_duc' ? { x: 14, y: 520, w: 520, h: 150 } : roomRect(r))), { id: 'cong', level: state.level >= 18 ? 2 : 1, rect: gate }]);
     }
     const before = this.books;
@@ -1230,6 +1222,7 @@ export class SchoolRenderer {
       const speaking = scene.talks.speeches.has(a.personId) || scene.street.has(a.personId);
       emotes.offer(a.personId, speaking || a.vehicle ? null : feelingOf(a, feel, rooms.get(a.zone) ?? null, scene.crewPosts.get(a.personId)?.job ?? null), a.zone.startsWith('room:') ? a.zone : `${a.zone}:${Math.floor(x / 300)}`, x, y - headTop(a.pose) - 3);
     }
+    if (emotes.asking) emotes.answer(this.selected?.type === 'person' ? this.selected.id : null, this.drawn.map((d) => ({ id: d.actor.personId, x: d.x, y: d.y })), this.camera.x + this.camera.viewWidth / 2, this.camera.y + this.camera.viewHeight / 2);
     // Hết tiết thì quyển sổ đầu bài hiện ở góc lớp: xanh là tốt, đỏ là bị ghi lỗi.
     for (const [id, note] of this.notes) {
       const room = rooms.get(`room:${id}`);
