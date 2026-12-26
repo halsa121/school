@@ -41,7 +41,7 @@ import { bellsOf } from '../engine/bells';
 import { PRINCIPAL_ID, principalAt, principalLook } from '../engine/principal';
 import type { Speech } from '../engine/talks';
 import { lyingOf, stampSwaying, CHAR_H, CHAR_W, FOOT_Y, MID_X, asset, assetState, forgetAssets, characterSprite, fitted, inFullDetail, readySprite, setCharacterDetail, setCoarse, setPaintBudget, pixelText, heightOf, stamp, widthOf } from './assets';
-import { balloonRelease, hangTrims, isBunting, railTrims, roomTrims, slantBunting } from './trims';
+import { balloonRelease, hangTrims, isBunting, railTrims, roomTrims, treeLights, slantBunting } from './trims';
 import { festivalOn, speechAt } from '../engine/festive';
 import { GRIP, bannerSprite, chalkSprite, decorBox, decorToday, festSprite, isTool, toolSprite } from './festive';
 import { DRUM } from '../engine/festive';
@@ -1265,6 +1265,7 @@ export class SchoolRenderer {
     // Đèn lồng tự sáng nên vẽ lại lên trên lớp màn đêm.
     const { night } = stage.daylight.now;
     if (night > 0.3 && this.trimGlows.length > 0) { ctx.save(); ctx.globalAlpha = Math.min(0.75, night * 0.8); hangTrims(ctx, decorToday(state)?.items.filter((d) => d.glow) ?? [], this.frameSlots, (r) => r.x + r.w > camX && r.x < camX + w && r.y + r.h > camY && r.y < camY + h, (x) => stage.wind.local(x), []); ctx.restore(); }
+    if (night > 0.3) { ctx.save(); ctx.globalAlpha = Math.min(1, night * 1.2); for (const d of decorToday(state)?.items ?? []) if (d.art === 'cay_thong' && (d.at === 'san' || d.at === 'sanh') && d.x + 40 > camX && d.x - 40 < camX + w) treeLights(ctx, d.x, d.base, beat.time); ctx.restore(); }
     const curtains = night > 0.3 ? decorToday(state)?.items.filter((d) => d.glow && d.at === 'clb') ?? [] : [];
     if (curtains.length > 0) { ctx.save(); ctx.globalAlpha = Math.min(0.9, night); for (const r of state.rooms) { const rect = roomRect(r); if (r.type === 'phong_clb' && rect.x + rect.w > camX && rect.x < camX + w && rect.y + rect.h > camY && rect.y < camY + h) roomTrims(ctx, curtains, r, rect, stage.wind.local(rect.x)); } ctx.restore(); }
     drawBusLights(ctx, this.litBuses, stage.daylight.now.night, this.rainy);

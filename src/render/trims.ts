@@ -70,3 +70,14 @@ export function balloonRelease(ctx: Ctx, t: number, blow: number): void {
     stamp(ctx, toolStep('bong_bay', Math.min(7, 3 + Math.floor(own * 1.4))), Math.round(x - 30), Math.round(470 + (k % 3) * 26 - rise - 150));
   }
 }
+
+const BULBS = ['#ffe08a', '#f28b7d', '#8fd0f0', '#f6c4d8'] as const;
+/** Đèn nháy trên cây thông: điểm sáng nhỏ xếp theo tán, vẽ sau lớp đêm nên vẫn sáng. */
+export function treeLights(ctx: Ctx, x: number, base: number, time: number): void {
+  for (let i = 0; i < 16; i++) {
+    const drop = 12 + i * 3.4, half = 3 + (drop - 12) * 0.36, side = ((i * 7) % 11) / 5 - 1, on = (Math.floor(time * 1.6 + i * 0.37) + i) % 4 !== 0;
+    const px = Math.round(x + side * half), py = Math.round(base - 84 + drop);
+    ctx.fillStyle = BULBS[i % BULBS.length] ?? BULBS[0];
+    if (on) { ctx.save(); ctx.globalAlpha *= 0.3; ctx.fillRect(px - 1, py, 4, 2); ctx.fillRect(px, py - 1, 2, 4); ctx.restore(); ctx.fillRect(px, py, 2, 2); } else ctx.fillRect(px, py, 1, 1);
+  }
+}
