@@ -45,11 +45,20 @@ export function paintCourt(grade: number): Px {
   return crisp(px);
 }
 
-export function paintNet(level: number): Px {
-  const px = finePx(60, 92), post: Ramp = level < 2 ? R.wood : level < 6 ? R.steelBlue : NAVY;
-  px.polyFine([[8, 58], [50, 5.5], [50, 28], [8, 80]], (x, y) => { const v = y - 58 + (x - 8) * 1.25, a = (((x + v) % 4) + 4) % 4, b = (((x - v) % 4) + 4) % 4; return a < 0.7 || b < 0.7 ? 0xf3f6f7 : null; });
-  px.curve([[8, 58.5], [50, 6]], 0xffffff, 2); px.part(INK, (p) => { rod(p, 6, 54, 4, 36, post); rod(p, 49, 2, 4, 36, post); });
-  if (level >= 4) for (const [x, y] of [[8, 53], [51, 2.5]] as const) px.part(INK, (p) => p.ellipse(x - 0.5, y, 2, 2, level === 10 ? BRASS : 0xee6b5b));
+/** Gốc hình của lưới: hai chân cọc cắm đúng hai đầu vạch giữa sân, (162, 515) và (130, 589). */
+export const NET = { x: 120, y: 477, baseline: 590 } as const;
+/** Lưới căng dọc vạch giữa sân, mắt lưới chạy song song với vạch chứ không xiên ngang mặt sân. */
+export function paintNet(level: number, run = 74): Px {
+  const px = finePx(56, run + 44), post: Ramp = level < 2 ? R.wood : level < 6 ? R.steelBlue : NAVY, tall = 33, deep = 21;
+  const foot = (t: number): Pt => [10 + 32 * t, run + 38 - run * t], at = (t: number, up: number): Pt => { const [x, y] = foot(t); return [x, y - up]; };
+  // Bóng lưới đổ sát vạch.
+  px.tintPoly([foot(0), foot(1), [foot(1)[0] + 5, foot(1)[1] + 1], [foot(0)[0] + 5, foot(0)[1] + 1]], 0x3b4a56, 0.18);
+  px.tintPoly([at(0, tall - 2), at(1, tall - 2), at(1, tall - deep), at(0, tall - deep)], 0xffffff, 0.22);
+  for (let i = 1; i < 15; i++) px.line(...at(i / 15, tall - 2), ...at(i / 15, tall - deep), 0xeef3f5, 0.7);
+  for (const d of [6, 10, 14, 18]) px.line(...at(0, tall - d), ...at(1, tall - d), 0xeef3f5, 0.7);
+  px.line(...at(0, tall - deep), ...at(1, tall - deep), 0xd5dfe4, 1);
+  px.line(...at(0, tall - 1.4), ...at(1, tall - 1.4), 0x6b7c88, 3.4); px.line(...at(0, tall - 1.6), ...at(1, tall - 1.6), 0xffffff, 2.2);
+  for (const t of [1, 0]) { const [x, y] = foot(t); px.part(INK, (p) => { rod(p, x - 2, y - tall - 2, 4, tall + 2, post); if (level >= 3) p.slab(x - 5, y - 2, 10, 4, 1.4, post[2] as Hex); }); if (level >= 4) px.part(INK, (p) => p.ellipse(x - 0.2, y - tall - 2.5, 2, 2, level === 10 ? BRASS : 0xee6b5b)); }
   return crisp(px);
 }
 

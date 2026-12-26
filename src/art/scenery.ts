@@ -12,7 +12,7 @@ export * from './gate';
 export * from './landmark';
 export * from './yard';
 
-export { COURT_BACK, HALL_ROOF, HOOP_POST, paintCourt, paintCourtBack, paintHoopPost, paintNet } from './gym';
+export { COURT_BACK, HALL_ROOF, HOOP_POST, NET, paintCourt, paintCourtBack, paintHoopPost, paintNet } from './gym';
 export { paintBanyan, paintPhuong, paintStreetTree } from './trees';
 
 /** Bồn quanh gốc cây: gạch đỏ vuông, rồi lục giác quét vôi; bồn tròn có ghế đá mài. */

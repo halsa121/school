@@ -295,7 +295,7 @@ export class SchoolRenderer {
       { ...put(`cay_da_${season}${lime ? '_voi' : ''}`, () => limed(turned(Art.paintBanyan(), 0.86)), BACK_LEFT + 391, BACK_ROW - 260, BACK_ROW - 27), sways: true },
       put('bang_tin', paintNoticeBoard, NOTICE_BOARD.x - 38, NOTICE_BOARD.base - 88, NOTICE_BOARD.base),
       put('bon_rua', paintWashTrough, WASH_TROUGH.x - 37, WASH_TROUGH.base - 31, WASH_TROUGH.base),
-      ...(court > 0 ? [put(`luoi_${court}`, () => Art.paintNet(court), 108, 502, 590), put(`san_sau_${court}`, () => Art.paintCourtBack(court), back.x, back.y, back.baseline), put(`cot_ro_${court}`, () => Art.paintHoopPost(court), Art.HOOP_POST.x, Art.HOOP_POST.y, Art.HOOP_POST.baseline)] : []),
+      ...(court > 0 ? [put(`luoi_${court}`, () => Art.paintNet(court), Art.NET.x, Art.NET.y, Art.NET.baseline), put(`san_sau_${court}`, () => Art.paintCourtBack(court), back.x, back.y, back.baseline), put(`cot_ro_${court}`, () => Art.paintHoopPost(court), Art.HOOP_POST.x, Art.HOOP_POST.y, Art.HOOP_POST.baseline)] : []),
     ];
     this.street = [
       put(`cong_${c}`, () => Art.paintGate(site), Art.GATE_ORIGIN.x, Art.GATE_ORIGIN.y, 697),
@@ -1439,7 +1439,7 @@ function previewRoom(canvas: HTMLCanvasElement, type: RoomTypeId, level: RoomLev
     // Thu cảnh ngoài sân vào khung xem trước: phần đứng sau, mặt sân, lưới, trụ rổ.
     const back = Art.COURT_BACK[level >= 6 ? 'hall' : 'open'], k = level >= 6 ? 0.68 : 0.88; ctx.save(); ctx.scale(k, k); ctx.translate(level >= 6 ? 100 : 60, level >= 6 ? -314 : -388);
     stamp(ctx, asset(`canh/san_${level}`, () => Art.paintCourt(level)), 14, 506); stamp(ctx, asset(`canh/san_sau_${level}`, () => Art.paintCourtBack(level)), back.x, back.y);
-    stamp(ctx, asset(`canh/cot_ro_${level}`, () => Art.paintHoopPost(level)), Art.HOOP_POST.x, Art.HOOP_POST.y); stamp(ctx, asset(`canh/luoi_${level}`, () => Art.paintNet(level)), 108, 502); ctx.restore();
+    stamp(ctx, asset(`canh/cot_ro_${level}`, () => Art.paintHoopPost(level)), Art.HOOP_POST.x, Art.HOOP_POST.y); stamp(ctx, asset(`canh/luoi_${level}`, () => Art.paintNet(level)), Art.NET.x, Art.NET.y); ctx.restore();
     return;
   }
   const face: RoomFace = { type, level, ...(club ? { club } : {}), ...(look ? { look } : {}) }, art = paintRoomOnce(face), name = artName(face);
