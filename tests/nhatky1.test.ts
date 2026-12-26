@@ -17,6 +17,7 @@ import { TASKS } from '../src/data/activities';
 import { toolHome } from '../src/engine/toolHome';
 import { cloudCover, isRaining, rainPower, weatherOn } from '../src/engine/weather';
 import { weekView } from '../src/engine/weekPlan';
+import { STORE_ZONE, storePlan } from '../src/engine/storehouse';
 import { yardEvents } from '../src/engine/yardSet';
 import type { ClassId, SchoolState } from '../src/types';
 import { addDays } from '../src/utils/date';
@@ -156,7 +157,7 @@ describe('trống trường, bảo vệ, trực tuần', () => {
     const monday = Array.from({ length: 12 }, (_, i) => addDays('2026-10-05', i * 7)).find((date) => !ceremonyIndoors(on(date)))!, s = on(monday), b = bellsOf(s), [first, end] = b.morning[0]!, scene = new ActorSystem();
     run(scene, s, first - 26, first + 8); expect(scene.items.filter((i) => i.kind === 'ghe' && i.zone === 'yard').length).toBeGreaterThan(2); expect(scene.items.find((i) => i.kind === 'buc')!.zone).toBe('yard'); expect(scene.items.find((i) => i.kind === 'trong')!.zone).toBe('hall:1');
     expect(scene.actors.some((a) => a.sign)).toBe(true);
-    run(scene, s, end, end + 45); expect(scene.items.every((i) => i.zone === 'hall:1')).toBe(true); expect(scene.actors.some((a) => a.sign)).toBe(false);
+    run(scene, s, end, end + 45); expect(scene.items.every((i) => i.zone === (i.kind === 'trong' ? 'hall:1' : STORE_ZONE))).toBe(true); expect(scene.actors.some((a) => a.sign)).toBe(false);
   });
 });
 
@@ -168,7 +169,7 @@ describe('đồ dùng có chỗ lấy, chỗ cất', () => {
       scene.sync(s, m); for (let i = 0; i < 10; i++) scene.step(0.1, s);
       for (const a of [...scene.actors, ...scene.crew]) {
         const tool = a.destination?.prop ?? (a.destination?.task && TASKS[a.destination.task].tool);
-        if (a.route.length > 0 || a.zone === 'away' || !tool || !toolHome(tool, a.zone, s.rooms)) continue;
+        if (a.route.length > 0 || a.zone === 'away' || !tool || !toolHome(tool, a.zone, s.rooms, storePlan(s))) continue;
         used++; expect(a.kept?.tool, `${m} ${a.personId}`).toBe(tool);
       }
     }

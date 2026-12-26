@@ -9,12 +9,13 @@ import { paintStoreroom } from '../src/art/storeroom';
 import { DECOR_ART, paintDecor } from '../src/art/decorArt';
 import { paintCharacter } from '../src/art/character';
 import { DECOR } from '../src/data/decor';
-import { layoutDecor, storeSlot } from '../src/render/decorLayout';
+import { layoutDecor } from '../src/render/decorLayout';
+import { storePlan, storeSlot } from '../src/engine/storehouse';
 import { GLASSES, MOODS, POSES, ROLES, castOf, FIRST_CAST, hairsFor, outfitsFor } from '../src/render/castSheet';
 import { NO_PREVIEW, stage } from '../src/render/motion/stage';
 import { dressedFor, previewOf, weatherShown } from '../src/render/preview';
 import { wardrobeOf } from '../src/engine/wardrobe';
-import { frameRight, getSlot } from '../src/engine/worldLayout';
+import { SLOTS, frameRight, getSlot } from '../src/engine/worldLayout';
 import type { Px } from '../src/art/px';
 import { bigSchool, makeSchool } from './helpers';
 
@@ -51,10 +52,11 @@ describe('Bồn hoa và đồ trang trí', () => {
       for (const p of placed) { expect(p.x, p.def.name).toBeGreaterThanOrEqual(0); expect(p.x + p.w, p.def.name).toBeLessThanOrEqual(frameRight(state.grounds) + 4); expect(level).toBeGreaterThanOrEqual(p.def.from); }
     }
   });
-  it('nhà kho chỉ là hình, xây phòng vào ô ấy thì nhường chỗ', () => {
+  it('nhà kho nhường ô khi có phòng xây vào, dời sang hiên trống kế bên; Tầng 1 kín thì cất đồ tạm ở gầm cầu thang', () => {
     const state = bigSchool(8, 4), slot = getSlot('t1-4'), free = { ...state, rooms: state.rooms.filter((r) => r.slot !== slot.id) };
     expect(storeSlot(free)?.id).toBe(slot.id);
-    expect(storeSlot({ ...free, rooms: [...free.rooms, { ...free.rooms[0]!, id: 'thu', slot: slot.id }] })).toBeNull();
+    const moved = storeSlot({ ...free, rooms: [...free.rooms, { ...free.rooms[0]!, id: 'thu', slot: slot.id }] }); expect(moved?.floor).toBe(1); expect(moved?.id).not.toBe(slot.id);
+    const full = { ...free, rooms: SLOTS.filter((s) => s.floor === 1).map((s, i) => ({ ...free.rooms[0]!, id: `kin-${i}`, slot: s.id })) }; expect(storeSlot(full)).toBeNull(); expect(storePlan(full).zone).toBe('hall:1');
     expect(paintStoreroom(slot.rect.w).w).toBe(slot.rect.w);
   });
 });

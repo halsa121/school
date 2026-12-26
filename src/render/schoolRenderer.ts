@@ -14,7 +14,8 @@ import { DECOR_ART, FOOT_BED, paintDecor, paintFootBed, paintPodium, paintWingSi
 import { paintStoreroom } from '../art/storeroom';
 import { FLOOR_LINE } from '../art/furniture';
 import { PAL } from '../art/palette';
-import { layoutDecor, storeSlot, type Placed } from './decorLayout';
+import { layoutDecor, type Placed } from './decorLayout';
+import { STORE_ZONE, storePlan, storeSlot } from '../engine/storehouse';
 import { crisp } from '../art/crisp';
 import * as Ride from '../art/vehicles';
 import { ROOM_DEFS, countsAs, getRoomSign } from '../data/rooms';
@@ -51,7 +52,7 @@ import { CHAIR_STACK, stowed as putAway, type YardItem } from '../engine/yardSet
 import { paintSandpit } from '../art/props';
 import { CLASS_SIGN, STACK_MAX, STOOL, STOOL_COLORS, UNDER, paintClassSign, paintStool, paintStoolStack, paintWoodChair, paintBasketball, paintHandSign, paintHoop, paintNoticeBoard, paintSchoolDrum, paintWashTrough } from '../art/tools';
 import { CARRIED, paintToolRack } from '../art/toolRack';
-import { RACK, RACK_TOOLS, type KeptId } from '../engine/toolHome';
+import { RACK_TOOLS, type KeptId } from '../engine/toolHome';
 import type { ToolId } from '../data/activities';
 import { banner, baselineIn, drawSignTexts, fitText, plate, sizeIn, wallText, type SignText } from './signs';
 import { roomLooks } from './roomLooks';
@@ -642,7 +643,7 @@ export class SchoolRenderer {
         // Tầng trệt để trống: sảnh chính, rồi hành lang nhìn ra vườn.
         const { rect } = slot;
         if (slot.id === LOBBY_SLOT) { stamp(ctx, asset(`canh/sanh_c${this.site.level}`, () => Ground.paintLobby(rect.w, this.site)), rect.x, rect.y); this.plate(ctx, 'SẢNH CHÍNH', rect.x + rect.w / 2, rect.y + 6); }
-        else if (slot === store) { stamp(ctx, asset('canh/nha_kho', () => paintStoreroom(rect.w)), rect.x, rect.y); this.plate(ctx, 'NHÀ KHO', rect.x + rect.w / 2, rect.y + 6); this.dust(rect, time); }
+        else if (slot === store) { const { door } = storePlan(state), ajar = door !== null && (zones.get(STORE_ZONE) ?? []).some((a) => a.y < door.y + 14 && Math.abs(a.x - door.x) < 32); stamp(ctx, asset(`canh/nha_kho_${slot.size}${ajar ? '_mo' : ''}`, () => paintStoreroom(rect.w, ajar)), rect.x, rect.y); this.plate(ctx, 'NHÀ KHO', rect.x + rect.w / 2, rect.y + 6); this.dust(rect, time); }
         else stamp(ctx, asset(`canh/hien_${slot.size}_${slot.column % 3}_c${this.site.level}`, () => Ground.paintArcade(rect.w, slot.column % 3, this.site)), rect.x, rect.y);
         continue;
       }
@@ -695,6 +696,13 @@ export class SchoolRenderer {
       drawRoomAir(pen, air, room, rect, inside.length, paintRoomOnce(room).panes ?? []);
       pen.restore();
     };
+    if (store && seen(store.rect)) {
+      const { rect } = store, near = () => true;
+      pen.save(); pen.beginPath(); pen.rect(rect.x, rect.y, rect.w, rect.h); pen.clip();
+      // Người còn ở ngõ sau thì khuất sau tường.
+      layered([], (zones.get(STORE_ZONE) ?? []).filter((a) => a.y > rect.y + 128 && a.x > rect.x && a.x < rect.x + rect.w), [...this.shared(pen, scene.items, STORE_ZONE, near), ...this.toolRack(pen, state, scene, near)]);
+      pen.restore();
+    }
     const shown = state.rooms.filter((r) => r.type !== 'san_the_duc' && seen(roomRect(r)));
     this.turn = (this.turn + 1) % 3;
     if (shown.length <= CROWDED_ROOMS) { this.panes.clear(); for (const room of shown) { const hop = stage.bounceOf(room.id); if (hop) { pen.save(); pen.translate(0, hop); } drawRoom(room, roomRect(room)); if (hop) pen.restore(); } }
@@ -737,7 +745,7 @@ export class SchoolRenderer {
       [WORLD.corridorX, ...stairBays(state.grounds)].forEach((left, i) => { if (seen({ x: left, y, w: 190, h: 30 })) this.plate(ctx, floor > 1 ? `TẦNG ${floor}` : `CẦU THANG ${i + 1}`, left + 92, y + 6); });
     }
     drawFootprints(ctx, air, [WORLD.corridorX, ...stairBays(state.grounds)], state.grounds.floors);
-    layered([], inZone((z) => z.startsWith('hall:') || z === 'roof'), [...this.shared(ctx, scene.items, 'hall:1', visible), ...this.toolRack(ctx, scene, visible), ...dress('sanh'), ...sights('sanh'), ...sights('mai'), ...decor((d) => d.def.at === 'mai' || (d.floor === 1 && low(d)))]);
+    layered([], inZone((z) => z.startsWith('hall:') || z === 'roof'), [...this.shared(ctx, scene.items, 'hall:1', visible), ...(store ? [] : this.toolRack(ctx, state, scene, visible)), ...dress('sanh'), ...sights('sanh'), ...sights('mai'), ...decor((d) => d.def.at === 'mai' || (d.floor === 1 && low(d)))]);
     this.drawFrontRails(ctx, state, seen);
     this.trimGlows = [];
     if (fest) { hangTrims(ctx, fest.items, this.frameSlots, seen, (x) => wind.local(x), this.trimGlows); railTrims(ctx, fest.items, state, seen, time); }
@@ -832,7 +840,7 @@ export class SchoolRenderer {
       if (def.id === 'trong_dong' && time % 6 < 0.6) { ctx.fillStyle = 'rgba(255,244,200,.35)'; ctx.fillRect(x + 10 + (time % 6) * 50, y + 8, 3, 36); }
     } };
   }
-  /** Đồ dùng chung đang nằm ở `zone`: trống, bục, từng chiếc ghế gỗ, và mấy chồng ghế cất ở gầm cầu thang. */
+  /** Đồ dùng chung đang nằm ở `zone`: trống, bục, từng chiếc ghế gỗ, và mấy chồng ghế cất trong kho. */
   private shared(ctx: CanvasRenderingContext2D, items: readonly YardItem[], zone: YardItem['zone'], visible: (x: number, w: number) => boolean): Layered[] {
     const out: Layered[] = [], stacks = new Map<number, { x: number; y: number; n: number }>();
     items.forEach((item) => {
@@ -902,11 +910,12 @@ export class SchoolRenderer {
     const id = tool as keyof typeof CARRIED, { grip, hand, paint } = CARRIED[id];
     this.flipped(ctx, asset(`xach_tay/${id}`, paint), x + hand[0] * a.facing, y + hand[1], grip[0], grip[1], a.facing < 0);
   }
-  /** Giá treo dưới gầm Cầu thang 1: món nào có người cầm đi thì móc trống. */
-  private toolRack(ctx: CanvasRenderingContext2D, scene: ActorSystem, visible: (x: number, w: number) => boolean): Layered[] {
-    if (!visible(RACK.x - 34, 68)) return [];
-    const out = new Set<string>([...scene.actors, ...scene.crew].flatMap((a) => (a.kept?.at.zone === 'hall:1' ? [a.kept.tool] : []))), there = RACK_TOOLS.filter((t) => !out.has(t));
-    return [{ baseline: RACK.y, draw: () => stamp(ctx, asset(`gia_do/${there.join('+')}`, () => paintToolRack(new Set(there))), RACK.x - 34, RACK.y - 60) }];
+  /** Giá treo dụng cụ trong nhà kho: món nào có người cầm đi thì móc trống. */
+  private toolRack(ctx: CanvasRenderingContext2D, state: SchoolState, scene: ActorSystem, visible: (x: number, w: number) => boolean): Layered[] {
+    const { rack, zone } = storePlan(state);
+    if (!visible(rack.x - 34, 68)) return [];
+    const out = new Set([...scene.actors, ...scene.crew].flatMap((a) => (a.kept?.at.zone === zone ? [a.kept.tool as string] : []))), there = RACK_TOOLS.filter((t) => !out.has(t));
+    return [{ baseline: rack.y, draw: () => stamp(ctx, asset(`gia_do/${there.join('+')}`, () => paintToolRack(new Set(there))), rack.x - 34, rack.y - 60) }];
   }
   /** Con lân đi qua đi lại trước đám đông, tới mép thì quay đầu. */
   private lion(ctx: CanvasRenderingContext2D, time: number): Layered {
