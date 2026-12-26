@@ -172,14 +172,14 @@ export function paintBackdrop(chunk: number, s: Site = CLASSIC): Px {
   if (s.level >= 14) for (let i = 0; i < 7; i++) px.poly([[176 + i * 22, G + 8], [188 + i * 22, G + 8], [190 + i * 22, G + 32], [176 + i * 22, G + 32]], CREAM);
   px.rect(from, WORLD.roadY - 6, wide, 9, (_, y) => (y < WORLD.roadY - 4 ? 0xfbf8f0 : y < WORLD.roadY - 1 ? R.stone[0] : R.stone[1]) as Hex); for (let x = Math.floor(from / 40) * 40; x < to; x += 40) px.rect(x, WORLD.roadY - 4, 0.5, 6, R.stone[2]); px.rect(from, WORLD.roadY + 2, wide, 0.5, INK_SOFT);
   px.slab(from, WORLD.roadY + 3, wide, WORLD.roadBottom - WORLD.roadY - 3, 0, (x, y) => F.wash([mixHex(R.asphalt[0], R.asphalt[1], 0.4), R.asphalt[1], R.asphalt[2]], 0.25 + smoothNoise(x / 60, y / 14, 4) * 0.4, x, y), undefined, 1, true);
-  for (let x = 20 + Math.floor((from - 60) / 58) * 58; x < to; x += 58) if (x + 34 < 340 || x > 566) px.poly(roundCorners([[x + 4, 789], [x + 34, 789], [x + 30, 792.5], [x, 792.5]], 1.6), 0xfff3d4);
+  for (let x = 20 + Math.floor((from - 60) / 58) * 58; x < to; x += 58) if (x + 34 < 136 || x > 362) px.poly(roundCorners([[x + 4, 789], [x + 34, 789], [x + 30, 792.5], [x, 792.5]], 1.6), 0xfff3d4);
   // Lề bên kia đường: bó vỉa, dải cỏ và hoa dại.
   px.rect(from, WORLD.roadBottom, wide, 5, (_, y) => (y < WORLD.roadBottom + 2 ? 0xfbf8f0 : R.stone[0]) as Hex);
   px.slab(from, WORLD.roadBottom + 5, wide, WORLD.height - WORLD.roadBottom - 5, 0, (x, y) => F.wash([R.leaf[0], R.leaf[1], mixHex(R.leaf[1], R.leaf[2], 0.7)], 0.25 + smoothNoise(x / 34, y / 10, 12) * 0.6, x, y), undefined, 1, true);
   for (let i = Math.floor(from / 11); i * 11 < to; i++) { const x = i * 11 + hash2(i, 5, 3) * 10, y = WORLD.roadBottom + 9 + hash2(i, 6, 3) * 22; if (i % 3) for (let k = -1; k <= 1; k++) px.curve([[x, y + 2], [x + k * 1.6, y - 1]], i % 2 ? pale(R.leaf[0], 0.25) : R.leaf[2], 0.5); else { const c = ([0xfffdf6, 0xf9b6c4, 0xfbd98a] as Hex[])[((i / 3) % 3 + 3) % 3 | 0] as Hex; px.slab(x - 1, y, 3, 1.2, 0.5, c); px.slab(x - 0.1, y - 0.9, 1.2, 3, 0.5, c); px.speck(x + 0.5, y + 0.5, 0xf6b93b); } }
   // Lối xe vào cổng và vạch sang đường.
   px.poly([[158, G - 22], [332, G - 22], [354, WORLD.roadY + 4], [136, WORLD.roadY + 4]], (x, y) => F.wash([mixHex(R.asphalt[0], 0xffffff, 0.15), R.asphalt[0], R.asphalt[1]], 0.3 + smoothNoise(x / 40, y / 12, 7) * 0.4, x, y));
-  for (let i = 0; i < 9; i++) px.poly(roundCorners([[360 + i * 22, WORLD.roadY + 10], [374 + i * 22, WORLD.roadY + 10], [362 + i * 22, WORLD.roadBottom - 6], [346 + i * 22, WORLD.roadBottom - 6]], 2.4), 0xfbf6e8);
+  for (let i = 0; i < 9; i++) px.poly(roundCorners([[156 + i * 22, WORLD.roadY + 10], [170 + i * 22, WORLD.roadY + 10], [158 + i * 22, WORLD.roadBottom - 6], [142 + i * 22, WORLD.roadBottom - 6]], 2.4), 0xfbf6e8);
   for (let x = 900; x < to; x += 780) { if (!seen(x, 34)) continue; px.part(INK_SOFT, (p) => p.slab(x, WORLD.roadY + 8, 34, 8, 3, 0x7d8790)); for (let i = 0; i < 7; i++) px.slab(x + 3 + i * 4.2, WORLD.roadY + 9.8, 2, 4.4, 1, 0x545c66); }
   return crisp(px, { calm: 0.1 });
 }

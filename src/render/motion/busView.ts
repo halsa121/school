@@ -3,35 +3,73 @@ import { asset, stamp } from '../assets';
 import type { Stage } from './stage';
 import { BOARD_STEP, BOARD_WALK, boardingAt, type Boarding, type BusView } from './transit';
 import { easeInOutQuad, easeOutCubic } from './easing';
+import type { SignText } from '../signs';
 
 type Ctx = CanvasRenderingContext2D;
 /** Đời xe theo cấp trường: đời 1–4 chạy dầu nên có khói, đời 5 chạy điện, sàn thấp có bậc phụ thò ra. */
-export const busGeneration = (level: number): number => Math.max(1, Math.min(5, Math.ceil(level / 4)));
+export const busGeneration = (level: number): Ride.BusGen => Math.max(1, Math.min(5, Math.ceil(level / 4))) as Ride.BusGen;
+/** Bến chờ đi cùng năm giai đoạn khung trường. */
+export const stopStage = busGeneration;
 export const bodyLeft = (v: BusView): number => Math.round(v.x) - Ride.BUS_W / 2;
+/** Hình dáng một chiếc xe trên đường: đội xe, đời xe, số bóng đầu vẽ sẵn trong khoang. */
+export interface BusSkin { fleet: Ride.BusFleet; gen: Ride.BusGen; crowd: number }
 
-export function drawBusBody(ctx: Ctx, v: BusView, lane: number): number {
+export function drawBusBody(ctx: Ctx, v: BusView, lane: number, { fleet, gen, crowd }: BusSkin): number {
   const top = lane - Ride.BUS_BASE + v.dy, roll = Math.floor(v.rolled / 6) % 4;
-  stamp(ctx, asset(`xe/buyt_${roll}`, () => Ride.paintBus(roll)), bodyLeft(v), top);
+  stamp(ctx, asset(`xe/buyt_${fleet}_${gen}_${crowd}_${roll}`, () => Ride.paintBus(roll, gen, fleet, crowd)), bodyLeft(v), top);
   return top;
 }
 /** Cửa, đèn hậu, xi nhan, gạt mưa, khói và nước bắn: vẽ sau khi hành khách đã ngồi vào chỗ. */
-export function drawBusTrim(ctx: Ctx, stage: Stage, v: BusView, top: number, { generation, raining, leaving }: { generation: number; raining: boolean; leaving: boolean }): void {
-  const left = bodyLeft(v), { x, y, steps } = Ride.BUS_DOOR, step = Math.round(v.door * steps), { time } = stage.beat, lane = top - v.dy + Ride.BUS_BASE;
-  stamp(ctx, asset(`xe/cua_buyt_${step}`, () => Ride.paintBusDoor(step)), left + x, top + y);
-  if (generation >= 5 && step > 1) { ctx.fillStyle = '#6b5a5e'; ctx.fillRect(left + x + 1, top + 67, 21, 3); ctx.fillStyle = '#f6cf6b'; ctx.fillRect(left + x + 2, top + 67, 19, 1); }
+export function drawBusTrim(ctx: Ctx, stage: Stage, v: BusView, top: number, { fleet, gen }: BusSkin, raining: boolean, leaving: boolean): void {
+  const left = bodyLeft(v), { x, y, steps } = Ride.BUS_DOOR, step = Math.round(v.door * steps), { time } = stage.beat, lane = top - v.dy + Ride.BUS_BASE, { end, rear } = Ride.BUS_BUILDS[gen];
+  stamp(ctx, asset(`xe/cua_buyt_${fleet}_${gen}_${step}`, () => Ride.paintBusDoor(step, gen, fleet)), left + x, top + y);
+  // Xe điện hạ bệ bước xuống khi mở cửa.
+  if (gen === 5 && step > 1) { const drop = step > 3 ? 1 : 0; ctx.fillStyle = '#4c5768'; ctx.fillRect(left + x + 1, top + 67 + drop, 21, 4); ctx.fillStyle = '#d9ae4e'; ctx.fillRect(left + x + 2, top + 67 + drop, 19, 1); }
   // Đạp phanh thì đèn đỏ sáng đều; sắp dừng hoặc sắp đi thì xi nhan nháy mỗi nửa giây.
   const braking = v.stopped || (!leaving && v.pace < 150);
-  if (braking) { ctx.fillStyle = '#ff4a3c'; ctx.fillRect(left + 161, top + 52, 3, 9); ctx.fillStyle = 'rgba(255,90,70,.35)'; ctx.fillRect(left + 164, top + 50, 3, 13); }
-  if (v.blink && (v.stopped || v.pace < 220)) { ctx.fillStyle = '#ffb52e'; ctx.fillRect(left + 160, top + 45, 4, 5); ctx.fillRect(left + 3, top + 45, 4, 5); ctx.fillStyle = 'rgba(255,190,70,.4)'; ctx.fillRect(left + 158, top + 43, 8, 9); ctx.fillRect(left, top + 43, 8, 9); }
+  if (braking) { ctx.fillStyle = '#ff5a48'; ctx.fillRect(left + end - 3, top + 51, 3, 9); ctx.fillStyle = 'rgba(255,90,70,.35)'; ctx.fillRect(left + end, top + 49, 3, 13); }
+  if (v.blink && (v.stopped || v.pace < 220)) { ctx.fillStyle = '#ffb52e'; ctx.fillRect(left + end - 4, top + 45, 4, 4); ctx.fillRect(left + 4, top + 46, 4, 4); }
   if (raining) {
     // Cần gạt nước quét qua lại trên kính lái, mỗi nhịp bốn nấc.
     const at = [0, 1, 2, 3, 2, 1][Math.floor(time * 7) % 6] ?? 0;
-    ctx.fillStyle = '#4a4350';
-    for (let i = 0; i < 9; i++) ctx.fillRect(left + 12 + at * 3 + Math.round((i * (at - 1.5)) / 4), top + 37 - i, 1, 1);
+    ctx.fillStyle = '#3a3a44';
+    for (let i = 0; i < 11; i++) ctx.fillRect(left + 13 + at * 3 + Math.round((i * (at - 1.5)) / 4), top + 38 - i, 1, 1);
   }
   if (!v.puff) return;
-  if (generation < 5) stage.particles.emit('khoi', left + 166, lane - 8, v.stopped ? 9 : 22, -9 - Math.random() * 6, 0.8 + Math.random() * 0.5);
-  if (raining && v.pace > 40) for (const wheel of [36, 132]) for (let i = 0; i < 3; i++) stage.particles.emit('tia_nuoc', left + wheel + 8, lane - 2, 20 + Math.random() * 46, -34 - Math.random() * 40, 0.6, lane + 2);
+  if (gen < 5) stage.particles.emit('khoi', left + end + 5, lane - 8, v.stopped ? 9 : 22, -9 - Math.random() * 6, (gen === 1 ? 0.6 : 0.8) + Math.random() * 0.5);
+  if (raining && v.pace > 40) for (const wheel of [36, rear]) for (let i = 0; i < 3; i++) stage.particles.emit('tia_nuoc', left + wheel + 8, lane - 2, 20 + Math.random() * 46, -34 - Math.random() * 40, 0.6, lane + 2);
+}
+
+const ROUTE = { hs: { no: 'HS 01', name: 'XE HỌC SINH', ink: '#2f4a72' }, ktx: { no: 'KTX', name: 'NỘI TRÚ', ink: '#2f5f8a' } } as const;
+/** Chữ trên hai bảng tuyến. Bảng điện tử chạy chữ hổ phách từng nấc một ký tự. */
+export function busSigns({ fleet, gen }: BusSkin, left: number, top: number, time: number, no: string = ROUTE[fleet].no): SignText[] {
+  const { name, ink } = ROUTE[fleet], { board, led } = Ride.BUS_BUILDS[gen], P = Ride.BUS_PLATE, out: SignText[] = [{ text: no, cx: left + P.x + 24.5, base: top + P.y + 8.6, size: 11, color: ink }];
+  if (!board) return out;
+  const loop = `${no} · ${name} · `, room = Math.floor((board.w - 6) / 4.4), at = Math.floor(time * 3.5) % loop.length, text = led ? loop.repeat(4).slice(at, at + room) : name;
+  out.push({ text, cx: left + board.x + board.w / 2, base: top + board.y + board.h - 1.6, size: led ? 11 : 10, color: led ? '#ffb347' : ink });
+  return out;
+}
+
+export interface LitBus { left: number; top: number; gen: Ride.BusGen; lane: number }
+/** Đèn xe lúc trời tối hoặc mưa: luồng pha hình thang hai nấc mép sắc, khoang khách sáng ấm, đèn hậu đỏ. `night` 0–1. */
+export function drawBusLights(ctx: Ctx, buses: readonly LitBus[], night: number, raining: boolean): void {
+  const glow = Math.max(night, raining ? 0.45 : 0);
+  if (glow < 0.22 || buses.length === 0) return;
+  ctx.save();
+  for (const { left, top, gen, lane } of buses) {
+    const { end, count } = Ride.BUS_BUILDS[gen], y = top + 52, { x: wx, y: wy, step, w, h } = Ride.BUS_WINDOWS, wide = (count - 1) * step + w;
+    ctx.fillStyle = '#fff3bf';
+    for (const [long, spread, a] of [[92, 0.3, 0.2], [62, 0.22, 0.24]] as const) {
+      ctx.globalAlpha = a * glow;
+      for (let i = 0; i < long; i += 4) { const up = 2 + Math.round(i * spread * 0.55), down = Math.min(lane + 6 - y, 3 + Math.round(i * spread)); ctx.fillRect(left + 2 - i - 4, y - up, 4, up + down); }
+    }
+    ctx.globalAlpha = glow; ctx.fillStyle = '#fffbe6'; ctx.fillRect(left + 4, y - 1, 6, 4);
+    ctx.globalAlpha = 0.34 * night; ctx.fillStyle = '#ffd98a'; ctx.fillRect(left + wx, top + wy - 1, wide, h); ctx.fillRect(left + 13, top + wy - 1, 13, h - 2);
+    ctx.globalAlpha = 0.5 * night; ctx.fillStyle = '#fff1c4'; ctx.fillRect(left + wx + 1, top + wy - 1, wide - 2, 1);
+    ctx.globalAlpha = 0.9 * glow; ctx.fillStyle = '#ff5a48'; ctx.fillRect(left + end - 3, top + 51, 3, 9); ctx.globalAlpha = 0.28 * glow; ctx.fillRect(left + end, top + 48, 8, 15); ctx.fillRect(left + end + 8, top + 51, 5, 9);
+    if (gen >= 4) { ctx.globalAlpha = 0.95 * glow; ctx.fillStyle = '#ffb347'; for (const x of gen === 4 ? [18, 34, 80, 96, 150] : [30, 154]) ctx.fillRect(left + x, top + 6, 4, 2); }
+  }
+  ctx.restore();
 }
 
 /**

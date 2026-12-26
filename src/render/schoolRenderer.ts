@@ -55,7 +55,7 @@ import { mix, type RGB, type SkyState } from './skyLighting';
 import { paintNight, type Glow } from './nightLight';
 import { paintSky } from './skyPaint';
 import { snores } from './motion/body';
-import { busGeneration, drawBoarding, drawBusBody, drawBusTrim } from './motion/busView';
+import { busGeneration, busSigns, drawBoarding, drawBusBody, drawBusLights, drawBusTrim, stopStage, type BusSkin, type LitBus } from './motion/busView';
 import type { Beat } from './motion/clock';
 import { easeOutCubic } from './motion/easing';
 import { drawCorners, drawSnores, pixelDisc } from './motion/shapes';
@@ -297,9 +297,11 @@ export class SchoolRenderer {
       put('bon_rua', paintWashTrough, WASH_TROUGH.x - 37, WASH_TROUGH.base - 31, WASH_TROUGH.base),
       ...(court > 0 ? [put(`luoi_${court}`, () => Art.paintNet(court), Art.NET.x, Art.NET.y, Art.NET.baseline), put(`san_sau_${court}`, () => Art.paintCourtBack(court), back.x, back.y, back.baseline), put(`cot_ro_${court}`, () => Art.paintHoopPost(court), Art.HOOP_POST.x, Art.HOOP_POST.y, Art.HOOP_POST.baseline)] : []),
     ];
+    const stop = stopStage(site.level);
     this.street = [
       put(`cong_${c}`, () => Art.paintGate(site), Art.GATE_ORIGIN.x, Art.GATE_ORIGIN.y, 697),
-      put('tram_xe_buyt', Ride.paintBusStop, 432, 654, 714),
+      put(`vach_xe_buyt_${stop}`, () => Ride.paintBusBay(stop), 412, 737, 0),
+      put(`tram_xe_buyt_${stop}`, () => Ride.paintBusStop(stop), 418, 712 - Ride.STOP.foot, 712),
       { ...put(`cay_via_he_${season}${lime ? '_voi' : ''}`, () => limed(turned(Art.paintStreetTree(3), 0.25)), -14, 548, 712), sways: true },
       put('bon_hoa', Art.paintPlantBox, 92, 664, 709),
     ];
@@ -461,6 +463,7 @@ export class SchoolRenderer {
 
   render(real: SchoolState, scene: ActorSystem, minute: number, beat: Beat): void {
     const state = previewOf(real);
+    if (stage.granted('tim_xe')) this.camera.centerOn(500, 640);
     const { time } = beat;
     const actors = [...scene.actors, ...scene.crew];
     this.rebuild(state);
@@ -1031,7 +1034,7 @@ export class SchoolRenderer {
     };
   }
 
-  private drawVehicle(ctx: CanvasRenderingContext2D, v: Vehicle, people: ReadonlyMap<string, Person>, generation: number, raining: boolean): void {
+  private drawVehicle(ctx: CanvasRenderingContext2D, v: Vehicle, people: ReadonlyMap<string, Person>, skin: BusSkin, raining: boolean, clear: (cx: number, half: number) => boolean): void {
     const { time } = stage.beat;
     const x = Math.round(v.x), rolling = v.phase === 'dung' ? 0 : Math.floor(Math.abs(v.x) / 6);
     if (v.kind === 'bo_me') {
@@ -1047,8 +1050,8 @@ export class SchoolRenderer {
     this.ridersOf(v, left);
     const steps = this.boardings.filter((b) => b.bus === v.id), step = (b: Boarding, bx: number, by: number) => { const p = people.get(b.id); if (p) this.sprite(ctx, characterSprite(withBag(this.wardrobe.look(p), p.id, true), this.wardrobe.outfit(p, this.minute), 'vui', 'walk', Math.floor(b.age * 14) % POSE_FRAMES.walk.count), Math.round(bx), Math.round(by), b.fromX > left + 60 || b.out, 0); };
     drawBoarding(ctx, steps, 'le', { left, top: v.y - Ride.BUS_BASE }, step);
-    const top = drawBusBody(ctx, view, v.y);
-    const { x: wx, y: wy, w, h, step: gap, count } = Ride.BUS_WINDOWS;
+    const top = drawBusBody(ctx, view, v.y, skin);
+    const { x: wx, y: wy, w, h, step: gap } = Ride.BUS_WINDOWS;
     const seat = (look: Appearance, costume: Costume, cx: number, y: number, clip: Rect, id: string) => {
       ctx.save();
       ctx.beginPath();
@@ -1058,18 +1061,24 @@ export class SchoolRenderer {
       ctx.restore();
     };
     seat(withGear(v.driver, DRIVER_CAP), 'gv_so_mi', left + 18, top + 72, { x: left + 14, y: top + 18, w: 11, h: 20 }, v.id);
-    const columns = Array.from({ length: count }, (_, i) => i).filter((i) => i !== Ride.BUS_DOOR.column);
+    const columns = Ride.seatColumns(skin.gen);
     v.aboard.slice(0, columns.length).forEach((id, i) => {
       const person = people.get(id), column = columns[i] ?? 0;
       if (person) seat(this.wardrobe.look(person), this.wardrobe.outfit(person, this.minute), left + wx + column * gap + w / 2, top + wy + 52, { x: left + wx + column * gap + 1, y: top + wy - 1, w: w - 2, h }, id);
     });
-    drawBusTrim(ctx, stage, view, top, { generation, raining, leaving: v.phase === 'di' });
+    drawBusTrim(ctx, stage, view, top, skin, raining, v.phase === 'di');
     drawBoarding(ctx, steps, 'cua', { left, top }, step);
+    this.signs.push(...busSigns(skin, left, top, time).filter((s, i) => i > 0 || clear(s.cx, 13)));
+    this.litBuses.push({ left, top, gen: skin.gen, lane: v.y });
   }
   /** Bản xem thử của bảng thử hoạt cảnh: một chuyến xe ghé trạm, đón bốn em rồi đi. Không dính gì tới mô phỏng. */
   private demoBus: Vehicle | null = null;
+  private litBuses: LitBus[] = [];
+  private rainy = false;
   private callBus(state: SchoolState, dt: number): Vehicle[] {
     if (stage.granted('xe_buyt')) this.demoBus = { id: 'xem-thu', kind: 'xe_buyt', job: 'don', x: 1500, y: BUS_LANE_Y, stopX: 560, phase: 'toi', delay: 0, timer: 0, passengers: state.students.slice(0, 4).map((s) => s.id), aboard: [], driver: adultLook('xem-thu'), haste: 1 };
+    const trial = stage.preview.bus;
+    if (trial) return [this.trialBus(state, trial.parked, dt)];
     const v = this.demoBus;
     if (!v) return [];
     v.timer += dt;
@@ -1077,6 +1086,13 @@ export class SchoolRenderer {
     else if (v.phase === 'dung') { if (v.timer > 0.9) { const next = v.passengers[v.aboard.length]; if (next) { v.aboard.push(next); v.timer = 0; } else { v.phase = 'di'; v.timer = 0; } } }
     else { v.x = v.stopX - v.timer * v.timer * 90; if (v.x < -300) this.demoBus = null; }
     return [v];
+  }
+  /** Xe đứng yên mở cửa, hoặc chạy qua chạy lại trước cổng, để ngắm từng đời xe. */
+  private trialAt = 0;
+  private trialBus(state: SchoolState, parked: boolean, dt: number): Vehicle {
+    this.trialAt = (this.trialAt + dt) % 8;
+    const riders = state.students.slice(0, 6).map((s) => s.id);
+    return { id: parked ? 'xem-dung' : 'xem-chay', kind: 'xe_buyt', job: 'don', x: parked ? 500 : 1500 - this.trialAt * 230, y: BUS_LANE_Y, stopX: 500, phase: parked ? 'dung' : 'di', delay: 0, timer: 9, passengers: riders, aboard: riders.slice(0, 5), driver: adultLook('xem-thu'), haste: 1 };
   }
   /** Ai vừa lên, vừa xuống chiếc xe này thì có cảnh bước qua cửa. Chỉ để ngắm, mô phỏng đã xếp chỗ xong. */
   private boardings: Boarding[] = [];
@@ -1099,6 +1115,7 @@ export class SchoolRenderer {
 
   private drawStreet(ctx: CanvasRenderingContext2D, state: SchoolState, walkers: readonly Actor[], fleet: readonly Vehicle[], people: ReadonlyMap<string, Person>, layered: (s: readonly Sprite[], a: readonly Actor[], more?: readonly Layered[]) => void, beat: Beat, raining: boolean, stalls: readonly Layered[], gate: readonly Layered[]): void {
     const { time } = beat;
+    this.rainy = raining;
     this.stepBoardings(beat.raw * Math.min(4, Math.max(1, beat.speed)));
     layered(this.street.filter((s) => s.baseline < 705), walkers.filter((a) => a.y < 704), [...gate, ...this.gateParts(ctx, beat, walkers)]);
     this.gateName(state.name);
@@ -1115,8 +1132,13 @@ export class SchoolRenderer {
         this.sprite(ctx, characterSprite(adultLook(`khach-${i}`), 'gv_so_mi', 'binh_thuong', 'ride', 0), x, y - 11, left, 0);
       } };
     });
+    const cars = [...fleet, ...this.callBus(state, beat.raw)].filter((v) => v.delay <= 0), trial = stage.preview.bus, gen = busGeneration(state.level);
+    // Chữ vẽ sau cùng nên phải tránh chỗ đang có xe máy che phía trước.
+    const riding = [...cars.filter((v) => v.kind === 'bo_me').map((v) => v.x), ...[0, 1, 2].map((i) => { const along = (time * (92 + i * 21) + i * 1300) % 3600; return i === 1 ? 2900 - along : along - 100; })], clear = (cx: number, half: number): boolean => riding.every((x) => Math.abs(x - cx) > half + 24);
+    this.litBuses = [];
+    if (gen >= 2 && clear(507, 34) && cars.every((v) => Math.abs(v.x - 507) > 130)) this.signs.push({ text: 'XE BUÝT', cx: 507, base: 763, size: 17, color: '#e5bf52' });
     layered(this.street.filter((s) => s.baseline >= 705), walkers.filter((a) => a.y >= 704), [
-      ...[...fleet, ...this.callBus(state, beat.raw)].filter((v) => v.delay <= 0).map((v): Layered => ({ baseline: v.y, draw: () => this.drawVehicle(ctx, v, people, busGeneration(state.level), raining) })),
+      ...cars.map((v): Layered => ({ baseline: v.y, draw: () => this.drawVehicle(ctx, v, people, trial && v.id.startsWith('xem') ? { fleet: trial.fleet, gen: trial.gen, crowd: 0 } : { fleet: 'hs', gen, crowd: 0 }, raining, clear) })),
       ...passers,
       ...stalls,
     ]);
@@ -1223,6 +1245,7 @@ export class SchoolRenderer {
       ...actors.filter((a) => a.prop === 'den_cam_tay' && a.route.length === 0).map((a): Glow => ({ id: `den_tay_${a.personId}`, x: a.x + 9 * a.facing, y: a.y - 58, rx: 16 })),
     ];
     paintNight(ctx, { x: camX, y: camY, w, h }, stage.daylight.now, 'truong', lit, glows, beat.raw);
+    drawBusLights(ctx, this.litBuses, stage.daylight.now.night, this.rainy);
   }
 
   /** Bong bóng trên đầu: mỗi người xin hiện điều mình đang nghĩ, người điều phối chọn vài em tiêu biểu. */

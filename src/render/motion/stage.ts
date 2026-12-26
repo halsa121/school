@@ -11,11 +11,12 @@ import { GateMotion, Transit } from './transit';
 import { Wind } from './wind';
 
 /** Những cảnh bảng thử nghiệm có thể gọi ra. */
-export type Demo = 'nang_cap' | 'xe_buyt' | 'phao_giay' | 'lap_lanh' | 'khung_chon' | 'chu_noi';
+export type Demo = 'nang_cap' | 'xe_buyt' | 'phao_giay' | 'lap_lanh' | 'khung_chon' | 'chu_noi' | 'tim_xe';
 /** Trường vừa được nâng cấp thì công trình nảy 1px trong chừng 0,6 giây. */
 const BOUNCE = 0.6;
-export interface Preview { level: number | null; floors: number | null; month: number | null; rooms: RoomLevel | null; /** Khu Ký túc xá: mọi phòng ở một hạng, nam hay nữ, các khu chung một cấp. */ rank: DormRank | null; who: 'nam' | 'nu' | null; halls: RoomLevel | null; weather: 'nong' | 'ret' | 'giong' | null }
-export const NO_PREVIEW: Preview = { level: null, floors: null, month: null, rooms: null, rank: null, who: null, halls: null, weather: null };
+export interface BusTrial { fleet: 'hs' | 'ktx'; gen: 1 | 2 | 3 | 4 | 5; parked: boolean }
+export interface Preview { level: number | null; floors: number | null; month: number | null; rooms: RoomLevel | null; /** Khu Ký túc xá: mọi phòng ở một hạng, nam hay nữ, các khu chung một cấp. */ rank: DormRank | null; who: 'nam' | 'nu' | null; halls: RoomLevel | null; /** Xe buýt xem thử: đội xe, đời xe, đang chạy hay đỗ mở cửa. */ bus: BusTrial | null; weather: 'nong' | 'ret' | 'giong' | null }
+export const NO_PREVIEW: Preview = { level: null, floors: null, month: null, rooms: null, rank: null, who: null, halls: null, bus: null, weather: null };
 type Rect = { x: number; y: number; w: number; h: number };
 
 /**

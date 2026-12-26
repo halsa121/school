@@ -3,11 +3,13 @@ import { GAME_CONFIG } from '../config/gameConfig';
 import type { FrameId } from '../art/emotes';
 import { CastScene } from '../render/castScene';
 import { FIRST_CAST, roleOf, type CastChoice } from '../render/castSheet';
-import { NO_PREVIEW, stage, type Preview } from '../render/motion/stage';
+import { busGeneration } from '../render/motion/busView';
+import { NO_PREVIEW, stage, type BusTrial, type Preview } from '../render/motion/stage';
 import { sitesOf } from '../engine/campusCore';
 import { game, useGame } from '../state/store';
 import type { SchoolState } from '../types';
 import { FIRST_ROOM, RoomControls, RoomStage, type RoomChoice } from './RoomLab';
+import { CampusTab, FIRST_FACE, FaceStage, type FaceChoice } from './CampusLab';
 import { CastControls, CastStage, EmoteControls } from './CastLab';
 
 let shown = false;
@@ -17,8 +19,8 @@ export const toggleLab = (on = !shown): void => { shown = on; if (!on) { stage.p
 const subscribe = (w: () => void) => { watchers.add(w); return () => { watchers.delete(w); }; };
 
 const SPEEDS = [1, 4, 8, 16] as const;
-type Tab = 'canh' | 'cong_trinh' | 'phong' | 'nhan_vat' | 'cam_xuc';
-const TABS: readonly (readonly [Tab, string])[] = [['canh', 'Cảnh'], ['cong_trinh', 'Khung nhà'], ['phong', 'Phòng'], ['nhan_vat', 'Nhân vật'], ['cam_xuc', 'Cảm xúc']];
+type Tab = 'canh' | 'cong_trinh' | 'phong' | 'ktx' | 'xe_buyt' | 'nhan_vat' | 'cam_xuc';
+const TABS: readonly (readonly [Tab, string])[] = [['canh', 'Cảnh'], ['cong_trinh', 'Khung nhà'], ['phong', 'Phòng'], ['ktx', 'Ký túc xá'], ['xe_buyt', 'Xe buýt'], ['nhan_vat', 'Nhân vật'], ['cam_xuc', 'Cảm xúc']];
 const setPace = (m: number): void => game.setSpeed(GAME_CONFIG.speedMultipliers.findIndex((s) => s === m));
 
 /** Số khung hình thật, số hạt đang bay và các nút xem thử hình vẽ. Không nút nào đụng tới dữ liệu trường. */
@@ -30,6 +32,7 @@ export function MotionLab({ school, area }: { school: SchoolState; area: string 
 function Lab({ school, area }: { school: SchoolState; area: string | null }) {
   const pace = useGame(() => game.pace()), [tab, setTab] = useState<Tab>('canh'), [now, setNow] = useState({ fps: 0, particles: 0 });
   const [choice, setChoice] = useState<CastChoice>(FIRST_CAST), [frame, setFrame] = useState<FrameId>('cam_xuc'), scene = useMemo(() => new CastScene(), []);
+  const [face, setFace] = useState<FaceChoice>(FIRST_FACE);
   const [room, setRoom] = useState<RoomChoice>(FIRST_ROOM), [view, setView] = useState<Preview>(stage.preview), [hour, setHour] = useState<number | null>(stage.daylight.held);
   useEffect(() => {
     const id = setInterval(() => setNow({ fps: Math.round(stage.fps), particles: stage.particles.count + stage.floats.count }), 300);
@@ -51,10 +54,13 @@ function Lab({ school, area }: { school: SchoolState; area: string | null }) {
       </div>
       {(tab === 'nhan_vat' || tab === 'cam_xuc') && <CastStage choice={choice} scene={scene} label={`${roleOf(choice.role).name} trên nền tường vàng và nền sân đá`} />}
       {tab === 'phong' && <RoomStage choice={room} />}
+      {tab === 'ktx' && <FaceStage choice={face} />}
       <div className="lab-body">
         {tab === 'canh' && <SceneTab hour={hour} hold={hold} view={view} look={look} school={school} area={area} />}
         {tab === 'cong_trinh' && <SiteTab view={view} look={look} school={school} area={area} />}
         {tab === 'phong' && <RoomControls choice={room} set={(part) => setRoom((r) => ({ ...r, ...part }))} all={view.rooms} setAll={(rooms) => { if (area && rooms !== null) game.goArea(null); look({ rooms }); }} />}
+        {tab === 'ktx' && <CampusTab choice={face} set={(part) => setFace((f) => ({ ...f, ...part }))} view={view} look={look} hour={hour} hold={hold} school={school} area={area} />}
+        {tab === 'xe_buyt' && <BusTab hour={hour} hold={hold} view={view} look={look} school={school} area={area} />}
         {tab === 'nhan_vat' && <CastControls choice={choice} set={set} />}
         {tab === 'cam_xuc' && <EmoteControls frame={frame} setFrame={setFrame} choice={choice} set={set} scene={scene} />}
       </div>
@@ -62,19 +68,23 @@ function Lab({ school, area }: { school: SchoolState; area: string | null }) {
   );
 }
 
-const Pick = <T extends string | number>({ name, items, value, onPick, wide = false }: { name: string; items: readonly (readonly [T | null, string])[]; value: T | null; onPick: (id: T | null) => void; wide?: boolean }) => (
+export const Pick = <T extends string | number>({ name, items, value, onPick, wide = false }: { name: string; items: readonly (readonly [T | null, string])[]; value: T | null; onPick: (id: T | null) => void; wide?: boolean }) => (
   <section><h3>{name}</h3><div className={`lab-row ${wide ? 'is-wide' : ''}`}>{items.map(([id, label]) => <button key={label} type="button" className={`btn ${value === id ? 'btn-primary' : ''}`} aria-pressed={value === id} onClick={() => onPick(id)}>{label}</button>)}</div></section>
 );
-interface Shared { view: Preview; look: (part: Partial<Preview>) => void; school: SchoolState; area: string | null }
+/** Chuyển cảnh giữa Trường Chính và các khu Ký túc xá. */
+export const SceneSwitch = ({ school, area, after }: { school: SchoolState; area: string | null; after?: () => void }) => {
+  const sites = sitesOf(school);
+  return sites.length > 0 ? <Pick name="Khu" items={[[null, 'Trường Chính'], ...sites.map((s) => [s.land.id, s.name] as const)]} value={area} onPick={(id) => { game.goArea(id); after?.(); }} /> : null;
+};
+export interface Shared { view: Preview; look: (part: Partial<Preview>) => void; school: SchoolState; area: string | null }
 
 const HOURS = [[null, 'Theo giờ'], [345, 'Bình minh'], [480, 'Sáng'], [720, 'Trưa'], [990, 'Chiều'], [1085, 'Hoàng hôn'], [1170, 'Tối'], [1320, '22:00']] as const;
 const MONTHS = [[null, 'Theo ngày'], [2, 'Xuân'], [6, 'Hạ'], [10, 'Thu'], [12, 'Đông']] as const;
 const SKIES = [[null, 'Theo ngày'], ['nong', 'Nóng 38°C'], ['ret', 'Rét 12°C'], ['giong', 'Mưa giông']] as const;
 function SceneTab({ hour, hold, view, look, school, area }: Shared & { hour: number | null; hold: (at: number | null) => void }) {
-  const sites = sitesOf(school);
   return (
     <>
-      {sites.length > 0 && <Pick name="Khu" items={[[null, 'Trường Chính'], ...sites.map((s) => [s.land.id, s.name] as const)]} value={area} onPick={(id) => game.goArea(id)} />}
+      <SceneSwitch school={school} area={area} />
       <Pick name="Trời trong ngày" items={HOURS} value={hour} onPick={hold} />
       <Pick name="Mùa" items={MONTHS} value={view.month} onPick={(month) => look({ month })} />
       <Pick name="Thời tiết" items={SKIES} value={view.weather} onPick={(weather) => look({ weather })} />
@@ -112,6 +122,31 @@ function SiteTab({ view, look, school, area }: Shared) {
       <Pick name="Số tầng" items={FLOORS} value={view.floors} onPick={(floors) => { if (area) game.goArea(null); look({ floors }); }} />
       <Pick name="Mùa" items={MONTHS} value={view.month} onPick={(month) => look({ month })} />
       <button type="button" className="btn" onClick={() => stage.wish('nang_cap')}>Thử nâng cấp phòng</button>
+    </>
+  );
+}
+
+const FLEETS = [['hs', 'Học sinh, vàng'], ['ktx', 'Ký túc xá, trắng xanh']] as const;
+const MAKES = [[1, 'Đời 1'], [2, 'Đời 2'], [3, 'Đời 3'], [4, 'Đời 4'], [5, 'Đời 5']] as const;
+const MAKE_NAMES = { 1: 'Xe nhỏ 16 chỗ', 2: 'Xe 29 chỗ', 3: 'Xe 35 chỗ có điều hòa', 4: 'Xe 45 chỗ hai cửa', 5: 'Xe điện thông minh' } as const;
+const DUSKS = [[null, 'Theo giờ'], [990, 'Chiều'], [1085, 'Hoàng hôn'], [1170, 'Tối']] as const;
+/** Xem từng đời xe trước cổng Trường Chính hoặc cổng khu Ký túc xá, đang chạy hoặc đỗ mở cửa. */
+function BusTab({ hour, hold, view, look, school, area }: Shared & { hour: number | null; hold: (at: number | null) => void }) {
+  const bus: BusTrial = view.bus ?? { fleet: area ? 'ktx' : 'hs', gen: busGeneration(view.level ?? school.level), parked: true };
+  const show = (part: Partial<BusTrial>) => { if (!view.bus) stage.wish('tim_xe'); look({ bus: { ...bus, ...part } }); };
+  return (
+    <>
+      <SceneSwitch school={school} area={area} after={() => { if (view.bus) stage.wish('tim_xe'); }} />
+      <Pick name="Đội xe" wide items={FLEETS} value={view.bus ? bus.fleet : null} onPick={(fleet) => { if (fleet) show({ fleet }); }} />
+      <Pick name={view.bus ? MAKE_NAMES[bus.gen] : 'Đời xe'} items={MAKES} value={view.bus ? bus.gen : null} onPick={(gen) => { if (gen) show({ gen }); }} />
+      <Pick name="Trạng thái" wide items={[['chay', 'Chạy'], ['dung', 'Dừng mở cửa']] as const} value={view.bus ? (bus.parked ? 'dung' : 'chay') : null} onPick={(id) => show({ parked: id === 'dung' })} />
+      <section>
+        <h3>Bến chờ: Cấp {view.level ?? school.level}</h3>
+        <input type="range" min={1} max={20} step={1} value={view.level ?? school.level} aria-label="Cấp trường của bến chờ" onChange={(e) => look({ level: Number(e.target.value) })} />
+      </section>
+      <Pick name="Trời trong ngày" items={DUSKS} value={hour} onPick={hold} />
+      <Pick name="Thời tiết" items={SKIES} value={view.weather} onPick={(weather) => look({ weather })} />
+      <button type="button" className="btn" disabled={!view.bus && view.level === null} onClick={() => look({ bus: null, level: null })}>Trả lại như trường</button>
     </>
   );
 }

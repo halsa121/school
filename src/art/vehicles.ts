@@ -93,65 +93,7 @@ export function paintEScooter(color: Hex, frame: number): Px {
   return crisp(px);
 }
 
-/** Xe buýt trường, đầu xe hướng sang trái để chữ trên thân luôn đọc xuôi. */
-export const BUS_W = 168;
-export const BUS_BASE = 76;
-export const BUS_WINDOWS = { x: 30, y: 21, w: 19, h: 17, step: 21, count: 6 } as const;
-export function paintBus(frame: number): Px {
-  const px = finePx(BUS_W, 82);
-  const b = BUS_BASE;
-  const paint: Ramp = [0xffe39a, 0xfbd077, 0xf2bb59, 0xdb9c45], line = 0x8a5f3c;
-  shadow(px, 84, b, 82, 4, 0.24);
-  px.part(line, (p) => {
-    p.poly([[6, 30], [10, 14], [16, 9], [158, 9], [163, 14], [163, 64], [160, 67], [6, 67], [3, 62], [3, 44]], (x, y) => ditherRamp(paint, 0.4 + (y - 10) / 26 + (x > 150 ? 0.5 : 0), x, y));
-    p.poly([[14, 13], [18, 6], [154, 6], [160, 13]], 0xfff6e2);
-  });
-  px.rect(18, 7, 134, 1, 0xffffff);
-  for (const x of [48, 100]) px.box(x, 3, 24, 4, 0xf3e4c4, line);
-  // Sọc trắng xanh dọc thân.
-  px.rect(5, 44, 157, 3, 0xfffaf0); px.rect(4, 47, 158, 3, 0x6fa3c7); px.rect(4, 50, 158, 1, 0x4f82a8);
-  // Kính lái và cửa sổ.
-  const glass = (x: number, y: number, w: number, h: number) => px.box(x, y, w, h, (i, j) => ((i - j + 200) % 17 < 4 ? 0xe4f3f7 : ditherRamp([0xb8dcea, 0x98c6da], (j - y) / h, i, j)), 0x6b5a5e);
-  px.part(0x6b5a5e, (p) => p.poly([[8, 38], [12, 17], [25, 17], [25, 38]], (i, j) => ((i + j) % 15 < 4 ? 0xe4f3f7 : 0xa9d2e2)));
-  const { x, y, w, h, step, count } = BUS_WINDOWS;
-  for (let i = 0; i < count; i++) glass(x + i * step, y - 2, w, h + 2);
-  // Đèn, cản, bánh.
-  px.ellipse(6, 56, 3, 3, 0xfff6cc, line); px.rect(161, 53, 3, 7, 0xe0685c); px.rect(2, 63, 162, 4, 0x8e8c92);
-  for (const wx of [36, 132]) {
-    px.ellipse(wx, b - 10, 13, 12, 0x6a5a5c);
-    px.ellipse(wx, b - 10, 10, 10, 0x4d4a55, 0x36333c); px.ellipse(wx, b - 10, 5, 5, R.metal[0], R.metal[3]);
-    for (let k = 0; k < 3; k++) { const a = (k / 3 + frame / 12) * Math.PI * 2; px.dot(wx + Math.cos(a) * 3, b - 10 + Math.sin(a) * 3, R.metal[4]); }
-  }
-  return crisp(px);
-}
-
-/** Cửa lên xuống nằm ở ô cửa sổ thứ hai. `BUS_DOOR` tính từ góc trên trái thân xe. */
-export const BUS_DOOR = { x: 49, y: 15, w: 23, h: 52, steps: 6, column: 1 } as const;
-/** Cửa xe ở nấc 0 (đóng) – 6 (mở hết): hai cánh gập về hai bên, lộ khoang xe sáng đèn và bậc lên. */
-export function paintBusDoor(step: number): Px {
-  const { w, h, steps } = BUS_DOOR, px = finePx(w, h + 6), open = step / steps, wing = Math.max(2, Math.round((w - 4) / 2 * (1 - open * 0.78)));
-  px.rect(0, 0, w, h, 0x8a5f3c); px.rect(1, 1, w - 2, h - 1, 0xf2bb59);
-  px.rect(2, 2, w - 4, h - 3, (_, y) => (y > h - 15 ? 0x7d5a48 : y > h - 17 ? 0xb98a5e : 0x5d4650));
-  px.rect(4, 6, w - 8, 3, 0xfff0b8); px.rect(Math.round(w / 2), 10, 1, h - 26, 0xf6cf6b);
-  px.rect(4, h - 9, w - 8, 2, 0xd9b27c);
-  for (const x of [2, w - 2 - wing]) {
-    px.rect(x, 2, wing, h - 3, 0xf6cf7c); px.rect(x, 2, wing, 1, 0xfff0b8);
-    if (wing > 3) { px.rect(x + 1, 5, wing - 2, h - 18, (i, j) => ((i - j + 200) % 15 < 3 ? 0xe4f3f7 : 0xa5d0e0)); px.rect(x + 1, h - 10, wing - 2, 6, 0xdb9c45); }
-    px.rect(x === 2 ? x + wing - 1 : x, 2, 1, h - 3, 0x8a5f3c);
-  }
-  return px;
-}
-
-/** Biển trạm xe buýt trên vỉa hè. */
-export function paintBusStop(): Px {
-  const px = finePx(30, 66);
-  shadow(px, 15, 61, 10, 3, 0.2);
-  px.box(13, 18, 4, 43, R.steelBlue[1], INK); px.box(9, 59, 12, 4, R.stone[1], INK);
-  px.part(INK, (p) => { p.rect(4, 2, 22, 20, 0x6fa3c7); p.rect(3, 3, 24, 18, 0x6fa3c7); });
-  px.part(0x4f6f86, (p) => p.rect(8, 7, 14, 9, 0xfff3cf));
-  px.rect(10, 9, 4, 3, 0x9fc6da); px.rect(16, 9, 4, 3, 0x9fc6da); px.dot(10, 16, 0x4d4a55); px.dot(11, 16, 0x4d4a55); px.dot(18, 16, 0x4d4a55); px.dot(19, 16, 0x4d4a55);
-  return crisp(px);
-}
+export * from './buses';
 
 // --- Đồ chơi giờ ra chơi ----------------------------------------------------
 

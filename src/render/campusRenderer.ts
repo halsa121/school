@@ -32,7 +32,7 @@ import { mix, type RGB } from './skyLighting';
 import { paintSky } from './skyPaint';
 import { paintNight, type LitRoom } from './nightLight';
 import { snores } from './motion/body';
-import { bodyLeft, busGeneration, drawBusBody, drawBusTrim } from './motion/busView';
+import { bodyLeft, busGeneration, busSigns, drawBusBody, drawBusLights, drawBusTrim, stopStage, type BusSkin, type LitBus } from './motion/busView';
 import type { Beat } from './motion/clock';
 import { drawCorners, drawSnores, pixelDisc } from './motion/shapes';
 import { stage } from './motion/stage';
@@ -61,6 +61,8 @@ const signOf = ({ what }: Cell): string => (what.kind === 'room' ? `PHÒNG ${wha
 const STREET_FROM = 6, BED = 16;
 /** 22 giờ tắt đèn trần, 5 giờ sáng bật lại. */
 const CURFEW = 1320, DAWN = 300;
+/** Tâm chỗ đỗ của chuyến xe đầu tiên trước cổng khu. */
+const STOP_AT = 440;
 const MOVING: readonly unknown[] = [1];
 const roofed = new Set<Pose>(['lie']);
 
@@ -96,6 +98,7 @@ export class CampusRenderer {
 
   render(real: SchoolState, _scene: ActorSystem, minute: number, beat: Beat): void {
     const state = previewOf(real);
+    if (stage.granted('tim_xe')) this.camera.centerOn(STOP_AT, 640);
     const { time } = beat;
     const site = siteById(state, this.siteId);
     if (!site) return;
@@ -163,23 +166,36 @@ export class CampusRenderer {
       }
     }
     for (const p of porches) stamp(ctx, asset(`ktx/lan_can_${p.rank}_${p.who}`, () => paintPorchRail(p.rank, p.who)), p.x, p.y + ROOM_H + WALKWAY - PORCH.rail);
+    // Bến chờ của khu xa trường, có xe buýt đưa đón; nằm sau các em đứng đợi.
+    if ((site.land.kind === 'xa' || stage.preview.bus || this.guestBus !== null) && seen({ x: STOP_AT - 150, y: 650, w: 280, h: 130 })) {
+      const stop = stopStage(state.level);
+      stamp(ctx, asset(`canh/vach_xe_buyt_${stop}`, () => Ride.paintBusBay(stop)), STOP_AT - 95, 740); stamp(ctx, asset(`canh/tram_ktx_${stop}`, () => Ride.paintBusStop(stop, 'ktx')), STOP_AT - 150, 730 - Ride.STOP.foot);
+    }
     const outside = people.filter(({ s }) => s.where === 'duong' || s.where.startsWith('san') || s.where.startsWith('phoi_do'));
     outside.sort((a, b) => a.s.base - b.s.base).forEach(({ d, s }) => draw(d, s));
-    // Xe 29 chỗ là đời cũ chạy dầu, xe 45 chỗ là đời mới sàn thấp chạy điện.
-    const buses = busesAt(state, site, minute, kind);
+    // Xe 29 chỗ dừng ở đời 3, xe 45 chỗ là đời 4; trường cuối bảng thì chạy xe điện đời 5.
+    const buses = busesAt(state, site, minute, kind), trial = stage.preview.bus, gen = busGeneration(state.level);
     if (stage.granted('xe_buyt')) this.guestBus = 0;
     if (this.guestBus !== null && (this.guestBus += beat.raw) > 11) this.guestBus = null;
-    const visit = this.guestBus, fleet = [...buses.map((b, i) => ({ id: `ktx-${site.no}-${i}`, x: b.x, moving: b.moving, seats: b.seats as number })), ...(visit === null ? [] : [{ id: 'xem-thu', seats: 45, moving: visit < 3 || visit > 7.5, x: PLAN.stairX + 200 + (visit < 3 ? (1 - easeOutCubic(visit / 3)) * 900 : visit > 7.5 ? -((visit - 7.5) ** 2) * 90 : 0) }])];
+    this.trialAt = (this.trialAt + beat.raw) % 8;
+    const visit = this.guestBus, away: BusSkin = { fleet: 'ktx', gen, crowd: 5 };
+    const fleet: { id: string; x: number; moving: boolean; skin: BusSkin }[] = [
+      ...buses.map((b, i) => ({ id: `ktx-${site.no}-${i}`, x: b.x, moving: b.moving, skin: { ...away, gen: b.seats >= 45 ? (gen === 5 ? 5 : 4) : (Math.min(3, gen) as BusSkin['gen']) } })),
+      ...(visit === null ? [] : [{ id: 'xem-thu', skin: away, moving: visit < 3 || visit > 7.5, x: STOP_AT + (visit < 3 ? (1 - easeOutCubic(visit / 3)) * 900 : visit > 7.5 ? -((visit - 7.5) ** 2) * 90 : 0) }]),
+      ...(trial ? [{ id: trial.parked ? 'xem-dung' : 'xem-chay', skin: { fleet: trial.fleet, gen: trial.gen, crowd: 5 }, moving: !trial.parked, x: trial.parked ? STOP_AT : 1500 - this.trialAt * 230 }] : []),
+    ];
+    const lights: LitBus[] = [];
     for (const bus of fleet) {
       const view = stage.transit.view(bus.id, bus.x, !bus.moving, true, beat), left = bodyLeft(view);
-      if (!seen({ x: left, y: 690, w: Ride.BUS_W, h: 90 })) continue;
-      const deck = drawBusBody(ctx, view, 772);
-      drawBusTrim(ctx, stage, view, deck, { generation: bus.seats >= 45 ? 5 : Math.min(4, busGeneration(state.level)), raining, leaving: bus.moving && view.pace > 0 });
-      this.signs.push({ text: `KTX ${site.no}`, cx: left + Ride.BUS_W / 2 + 6, base: deck + 58, size: 13, color: '#234465' });
+      if (!seen({ x: left - 100, y: 690, w: Ride.BUS_W + 120, h: 90 })) continue;
+      const deck = drawBusBody(ctx, view, 772, bus.skin);
+      drawBusTrim(ctx, stage, view, deck, bus.skin, raining, bus.moving && view.pace > 0);
+      this.signs.push(...busSigns(bus.skin, left, deck, time, bus.skin.fleet === 'ktx' ? `KTX ${site.no}` : undefined)); lights.push({ left, top: deck, gen: bus.skin.gen, lane: 772 });
     }
     stage.particles.draw(ctx, { x: camX, y: camY, w, h }, 'bay');
     drawWeather(ctx, weather, now, minute, time, { x: camX, y: camY, w, h, building: { x: PLAN.stairX - 16, y: top - 6, w: planRight - PLAN.stairX + 32, h: WORLD.baseY - top } }, wind);
     paintNight(ctx, { x: camX, y: camY, w, h }, sky, this.siteId, lit, [{ id: 'den_ktx_cong', x: PLAN.gateX + 44, y: 640, rx: 110 }, { id: 'den_ktx_san', x: PLAN.courtX + 150, y: 660, rx: 190 }, { id: 'den_ktx_thang', x: PLAN.stairX + 80, y: 560, rx: 90 }], beat.raw);
+    drawBusLights(ctx, lights, sky.night, raining);
     if (sky.night > 0.3) { roomLamps(ctx, lamps, sky.night); postLights(ctx, porches.map((p) => ({ x: p.x - 5, y: p.y + PORCH.post.y, spots: POST_LIGHTS[p.rank], strip: p.rank === 'dac_biet' ? { x: p.x + 9, y: p.y + ROOM_H, w: PORCH.w - 10 } : null })), sky.night); }
     this.watch(state.seed, site);
     this.marks(ctx, time);
@@ -309,6 +325,7 @@ export class CampusRenderer {
 
   /** Bản xem thử: một chuyến xe ghé cổng, số là giây đã trôi. */
   private guestBus: number | null = null;
+  private trialAt = 0;
   private watch(seed: number, site: NonNullable<ReturnType<typeof siteById>>): void {
     const levels = this.cells.map((c) => ({ id: c.key, level: c.what.kind === 'room' ? 1 : 'level' in c.what ? c.what.level : 0, rect: c.rect }));
     if (stage.granted('nang_cap')) { const cam = this.camera, at = (r: Box) => Math.hypot(r.x + r.w / 2 - cam.x - cam.viewWidth / 2, r.y + r.h / 2 - cam.y - cam.viewHeight / 2), near = [...levels].sort((a, b) => at(a.rect) - at(b.rect))[0]; if (near) stage.celebrate(near.id, near.rect); }
@@ -361,4 +378,12 @@ export function drawCampusPreview(canvas: HTMLCanvasElement, face: CampusFace, n
   drawFixtures(ctx, art.fixtures, { x: 0, y: 0 }, name, 0, false);
   if (night) { ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = 'rgba(24,30,78,.58)'; ctx.fillRect(0, 0, 256, 196); ctx.globalCompositeOperation = 'source-over'; roomLamps(ctx, [{ art, x: 0, y: 0 }], 1); }
   drawSignTexts(ctx, (art.texts ?? []).map((t) => wallText(t, 0, 0)), 2, 0, 0);
+}
+/** Vẽ sân chơi hoặc khu phơi đồ để xem thử, không cần mở cảnh khu Ký túc xá. */
+export function drawYardPreview(canvas: HTMLCanvasElement, id: 'san' | 'phoi_do', level: number): void {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.imageSmoothingEnabled = false; ctx.setTransform(2, 0, 0, 2, 0, 0); ctx.fillStyle = '#a9cf8a'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (id === 'san') { stamp(ctx, asset(`ktx/san_${level}`, () => paintDormCourt(level)), 0, 50 + GEAR_TOP); stamp(ctx, asset(`ktx/san_do_${level}`, () => paintCourtGear(level)), 0, 0); }
+  else { stamp(ctx, asset(`ktx/phoi_khung_${level}`, () => paintDryingYard(level, 'khung')), 0, 0); stamp(ctx, asset(`ktx/phoi_do_${level}`, () => paintDryingYard(level, 'do')), 0, 0); }
 }
