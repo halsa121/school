@@ -97,24 +97,6 @@ function cleaning(px: Px, level: number): void {
   if (level >= 2) K.bucket(px, 270, FL + 6, R.blue);
 }
 
-/** Cửa lớp ở vách trái: ô kính phía trên, biển tên lớp. */
-function door(px: Px, w: number, level: number): void {
-  const wood: Ramp = level === 1 ? R.woodDark : level < 6 ? R.green : level < 8 ? R.woodPale : OAK;
-  // Khung, cánh, ô kính và ô gỗ đều bo góc, dựng thẳng trên mặt tường nghiêng.
-  const inset = (a: number, b: number, W: number, H: number, r: number) => { const x = Math.min(a, W - a), y = Math.min(b, H - b); return x < r && y < r ? r - Math.hypot(r - x, r - y) : Math.min(x, y); };
-  F.onSide(px, w, 'left', 0.22, 0.82, 0, 80, (a, b, W, H) => {
-    const e = b > H - 3 ? Math.min(a, W - a) : inset(a, b, W, H, 2.4);
-    if (e < 0) return null;
-    if (e < 0.6) return mixHex(wood[3] as Hex, 0x4a3438, 0.45);
-    if (e < 2) return (a > W - 2.2 || b < 2 ? mixHex(wood[0] as Hex, 0xffffff, 0.2) : wood[2]) as Hex;
-    const pane = inset(a - 3.6, b - 8, W - 7.2, 29, 1.8), low = inset(a - 3.6, b - 45, W - 7.2, H - 51, 1.8);
-    if (pane >= 0) return pane < 0.6 ? (wood[3] as Hex) : (a * 2 + b) % 21 < 4 ? 0xf6fcfd : (R.glass[0] as Hex);
-    if (low >= 0) return low < 0.7 ? (wood[2] as Hex) : mixHex(wood[0] as Hex, wood[1] as Hex, 0.4);
-    return Math.abs(a - 2.8) < 0.7 && Math.abs(b - 42) < 2.6 ? R.gold[1] : (wood[1] as Hex);
-  });
-  F.onSide(px, w, 'left', 0.33, 0.71, 84, 93, (a, b, W, H) => { const e = inset(a, b, W, H, 1.6); return e < 0 ? null : e < 0.6 ? 0x3a5f86 : Math.abs(b - H / 2) < 1 && Math.min(a, W - a) > 1.8 ? 0xffffff : 0x6b9fd0; });
-}
-
 /** Bàn giáo viên: sổ đầu bài mở, bút đỏ; thêm khăn trải, lọ hoa, rồi máy tính xách tay. */
 function teacherDesk(px: Px, level: number): void {
   const wood: Ramp = level < 3 ? R.woodDark : level < 8 ? R.woodPale : OAK;
@@ -136,20 +118,12 @@ function podium(px: Px, level: number): void {
 /** Đồ để cuối lớp, sát mép dưới: bó giấy vụn, chiếu cuộn, ô và túi bỏ quên. */
 function backCorner(px: Px, level: number, w: number): void {
   // Bó giấy vụn gom cho đợt kế hoạch nhỏ.
-  for (let k = 0; k < 4; k++) px.box(w - 27 + (k % 2), FL + 27 - k * 4, 19, 5, [0xfbfaf4, 0xe8dcc0, 0xd9e4ea, 0xf3ecd6][k] as Hex, INK_SOFT); px.rect(w - 19, FL + 14, 2, 18, 0xc0503c); px.rect(w - 27, FL + 22, 19, 1, 0xc0503c);
+  for (let k = 0; k < 4; k++) px.box(w - 42 + (k % 2), FL + 27 - k * 4, 19, 5, [0xfbfaf4, 0xe8dcc0, 0xd9e4ea, 0xf3ecd6][k] as Hex, INK_SOFT); px.rect(w - 34, FL + 14, 2, 18, 0xc0503c); px.rect(w - 42, FL + 22, 19, 1, 0xc0503c); px.tintEllipse(w - 32, FL + 32, 12, 2.4, INK, 0.2);
   // Lớp bán trú có chiếu cuộn xếp chồng.
-  if (level >= 6) for (const [k, c] of [[0, R.blue], [1, R.pinkCloth], [2, R.green]] as const) { const x = w - 36 - (k === 2 ? 5 : k * 10), y = FL + 28 - (k === 2 ? 8 : 0); px.ellipse(x, y, 5, 5, c[1] as Hex, INK); px.ellipse(x, y, 2, 2, c[3] as Hex); }
+  if (level >= 6) for (const [k, c] of [[0, R.blue], [1, R.pinkCloth], [2, R.green]] as const) { const x = w - 51 - (k === 2 ? 5 : k * 10), y = FL + 28 - (k === 2 ? 8 : 0); px.ellipse(x, y, 5, 5, c[1] as Hex, INK); px.ellipse(x, y, 2, 2, c[3] as Hex); }
 }
 
-/** Chậu cây nhỏ đặt trên bậu cửa sổ lá sách. */
-function sill(px: Px, w: number): void {
-  for (const [i, u] of [0.24, 0.48, 0.74].entries()) { const [x, y] = F.wallPoint(w, 'right', u, 27); F.plant(px, Math.round(x) - 1, Math.round(y) + 1, 0.34 + u * 0.1, i % 2 ? R.white : R.brick, 3 + i); }
-}
-
-function windowWall(px: Px, w: number, level: number): void {
-  F.sideWindow(px, w, 'right', 0.12, 0.86, 28, 88, 'tree', level === 3 || level === 4 || level === 5);
-  if (level >= 5) sill(px, w);
-  if (level >= 4) { const curtain: Ramp = level < 8 ? R.leafCool : level < 10 ? [0xf0e2c4, 0xe0cda6, 0xc4ab7e, 0x9a8056, 0x6e5a3c] : OAK; for (const [u0, u1] of [[0.07, 0.22], [0.78, 0.95]] as const) F.drape(px, w, 'right', u0, u1, 22, 95, curtain); }
+function scuffs(px: Px, level: number): void {
   // Vết giày quệt chân tường của những lớp chưa ốp gạch.
   if (level < 4) for (const [x, n] of [[112, 5], [168, 7], [226, 4], [324, 5]] as const) for (let i = 0; i < n; i++) px.tint(x + i * 2, FL - 9 - (i % 3), 0x5a4a40, 0.35);
 }
@@ -184,7 +158,7 @@ function desks(art: RoomArt, level: number): void {
 
 export const phongHoc: Interior = (px, w, level, art, stream) => {
   skin(px, w, level, { dado: R.wallMint, tile: R.floorTan, gloss: R.floorGrey, dark: level === 1, slats: level === 10 ? [[30, 102], [276, 354]] : [[78, 100], [276, 284]] });
-  windowWall(px, w, level); door(px, w, level); podium(px, level);
+  scuffs(px, level); podium(px, level);
   if (level === 10) {
     // Bảng tương tác lớn thay hẳn bảng trượt.
     board(px, level); px.rect(BX - 3, BY - 3.4, BW + 6, 1.2, 0xe9c66a);

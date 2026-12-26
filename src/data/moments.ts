@@ -8,7 +8,7 @@ import type { ToolId } from './activities';
  */
 export type PropId =
   | 'dien_thoai' | 'tai_nghe_day' | 'hop_sua' | 'chong_vo' | 'giay_but' | 'to_giay' | 'phieu_to' | 'tui_bong' | 'co_dai' | 'cuon_bang' | 'binh_nuoc' | 'but_thuoc' | 'gap_giay' | 'vo_ve'
-  | 'xe_dap' | 'chan_khan' | 'ba_lo_mo' | 'vo_roi' | 'co_ve' | 'not_nhac' | 'giay_mau' | 'gia_dien_thoai' | 'but_long' | 'la_bai' | 'ban_co' | 'ao_khoac_cam' | 'de_cuong' | 'tap_de' | 'sap_truyen'
+  | 'xe_dap' | 'ba_lo_mo' | 'vo_roi' | 'co_ve' | 'not_nhac' | 'giay_mau' | 'gia_dien_thoai' | 'but_long' | 'la_bai' | 'ban_co' | 'ao_khoac_cam' | 'de_cuong' | 'tap_de' | 'sap_truyen'
   | 'hinh_bang' | 'xe_khoa' | 'co_tay' | 'luu_but' | 'bong_bay' | 'xe_di' | 'loa_keo' | 'kich_ban' | 'giay_a0' | 'sach_mo' | 'may_tinh';
 
 /** Nơi diễn ra: toạ độ tính từ góc phòng, từ đầu hành lang trước lớp, từ góc sảnh, hoặc toạ độ thật ngoài sân, vỉa hè. */
@@ -96,7 +96,7 @@ const LIST = [
     lines: [['Lệch rồi, sang trái một tí. Trái của tớ cơ!'], ['Hết băng dính rồi, ai chạy đi xin với.', 'Để tớ. Cô nào cũng cho tớ xin cả.']] },
 
   // --- Tình huống bất ngờ, y tế ---
-  { id: 'nam_y_te', name: 'Nằm nghỉ ở phòng y tế', place: 'phong_y_te', when: ['ra_choi', 'trua', 'sang'], at: [[0, 0]], players: [me(172, 166, 'lie', 1, { mood: 'met', tool: 'chan_khan', still: 0 })], lines: [['Cho em nằm thêm năm phút thôi ạ...'], ['Khăn lạnh dễ chịu thật.']] },
+  { id: 'nam_y_te', name: 'Nằm nghỉ ở phòng y tế', place: 'phong_y_te', when: ['ra_choi', 'trua', 'sang'], at: [[0, 0]], players: [me(72, 159, 'lie', 1, { mood: 'met', still: 0 })], lines: [['Cho em nằm thêm năm phút thôi ạ...'], ['Khăn lạnh dễ chịu thật.']] },
   { id: 'bang_goi', name: 'Băng đầu gối trầy', place: 'phong_y_te', when: ['ra_choi', 'trua', 'tan'], at: [[0, 0]], players: [me(156, 182, 'sit_chat', -1, { mood: 'buon' }), me(130, 186, 'squat', 1, { tool: 'cuon_bang', still: 0, hold: [17, -10] })],
     lines: [['Á! Nhẹ tay thôi.', 'Tớ mới mở nắp lọ mà.'], ['Ngã thế mà vẫn cố sút quả nữa.', 'Nhưng mà vào, đúng không?']] },
   { id: 'tru_mua', name: 'Đứng trú mưa dưới hiên', place: 'sanh', when: ['ra_choi', 'trua', 'tan'], needs: 'mua', at: [[120, 182]], players: [me(0, 0, 'idle', 1), me(22, 2, 'hold_up', 1), me(46, 0, 'talk', -1)],

@@ -1,3 +1,4 @@
+import { bareWall } from '../windows';
 import type { RoomLevel } from '../../types';
 import * as F from '../furniture';
 import { mixHex, type Hex, type Px, type Ramp } from '../px';
@@ -33,7 +34,9 @@ export const OAK = [0xdcb489, 0xc99567, 0xa8764c, 0x7f553a, 0x573a29] as const s
 const SMOOTH: Ramp = [0xc6c2b8, 0xb7b2a7, 0xa19c91, 0x837e75, 0x645f59];
 const HONEY: Ramp = [0xe4bd8c, 0xd2a470, 0xb88655, 0x91653f, 0x6b4a31];
 
-export function skin(px: Px, w: number, level: RoomLevel, t: Tone): void {
+/** Vỏ phòng xong cả trần và đèn thì chụp lại mặt tường để lắp ô thoáng. */
+export function skin(px: Px, w: number, level: RoomLevel, t: Tone): void { shellOf(px, w, level, t); bareWall(px); }
+function shellOf(px: Px, w: number, level: RoomLevel, t: Tone): void {
   const wood = t.wood ?? OAK, FL = F.FLOOR_LINE;
   const wall = level === 1 ? (t.bare ?? LIME) : level <= 3 ? (level === 2 && t.bare ? t.bare : PLAIN) : level <= 7 ? (t.wall ?? R.wallCream) : (t.fresh ?? FRESH);
   if (level <= 2) F.roomShell(px, w, wall, level === 1 ? R.cement : SMOOTH, 'cement', level === 1 ? 0.8 : 0);
@@ -54,9 +57,4 @@ export function skin(px: Px, w: number, level: RoomLevel, t: Tone): void {
 }
 /** Điều hòa đặt đúng chỗ luồng gió mát của cảnh tỏa ra. */
 export const cool = (px: Px, w: number, level: number, x = w - 66): void => { if (level >= 6) F.aircon(px, x, 17, 38); };
-/** Cửa sổ vách phải: chớp gỗ cũ, chớp xanh, kính kín gió; rèm từ cấp 4. */
-export function windowAt(px: Px, w: number, level: number, view: 'tree' | 'sky' = 'tree', cloth?: Ramp): void {
-  F.sideWindow(px, w, 'right', 0.14, 0.82, 30, 76, view, level === 1 || level === 3);
-  if (level >= 4) F.curtains(px, w, cloth ?? (level >= 8 ? ([0xf0e2c4, 0xe0cda6, 0xc4ab7e, 0x9a8056, 0x6e5a3c] as Ramp) : R.leafCool));
-}
 export const mixRamp = (a: Ramp, b: Hex, k: number): Ramp => a.map((c) => mixHex(c, b, k));

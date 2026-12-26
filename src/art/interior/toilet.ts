@@ -1,3 +1,4 @@
+import { bareWall } from '../windows';
 import { mixHex, type Hex, type Px, type Ramp } from '../px';
 import { F, FOOT, INK, INK_SOFT, K, OAK, R, pick, type Interior } from './common';
 import { FRESH, LIME, PLAIN, cool } from './skin';
@@ -52,9 +53,7 @@ export const toilet: Interior = (px, w, lv, art, look) => {
   if (lv === 1) for (let i = 0; i < (staff ? 5 : 16); i++) { const x = 28 + i * (staff ? 44 : 13), h = staff ? 3 : 4 + ((i * 7) % 8); px.tintPoly([[x, FL - 5], [x + 11, FL - 5], [x + 8, FL - 5 - h], [x + 3, FL - 5 - h * 0.7]], 0x6b8a55, 0.4); }
   if (lv >= 2) { px.poly([[34, FL + 17], [w - 34, FL + 17], [w - 32, FL + 20], [32, FL + 20]], lv >= 8 ? 0xb9c4cb : 0x8a847a, INK_SOFT); for (let x = 36; x < w - 36; x += 4) px.rect(x, FL + 18, 1.6, 1.6, 0x5c564e); }
   if (lv === 1) F.bareBulb(px, 196, 12); else if (lv <= 5) { F.tubeLight(px, 176, 7, 34); if (lv >= 5) F.tubeLight(px, 60, 7, 34); } else F.ceiling(px, w, lv >= 9 ? 0xffedb8 : null);
-  // Cửa thoáng vách phải: song sắt, nhôm, chớp kính mờ.
-  F.onSide(px, w, 'right', 0.2, 0.78, 46, 82, (a, b, W, H) => { const e = Math.min(a, W - a, b, H - b); return e < 0.7 ? INK_SOFT : e < 2.2 ? (lv >= 4 ? 0xe6edf0 : R.wood[1]) : lv >= 8 ? (b % 5 < 1 ? 0xb9cdd6 : 0xe9f3f6) : lv >= 4 ? (b % 6 < 1.4 ? 0xe6edf0 : 0xcfe8ee) : a % 4 < 1 ? 0x8a7a6a : 0xc4e6f0; });
-  if (staff && lv >= 4) F.drape(px, w, 'right', 0.16, 0.36, 44, 86, lv >= 9 ? R.gold : R.leafCool);
+  bareWall(px);
   const wide = staff ? 44 : 36, n = kind === 'nam' ? 2 : staff ? 2 : 3;
   stalls(px, 31, n, wide, lv, (i) => (kind === 'chung' ? (i ? NU : NAM) : tone));
   const after = 31 + n * wide + 8, wash = kind === 'nam' ? 164 : after + 4, W = w - 34 - wash;

@@ -88,6 +88,19 @@ export const POSE_FRAMES: Record<Pose, { count: number; fps: number }> = {
 };
 
 /** Dấu cộng thêm vào số khung: chớp mắt, liếc nhìn, vén tóc, nhún vai, gió thổi từ sau tới hoặc tạt ngược lại. */
+const QUILT: Record<'lam' | 'hong' | 'ngoc', readonly [Hex, Hex, Hex, Hex]> = { lam: [0x9fc3e0, 0x7fa9ce, 0x6089b2, 0x3a5678], hong: [0xf2bfc6, 0xe39fac, 0xc67d8d, 0x7d4456], ngoc: [0xbfe3d6, 0x9acdbd, 0x76ac9d, 0x456f66] };
+/** Chăn đắp từ vai tới chân: vai và hông gồ lên, xuôi thấp dần về chân; mép trên gập lớp vải trắng, vài nếp gấp mảnh. */
+function quilt(px: Px, floor: number, from: number, to: number, [light, base, dim, line]: readonly [Hex, Hex, Hex, Hex]): void {
+  const long = to - from, rise = (y: number): number => { const u = (y - from) / long; return u < 0.22 ? 17.5 : u < 0.42 ? 17.5 - (u - 0.22) * 15 : u < 0.62 ? 14.5 + (u - 0.42) * 6 : u < 0.9 ? 15.7 - (u - 0.62) * 17 : u < 0.97 ? 12 : 9.5; };
+  px.part(line, (p) => {
+    for (let y = from; y <= to; y++) for (let x = floor; x <= floor + rise(y); x++) {
+      const up = floor + rise(y) - x, fold = y < from + 4;
+      p.rect(x, y, 1, 1, fold ? (up < 2 ? 0xfffdf6 : x < floor + 3 ? 0xd9d3c8 : 0xf3eee4) : up < 2.5 ? light : x < floor + 4 ? dim : base);
+    }
+  });
+  // Nếp gấp chạy từ hông xuống mép chăn.
+  for (const [u, a, b] of [[0.34, 4, 10], [0.55, 5, 12], [0.76, 3, 9]] as const) { const y = Math.round(from + long * u); px.line(floor + a, y + 2, floor + b, y, dim); px.line(floor + a + 1, y + 3, floor + b, y + 1, light); }
+}
 export const POSE_MARK = { chop: 64, lieu: 128, ven: 256, vai: 512, gio_toi: 1024, gio_lui: 2048 } as const;
 
 /** Bàn tay của các tư thế khai báo bằng số: [x, y, độ gập khuỷu] so với cổ; `far` là tay phía xa. */
@@ -406,7 +419,16 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: Mood, pose: 
   const carried = a.bag ? a.bag.worn : daily, room = !sitting || riding;
   const bagId = carried && room && (a.bag !== undefined || has('cap_sach') || has('tui_vai')) ? bagOf(a.bag?.code ?? seed, a.accessories) : null, wear = bagId && BAG_SPECS[bagId].wear, pack = wear === 'lung';
   
-  if (back) {
+  if (pose === 'lie') {
+    // Hình này được đặt nằm ngang, đầu về bên trái: cạnh phải của tranh thành mặt trên, cạnh trái áp xuống đệm.
+    hairBehind(px, a, look.hair, headX, headY, 0, seed); layer('toc_sau');
+    neck(); face(px, look.skin, headX, headY, ex, true, a.gender === 'nu'); layer('mat');
+    hairFront(px, a, look.hair, look.skin, headX, headY, 0, seed); layer('toc');
+    quilt(px, hx - 9, neckY + 2, FOOT_Y - 3, costume.startsWith('ngu') || costume === 'dp_the_duc' || costume.startsWith('th_') ? (a.gender === 'nu' ? QUILT.hong : QUILT.lam) : QUILT.ngoc);
+    // Bàn tay vắt hờ trên mép chăn.
+    px.part(look.skin.line, (p) => p.rect(hx + 1, neckY + 3, 3, 4, (x) => (x > hx + 2 ? look.skin.base : look.skin.shade)));
+    layer('than');
+  } else if (back) {
     drawLegs(); layer('chan');
     farArm();
     nearArm(); layer('tay');

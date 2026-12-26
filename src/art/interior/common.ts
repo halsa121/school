@@ -53,8 +53,6 @@ export function timetable(px: Px, x: number, y: number, w: number, h: number, he
   const cols = Math.floor((w - 8) / 6.5), rows = Math.floor((h - 9) / 4.2), dx = (w - 7) / cols, dy = (h - 9) / rows, tints: Hex[] = [0xf6b3bd, 0xbfe3f0, 0xcfe8a8, 0xfbe08a, 0xd9c7ea, 0xffffff];
   for (let r = 0; r < rows; r++) { px.rect(x + 2.6, y + 7 + r * dy, 1.2, dy - 1.4, 0xb9aeb4); for (let c = 0; c < cols; c++) px.rect(x + 5 + c * dx, y + 7 + r * dy, dx - 1.2, dy - 1.2, tints[(r * 5 + c * 3 + (r >> 1)) % 6] as Hex); }
 }
-/** Chậu cây nhỏ trên bậu cửa sổ vách phải. */
-export function sill(px: Px, w: number, n = 3, pot: Ramp = R.brick, seed = 3): void { for (const [i, u] of [0.24, 0.48, 0.74].slice(0, n).entries()) { const [x, y] = F.wallPoint(w, 'right', u, 30); F.plant(px, Math.round(x) - 1, Math.round(y) + 1, 0.34 + u * 0.1, pot, seed + i); } }
 /** Máy pha cà phê. */
 export function coffee(px: Px, x: number, b: number): void { px.part(INK, (p) => { p.slab(x, b - 15, 14, 15, 2, (_, j) => (j < b - 13.6 ? 0x9aa7b2 : 0x4a5560), undefined, 1, true); }); px.slab(x + 2.5, b - 7.5, 9, 6, 1, 0x2f3a44); K.chip(px, x + 5, b - 5, 4, 4, 0xffffff, 1); px.slab(x + 2.5, b - 12.5, 4, 2.2, 0.8, 0x7fe08e); px.slab(x + 9, b - 12.5, 2.4, 2.4, 1, 0xd43b34); }
 /** Thảm trải sàn trơn, viền sáng. */

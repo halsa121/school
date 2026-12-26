@@ -28,7 +28,7 @@ export const ACT_GROUPS: readonly ActGroup[] = [
     fromGame('xoa_hinh', 'lop', ['bang']), fromGame('vuon_vai', 'lop'), fromGame('gap_giay', 'lop', ['ban']), fromGame('buoc_toc', 'lop'),
   ] },
   { name: 'Bất ngờ, y tế', acts: [
-    own('nam_y_te', 'Nằm phòng y tế, đắp khăn mát', 'lop', [who(0, 0, 'lie', 1, { mood: 'met', tool: 'chan_khan', still: 0 }), who(62, 2, 'idle', -1, { as: 'y_te' })], ['giuong']),
+    own('nam_y_te', 'Nằm phòng y tế, đắp khăn mát', 'lop', [who(0, 0, 'lie', 1, { mood: 'met', still: 0 }), who(62, 2, 'idle', -1, { as: 'y_te' })], ['giuong']),
     own('bang_goi', 'Cô y tế băng đầu gối', 'lop', [who(16, 0, 'sit_chat', -1, { mood: 'buon' }), who(-12, 3, 'squat', 1, { tool: 'cuon_bang', still: 0, hold: [17, -10], as: 'y_te' })]),
     fromGame('tru_mua', 'hanh_lang', ['mua']), fromGame('dong_cua_so', 'lop', ['cua_so', 'mua']), fromGame('tim_sach', 'lop'), fromGame('nhat_vo', 'hanh_lang'),
   ] },

@@ -221,20 +221,18 @@ export function stampSwaying(ctx: CanvasRenderingContext2D, image: HTMLCanvasEle
   flush(picture.height);
 }
 
-const lying = new WeakMap<HTMLCanvasElement, Map<number, HTMLCanvasElement>>();
-/** Hình người nằm: đổi hàng thành cột đúng từng điểm ảnh, làm một lần rồi giữ. `turn` 1: đầu quay sang phải khi xoay xuôi kim đồng hồ, -1: ngược lại. */
-export function lyingOf(sprite: HTMLCanvasElement, turn: 1 | -1): HTMLCanvasElement {
-  const both = lying.get(sprite) ?? new Map<number, HTMLCanvasElement>();
-  lying.set(sprite, both);
-  let out = both.get(turn);
+const lying = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>();
+/** Hình người nằm: đổi hàng thành cột đúng từng điểm ảnh, làm một lần rồi giữ. Đầu luôn ở bên trái, là phía kê gối của mọi giường. */
+export function lyingOf(sprite: HTMLCanvasElement): HTMLCanvasElement {
+  let out = lying.get(sprite);
   if (!out) {
     out = markDensity(document.createElement('canvas'), densityOf(sprite));
     out.width = sprite.height; out.height = sprite.width;
     const ctx = out.getContext('2d') as CanvasRenderingContext2D;
     ctx.imageSmoothingEnabled = false;
-    ctx.setTransform(0, turn, -turn, 0, turn > 0 ? out.width : 0, turn > 0 ? 0 : out.height);
+    ctx.setTransform(0, -1, 1, 0, 0, out.height);
     ctx.drawImage(sprite, 0, 0);
-    both.set(turn, out);
+    lying.set(sprite, out);
   }
   return out;
 }

@@ -110,12 +110,14 @@ export function jug(px: Px, x: number, b: number): void {
 }
 /** Cây nước nóng lạnh. */
 export function cooler(px: Px, x: number, b: number): void {
+  x = F.onFloor(px, x + 8, b, 9) - 8;
   F.shadow(px, x + 8, b, 9, 2.6);
   px.part(INK, (p) => p.slab(x, b - 36, 16, 35, 3, (i, j) => (j < b - 34 ? 0xffffff : i > x + 13 ? 0xd5dde4 : 0xf0f3f5), undefined, 1, true));
   px.part(INK, (p) => { p.slab(x + 2.5, b - 54, 11, 18, 4, (i) => (i < x + 5 ? 0xd9f0fa : 0xa9d6ee), undefined, 1, true); });
   px.slab(x + 3, b - 30, 10, 9, 1.4, 0x5c6b78); chip(px, x + 4, b - 28.5, 2.6, 3, 0xe2553f, 0.8); chip(px, x + 9.4, b - 28.5, 2.6, 3, 0x4a8fc4, 0.8); px.slab(x + 3.5, b - 16, 9, 12, 1.4, null, 0xbcc6d2, 0.6);
 }
 export function purifier(px: Px, x: number, b: number): void {
+  x = F.onFloor(px, x + 8, b, 9) - 8;
   F.shadow(px, x + 8, b, 9, 2.4); px.part(INK, (p) => p.slab(x, b - 32, 16, 31, 4, (i, j) => (j < b - 30 ? 0xffffff : i > x + 13 ? 0xd9dfe4 : 0xf3f5f7), undefined, 1, true));
   for (let k = 0; k < 6; k++) px.slab(x + 3, b - 21 + k * 3, 10, 1.2, 0.6, 0xb6c2cc); px.ellipse(x + 8, b - 26, 2.4, 2.4, 0x8fe0c0); px.slab(x + 7.4, b - 26.6, 1.4, 1.4, 0.7, 0xffffff);
 }
@@ -213,11 +215,6 @@ export function digits(px: Px, x: number, y: number, w: number, h: number, c: He
 export function hangRail(px: Px, x: number, y: number, w: number, coats: readonly Ramp[], long = 22): void { px.part(INK, (p) => p.slab(x, y, w, 3, 1.4, R.wood[1])); coats.forEach((c, i) => { const cx = x + ((i + 0.5) * w) / coats.length; px.part(INK, (p) => p.poly(roundCorners([[cx - 3.5, y + 5], [cx + 3.5, y + 5], [cx + 5.5, y + long], [cx - 5.5, y + long]], 1.6), (a) => (a < cx - 1.6 ? up(c[0] as Hex, 0.2) : (c[1] as Hex)))); px.rect(cx, y + 6, 0.6, long - 8, c[2] as Hex); }); }
 export function loud(px: Px, x: number, y: number): void { px.part(INK, (p) => p.slab(x, y, 22, 13, 2, lid(0x8d857e, y), undefined, 1, true)); for (let i = 0; i < 7; i++) for (let j = 0; j < 3; j++) px.slab(x + 3.4 + i * 2.2, y + 3.4 + j * 2.4, 1.2, 1.2, 0.6, 0x5c5550); }
 export function camera(px: Px, x: number, y: number): void { px.part(INK_SOFT, (p) => { p.slab(x + 4, y - 3, 2, 4, 0.8, R.metal[1]); p.slab(x, y, 12, 6, 2.4, 0xffffff); p.ellipse(x + 12, y + 3, 2, 2, R.plastic[0]); }); px.speck(x + 12, y + 2.5, 0xee6b5b); }
-/** Cửa ra vào ở vách trái, khớp với kiểu phòng. */
-export function sideDoor(px: Px, w: number, ramp: Ramp, glass = true): void {
-  F.onSide(px, w, 'left', 0.2, 0.84, 0, 82, (a, b, W, H) => { const e = b > H - 2 ? Math.min(a, W - a) : Math.min(a, W - a, b); if (e < 0.6) return mixHex(ramp[3] as Hex, INK, 0.35); if (e < 2) return up(ramp[1] as Hex, 0.2); const p = Math.min(a - 4, W - 4 - a, b - 9, 40 - b); if (p >= 0) return !glass ? (p < 0.7 ? (ramp[2] as Hex) : (ramp[0] as Hex)) : p < 0.6 ? (ramp[3] as Hex) : (a * 2 + b) % 21 < 4 ? 0xf6fcfd : 0xcfe8ee; const q = Math.min(a - 4, W - 4 - a, b - 47, H - 7 - b); if (q >= 0) return q < 0.7 ? (ramp[2] as Hex) : mixHex(ramp[0] as Hex, ramp[1] as Hex, 0.4); return Math.abs(a - 3) < 0.8 && Math.abs(b - 44) < 2.4 ? R.gold[1] : (ramp[1] as Hex); });
-}
-
 // --- Đèn ---------------------------------------------------------------------
 
 /** Đèn ray hoặc đèn rọi: thanh mảnh và các đầu đèn, mỗi đầu một vệt sáng ba bậc phẳng. */

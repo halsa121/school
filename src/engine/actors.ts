@@ -567,7 +567,7 @@ export class ActorSystem {
     for (const post of posts) {
       this.crewPosts.set(post.id, post);
       let actor = known.get(post.id);
-      const { id, job: _job, gear: _gear, cut: _cut, ...rest } = post, place: Placement = rest, fresh = !actor;
+      const { id, job: _job, gear: _gear, ...rest } = post, place: Placement = rest, fresh = !actor;
       if (!actor) { actor = { ...AWAY, personId: id, kind: 'nhan_vien', facing: 1, pose: 'idle', costume: null, animTime: hashId(id, 159) * 5, expression: 'binh_thuong', bubble: null, route: [], destination: null, delay: 0, pace: 1, timer: 0, frame: null, vehicle: null, aboard: null, waitFor: null, buying: null, snack: null, dining: false, prop: null, stool: false, sign: null, task: null, bag: false, stowed: null, load: null, loadCount: 0, rush: false, shown: 1, order: null }; this.crew.push(actor); }
       const same = actor.destination !== null && actor.destination.x === place.x && actor.destination.y === place.y && actor.destination.zone === place.zone;
       actor.destination = place;

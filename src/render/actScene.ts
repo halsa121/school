@@ -110,7 +110,7 @@ export class ActScene {
     if (seated && !act.with.includes('ghe_da')) this.put(ctx, asset('dong_tac/ghe', () => paintStool(1)), x - STOOL.w / 2, y - STOOL.h + 3);
     if (!seated && !lying) { ctx.fillStyle = 'rgba(37,42,64,.24)'; pixelDisc(ctx, Math.round(x) + 1, y, 14 - stance.rise, 4); }
     const body = characterSprite(look, costume, p.mood ?? 'binh_thuong', stance.pose, stance.frame);
-    if (lying) this.put(ctx, lyingOf(body, 1), x + FOOT_Y - heightOf(body), at - 2 - MID_X);
+    if (lying) { const flat = lyingOf(body); this.put(ctx, flat, x - FOOT_Y + 16, at - 2 - heightOf(flat) + MID_X); }
     else this.put(ctx, body, facing > 0 ? stance.x - MID_X : stance.x - (widthOf(body) - MID_X), stance.y - FOOT_Y, facing < 0);
     if (p.tool && !under) this.tool(ctx, p, p.tool, x, at, facing, grown);
     if (p.snack) {

@@ -47,7 +47,7 @@ describe('hiện tượng thời tiết', () => {
     for (const region of REGIONS) for (const date of days.filter((_, i) => i % 9 === 0)) for (let minute = 390; minute < 1200; minute += 45) {
       const weather = weatherOn(9, region, date), air = { weather, now: phenomenaOn(9, region, date, minute), minute, month: Number(date.slice(5, 7)), time: minute * 1.37, view, building, night: 0, wind };
       drawGroundAir(pen, air); drawFootprints(pen, air, [690], 5); drawFrontAir(pen, air); drawTermites(pen, air, hallLamps([690], 5)); drawLongShadow(pen, air, 100, 600); drawUmbrellaDrops(pen, air, 640, 600, minute);
-      drawRoomAir(pen, air, { ...room, level: (minute % 4 ? 8 : 3) }, { x: 880, y: 100, w: 384, h: 160 }, 5);
+      drawRoomAir(pen, air, { ...room, level: (minute % 4 ? 8 : 3) }, { x: 880, y: 100, w: 384, h: 160 }, 5, [{ x: 35, y: 15, w: 27, h: 14 }, { x: 322, y: 15, w: 27, h: 14 }]);
       if (depth !== 0) throw new Error(`thiếu restore: ${region} ${date} ${minute}`);
     }
     expect(calls).toBeGreaterThan(10000);

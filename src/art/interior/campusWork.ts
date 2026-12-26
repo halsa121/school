@@ -1,9 +1,10 @@
+import { bareWall } from '../windows';
 import { mixHex, type Hex, type Px, type Ramp } from '../px';
 import { prop } from '../rooms';
-import { F, FOOT, INK, INK_SOFT, K, OAK, PAL_NAVY, R, air, coffee, desk, greens, pick, sideChair, sill, timber, type Interior } from './common';
+import { F, FOOT, INK, INK_SOFT, K, OAK, PAL_NAVY, R, air, coffee, desk, greens, pick, sideChair, timber, type Interior } from './common';
 import { washer } from './dorm';
 import { bed } from './service';
-import { skin, windowAt } from './skin';
+import { skin } from './skin';
 
 /** Ba khu phục vụ của Ký túc xá: giặt ủi, tạp hóa, phòng trực kiêm y tế đêm. Chỗ người đứng ngồi giữ nguyên. */
 const FL = F.FLOOR_LINE, BRASS: Hex = 0xd9ae4e;
@@ -20,8 +21,9 @@ function topLoader(px: Px, x: number, b: number, lit: Hex): void {
 function basket(px: Px, x: number, b: number, c: Hex, pile: Hex): void { px.part(INK_SOFT, (p) => p.ellipse(x + 7, b - 9, 6, 3.4, pile)); px.part(INK, (p) => { p.poly([[x, b - 9], [x + 14, b - 9], [x + 12.4, b], [x + 1.6, b]], (i, j) => ((Math.floor(i / 2) + Math.floor(j / 2)) % 2 ? c : mixHex(c, 0xffffff, 0.3))); p.slab(x - 1, b - 10.4, 16, 2.4, 1.2, mixHex(c, 0xffffff, 0.4)); }); }
 const bottles = (p: Px, X: number, B: number, W: number, _h: number, r: number): void => { for (let i = 0; 3 + i * 7 < W - 5; i++) { const c = SOAPS[(i * 2 + r) % 5] as Hex, x = X + 2 + i * 7; K.chip(p, x, B - 8, 5, 8, c, 1.4); p.slab(x + 1.4, B - 10, 2.2, 2.4, 0.7, 0xfffdf6); p.rect(x + 1, B - 5, 3, 2, 0xfffdf6); } };
 export const giatUi: Interior = (px, w, lv, art) => {
-  skin(px, w, lv, { dado: R.wallBlue, tile: R.floorTeal, gloss: R.floorTeal, slats: [[30, 48], [208, 226]] }); windowAt(px, w, lv, 'sky');
+  skin(px, w, lv, { dado: R.wallBlue, tile: R.floorTeal, gloss: R.floorTeal, slats: [[30, 48], [208, 226]] });
   if (lv >= 3 && lv < 8) F.ceramic(px, w, 6, lv >= 4 ? 118 : 60, (c, r) => (lv >= 4 && r === 6 ? 0xb9d9e6 : (c * 3 + r * 5) % 13 === 0 ? 0xd9ebf0 : 0xf3f8f8), 0xc9dde4, 10);
+  bareWall(px);
   if (lv >= 8) px.slab(48, 48, 160, FL - 53, 1, F.brickwork(48, 48, 12, 6, lv === 10 ? 0xe6dcc6 : 0xd5dcdc, () => (lv === 10 ? 0xf8f0de : 0xf6f8f6)), undefined, 1, true);
   if (lv >= 8) px.rect(48, 47, 160, 1.2, lv === 10 ? BRASS : 0xb9c4cb);
   const machines = pick(lv, [[1, 0], [3, 2], [4, 4], [10, 5]] as const), step = lv === 10 ? 31 : 32, x0 = lv === 10 ? 50 : machines === 2 ? 60 : 54;
@@ -51,7 +53,7 @@ export const giatUi: Interior = (px, w, lv, art) => {
   if (lv >= 7) desk(art, 26, 184, 50, lv === 10 ? R.white : lv >= 8 ? OAK : R.woodPale, (p, t) => { for (const [d, c] of [[3, 0x9ccbee], [15, 0xfffdf6], [27, 0xf9c3cd]] as const) for (let k = 0; k < 3; k++) K.chip(p, 26 + d, t - 4 - k * 3, 10, 3.4, k === 1 ? 0xfffdf6 : c, 1.2); if (lv === 10) { p.rect(27, t + 2, 48, 1, BRASS); p.rect(28, t + 12, 46, 1.4, 0xfff1c4); } }, { solid: lv === 10, h: 22, d: 9 });
   if (lv >= 7) for (const [i, c] of [0xe2553f, 0x5b9fd0, 0xf6cf6b].entries()) prop(art, 8 - i, 146 + i * 14, 18, 16, 158 + i * 14, (p) => basket(p, 9 - i * 1.4, 160 + i * 14, c as Hex, [0xf2a3bd, 0x9ccbee, 0xfffdf6][i] as Hex));
   if (lv >= 8) { prop(art, 208, 150, 44, 44, 191, (p) => { p.part(INK, (q) => { q.line(218, 172, 236, 192, 0x8d97a0, 1.6); q.line(238, 172, 220, 192, 0x8d97a0, 1.6); q.poly([[212, 170], [240, 170], [247, 172.6], [240, 175], [212, 175]], lv === 10 ? 0xdcc09a : 0x9cc9c0); }); p.part(INK, (q) => q.poly([[222, 169.6], [234, 169.6], [231, 163], [224, 163]], 0x5b9fd0)); p.slab(224, 160, 7, 2.4, 1.2, 0x3a4550); }); K.steam(art, 230, 158); }
-  if (lv >= 4 && lv < 8) sill(px, w, 2); if (lv === 10) { F.plant(px, 236, FL + 26, 0.8, R.gold, 5); K.purifier(px, 6, FL + 26); } else greens(px, w, lv, 8, false);
+  if (lv === 10) { F.plant(px, 236, FL + 26, 0.8, R.gold, 5); K.purifier(px, 6, FL + 26); } else greens(px, w, lv, 8, false);
 };
 
 // --- Tạp hóa ---------------------------------------------------------------------
@@ -63,7 +65,6 @@ const goods = (p: Px, X: number, B: number, W: number, H: number, r: number): vo
 };
 export const tapHoa: Interior = (px, w, lv, art) => {
   skin(px, w, lv, { dado: BUTTER, tile: R.floorTan, gloss: R.floorGrey, slats: [[30, 40], [196, 226]] });
-  if (lv >= 6) { windowAt(px, w, lv, 'tree'); K.sideDoor(px, w, lv === 10 ? R.gold : lv >= 8 ? OAK : R.metal, true); } else windowAt(px, w, lv);
   // Kệ hàng sau quầy.
   const top = pick(lv, [[1, 0], [2, 44], [4, 62], [8, 76]] as const), wood = timber(lv);
   if (lv === 1) { px.part(INK, (p) => { for (const y of [66, 88]) p.slab(40, y, 78, 3, 1.4, R.woodDark[1]); }); goods(px, 42, 66, 74, 14, 0); K.jars(px, 44, 88, [0xe2553f, 0xfbd266, 0x8fc97a, 0xf2a3bd, 0x9ccbee], 9, 9); }
@@ -101,7 +102,7 @@ export const tapHoa: Interior = (px, w, lv, art) => {
   }
   if (lv === 8 || lv === 9) prop(art, 128, 136, 50, 40, 160, (p) => { p.part(INK, (q) => { q.slab(152, 142, 30, 21, 3, (_, j) => (j < 152 ? 0xffffff : 0x9ccbee), undefined, 1, true); q.slab(151, 138, 32, 6, 2, 0xdff2f7); }); F.star(p, 167, 154, 3.4, 0xffffff); });
   if (lv === 10) { coffee(px, 142, FOOT - 2); }
-  if (lv === 4 || lv === 5) sill(px, w, 2); greens(px, w, lv, 9, false);
+  greens(px, w, lv, 9, false);
 };
 
 // --- Phòng trực và y tế đêm --------------------------------------------------------
@@ -114,7 +115,7 @@ function keys(px: Px, x: number, y: number, w: number, h: number, lv: number): v
 }
 const cross = (px: Px, x: number, y: number, s: number): void => { px.rect(x + s / 3, y, s / 3, s, 0xd43b34); px.rect(x, y + s / 3, s, s / 3, 0xd43b34); };
 export const phongTruc: Interior = (px, w, lv, art) => {
-  skin(px, w, lv, { dado: R.wallMint, tile: R.floorTeal, gloss: R.floorTeal, slats: [[30, 122]] }); windowAt(px, w, lv, 'tree', lv >= 4 && lv < 8 ? R.steelBlue : undefined);
+  skin(px, w, lv, { dado: R.wallMint, tile: R.floorTeal, gloss: R.floorTeal, slats: [[30, 122]] });
   // Nửa trái: trực quản nhiệm.
   keys(px, 36, 38, 44, 28, lv);
   if (lv >= 2) { K.clock(px, 92, 46, 7); px.slab(86, 56, 12, 4, 1, 0x3a4550); for (const [x, c] of [[87.4, 0xff7a5a], [89.6, 0xff7a5a], [93, 0xff7a5a], [95.2, 0xff7a5a]] as const) px.rect(x, 57, 1.4, 2, c); }
@@ -145,5 +146,5 @@ export const phongTruc: Interior = (px, w, lv, art) => {
     if (lv >= 4) K.lcd(p, 84, t - 5, 18, 12, lv >= 9); if (lv >= 5) { p.part(INK, (q) => { q.slab(58, t - 8, 5, 8, 1.4, 0x3a4550); q.slab(61, t - 13, 1.4, 6, 0.6, 0x3a4550); }); p.rect(59.4, t - 6, 2.2, 1.6, 0x8fd6a0); } else K.chip(p, 60, t - 5, 6, 5, 0xe2553f, 1.4);
   }, { solid: true, h: 18, d: 8, tall: 22, baseline: 194 });
   if (lv >= 5) K.camera(px, 28, 20); if (lv === 10) { px.tintEllipse(182, 40, 40, 18, 0xffe2a0, 0.25); K.purifier(px, 240, FL + 24); }
-  if (lv >= 4 && lv < 8) sill(px, w, 1); greens(px, w, lv, 8, false);
+  greens(px, w, lv, 8, false);
 };

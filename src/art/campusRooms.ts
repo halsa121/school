@@ -2,7 +2,7 @@ import type { DormRank, HallId, RoomLevel } from '../types';
 import * as F from './furniture';
 import { finePx, hash2, mixHex, type Px } from './px';
 import { phongTam, sinhHoat, tuHoc } from './interior/campusHalls';
-import { DORMS, type Who } from './interior/dorm';
+import { bedding, DORMS, type Who } from './interior/dorm';
 import { giatUi, phongTruc, tapHoa } from './interior/campusWork';
 import type { Interior } from './interior/common';
 import { nhaAn } from './interior/service';
@@ -27,6 +27,11 @@ export function paintCampusRoom(face: CampusFace): RoomArt {
   if (face.kind === 'room') DORMS[face.rank](art.base, CAMPUS_ROOM_W, art, face.who ?? '');
   else if (face.kind === 'empty') trong(art.base, CAMPUS_ROOM_W, art);
   else { const level = Math.max(1, Math.min(10, face.level)) as RoomLevel; (face.kind === 'bath' ? phongTam : HALL_ART[face.id])(art.base, CAMPUS_ROOM_W, level, art, face.kind === 'bath' ? (face.who ?? '') : ''); }
-  return finishRoom(art, CAMPUS_ROOM_W);
+  const done = finishRoom(art, CAMPUS_ROOM_W, face.kind === 'room' ? 5 : face.kind === 'empty' ? 1 : face.level);
+  // Sau giờ giới nghiêm, phòng ở buông rèm ngắn che ô thoáng.
+  if (face.kind === 'room') for (const { x, y, w, h } of done.panes ?? []) prop(done, x - 3, y - 2, w + 6, h + 6, 1, (p) => F.hangCloth(p, x - 1, y - 1, w + 2, h + 3, bedding(face.who ?? ''), 4));
+  for (const p of done.props) if (p.baseline === 1 && !p.when) p.when = 'dem';
+  done.props.sort((a, b) => a.baseline - b.baseline);
+  return done;
 }
 export const campusFaceKey = (f: CampusFace): string => (f.kind === 'room' ? `phong_${f.rank}_${f.who || 'trong'}` : f.kind === 'bath' ? `tam_${f.level}_${f.who || 'chung'}` : f.kind === 'hall' ? `${f.id}_${f.level}` : 'trong');

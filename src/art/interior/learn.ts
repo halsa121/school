@@ -1,7 +1,8 @@
+import { bareWall } from '../windows';
 import { hash2, mixHex, roundCorners, type Hex, type Px, type Ramp } from '../px';
 import { prop } from '../rooms';
-import { F, FOOT, INK, INK_SOFT, K, OAK, PAL_NAVY, R, air, desk, divider, greens, pick, sill, timber, type Interior } from './common';
-import { skin, windowAt } from './skin';
+import { F, FOOT, INK, INK_SOFT, K, OAK, PAL_NAVY, R, air, desk, divider, greens, pick, timber, type Interior } from './common';
+import { skin } from './skin';
 
 const FL = F.FLOOR_LINE, BRASS: Hex = 0xd9ae4e;
 /** Mặt bàn thí nghiệm xám than chịu nhiệt. */
@@ -23,7 +24,7 @@ export function slideScreen(px: Px, x: number, y: number, w: number, h: number):
 
 export const tinHoc: Interior = (px, w, lv, art) => {
   skin(px, w, lv, { dado: R.steelBlue, tile: R.floorGrey, gloss: R.floorGrey, wall: lv >= 4 ? R.wallCream : undefined, slats: [[96, 112], [272, 288]] });
-  windowAt(px, w, lv, 'sky', lv >= 8 ? undefined : R.blue); if (lv === 3) F.drape(px, w, 'right', 0.02, 0.4, 19, 84, R.wallBlue); K.sideDoor(px, w, pick<Ramp>(lv, [[1, R.woodDark], [3, R.green], [6, R.woodPale], [8, OAK]]));
+ 
   // Tường: bảng trắng nhỏ, bảng lớn, màn chiếu, màn tương tác.
   if (lv === 1) { K.board(px, 146, 44, 70, 32, 'den'); K.notes(px, 151, 50, 44, 4, 0xe6ebe4, 3, 6); } else if (lv < 4) { K.board(px, 156, 42, 62, 32, 'trang'); K.notes(px, 161, 47, 42, 4, 0x3d7eb8, 3, 6); }
   else if (lv < 9) { K.board(px, 118, 38, 148, 42, lv < 6 ? 'xanh' : 'trang'); K.notes(px, 126, 45, 60, 5, lv < 6 ? 0xf1f7ee : 0x3d7eb8, 3, 7); if (lv >= 7) slideScreen(px, 186, 34, 72, 42); } else { K.board(px, 118, 36, 148, 46, 'cam_ung'); K.bar(px, 126, 43, 50, 2.4, 0x3d7eb8); for (let i = 0; i < 4; i++) { K.bar(px, 126 + (i % 2) * 6, 51 + i * 6, 44 - i * 4, 1.8, [0xd96b6b, 0x5f9a6a, 0xe0a63a, 0x7a6bb0][i] as Hex); } K.chip(px, 206, 46, 22, 14, 0xffffff, 1.6); K.chip(px, 234, 62, 22, 12, 0xfbe08a, 1.6); px.line(228, 56, 236, 63, 0x5c6b78, 0.8); }
@@ -57,7 +58,8 @@ export const tinHoc: Interior = (px, w, lv, art) => {
 
 export const thiNghiem: Interior = (px, w, lv, art) => {
   skin(px, w, lv, { dado: lv >= 6 ? R.steelBlue : R.wallMint, tile: R.floorTeal, gloss: R.floorGrey, slats: [[30, 46], [160, 184]] });
-  windowAt(px, w, lv); if (lv === 8) F.ceramic(px, w, 6, 40, (c, r) => ((c + r) % 6 ? 0xf5f7f6 : 0xd9e8ec), 0xc9d6da, 11);
+  if (lv === 8) F.ceramic(px, w, 6, 40, (c, r) => ((c + r) % 6 ? 0xf5f7f6 : 0xd9e8ec), 0xc9d6da, 11);
+  bareWall(px);
   // Bảng, Bảng tuần hoàn.
   if (lv < 9) { K.board(px, 92, 40, 66, 32, lv < 4 ? 'den' : 'xanh'); K.notes(px, 97, 46, 44, 4, 0xf1f7ee, 5, 6); if (lv === 7 || lv === 8) slideScreen(px, 112, 37, 44, 34); } else { K.board(px, 92, 36, 66, 36, 'cam_ung'); px.ring(112, 54, 9, 4, 0.7, 0x3d7eb8); px.ring(112, 54, 4, 9, 0.7, 0xd96b6b); px.ellipse(112, 54, 2, 2, 0xf2c152); K.bar(px, 128, 44, 24, 2, 0x3d7eb8); for (let i = 0; i < 4; i++) K.bar(px, 128, 50 + i * 4, 22 - i * 3, 1.2, 0x7ea6cc); px.part(INK, (p) => p.slab(123.4, 34, 3, 40, 1, R.metal[0])); }
   if (lv >= 3) periodic(px, 164, lv >= 6 ? 34 : 38, 60, 32, lv === 10 ? R.gold : R.wood); if (lv >= 5) K.frame(px, 64, 40, 22, 26, 'chu', R.wood, 1);
@@ -88,13 +90,13 @@ export const thiNghiem: Interior = (px, w, lv, art) => {
     plate(p, x, t, 38, 9); if (lv < 4) { if (i) { tubes(p, x + 4, t - 1, 3); beaker(p, x + 24, t - 1, 0xf9e2a0); } else { flask(p, x + 9, t - 1, 0x9ccbee); K.openBook(p, x + 18, t - 1); } } else { if (i) { microscope(p, x + 4, t - 1); if (lv >= 8) K.lcd(p, x + 17, t - 1, 18, 12, true); else burner(p, x + 28, t - 1); } else { bulbKit(p, x + 3, t - 1); if (lv >= 8) microscope(p, x + 22, t - 1); else flask(p, x + 28, t - 1, 0xc4e4b8); } }
     if (lv >= 6) { p.slab(x + 4, t + 8, 7, 5, 1, 0xfffdf8, INK_SOFT, 0.5); p.rect(x + 5.6, t + 9.6, 1, 1.8, 0x3a4550); p.rect(x + 8.4, t + 9.6, 1, 1.8, 0x3a4550); }
   }, { solid: lv >= 4, h: 21, d: 9, tall: 24 });
-  if (lv === 10) K.sign(px, art, 100, 75, 36, 9, 'GÓC KHKT', 0xfffaf0, 0x34557c, BRASS); if (lv >= 5) sill(px, w, 2, R.white, 5);
+  if (lv === 10) K.sign(px, art, 100, 75, 36, 9, 'GÓC KHKT', 0xfffaf0, 0x34557c, BRASS);
 };
 
 const TEAM: readonly (readonly [number, readonly number[]])[] = [[142, [71, 98, 125, 152]], [142, [233, 260, 287, 314]], [167, [62, 91, 119, 148]], [167, [236, 265, 293, 322]], [192, [54, 84, 114, 144]], [192, [240, 270, 300, 330]]];
 export const doiTuyen: Interior = (px, w, lv, art) => {
   skin(px, w, lv, { dado: R.wallBlue, tile: R.floorTan, gloss: R.floorGrey, bare: R.wallCream, slats: [[30, 74], [310, 354]] });
-  windowAt(px, w, lv, 'sky');
+ 
   if (lv < 4) { K.board(px, 118, 40, 148, 42, 'xanh'); K.notes(px, 128, 47, 78, 5, 0xf1f7ee, 6, 7); px.path([[236, 74], [248, 48], [260, 74]], 0xf1f7ee, 0.6, true); }
   else if (lv < 9) { K.board(px, 92, 40, 98, 42, 'xanh'); K.board(px, 196, 40, 98, 42, 'xanh'); K.notes(px, 100, 47, 66, 5, 0xf1f7ee, 6, 7); K.notes(px, 204, 47, 42, 4, 0xfbe9b0, 3, 7); px.path([[262, 74], [274, 48], [286, 74]], 0xf1f7ee, 0.6, true); if (lv === 7 || lv === 8) slideScreen(px, 206, 36, 78, 42); }
   else { K.board(px, 92, 38, 98, 46, 'cam_ung'); K.board(px, 196, 38, 98, 46, lv === 10 ? 'cam_ung' : 'xanh'); K.notes(px, 100, 46, 60, 5, 0x3d7eb8, 6, 7); K.notes(px, 204, 46, 60, 5, lv === 10 ? 0xd96b6b : 0xf1f7ee, 3, 7); }
@@ -128,7 +130,8 @@ export const doiTuyen: Interior = (px, w, lv, art) => {
 export const xuong: Interior = (px, w, lv, art) => {
   const GREY: Ramp = [0xc9c9c6, 0xb9b9b5, 0xa3a39f, 0x82827e, 0x62625f];
   skin(px, w, lv, { dado: R.metal, tile: GREY, gloss: R.floorGrey, bare: GREY, top: { ramp: R.floorGrey, kind: 'marble' }, wood: OAK, slats: [[30, 40], [306, 354]] });
-  windowAt(px, w, lv, 'sky', lv >= 8 ? undefined : R.steelBlue); if (lv >= 8) F.ceramic(px, w, 6, 42, (c, r) => ((c + r) % 7 ? 0xeef2f2 : 0xc9dbe2), 0xc3cfd3, 12);
+  if (lv >= 8) F.ceramic(px, w, 6, 42, (c, r) => ((c + r) % 7 ? 0xeef2f2 : 0xc9dbe2), 0xc3cfd3, 12);
+  bareWall(px);
   // Bảng treo dụng cụ, bảng nguyên lý, kệ máy.
   const peg = lv >= 2; px.part(INK, (p) => p.slab(40, 44, 74, 40, 2, (lv >= 10 ? PAL_NAVY : peg ? R.wood : R.woodDark)[1] as Hex)); px.slab(42, 46, 70, 36, 1, lv >= 10 ? 0xdfe6ea : peg ? 0xf0d9b0 : 0xb98a5c); if (peg) for (let j = 0; j < 6; j++) for (let i = 0; i < 12; i++) px.slab(45 + i * 5.6, 49 + j * 5.8, 1, 1, 0.5, lv >= 10 ? 0xa9b4bc : 0xc9a470);
   px.part(INK, (p) => { p.line(49, 54, 49, 70, R.wood[2], 2); p.slab(45, 50, 9, 4.4, 1.2, 0x8d97a0); p.line(62, 62, 62, 76, 0xd43b34, 2.4); p.line(62, 50, 62, 62, 0xc9d3da, 1.2); p.line(71, 62, 71, 76, 0xf2c152, 2.4); p.line(71, 50, 71, 62, 0xc9d3da, 1.2); p.curve([[79, 52], [82, 60], [80, 76]], 0x3d7eb8, 1.8); p.curve([[86, 52], [83, 60], [85, 76]], 0x3d7eb8, 1.8); p.poly([[92, 52], [108, 52], [106, 57], [93, 57]], 0xc9d3da); p.slab(92, 57, 7, 6, 1.6, R.wood[1]); p.slab(98, 68, 12, 3, 1.4, 0x9aa7b2); p.ellipse(98, 69.4, 2.8, 2.8, 0x9aa7b2); });

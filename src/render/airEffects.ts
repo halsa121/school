@@ -1,5 +1,6 @@
-import { FLOOR_LINE, wallQuad } from '../art/furniture';
+import { FLOOR_LINE } from '../art/furniture';
 import { hash2 } from '../art/px';
+import type { Pane } from '../art/windows';
 import type { Phenomena } from '../engine/phenomena';
 import { isRaining, type Weather } from '../engine/weather';
 import { FLOOR_STRIDE, WORLD, hallLine } from '../engine/worldLayout';
@@ -236,52 +237,34 @@ export function drawUmbrellaDrops(ctx: Ctx, air: Air, x: number, y: number, cloc
   }
 }
 
-/** Phòng nào có cửa sổ ở vách phải; các phòng khác vách kín. */
-const BLIND: ReadonlySet<Room['type']> = new Set(['hoi_truong', 'vuon_sinh_hoc', 'nha_the_chat', 'lan_xe', 'lan_xe_gv', 'cong_phu', 'nha_ve_sinh', 'san_the_duc']);
-/** Khung kính nghiêng theo phối cảnh, cắt bằng từng cột pixel để mép không bị nhòe. */
-function quadPath(ctx: Ctx, pts: readonly (readonly [number, number])[]): void {
-  const xs = pts.map((p) => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs), near = pts.filter((p) => Math.abs(p[0] - x0) < 1).map((p) => p[1]), far = pts.filter((p) => Math.abs(p[0] - x1) < 1).map((p) => p[1]);
-  ctx.beginPath();
-  for (let x = Math.round(x0); x < Math.round(x1); x++) { const t = (x - x0) / (x1 - x0 || 1), top = Math.round(Math.min(...near) * (1 - t) + Math.min(...far) * t), low = Math.round(Math.max(...near) * (1 - t) + Math.max(...far) * t); ctx.rect(x, top, 1, low - top); }
-}
-
 /** Hiệu ứng bên trong một căn phòng, vẽ sau người và đồ đạc. `ctx` đã cắt theo khung phòng. */
-export function drawRoomAir(ctx: Ctx, air: Air, room: Room, rect: Box, people: number): void {
-  const { weather, minute, time, now } = air, wet = isRaining(weather, minute), glass = !BLIND.has(room.type), lesson = room.type === 'phong_hoc', seed = rect.x * 0.013 + rect.y * 0.07;
+export function drawRoomAir(ctx: Ctx, air: Air, room: Room, rect: Box, people: number, panes: readonly Pane[]): void {
+  const { weather, minute, time, now } = air, wet = isRaining(weather, minute), lesson = room.type === 'phong_hoc', seed = rect.x * 0.013 + rect.y * 0.07;
   // Vườn sân thượng để trời: mưa rơi thẳng xuống luống rau, chừa phần có nhà kính.
   if (room.type === 'vuon_sinh_hoc' && wet) {
     const dry = room.level >= 6 ? rect.x + 196 : Infinity, n = weather.heavy ? 46 : 26;
     for (let i = 0; i < n; i++) { const t = frac(time * (1.1 + (i % 5) * 0.14) + hash2(i, 41)), x = rect.x + hash2(i, 17) * rect.w, y = rect.y + t * 190; ctx.fillStyle = 'rgba(214,236,250,.7)'; if (x < dry || x > dry + 158 || y > rect.y + 128) ctx.fillRect(half(x - t * 6), half(y), 1, 5); if (t > 0.94 && x < dry) ctx.fillRect(half(x - 7), Math.round(rect.y + 150 + hash2(i, 5) * 42), 3, 1); }
   }
-  if (glass) {
-    const quad = wallQuad(rect.w, 'right', 0.14, 0.82, 30, lesson ? 86 : 74).map(([x, y]) => [rect.x + x, rect.y + y] as const), xs = quad.map((p) => p[0]), ys = quad.map((p) => p[1]);
-    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-    const misty = now.has('nom_am') ? 0.66 : weather.temp <= 16 ? 0.58 : wet && weather.heavy ? 0.3 : 0;
-    ctx.save(); quadPath(ctx, quad); ctx.clip();
-    if (misty > 0) {
-      // Kính mờ hơi nước, có chỗ ai đó lấy tay quệt.
-      ctx.fillStyle = `rgba(232,242,246,${misty})`; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
-      ctx.fillStyle = 'rgba(120,150,160,.6)'; const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-      if (hash2(Math.round(rect.x), 5) > 0.4) { pixelRing(ctx, cx, cy, 3, 4); ctx.fillRect(Math.round(cx) - 1, Math.round(cy) + 1, 3, 1); }
+  const sun = sunOf(air), misty = now.has('nom_am') ? 0.66 : weather.temp <= 16 ? 0.58 : wet && weather.heavy ? 0.3 : 0;
+  for (const [n, pane] of panes.entries()) {
+    const x0 = rect.x + pane.x + 2, y0 = rect.y + pane.y + 2, wide = pane.w - 4, high = pane.h - 4;
+    // Kính mờ hơi nước ngày rét, ngày nồm.
+    if (misty > 0) { ctx.fillStyle = `rgba(232,242,246,${misty})`; ctx.fillRect(x0, y0, wide, high); }
+    if (wet || misty > 0.4) for (let i = 0; i < 3; i++) {
+      // Giọt nước lăn dài trên mặt kính.
+      const t = frac(time * (0.16 + (i % 3) * 0.07) * (wet ? 1.6 : 0.4) + hash2(i + n * 5, 2)), x = Math.round(x0 + 1 + hash2(i + n * 7, 9) * (wide - 3)), y = Math.round(y0 + t * (high - 3)), tail = Math.min(5, y - y0);
+      ctx.fillStyle = 'rgba(238,249,255,.6)'; ctx.fillRect(x, y - tail, 1, tail);
+      ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fillRect(x, y, 1, 2);
     }
-    if (wet || misty > 0.4) for (let i = 0; i < 9; i++) {
-      // Từng vệt nước ngoằn ngoèo chảy xuống mặt kính.
-      const t = frac(time * (0.07 + (i % 4) * 0.035) * (wet ? 1.6 : 0.4) + hash2(i, 2)), x = x0 + 1 + hash2(i, 9) * (x1 - x0 - 2), head = y0 + t * (y1 - y0 + 24);
-      ctx.fillStyle = 'rgba(238,249,255,.55)'; for (let k = 0; k < 12; k++) ctx.fillRect(half(x + Math.sin((head - k * 2) / 6 + i) * 1.2), half(head - k * 2), 1, 2);
-      ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fillRect(half(x + Math.sin(head / 6 + i) * 1.2), half(head), 1.5, 2);
-    }
-    const sun = sunOf(air);
     if (sun > 0.4 && !wet) {
       // Một vệt loá chạy ngang mặt kính.
-      const t = frac(time / 9 + seed); if (t < 0.16) { ctx.fillStyle = 'rgba(255,255,240,.5)'; const x = x0 - 8 + (t / 0.16) * (x1 - x0 + 16); pixelPoly(ctx, [[x, y0], [x + 4, y0], [x - 3, y1], [x - 7, y1]]); }
+      const t = frac(time / 9 + seed + n * 0.03); if (t < 0.12) { ctx.fillStyle = 'rgba(255,255,240,.55)'; const x = Math.round(x0 + (t / 0.12) * (wide - 4)); ctx.fillRect(x, y0, 3, high); }
     }
-    ctx.restore();
-    if (sun > 0.4 && !wet) { const t = frac(time / 9 + seed); if (t > 0.06 && t < 0.12) { ctx.fillStyle = 'rgba(255,255,248,.95)'; const gx = half((x0 + x1) / 2), gy = half(y0 + 16); ctx.fillRect(gx - 4, gy, 9, 1); ctx.fillRect(gx, gy - 4, 1, 9); } }
-    if (room.level >= 4) curtainSway(ctx, air, rect, lesson);
-    if (lesson && sun > 0 && !wet) sunbeam(ctx, air, rect, sun, [x0, y0, y1]);
   }
+  const last = panes[panes.length - 1];
+  if (last && lesson && sun > 0 && !wet) sunbeam(ctx, air, rect, sun, [rect.x + last.x + last.w - 6, rect.y + last.y, rect.y + last.y + last.h + 22]);
   // Phòng có máy lạnh, trời trên 35 độ thì thấy luồng hơi mát lượn xuống.
-  if (room.level >= 6 && glass && weather.temp > 35 && people > 0) {
+  if (room.level >= 6 && panes.length > 0 && weather.temp > 35 && people > 0) {
     const ax = rect.x + rect.w - 47, ay = rect.y + 29;
     for (let i = 0; i < 5; i++) for (let k = 0; k < 11; k++) { const t = frac(time * 0.32 + i / 5) * 0.8 + k * 0.018, x = ax - 12 + i * 6 - t * 30 + Math.sin(t * 9 + i) * 3; ctx.fillStyle = `rgba(217,242,250,${0.85 * Math.sin(Math.min(1, t) * Math.PI)})`; ctx.fillRect(half(x), half(ay + t * 38), 2.5, 1.5); }
   }
@@ -305,14 +288,6 @@ function sunbeam(ctx: Ctx, air: Air, rect: Box, sun: number, [x0, y0, y1]: reado
   for (let i = 0; i < 34; i++) {
     const t = frac(hash2(i, 3) + air.time * 0.012 * (1 + (i % 3) * 0.4)), u = hash2(i, 7), x = x0 - t * long, y = y0 + (y1 - y0) * u + t * 62 + Math.sin(air.time * 0.7 + i) * 4, glow = 0.5 + 0.5 * Math.sin(air.time * 1.1 + i * 2.1);
     ctx.fillStyle = `rgba(255,252,232,${(0.35 + 0.6 * glow) * power * (1 - t * 0.6)})`; ctx.fillRect(half(x), half(y), i % 3 ? 1.5 : 2, i % 3 ? 1.5 : 2);
-  }
-}
-/** Rèm phồng nhẹ theo gió. */
-function curtainSway(ctx: Ctx, air: Air, rect: Box, lesson: boolean): void {
-  const gust = 0.8 + Math.min(1.4, air.wind.at(rect.x + rect.w)) * 1.8;
-  for (const [i, [u0, u1]] of (lesson ? [[0.07, 0.22], [0.78, 0.95]] as const : [[0.02, 0.24], [0.76, 0.98]] as const).entries()) {
-    const q = wallQuad(rect.w, 'right', u0, u1, lesson ? 24 : 20, lesson ? 95 : 84).map(([x, y]) => [rect.x + x, rect.y + y] as const), ys = q.map((p) => p[1]), xs = q.map((p) => p[0]), top = Math.min(...ys), low = Math.max(...ys), left = Math.min(...xs), wide = Math.max(...xs) - left;
-    for (let k = 0; k < 2; k++) for (let y = top + 6; y < low - 4; y += 2) { const v = (y - top) / (low - top), dx = Math.sin(air.time * 1.6 + v * 5 + i * 2 + k) * gust * v; ctx.fillStyle = k ? 'rgba(30,30,60,.22)' : 'rgba(255,255,255,.3)'; ctx.fillRect(half(left + wide * (0.3 + k * 0.35) + dx), half(y), 1, 2); }
   }
 }
 /** Đèn hành lang từng tầng, chỗ mối cánh hay bu. */

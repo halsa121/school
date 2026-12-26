@@ -20,8 +20,6 @@ const POST = { x: 326, y: 717 } as const;
 export interface CrewPost {
   id: string; job: CrewJob; x: number; y: number; zone: `room:${string}` | `hall:${number}` | 'yard' | 'walk' | 'away';
   pose: Pose; facing: 1 | -1; costume: Costume; gear: readonly StaffGear[]; prop?: ToolId; patrol?: readonly [number, number]; still?: number;
-  /** Đứng sau quầy: chỉ thấy phần trên đường này. */
-  cut?: number;
 }
 type Spot = Omit<CrewPost, 'id'>;
 type Member = Pick<Worker, 'id' | 'gender' | 'role'>;
@@ -109,8 +107,10 @@ export function crewAt(state: SchoolState, minute: number): CrewPost[] {
     const room = kitchens[i % Math.max(1, kitchens.length)], turn = Math.floor(i / Math.max(1, kitchens.length));
     if (!room) return;
     const rect = roomRect(room), zone = `room:${room.id}` as const, washing = minute >= b.noon + 45 && minute < b.noon + 120;
-    if (turn === 0) add(w, { job: 'ban_hang', x: rect.x + 189, y: rect.y + 154, cut: rect.y + 103, zone, pose: resting || minute < b.review ? 'talk' : 'idle', facing: 1, ...wearing(cold ? 'ct_ni_dong' : 'ct_hoa_yem') });
-    else if (turn === 1) add(w, { job: washing ? 'rua_bat' : 'ban_hang', x: rect.x + 134, y: rect.y + 145, zone, pose: 'idle', facing: 1, ...wearing(washing ? 'ct_yem_cao_su' : hashId(w.id, 156) < 0.5 ? 'ct_ao_bep' : 'ct_polo_tap_de') });
+    // Người bán đứng trong quầy, quầy che từ thắt lưng xuống; chỗ đứng theo bề dài quầy của từng cấp.
+    const till = (n: 0 | 1) => { const [a, c] = room.level === 1 ? [90, 56] : room.level < 4 ? [122, 66] : [176, 66]; return { x: rect.x + (n ? c : a), y: rect.y + 133 }; };
+    if (turn === 0) add(w, { job: 'ban_hang', ...till(0), zone, pose: resting || minute < b.review ? 'talk' : 'idle', facing: 1, ...wearing(cold ? 'ct_ni_dong' : 'ct_hoa_yem') });
+    else if (turn === 1) add(w, { job: washing ? 'rua_bat' : 'ban_hang', ...till(1), zone, pose: 'idle', facing: 1, ...wearing(washing ? 'ct_yem_cao_su' : hashId(w.id, 156) < 0.5 ? 'ct_ao_bep' : 'ct_polo_tap_de') });
     else add(w, { job: 'bung_khay', x: rect.x + 60 + (turn - 2) * 40, y: rect.y + 187, zone, patrol: [rect.x + 40, rect.x + 330], pose: 'push', facing: 1, prop: 'khay_com', ...wearing('ct_chia_com') });
   });
 

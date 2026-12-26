@@ -9,6 +9,7 @@ import { INK, INK_SOFT, R } from './ramps';
 import { TONE, crisp } from './crisp';
 import * as New from './roomsNew';
 import { Layout, RoomPx } from './roomKit';
+import { fitWindows, type Pane } from './windows';
 import { Px, finePx, hash2, mixHex, type Hex, type Ramp } from './px';
 
 /** Đồ đạc cần xếp lớp trước / sau nhân vật theo `baseline`. */
@@ -35,6 +36,8 @@ export interface RoomArt {
   fixtures: Fixture[];
   /** Chữ thật trên biển trong phòng, cảnh viết bằng VT323 đè lên tấm biển đã vẽ. */
   texts?: WallText[];
+  /** Các ô thoáng trên tường sau, để mưa chảy trên kính và nắng rọi vào đúng chỗ. */
+  panes?: readonly Pane[];
 }
 export interface WallText { text: string; cx: number; y: number; w: number; h: number; color: string }
 
@@ -76,7 +79,6 @@ function sharedSteps(px: Px, w: number, level: RoomLevel, art: RoomArt, type: Ro
   const floor = F.FLOOR_LINE + 27, stage = type === 'hoi_truong', pot = level >= 7 ? R.white : R.brick;
   if (level >= 3) { F.wallClock(px, 46, 25, 7); F.plant(px, 14, floor, level >= 7 ? 0.95 : 0.7, pot, 5); }
   if (club !== 'thien_van' || level >= 6) air(px, w, level, art, stage ? w - 44 : w - 38);
-  if (level >= 5 && !stage) F.curtains(px, w, level >= 8 ? R.wallCream : R.leafCool);
   if (level >= 10) F.plant(px, w - 13, floor, 1, R.gold, 8);
 }
 
@@ -86,7 +88,6 @@ const phongNgheThuat: Painter = (px, w, lv, art, level) => {
   F.staves(px, 34, 26, 62, 4);
  
   F.poster(px, 98, 38, 24, 20, 'art'); F.poster(px, 32, 48, 34, 26, 'notice');
-  F.sideWindow(px, w, 'right', 0.14, 0.84, 30, 78, 'tree');
   F.bookcase(px, 34, 108, 34, 30, R.wood, 9, 2);
   // Guitar treo tường.
   F.guitar(px, 82, 58, R.wood);
@@ -105,7 +106,6 @@ const phongNgoaiNgu: Painter = (px, w, lv, art, level) => {
   F.poster(px, 98, 30, 104, 42, 'map');
   for (const [i, x] of [40, 60, 212, 232].entries()) { px.slab(x, 34, 17, 12, 2, (a, b) => { const u = a - x, v = b - 34; return i === 0 ? 0xe2553f : i === 1 ? (Math.hypot(u - 8.5, v - 6) < 3.2 ? 0xe2553f : 0xffffff) : i === 2 ? (Math.abs(v - 6) < 1.2 || Math.abs(u - 8.5) < 1.2 ? 0xffffff : 0x4a78b4) : u < 5.8 ? 0x4a78b4 : u > 11.2 ? 0xe2553f : 0xffffff; }, INK_SOFT, 0.5, true); if (i === 0) F.star(px, x + 8.5, 40, 3.4, 0xf9c846); }
   F.poster(px, 42, 54, 30, 20, 'cert'); F.poster(px, 222, 54, 26, 20, 'chart');
-  F.sideWindow(px, w, 'right', 0.14, 0.82, 32, 76, 'sky');
   for (const row of [{ y: 124, xs: [28, 92, 156, 220], cw: 52 }, { y: 151, xs: [18, 88, 158, 228], cw: 56 }]) for (const x of row.xs) {
     prop(art, x - 4, row.y - 50, row.cw + 8, 54, row.y - 1, (p) => {
       F.table(p, x, row.y, row.cw, 22, 10, R.woodPale, 0);
@@ -118,8 +118,6 @@ const phongNgoaiNgu: Painter = (px, w, lv, art, level) => {
 
 const kyTucXa: Painter = (px, w, lv, art, level) => {
   shell(px, w, lv, level, { accents: [R.clay, R.blue, R.wood], floors: [R.floorTan, R.floorTan, R.woodPale] });
-  F.sideWindow(px, w, 'right', 0.14, 0.82, 32, 78, 'sky');
-  F.backWindow(px, 128, 32, 44, 36);
   const sheets: Ramp[] = [R.blue, R.pinkCloth, R.green, R.purple];
   for (const [i, x] of [34, 188].entries()) {
     for (const [j, y] of [58, 92].entries()) {
@@ -181,7 +179,7 @@ const OWN_LAYOUT: readonly RoomTypeId[] = ['phong_clb'];
 /** `look` là biến thể chỉ có ở hình vẽ: loại nhà vệ sinh, lớp chọn, nhà xe có tầng trên hay để thoáng. */
 export function paintRoom(type: RoomTypeId, level: RoomLevel, club?: SocietyId, look = ''): RoomArt {
   const w = SLOT_WIDTH[S_ROOMS.includes(type) ? 'S' : 'L'], own = OWN_LAYOUT.includes(type), interior = INTERIORS[type];
-  if (interior) { const art: RoomArt = { base: finePx(w, H), props: [], fixtures: [], at: (x, y) => [x, y] }; interior(art.base, w, level, art, look); return finishRoom(art, w); }
+  if (interior) { const art: RoomArt = { base: finePx(w, H), props: [], fixtures: [], at: (x, y) => [x, y] }; interior(art.base, w, level, art, look); return finishRoom(art, w, level); }
   const lay = (base: Px): RoomArt => {
     const art: RoomArt = { base, props: [], fixtures: [], at: (x, y) => [x, y] };
     (type === 'phong_clb' ? clubPainter(club) : PAINTERS[type])?.(base, w, level >= 7 ? 3 : level >= 4 ? 2 : 1, art, level);
@@ -201,12 +199,13 @@ export function paintRoom(type: RoomTypeId, level: RoomLevel, club?: SocietyId, 
       fixtures: drawn.fixtures.map((f) => { if (f.fixed) return f; const [x, y] = f.kind === 'fan' ? [f.x + Math.round(f.x * SPREAD), f.y] : at(f.x, f.kind === 'steam' ? f.y + 5 : f.y); return { ...f, x, y: f.kind === 'steam' ? y - 5 : y }; }),
     };
   }
-  return finishRoom(art, w);
+  return finishRoom(art, w, level);
 }
 /** Bước cuối của mọi căn phòng: nét sắc theo chuẩn chung, rọi nắng, đổ bóng phẳng dưới chân đồ đạc. */
-export function finishRoom(art: RoomArt, w: number): RoomArt {
+export function finishRoom(art: RoomArt, w: number, level: number): RoomArt {
   art.props.sort((a, b) => a.baseline - b.baseline);
   if (art.base instanceof RoomPx) art.base.settle();
+  art.panes = fitWindows(art.base, w, level, art.props);
   crisp(art.base, { corner: false, calm: 0.1 });
   sunShaft(art.base, w);
   for (const prop of art.props) { if (!prop.when) flatShadow(art.base, prop); crisp(prop.sprite); }

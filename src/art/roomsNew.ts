@@ -13,7 +13,6 @@ export const phongQuocPhong: Painter = (px, w, lv, art, level) => {
   shell(px, w, lv, level, { accents: [R.green, R.leafCool, R.leafCool], floors: [R.cement, R.floorTan, R.woodPale] });
   F.poster(px, 106, 34, 88, 44, 'map'); flag(px, 66, 36, 32, 22);
   F.group(px, () => { const up = lv === 3 ? 8 : 0; px.slab(202, 36 - up, 30, lv === 3 ? 32 : 40, 2.5, 0xfff9ea, R.wood[2], 1); for (let i = 0; i < 4; i++) { px.ellipse(209, 43 - up + i * (up ? 6.4 : 8), 2.2, 2.2, R.green[1]); px.slab(214, 42.5 - up + i * (up ? 6.4 : 8), 13, 1.5, 0.7, 0xc9b7a4); } });
-  F.sideWindow(px, w, 'right', 0.16, 0.82, 32, 76, 'tree');
   // Kệ mũ cối và ba lô xếp thẳng.
   F.group(px, () => {
     px.part(INK, (p) => p.slab(32, 82, 68, 3, 1.4, R.wood[1]));

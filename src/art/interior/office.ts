@@ -1,13 +1,13 @@
 import { mixHex, type Ramp } from '../px';
-import { F, FOOT, INK, INK_SOFT, K, OAK, R, air, cloth, coffee, desk, divider, greens, pick, sideChair, sill, swivel, timber, timetable, type Interior } from './common';
-import { skin, windowAt } from './skin';
+import { F, FOOT, INK, INK_SOFT, K, OAK, R, air, cloth, coffee, desk, divider, greens, pick, sideChair, swivel, timber, timetable, type Interior } from './common';
+import { skin } from './skin';
 import { prop } from '../rooms';
 
 const at = <T,>(on: boolean, draw: () => T): void => { if (on) draw(); };
 
 export const giaoVien: Interior = (px, w, lv, art) => {
   skin(px, w, lv, { dado: R.wallMint, tile: R.floorTan, gloss: R.floorGrey, slats: [[104, 128], [256, 300]] });
-  windowAt(px, w, lv); K.sideDoor(px, w, pick<Ramp>(lv, [[1, R.woodDark], [3, R.green], [6, R.woodPale], [8, OAK]] as const));
+ 
   // Tường sau: bảng phân công, thời khóa biểu tổng, đồng hồ, công đoàn, ảnh tập thể.
   if (lv === 1) { K.board(px, 134, 42, 72, 30, 'den'); K.notes(px, 140, 48, 48, 4, 0xe6ebe4, 4, 6); F.poster(px, 100, 42, 22, 28, 'calendar'); }
   else if (lv >= 9) { K.tv(px, 136, 34, 84, 42, 'lich'); }
@@ -31,7 +31,7 @@ export const giaoVien: Interior = (px, w, lv, art) => {
     if (lv >= 9) { F.block(px, 222, FOOT + 3, 78, 26, 7, OAK, 0); K.lcd(px, 230, FOOT - 24, 24, 15, true); K.printer(px, 268, FOOT - 24); }
   }
   air(px, w, lv, art, 346);
-  if (lv >= 7) sill(px, w, 3, lv >= 8 ? R.white : R.brick);
+ 
   // Bàn dài thứ nhất: nước trà, bài kiểm tra; lên đời thành cụm bàn bộ môn có máy tính.
   const wood = timber(lv), cushion = pick<Ramp>(lv, [[1, R.wood], [7, R.leafCool], [9, R.navy]] as const), kind = lv >= 9 ? 'luoi' : lv >= 7 ? 'xoay' : 'go';
   desk(art, 88, 152, 58, wood, (p, top) => {
@@ -62,7 +62,7 @@ export const giaoVien: Interior = (px, w, lv, art) => {
 
 export const hieuTruong: Interior = (px, w, lv, art) => {
   skin(px, w, lv, { dado: R.clay, tile: R.floorTan, gloss: R.clay, slats: [[78, 158], [282, 314]], ...(lv >= 9 ? {} : lv === 8 ? { gloss: R.wood } : {}) });
-  windowAt(px, w, lv, 'tree', lv >= 8 ? OAK : R.clay);
+ 
   // Sau ghế: ảnh Bác và cờ; từ cấp 9 thêm phù điêu trống đồng trên lam gỗ.
   if (lv >= 9) { F.bronzeDrum(px, 118, 62, 21); K.honour(px, 184, 34, false, 0.9); } else K.honour(px, 122, 36);
   if (lv === 1) F.locker(px, 34, FOOT, 34, 58, R.woodDark);
@@ -104,7 +104,7 @@ export const hieuTruong: Interior = (px, w, lv, art) => {
 
 export const giaoVu: Interior = (px, w, lv, art) => {
   skin(px, w, lv, { dado: R.wallBlue, tile: R.floorTan, gloss: R.floorGrey, slats: [[112, 136], [160, 186]] });
-  windowAt(px, w, lv, 'sky', lv >= 8 ? undefined : R.blue);
+ 
   const wood = timber(lv);
   // Tủ học bạ: tủ gỗ, tủ sắt khóa, tủ chống ẩm, tủ cánh kính kịch trần, rồi tủ âm tường.
   if (lv <= 2) { F.locker(px, 32, FOOT, 34, 56, R.woodDark); if (lv === 2) K.rack(px, 70, FOOT, 40, 44, R.wood, 3, (p, X, B, W, H, r) => { p.rect(X, B - H, 6, H, [0x7fb2dc, 0x8fc97a, 0xf0a08c][r] as number); K.binders([[0x7fb2dc, 0x5b8fc4], [0x8fc97a, 0x5f9a6a], [0xf0a08c, 0xd96b6b]][r] as number[])(p, X + 7, B, W - 7, H, r); }); }

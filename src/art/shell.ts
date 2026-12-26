@@ -13,6 +13,12 @@ const DEEP = ROOM_H - FLOOR_LINE;
 /** Bề dài thật của tường bên khi duỗi thẳng, để gạch hai mặt tường đều nhau. */
 const LEN = 62;
 
+/** Đồ kê sát vách phải đứng trọn trên sàn: kéo chỗ đặt vào trong mép sàn ở độ sâu ấy. Đồ trên kệ, trên bàn thì giữ nguyên. */
+export function onFloor(px: Px, x: number, base: number, half: number): number {
+  if (px.h !== ROOM_H || px.w < 200 || px.oy !== 0 || base <= FLOOR_LINE + 3) return x;
+  const edge = INSET * Math.max(0, 1 - (base - FLOOR_LINE) / DEEP) + half;
+  return Math.round(Math.max(edge, Math.min(px.w - edge, x)));
+}
 /** Điểm trên tường phải (hoặc trái): u = 0 sát tường sau, 1 sát người xem; h = độ cao tính từ sàn. */
 export function wallPoint(w: number, side: 'left' | 'right', u: number, h: number): Pt {
   const x = side === 'right' ? w - INSET + INSET * u : INSET - INSET * u;

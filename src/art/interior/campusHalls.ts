@@ -1,8 +1,9 @@
+import { bareWall } from '../windows';
 import { mixHex, type Hex, type Px, type Ramp } from '../px';
 import { prop, type RoomArt } from '../rooms';
-import { F, FOOT, INK, INK_SOFT, K, OAK, PAL_NAVY, R, air, divider, greens, pick, rug, sill, timber, type Interior } from './common';
+import { F, FOOT, INK, INK_SOFT, K, OAK, PAL_NAVY, R, air, divider, greens, pick, rug, timber, type Interior } from './common';
 import { heater } from './dorm';
-import { FRESH, LIME, PLAIN, skin, windowAt } from './skin';
+import { FRESH, LIME, PLAIN, skin } from './skin';
 
 /** Khu dùng chung trong nhà của Ký túc xá, mỗi khu mười cấp. Phòng rộng 256, chỗ người đứng ngồi giữ nguyên. */
 const FL = F.FLOOR_LINE, BRASS: Hex = 0xd9ae4e, NAM: Hex = 0x3d7eb8, NU: Hex = 0xe29189, LAMP: Hex = 0xfbe6a2;
@@ -64,8 +65,7 @@ export const phongTam: Interior = (px, w, lv, art, look) => {
   if (lv >= 3) F.ceramic(px, w, 6, lv >= 4 ? 118 : 58, (c, r) => { const tone: Hex = lv >= 9 ? 0xd9bd94 : 0x7fb4c4; return r === (lv >= 8 ? 4 : 6) && lv >= 4 ? mixHex(0xf4f7f6, tone, 0.55) : (c * 3 + r * 5) % 11 === 0 ? mixHex(0xf4f7f6, tone, 0.2) : mixHex(0xf4f7f6, tone, 0.06); }, lv >= 9 ? 0xd9c9ac : 0xc6d9de, lv >= 8 ? 14 : 10);
   if (lv === 1) for (let i = 0; i < 15; i++) { const x = 28 + i * 13, h = 5 + ((i * 7) % 9); px.tintPoly([[x, FL - 4], [x + 11, FL - 4], [x + 8, FL - 4 - h], [x + 3, FL - 4 - h * 0.7]], 0x6b8a55, 0.4); }
   if (lv === 1) F.bareBulb(px, 200, 12); else if (lv <= 5) { F.tubeLight(px, 34, 7, 32); F.tubeLight(px, 190, 7, 32); } else F.ceiling(px, w, lv >= 9 ? 0xffedb8 : null);
-  // Ô thoáng vách phải, quạt hút mùi.
-  F.onSide(px, w, 'right', 0.2, 0.78, 48, 82, (a, b, W, H) => { const e = Math.min(a, W - a, b, H - b); return e < 0.7 ? INK_SOFT : e < 2.2 ? (lv >= 4 ? 0xe6edf0 : R.wood[1]) : lv >= 4 ? (b % 6 < 1.4 ? 0xe6edf0 : 0xcfe8ee) : a % 4 < 1 ? 0x8a7a6a : 0xc4e6f0; });
+  bareWall(px);
   for (const [x0, nu] of halves) {
     const bw = full ? 26 : 23, types: ('tam' | 'wc')[] = full ? (nu ? ['tam', 'tam', 'tam', 'tam', 'wc', 'wc', 'wc'] : ['tam', 'tam', 'tam', 'wc', 'wc']) : nu ? ['tam', 'tam', 'wc', 'wc'] : ['tam', 'tam', 'wc'];
     types.forEach((kind, i) => { const x = x0 + i * bw + (kind === 'wc' ? 2 : 0); booth(px, x, bw, lv, kind, nu, i === 0 || (kind === 'wc' && types[i - 1] === 'tam' && lv <= 4)); if (kind === 'tam' && lv >= 6 && (lv >= 7 || i % 2 === 0)) { heater(px, x + bw / 2 - 10, 35, 20); art.fixtures.push({ kind: 'heat', x: x + bw / 2, y: 46, fixed: true }); } });
@@ -93,7 +93,7 @@ export const phongTam: Interior = (px, w, lv, art, look) => {
 const STUDY = [[36, 160, [46, 66, 86], 168], [136, 162, [146, 166, 186], 170], [60, 188, [70, 90, 110], 195], [160, 190, [170, 190, 210], 197]] as const;
 export const tuHoc: Interior = (px, w, lv, art) => {
   skin(px, w, lv, { dado: R.leafCool, tile: R.floorTan, gloss: R.floorTan, slats: [[30, 86], [170, 226]] });
-  windowAt(px, w, lv, 'tree', lv >= 6 && lv < 8 ? R.steelBlue : undefined);
+ 
   // Bảng nhóm ở giữa: em trực viết bảng đứng ở (118, 138).
   if (lv < 5) { K.board(px, 92, 42, 66, 38, lv < 3 ? 'den' : 'xanh'); K.notes(px, 98, 48, 34, 4, 0xf1f7ee, 4, 6); px.path([[140, 72], [146, 56], [153, 72]], 0xf1f7ee, 0.6, true); }
   else if (lv < 9) { K.board(px, 92, 42, 66, 38, 'trang'); K.notes(px, 98, 48, 34, 4, 0x4a78b4, 4, 6); px.curve([[138, 70], [142, 58], [148, 66], [154, 52]], 0xd96b6b, 1); }
@@ -129,14 +129,14 @@ export const tuHoc: Interior = (px, w, lv, art) => {
     else for (const sx of xs) prop(art, sx - 12, sy - 44, 24, 50, sy + 0.8, (p) => { const c: Ramp = lv >= 9 ? PAL_NAVY : lv >= 7 ? R.steelBlue : wood; F.chairBack(p, sx - 8, sy + 1, 16, c); if (lv >= 9) for (let j = 0; j < 3; j++) p.rect(sx - 5, sy - 21 + j * 2.4, 10, 0.9, 0x7f9dc2); });
   });
   if (lv >= 8) for (const [x, b] of STUDY) for (const d of [10, 54]) art.fixtures.push({ kind: 'lamp', x: x + d, y: b - 39, fixed: true });
-  if (lv >= 7) greens(px, w, lv, 7, false); if (lv === 4 || lv === 5) sill(px, w, 2);
+  if (lv >= 7) greens(px, w, lv, 7, false);
 };
 
 // --- Phòng sinh hoạt -------------------------------------------------------------
 
 export const sinhHoat: Interior = (px, w, lv, art) => {
   const SOFA: Ramp = pick<Ramp>(lv, [[1, R.clay], [5, R.blue], [8, [0xb7d9cf, 0x93c2b5, 0x74a597, 0x567f74, 0x3f5f57]], [10, [0xefd9b8, 0xdcc09a, 0xc0a27a, 0x967b58, 0x6d583e]]]);
-  skin(px, w, lv, { dado: R.clay, tile: R.floorTan, gloss: R.floorTan, slats: [[72, 144], [186, 226]] }); windowAt(px, w, lv, 'tree', lv >= 4 && lv < 8 ? R.pinkCloth : undefined);
+  skin(px, w, lv, { dado: R.clay, tile: R.floorTan, gloss: R.floorTan, slats: [[72, 144], [186, 226]] });
   // Truyền hình giữa tường: thùng cũ, phẳng nhỏ, lớn, máy chiếu phim.
   const unit = timber(lv);
   F.block(px, 78, FOOT, lv >= 6 ? 62 : 48, 19, 6, unit, 3); for (const d of [3, lv >= 6 ? 33 : 26]) px.slab(78 + d, FOOT - 16, lv >= 6 ? 26 : 19, 12, 1.4, lift(unit[0] as Hex, 0.1), unit[2] as Hex, 0.5);
@@ -176,6 +176,6 @@ export const sinhHoat: Interior = (px, w, lv, art) => {
     F.table(p, 230, 188, 22, 20, 12, OAK, 0); p.slab(231, 158, 20, 10, 1, 0x5f9a6a, INK_SOFT, 0.6); for (let i = 0; i < 3; i++) { p.rect(229, 160 + i * 3, 24, 0.7, 0xd5dde4); for (const d of [4, 10, 16]) p.rect(230 + d, 159 + i * 3, 1.6, 2.4, i % 2 ? 0x3d7eb8 : 0xe2553f); }
   });
   if (lv >= 8 && lv < 10) prop(art, 4, 160, 30, 32, 189, (p) => { p.part(INK, (q) => q.poly([[8, 189], [30, 189], [28, 176], [22, 166], [13, 168], [8, 178]], (_, j) => (j < 174 ? 0xf6c98a : 0xe9ab63))); p.curve([[13, 176], [19, 173], [26, 177]], 0xc9843f, 0.8); });
-  if (lv >= 4 && lv < 8) sill(px, w, 3); if (lv >= 7) greens(px, w, lv, 10, true);
+  if (lv >= 7) greens(px, w, lv, 10, true);
 };
 

@@ -547,17 +547,13 @@ export class SchoolRenderer {
       if (this.air && (a.zone === 'yard' || a.zone === 'walk')) drawLongShadow(pen, this.air, x, y);
       pen.fillStyle = SHADE;
       if (!a.vehicle && (a.pose === 'sit_floor' || (!a.pose.includes('sit') && !a.pose.includes('sleep') && a.pose !== 'lie'))) { pixelDisc(pen, x + 1, y, 14 - stance.rise, 4); }
-      if (focus(this.hovered) || focus(this.selected) || stage.showFrames > 0) drawCorners(pen, a.pose === 'lie' ? { x: x - 34, y: y - BED - 22, w: 60, h: 24 } : { x: x - 15, y: y - 5, w: 31, h: 10 }, time, '#fbe997', 6);
+      if (focus(this.hovered) || focus(this.selected) || stage.showFrames > 0) drawCorners(pen, a.pose === 'lie' ? { x: x - 46, y: y - BED - 16, w: 68, h: 24 } : { x: x - 15, y: y - 5, w: 31, h: 10 }, time, '#fbe997', 6);
       const hold = covered && person ? this.umbrella(pen, a, person, x, y, stance.pose === 'umbrella_walk' ? (stance.frame & 63) % count : -1, now, time) : null;
       hold?.back();
-      // Đứng sau quầy thì chỉ thấy nửa người trên.
-      const cut = helper && a.route.length === 0 ? scene.crewPosts.get(a.personId)?.cut : undefined;
-      if (cut !== undefined) { pen.save(); pen.beginPath(); pen.rect(x - 40, y - 100, 80, cut - y + 100); pen.clip(); }
-      if (stance.pose === 'lie') { stamp(pen, lyingOf(sprite, 1), x + FOOT_Y - heightOf(sprite), y - BED - MID_X); }
+      if (stance.pose === 'lie') { const flat = lyingOf(sprite); stamp(pen, flat, x - FOOT_Y, y - BED - heightOf(flat) + MID_X); }
       else this.sprite(pen, sprite, x, y, a.facing < 0, 0);
-      if (cut !== undefined) pen.restore();
       hold?.front();
-      if (stance.pose === 'lie' || stance.pose === 'sleep_back') drawSnores(pen, x + (stance.pose === 'lie' ? -30 : 4), y - (stance.pose === 'lie' ? BED + 10 : 48), snores(time, hashId(a.personId, 557)));
+      if (stance.pose === 'lie' || stance.pose === 'sleep_back') drawSnores(pen, x + (stance.pose === 'lie' ? -36 : 4), y - (stance.pose === 'lie' ? BED + 10 : 48), snores(time, hashId(a.personId, 557)));
       if (outdoors && moving && !a.vehicle) drawSplash(pen, now.get('vung_nuoc') ?? 0, x, y, a.animTime);
       if (hold && raining && this.air) drawUmbrellaDrops(pen, this.air, x, y, a.animTime + hashId(a.personId, 64) * 5);
       if (outdoors && now.has('ret_buot')) drawBreath(pen, x, y + (grown ? 4 : 6), a.facing, a.animTime + hashId(a.personId, 64) * 5);
@@ -682,7 +678,7 @@ export class SchoolRenderer {
       }
       const stowed = room.type === 'phong_hoc' ? (bags.get(room.classId ?? '') ?? []).map((bag) => this.stowedBag(pen, bag, rect)).filter((b) => b !== null) : [];
       if (!empty) layered(this.roomProps.get(room.id) ?? [], lane.length > 0 ? inside.filter((a) => !lane.includes(a)) : inside, [...visitor, ...(boss?.roomId === room.id ? bossLayer(() => pen) : []), ...parked, ...stowed, ...games.map((g) => this.toy(pen, g))]);
-      drawRoomAir(pen, air, room, rect, inside.length);
+      drawRoomAir(pen, air, room, rect, inside.length, paintRoomOnce(room).panes ?? []);
       pen.restore();
     };
     const shown = state.rooms.filter((r) => r.type !== 'san_the_duc' && seen(roomRect(r)));
@@ -1446,7 +1442,7 @@ export function drawFixtures(ctx: CanvasRenderingContext2D, list: readonly Fixtu
       stamp(ctx, asset(`do_vat/quat_tran_${n}`, () => ceilingFan(n)), x - 30, rect.y);
     } else if (f.kind === 'wall_fan') {
       const n = stage.fans.frame(`${id}${i}`, windy, time, 14);
-      stamp(ctx, asset(`do_vat/quat_tuong_${n}`, () => wallFanSprite(n)), x - 11, y - 11);
+      stamp(ctx, asset(`do_vat/quat_tuong_${n}`, () => wallFanSprite(n)), x - 12, y - 12);
     } else if (f.kind === 'steam' && !f.fixed && other) {
       other(f);
     } else if (f.kind === 'steam') {
@@ -1480,11 +1476,17 @@ export function ceilingFan(frame: number): Px {
   return crisp(px, { corner: false });
 }
 
-function wallFanSprite(frame: number): Px {
-  const px = finePx(26, 30);
-  px.box(17, 12, 5, 14, R.metal[2], 0x2a211f);
-  px.ellipse(11, 11, 10, 10, (x, y) => { const a = Math.atan2(y - 11, x - 11) + frame * 0.52; return Math.floor((a + 7) / 1.047) % 2 ? R.metal[0] : R.metal[2]; }, 0x2a211f);
-  px.ellipse(11, 11, 2, 2, R.metal[4]);
+/** Lồng quạt nhìn thẳng mặt: vành lồng tròn, ba cánh quay quanh bầu quạt ở đúng tâm, nan lồng mảnh phía trước. */
+export function wallFanSprite(frame: number): Px {
+  const px = finePx(26, 26), c = 12.5, blade = R.steelBlue;
+  px.part(0x4a5a68, (p) => p.ellipse(c, c, 11, 11, (x, y) => {
+    const dx = x - c, dy = y - c, r = Math.hypot(dx, dy), a = (Math.atan2(dy, dx) + frame * 0.52 + r * 0.045 + Math.PI * 4) % ((Math.PI * 2) / 3);
+    if (r > 9.6) return dy < 0 ? 0xf3f6f8 : 0xbac6d0;
+    if (r < 2.8) return dy < -0.4 ? 0xf6f9fa : 0xaebcc8;
+    if (a < 1.25) return a < 0.45 ? blade[0] : blade[1];
+    return 0xe4edf2;
+  }));
+  for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3 + 0.26; px.line(c + Math.cos(a) * 3, c + Math.sin(a) * 3, c + Math.cos(a) * 9.4, c + Math.sin(a) * 9.4, 0xf8fbfc, 0.5); }
   return crisp(px, { corner: false });
 }
 
@@ -1511,7 +1513,7 @@ function previewRoom(canvas: HTMLCanvasElement, type: RoomTypeId, level: RoomLev
   const face: RoomFace = { type, level, ...(club ? { club } : {}), ...(look ? { look } : {}) }, art = paintRoomOnce(face), name = artName(face);
   stamp(ctx, asset(name, () => art.base), 0, 0);
   art.props.forEach((p, i) => stamp(ctx, asset(`${name}/do_dac_${i}`, () => p.sprite), p.x, p.y));
-  for (const f of art.fixtures) { if (f.kind === 'fan') stamp(ctx, asset('do_vat/quat_tran_0', () => ceilingFan(0)), f.x - 30, 0); else if (f.kind === 'wall_fan') stamp(ctx, asset('do_vat/quat_tuong_0', () => wallFanSprite(0)), f.x - 11, f.y - 11); }
+  for (const f of art.fixtures) { if (f.kind === 'fan') stamp(ctx, asset('do_vat/quat_tran_0', () => ceilingFan(0)), f.x - 30, 0); else if (f.kind === 'wall_fan') stamp(ctx, asset('do_vat/quat_tuong_0', () => wallFanSprite(0)), f.x - 12, f.y - 12); }
   const line = banner(ctx, type, at.floor, at.column, 0, 0);
   drawSignTexts(ctx, [...(line ? [line] : []), ...(art.texts ?? []).map((t) => wallText(t, 0, 0))], PREVIEW_SCALE, 0, 0);
 }

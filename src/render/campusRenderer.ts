@@ -298,7 +298,7 @@ export class CampusRenderer {
     const x = Math.round(stance.x), y = Math.round(stance.y), flip = s.facing < 0;
     const paint = (image: HTMLCanvasElement, pad: number) => {
       ctx.save();
-      if (pose === 'lie') { const flat = lyingOf(image, -1); stamp(ctx, flat, x - FOOT_Y - pad, y - BED + 12 - heightOf(flat) + MID_X + pad); }
+      if (pose === 'lie') { const flat = lyingOf(image); stamp(ctx, flat, x - FOOT_Y - pad, y - BED + 12 - heightOf(flat) + MID_X + pad); }
       else if (flip) { ctx.translate(x, 0); ctx.scale(-1, 1); stamp(ctx, image, -MID_X - pad, y - FOOT_Y - pad); } else stamp(ctx, image, x - MID_X - pad, y - FOOT_Y - pad);
       ctx.restore();
     };

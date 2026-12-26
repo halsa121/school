@@ -134,24 +134,11 @@ export function washer(p: Px, x: number, b: number, w = 26, h = 32, body: Ramp =
   F.block(p, x, b, w, h, 4, body, 3); p.slab(x + 2.5, b - h + 2.4, w - 5, 5, 1.4, body[2] as Hex); p.slab(x + 4, b - h + 3.6, 7, 2.4, 0.8, 0x4a5560); p.slab(x + w - 7, b - h + 3.8, 2, 2, 1, lit);
   const cx = x + w / 2, cy = b - (h - 6) / 2 - 1.4, r = Math.min(9, w / 2 - 3.4); p.ellipse(cx, cy, r, r, 0xe6edf0, INK_SOFT); p.ellipse(cx, cy, r - 2, r - 2, 0x5c6b78); p.ellipse(cx, cy, r - 2.8, r - 2.8, (i, j) => ((i - cx + (j - cy)) < -r * 0.7 ? 0xe4f6fa : 0x9fcbdb)); p.ellipse(cx - 1.4, cy + 2, r * 0.42, r * 0.28, 0xf2a3bd); p.ellipse(cx + 2, cy + 2.6, r * 0.34, r * 0.24, 0xfffdf6);
 }
-/** Cửa kính ra ban công phơi riêng ở vách phải: lan can, dây phơi và trời ngoài sân. */
-function balcony(px: Px, w: number, c: Ramp, frame: Hex): void {
-  F.onSide(px, w, 'right', 0.12, 0.9, 1, 84, (a, b, W, H) => {
-    const e = Math.min(a, W - a, b, H - b); if (e < 0.7) return INK_SOFT; if (e < 2.2 || Math.abs(a - W / 2) < 0.9) return frame;
-    if (b > 20 && b < 21.2) return 0x8d97a0;
-    for (const [at, wide, long, k] of [[3.4, 3, 13, 1], [7.4, 2.4, 10, 0], [12, 3.2, 14, 2], [16, 2.4, 9, 0]] as const) if (a > at && a < at + wide && b > 21 && b < 21 + long) return k ? (c[k - 1] as Hex) : 0xfffdf6;
-    if (b > H * 0.66) return b < H * 0.66 + 1.4 ? 0x9aa7b2 : a % 4 < 1.2 ? 0x9aa7b2 : b > H * 0.9 ? 0xd8c8a4 : 0xaed08a;
-    return (a * 2.4 + b * 0.5) % 28 < 3 ? 0xf6fcfd : b > H * 0.5 ? 0xb9d99a : 0xcfeaf4;
-  });
-}
-const shut = (art: RoomArt, w: number, c: Ramp): void => layer(art, 'dem', w - F.INSET - 2, 4, F.INSET + 2, F.ROOM_H - 6, 1, (p) => F.drape(p, w, 'right', 0.04, 0.96, 4, 85, c));
-const blind = (art: RoomArt, w: number, c: Ramp): void => { layer(art, 'ngay', w - F.INSET - 2, 4, F.INSET + 2, F.ROOM_H - 6, 1, (p) => F.curtains(p, w, c)); shut(art, w, c); };
 
 /** Hạng 1: bốn giường tầng sắt trải chiếu cói, màn tuyn, bàn học dài, quạt trần xanh ngọc. */
 const phoThong: DormPainter = (px, w, art, who) => {
   const c = bedding(who), IRON: Ramp = [0x9fb6bd, 0x7b98a1, 0x5e7b85, 0x466069, 0x32474f];
   skin(px, w, 3, { dado: JADE, tile: R.floorTan, gloss: R.floorTan });
-  F.sideWindow(px, w, 'right', 0.14, 0.82, 32, 78, 'tree', true); blind(art, w, c);
   // Tủ sắt cơ bản, va li trên nóc; khăn mặt phơi dây.
   F.locker(px, 110, FOOT, 22, 50, R.steelBlue); F.locker(px, 133, FOOT, 22, 50, R.steelBlue);
   px.part(INK, (p) => { p.slab(112, FOOT - 65, 19, 11, 2.4, 0xc98a5a); p.slab(135, FOOT - 63, 17, 9, 2.4, 0x7f9fc4); }); px.rect(120, FOOT - 67, 4, 1.4, 0x7a4a32); px.rect(141, FOOT - 65, 5, 1.4, 0x3f5f84);
@@ -172,7 +159,6 @@ const phoThong: DormPainter = (px, w, art, who) => {
 const kha: DormPainter = (px, w, art, who) => {
   const c = bedding(who), FRAME: Ramp = [0xe3e8ea, 0xc6d0d5, 0xa3b0b8, 0x7b8a93, 0x5a6871];
   skin(px, w, 5, { dado: R.steelBlue, tile: R.floorTan, gloss: R.floorTan });
-  F.sideWindow(px, w, 'right', 0.14, 0.82, 32, 78, 'sky'); blind(art, w, c);
   F.aircon(px, 110, 30, 40);
   px.part(INK, (p) => p.slab(156, 28, 17, 17, 2.4, K.lid(0xe6ecef, 28))); px.ellipse(164.5, 36.5, 6.4, 6.4, 0x5c6b78); for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.5; px.line(164.5, 36.5, 164.5 + Math.cos(a) * 5, 36.5 + Math.sin(a) * 5, 0xc9d6df, 1.6); } px.ellipse(164.5, 36.5, 1.4, 1.4, 0xffffff);
   for (let i = 0; i < 6; i++) { const X = 106 + (i % 3) * 19, y = i < 3 ? FOOT - 64 : FOOT - 32; F.block(px, X, y + 32, 18, 31, 0, i % 2 ? R.steelBlue : R.white, 0); for (let k = 0; k < 3; k++) px.rect(X + 4, y + 5 + k * 2.2, 10, 0.8, i % 2 ? R.steelBlue[3] : R.white[3]); K.chip(px, X + 11, y + 16, 3.6, 4.4, R.gold[1], 1); px.speck(X + 12.6, y + 18, 0x6b4a20); }
@@ -185,7 +171,6 @@ const kha: DormPainter = (px, w, art, who) => {
 const tieuChuan: DormPainter = (px, w, art, who) => {
   const c = bedding(who);
   skin(px, w, 6, { dado: JADE, tile: R.floorTan, gloss: R.floorTan });
-  F.sideWindow(px, w, 'right', 0.14, 0.82, 32, 78, 'tree'); blind(art, w, c);
   F.aircon(px, 40, 24, 40); ensuite(px, art, 124, 32, 'nhua'); heater(px, 127, 30);
   F.poster(px, 172, 40, 18, 22, 'calendar');
   K.cooler(px, 101, FOOT + 3);
@@ -198,7 +183,6 @@ const tieuChuan: DormPainter = (px, w, art, who) => {
 const caoCap: DormPainter = (px, w, art, who) => {
   const c = bedding(who);
   skin(px, w, 9, { dado: OAK, tile: R.wood, gloss: R.wood, slats: [[30, 56], [204, 226]] });
-  balcony(px, w, c, 0xf0f3f5); shut(art, w, [0xf0e2c4, 0xe0cda6, 0xc4ab7e, 0x9a8056, 0x6e5a3c]);
   F.aircon(px, 104, 32, 38);
   F.bookcase(px, 58, FOOT, 42, 74, R.woodPale, 4, 5);
   prop(art, 100, 84, 24, 46, 123, (p) => { F.block(p, 103, FOOT + 2, 18, 32, 4, R.white, 0); p.rect(104.4, FOOT - 9, 15, 0.8, 0xb9c4cb); for (const [y, h] of [[13, 5], [6, 5]] as const) p.slab(117, FOOT - y, 1.4, h, 0.7, 0x8d97a0); K.chip(p, 106, FOOT - 38, 6, 5, 0xf08a74); K.chip(p, 113, FOOT - 40, 5, 7, 0x9fcf9a); });
@@ -214,13 +198,8 @@ const caoCap: DormPainter = (px, w, art, who) => {
 };
 /** Hạng 5: một giường đơn lớn, tường lam gỗ cách âm chỉ đồng, rèm hai lớp, góc trà, máy giặt sấy. */
 const dacBiet: DormPainter = (px, w, art, who) => {
-  const c = bedding(who), SHEER: Ramp = [0xfffdf6, 0xf6f0e2, 0xe4dac6, 0xc4b79e, 0x9a8d76], HEAVY: Ramp = [0xd8bf94, 0xc4a678, 0xa88a5e, 0x846a45, 0x5f4b30];
+  const c = bedding(who);
   skin(px, w, 10, { dado: OAK, tile: R.woodDark, gloss: R.woodDark, slats: [[30, 98], [101, 158]] });
-  balcony(px, w, c, BRASS); shut(art, w, HEAVY);
-  // Cửa sổ sau đầu giường: lớp voan luôn buông hai bên, lớp dày khép lại sau giờ giới nghiêm.
-  F.backWindow(px, 44, 40, 38, 38); px.part(INK, (p) => p.slab(36, 32.4, 54, 2.6, 1.2, BRASS));
-  layer(art, 'ngay', 34, 32, 60, 56, 1, (p) => { for (const X of [38, 77]) F.hangCloth(p, X, 35, 10, 45, SHEER, 2); for (const X of [35, 84]) F.hangCloth(p, X, 35, 7, 48, HEAVY, 1.5); });
-  layer(art, 'dem', 34, 32, 60, 56, 1, (p) => { F.hangCloth(p, 36, 35, 27, 48, HEAVY, 3); F.hangCloth(p, 63, 35, 27, 48, HEAVY, 3); });
   F.aircon(px, 172, 22, 38);
   // Góc pha nước ấm và ăn nhẹ.
   K.rack(px, 102, 78, 46, 15, OAK, 1, (p, X, B) => { K.jars(p, X + 1, B, [0xc98a5a, 0x9fcf9a, 0xf6cf6b, 0xf08a74], 6, 7); K.chip(p, X + 28, B - 6, 5, 5, 0xffffff); }, true);

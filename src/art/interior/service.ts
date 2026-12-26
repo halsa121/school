@@ -1,7 +1,7 @@
 import { mixHex, type Hex, type Px, type Ramp } from '../px';
 import { prop } from '../rooms';
-import { F, FOOT, INK, INK_SOFT, K, OAK, R, air, cloth, coffee, desk, divider, greens, pick, sideChair, sill, timber, timetable, type Interior } from './common';
-import { skin, windowAt } from './skin';
+import { F, FOOT, INK, INK_SOFT, K, OAK, R, air, cloth, coffee, desk, divider, greens, pick, sideChair, timber, timetable, type Interior } from './common';
+import { skin } from './skin';
 
 const FL = F.FLOOR_LINE, BRASS: Hex = 0xd9ae4e;
 const GLASS: Hex = 0xdceff3;
@@ -16,7 +16,7 @@ const foodCase = (p: Px, x: number, b: number, w: number, h: number, warm = fals
 
 export const thuVien: Interior = (px, w, lv, art) => {
   skin(px, w, lv, { dado: R.leafCool, tile: R.floorTan, gloss: R.floorTan, slats: [[30, 98], [340, 354]] });
-  windowAt(px, w, lv); K.sideDoor(px, w, pick<Ramp>(lv, [[1, R.woodDark], [3, R.green], [6, R.woodPale], [8, OAK]]));
+ 
   const wood = pick<Ramp>(lv, [[1, R.woodDark], [2, R.wood], [4, R.woodPale], [6, R.wood], [8, OAK]]);
   // Kệ sách: hai kệ thưa, thêm dần, rồi kệ kịch trần có thang trượt, đèn hắt từng tầng.
   const sparse = (p: Px, X: number, B: number, W: number, H: number, r: number): void => { F.books(p, X, B, W * (0.4 + ((r * 3) % 4) * 0.12), H, r + 4); if (r % 2) p.part(INK_SOFT, (q) => q.poly([[X + W - 12, B], [X + W - 3, B], [X + W - 2, B - 4], [X + W - 11, B - 4]], 0x9ccbee)); };
@@ -50,7 +50,7 @@ export const thuVien: Interior = (px, w, lv, art) => {
   const kind = lv >= 6 ? 'dem' : 'go', c: Ramp = lv >= 6 ? R.leafCool : wood; for (const [x, d] of [[104, 1], [168, -1], [250, 1], [314, -1]] as const) sideChair(art, x, 173, d, kind, c);
   if (lv >= 8) for (const [x, y, cc] of [[36, 178, 0xf2b7c4], [62, 188, 0xa9d3e6], [206, 190, 0xf6dc9a]] as const) prop(art, x - 16, y - 22, 34, 26, y - 3, (p) => { F.shadow(p, x, y, 14, 3); p.part(INK, (q) => { q.ellipse(x, y - 7, 13, 7, (_, j) => (j < y - 9 ? mixHex(cc, 0xffffff, 0.35) : cc)); q.ellipse(x - 3, y - 12, 8, 6, mixHex(cc, 0xffffff, 0.2)); }); });
   if (lv === 10) for (const x of [92, 352]) K.purifier(px, x, x < 200 ? FOOT + 6 : FOOT + 4);
-  if (lv >= 7) { sill(px, w, 3, R.white); F.plant(px, 366, FL + 42, 0.9, lv === 10 ? R.gold : R.white, 4); }
+  if (lv >= 7) { F.plant(px, 366, FL + 42, 0.9, lv === 10 ? R.gold : R.white, 4); }
 };
 
 /** Bàn ăn hai người ở căn tin. */
@@ -58,7 +58,7 @@ const mealTable = (art: Parameters<Interior>[3], x: number, b: number, w: number
 
 export const canTin: Interior = (px, w, lv, art) => {
   skin(px, w, lv, { dado: R.flame, tile: R.floorTan, gloss: R.floorGrey, slats: [[30, 44], [324, 354]] });
-  windowAt(px, w, lv); if (lv === 8) F.wainscot(px, w, R.brick, 'tile', 27);
+  if (lv === 8) F.wainscot(px, w, R.brick, 'tile', 27);
   const top = pick<Ramp>(lv, [[1, R.woodDark], [2, R.wood], [4, R.woodPale], [6, R.white], [8, OAK]]), X = 40, W = pick(lv, [[1, 74], [2, 104], [4, 150], [7, 158]] as const);
   // Tường sau quầy: giá hàng, thực đơn.
   if (lv === 1) K.rack(px, 44, 96, 54, 28, R.woodDark, 2, (p, x, B, w2, H, r) => K.boxes([0xee6b5b, 0xfbd266, 0x8fc97a])(p, x, B, w2 * 0.8, H, r));
@@ -104,7 +104,7 @@ export const canTin: Interior = (px, w, lv, art) => {
 /** Nhà ăn bán trú, nội trú: rộng 256, dùng cho nhà ăn riêng của khu Ký túc xá. */
 export const nhaAn: Interior = (px, w, lv, art) => {
   skin(px, w, lv, { dado: R.wallPeach, tile: R.floorTan, gloss: R.floorGrey, slats: [[148, 172], [208, 226]] });
-  windowAt(px, w, lv);
+ 
   if (lv < 4) { F.poster(px, 148, 44, 22, 26, 'calendar'); } else if (lv >= 9) K.tv(px, 142, 36, 42, 26, 'lich'); else { timetable(px, 142, 38, 40, 30, 0xf08a64); K.sign(px, art, 162, 70, 40, 10, 'THỰC ĐƠN', 0xfffaf0, 0xb3541f, R.wood[1]); }
   if (lv >= 5) K.sign(px, art, 74, 34, 78, 12, 'ĂN HẾT SUẤT, KHÔNG BỎ PHÍ', 0xeaf6e4, 0x2f6a3c, R.green[1] as Hex);
   // Bếp sau quầy lộ ra từ cấp 6: tủ nấu cơm, chụp hút mùi.
@@ -151,7 +151,7 @@ export function bed(p: Px, x: number, b: number, w: number, lv: number, sheet: H
 export const yTe: Interior = (px, w, lv, art) => {
   const MED: Ramp = [0xeff6f5, 0xdfeae8, 0xcbdcd9, 0xa3bcb8, 0x7d9894];
   skin(px, w, lv, { dado: R.wallMint, tile: R.floorTeal, gloss: R.floorTeal, wall: MED, fresh: MED, top: { ramp: [0xd9ebe8, 0xc4ddd9, 0xa9c9c4, 0x82a8a2, 0x5f8781], kind: lv === 10 ? 'cement' : 'marble' }, wood: lv >= 10 ? OAK : R.wallMint, slats: lv >= 10 ? [[184, 226]] : [] });
-  windowAt(px, w, lv, 'tree', R.wallMint);
+ 
   const cross = (x: number, y: number, s: number): void => { px.rect(x + s / 3, y, s / 3, s, 0xd43b34); px.rect(x, y + s / 3, s, s / 3, 0xd43b34); };
   // Tủ thuốc có chữ thập đỏ.
   if (lv === 1) { px.part(INK, (p) => p.slab(116, 58, 30, 26, 2, 0xfffaf0)); cross(125, 65, 12); } else { K.vitrine(px, 188, FOOT, 38, lv >= 7 ? 72 : 58, lv < 4 ? R.woodPale : R.white, 4, (p, X, B, W, _h, r) => { if (r % 2) K.jars(p, X, B, [0xd9864a, 0xfffaf0, 0x8fc97a, 0xe2553f, 0x9ccbee], 6, 7); else K.boxes([0xfffaf0, 0xbfe3f0, 0xf6b3bd])(p, X, B, W, 8, r); }); px.slab(200, FOOT - (lv >= 7 ? 72 : 58) - 9, 14, 9, 1.4, 0xfffdf8, INK_SOFT, 0.6); cross(203.5, FOOT - (lv >= 7 ? 72 : 58) - 8, 7); }
