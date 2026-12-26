@@ -118,6 +118,8 @@ export const roofBase = (g: Grounds): number => frameTop(g) - 46;
 /** Dòng chân người đi trên hành lang, và bề rộng mà họ tản ra hai bên dòng ấy. */
 export const hallLine = (floor: number): number => floorBaseline(floor) + 21;
 export const HALL_SPREAD = 7;
+/** Vế thang nhìn thấy ở mỗi tầng: chân thang cách nền tầng bao xa, cao bao nhiêu, mấy bậc. Hình vẽ và bước chân cùng theo số này. */
+export const STAIR_FLIGHT = { foot: 46, rise: 122, steps: 19 } as const;
 export const floorBaseline = (floor: number): number => WORLD.baseY - (floor - 1) * FLOOR_STRIDE;
 
 export type SpotPose = 'mark' | 'sit_back' | 'sit_side' | 'read' | 'idle' | 'racket' | 'run' | 'talk' | 'wave' | 'write' | 'sit_chat' | 'back' | 'sweep' | 'push';

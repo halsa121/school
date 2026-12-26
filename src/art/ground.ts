@@ -3,7 +3,7 @@ import * as F from './furniture';
 import { clump, finePx, hash2, mixHex, smoothNoise, type Hex, type Px, type Ramp } from './px';
 import { INK, INK_SOFT, R } from './ramps';
 import type { Painter } from './rooms';
-import { soften } from './soften';
+import { crisp } from './crisp';
 
 const FL = F.FLOOR_LINE, H = F.ROOM_H;
 const faded = (ramp: Ramp): Ramp => ramp.map((c) => mixHex(c, 0x9b8a6c, 0.24)) as unknown as Ramp;
@@ -125,7 +125,7 @@ export function paintArcade(w: number, seed: number): Px {
   beams(px, w, w > 300 ? [4, 186, w - 17] : [4, w - 17]);
   F.lamp(px, Math.round(w * 0.3), 14, R.steelBlue); F.lamp(px, Math.round(w * 0.72), 14, R.steelBlue);
   F.plant(px, w > 300 ? 98 : 60, FL + 14, 1, R.brick, 3 + seed); F.plant(px, w - 70, FL + 14, 0.9, R.steelBlue, 5 + seed);
-  return soften(px, { round: false });
+  return crisp(px, { corner: false });
 }
 /** Sảnh chính: tường lớn để treo bảng, nền gạch bóng, mở thông hai bên. */
 export function paintLobby(w: number): Px {
@@ -147,7 +147,7 @@ export function paintLobby(w: number): Px {
   for (const x of [0.25, 0.5, 0.75]) F.tubeLight(px, Math.round(w * x) - 17, 11);
   // Ghế dài gỗ hai bên cho người chờ.
   for (const x of [26, w - 92]) bench(px, x, FL + 16, 66);
-  return soften(px, { round: false });
+  return crisp(px, { corner: false });
 }
 /** Ghế dài nan gỗ, tay vịn cong. */
 function bench(px: Px, x: number, base: number, w: number): void {

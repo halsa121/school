@@ -1,6 +1,6 @@
 import { CHAR_H, CHAR_W, FOOT_Y, MID_X, paintCharacter, type Costume, type Pose } from '../art/character';
 import { INK } from '../art/ramps';
-import { soften } from '../art/soften';
+import { crisp } from '../art/crisp';
 import { Px, densityOf, markDensity, smoothDouble, type Pt } from '../art/px';
 import type { Bubble } from '../engine/actors';
 import type { Appearance, FaceExpression } from '../types';
@@ -188,7 +188,7 @@ export function bubbleSprite(kind: Bubble['kind']): HTMLCanvasElement {
       case 'hoi': px.path([[12, 7], [14, 5], [18, 5], [20, 7], [20, 9], [16, 12]], 0xdca02d, 3); px.rect(15, 16, 3, 3, 0xdca02d); break;
       case 'buc': for (const [x, y] of [[12, 7], [20, 7], [12, 15], [20, 15]] as const) { const sx = x < 16 ? 1 : -1, sy = y < 11 ? 1 : -1; px.path([[x, y + sy * 2], [x + sx * 2, y + sy * 2], [x + sx * 2, y]], 0xdc4a3a, 2); } break;
     }
-    return soften(px, { warmth: 0.02 });
+    return crisp(px);
   });
 }
 
@@ -203,13 +203,14 @@ export const setCoarse = (on: boolean): void => { coarse = on; };
 /** Ghép sẵn một tấm hình thì luôn dùng bản đủ nét, bất kể đang xem ở mức phóng nào. */
 export function inFullDetail<T>(run: () => T): T { const before = coarse; coarse = false; try { return run(); } finally { coarse = before; } }
 const halves = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>();
-/** Bản dùng để dán ở mức phóng hiện tại. */
-export function fitted(image: HTMLCanvasElement): HTMLCanvasElement {
-  if (!coarse || densityOf(image) !== 2) return image;
+/** Bản rút gọn một nửa, giữ nguyên nét mảnh. */
+export function halfOf(image: HTMLCanvasElement): HTMLCanvasElement {
   let half = halves.get(image);
   if (!half) halves.set(image, (half = halved(image)));
   return half;
 }
+/** Bản dùng để dán ở mức phóng hiện tại. */
+export const fitted = (image: HTMLCanvasElement): HTMLCanvasElement => (coarse && densityOf(image) === 2 ? halfOf(image) : image);
 /** Rút 2×2 điểm thành một: màu chiếm đa số thì giữ, còn lại chọn điểm nổi nhất so với vùng 4×4 quanh nó, để nét mảnh dù sáng hay tối đều không đứt quãng. */
 function halved(image: HTMLCanvasElement): HTMLCanvasElement {
   const W = image.width, w = Math.max(1, W >> 1), h = Math.max(1, image.height >> 1), out = document.createElement('canvas');

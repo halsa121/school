@@ -29,10 +29,10 @@ function shades(ramp: readonly Hex[]): readonly Hex[] {
   if (!list) steps.set(key, (list = Array.from({ length: (ramp.length - 1) * 5 + 1 }, (_, i) => mixHex(ramp[Math.floor(i / 5)] as Hex, ramp[Math.min(ramp.length - 1, Math.floor(i / 5) + 1)] as Hex, (i % 5) / 5))));
   return list;
 }
-/** Chọn màu theo độ đậm t (0 sáng, 1 tối); ranh giới các nấc lượn nhẹ như nét cọ. */
-export function wash(ramp: readonly Hex[], t: number, x: number, y: number): Hex {
-  const list = shades(ramp), sway = Math.sin(x / 21 + y / 34) * 0.35 + Math.sin(x / 9.5 - y / 17) * 0.2;
-  return list[Math.max(0, Math.min(list.length - 1, Math.round(t * (list.length - 1) + sway)))] as Hex;
+/** Chọn màu theo độ đậm t (0 sáng, 1 tối). */
+export function wash(ramp: readonly Hex[], t: number, ..._at: readonly number[]): Hex {
+  const list = shades(ramp);
+  return list[Math.max(0, Math.min(list.length - 1, Math.round(t * (list.length - 1))))] as Hex;
 }
 
 type Side = 'back' | 'left' | 'right';
@@ -68,7 +68,7 @@ export function roomShell(px: Px, w: number, wall: Ramp, floor: Ramp, kind: Floo
   // Tường: sáng ở giữa, dịu dần về góc trần. Hai tường bên ngả bóng hơn một chút.
   overWalls(px, w, 0, ROOM_H * 1.2, (s, h, at, u) => {
     const y = FLOOR_LINE - h;
-    if (at === 'back') return wash(face, 0.06 + Math.max(0, 0.9 - y / 48) * 0.55 + Math.abs(s / (w - INSET * 2) - 0.45) * 0.42, s, y);
+    if (at === 'back') return wash(face, 0.06 + Math.max(Math.max(0, 0.9 - y / 48) * 0.5, Math.max(0, Math.abs(s / (w - INSET * 2) - 0.45) - 0.3) * 1.1), s, y);
     return wash(at === 'left' ? side : face, (at === 'left' ? 0.3 : 0.38) + (1 - u) * 0.3 + Math.max(0, 0.35 - y / 100) * 0.7, s, y);
   });
   floorOf(px, w, floor, kind, wear > 0.4);

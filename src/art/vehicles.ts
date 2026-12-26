@@ -1,6 +1,6 @@
 import { shadow } from './furniture';
 import { INK, R } from './ramps';
-import { soften } from './soften';
+import { crisp } from './crisp';
 import { Px, ditherRamp, finePx, mixHex, type Hex, type Pt, type Ramp } from './px';
 
 /** Xe đạp nhìn ngang, quay mặt sang phải. Bánh chạm đất ở `BIKE_BASE`, tâm khung ở `BIKE_X`. */
@@ -31,7 +31,7 @@ export function paintBicycle(color: Hex, frame: number): Px {
   // Bàn đạp.
   const a = (frame / 8) * Math.PI * 2;
   px.line(BIKE_X + 1 - Math.cos(a) * 4, y + 2 - Math.sin(a) * 4, BIKE_X + 1 + Math.cos(a) * 4, y + 2 + Math.sin(a) * 4, 0x6b7078, 2);
-  return soften(px, { blend: 30, line: 0.7, warmth: 0.04 });
+  return crisp(px, { blend: 30 });
 }
 
 /** Xe máy tay ga có chỗ cho hai người, quay mặt sang phải. */
@@ -59,7 +59,7 @@ export function paintMoto(ramp: Ramp, frame: number): Px {
   px.path([[x + 10, b - 29], [x + 6, b - 33]], 0x6b7078, 2);
   px.path([[x + 11, b - 30], [x + 13, b - 36]], 0x8e959e); px.rect(x + 11, b - 38, 4, 3, 0xb9d3dd);
   px.ellipse(x + 15, b - 25, 2.4, 2.4, 0xfff0b8, 0xc9a873);
-  return soften(px, { line: 0.66 });
+  return crisp(px);
 }
 
 /** Xe máy điện học sinh: thân gọn, một yên, đèn tròn, giỏ trước. */
@@ -90,7 +90,7 @@ export function paintEScooter(color: Hex, frame: number): Px {
   px.path([[x + 9, b - 28], [x + 10, b - 34]], 0x8e959e); px.ellipse(x + 10, b - 36, 2, 2, 0xb9d3dd, 0x6b7078);
   px.box(x + 11, b - 27, 8, 7, (i, j) => ((i + j) % 2 ? 0xd9b98a : 0xb8925f), 0x8a6a48);
   px.ellipse(x + 13, b - 17, 2, 2, 0xfff0b8, 0xc9a873);
-  return soften(px, { line: 0.66 });
+  return crisp(px);
 }
 
 /** Xe buýt trường, đầu xe hướng sang trái để chữ trên thân luôn đọc xuôi. */
@@ -122,7 +122,7 @@ export function paintBus(frame: number): Px {
     px.ellipse(wx, b - 10, 10, 10, 0x4d4a55, 0x36333c); px.ellipse(wx, b - 10, 5, 5, R.metal[0], R.metal[3]);
     for (let k = 0; k < 3; k++) { const a = (k / 3 + frame / 12) * Math.PI * 2; px.dot(wx + Math.cos(a) * 3, b - 10 + Math.sin(a) * 3, R.metal[4]); }
   }
-  return soften(px, { line: 0.7 });
+  return crisp(px);
 }
 
 /** Cửa lên xuống nằm ở ô cửa sổ thứ hai. `BUS_DOOR` tính từ góc trên trái thân xe. */
@@ -150,7 +150,7 @@ export function paintBusStop(): Px {
   px.part(INK, (p) => { p.rect(4, 2, 22, 20, 0x6fa3c7); p.rect(3, 3, 24, 18, 0x6fa3c7); });
   px.part(0x4f6f86, (p) => p.rect(8, 7, 14, 9, 0xfff3cf));
   px.rect(10, 9, 4, 3, 0x9fc6da); px.rect(16, 9, 4, 3, 0x9fc6da); px.dot(10, 16, 0x4d4a55); px.dot(11, 16, 0x4d4a55); px.dot(18, 16, 0x4d4a55); px.dot(19, 16, 0x4d4a55);
-  return soften(px);
+  return crisp(px);
 }
 
 // --- Đồ chơi giờ ra chơi ----------------------------------------------------

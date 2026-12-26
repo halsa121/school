@@ -29,7 +29,7 @@ export function RelationMap({ school, classId }: { school: SchoolState; classId:
   return (
     <div className="relation">
       <div className="relation-ring">
-        <svg viewBox="0 0 100 100" aria-hidden="true">
+        <svg viewBox="0 0 100 100" shapeRendering="crispEdges" aria-hidden="true">
           {shown.map((t) => { const p = place.get(t.a.id), q = place.get(t.b.id); return p && q ? <line key={t.a.id + t.b.id} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={t.love > 0 ? '#e0698c' : tierOf(t.affinity).color} strokeWidth={t.love > 0 || t.affinity >= 80 ? 1 : 0.6} strokeDasharray={t.affinity <= 15 ? '1.6 1.2' : undefined} /> : null; })}
         </svg>
         {ring.map((s) => { const p = place.get(s.id); return p && (

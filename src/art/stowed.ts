@@ -18,4 +18,4 @@ export const paintStowedBag = (id: BagId, side: 1 | -1): Px => object(STOWED.w, 
   shrinkBag(p, id, 0, 0, STOWED.w, 23.5, (x, y) => { const u = (x - hx) / SCALE, v = (y - hy) / SCALE; return [gx + (u * cos - v * sin) * flip, gy + u * sin + v * cos]; });
   // Móc sắt đóng vào hông bàn, vẽ sau cùng để quai nằm trong móc.
   p.part(INK, (q) => q.rect(hx - 1.4, hy - 2.4, 2.8, 1.6, 0xb9c4cc)); p.path([[hx, hy - 1], [hx, hy + 0.8], [hx + side, hy + 0.6]], 0x7c8890, 0.6); p.rect(hx - 0.8, hy - 2, 1.4, 0.5, 0xf2f6f8);
-}, { line: 0.6 });
+});

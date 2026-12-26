@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { Camera } from '../src/render/camera';
-import { Bodies, restingFrame, type Mover } from '../src/render/motion/body';
+import { Bodies, restingFrame, treadAt, type Mover } from '../src/render/motion/body';
 import { AmbientClock, ambientRate, gaitRate } from '../src/render/motion/clock';
 import { alphaStep, easeInOutCubic, easeInOutQuad, easeInQuad, easeOutBack, easeOutCubic, follow } from '../src/render/motion/easing';
 import { Lamps } from '../src/render/motion/lamps';
 import { Particles, POOL_SIZE } from '../src/render/motion/particles';
 import { Stage } from '../src/render/motion/stage';
 import { boardingOver, GateMotion, Transit } from '../src/render/motion/transit';
+import { STAIR_FLIGHT, floorBaseline } from '../src/engine/worldLayout';
 import { Wind } from '../src/render/motion/wind';
 import { POSE_FRAMES, POSE_MARK } from '../src/art/character';
 
@@ -139,5 +140,21 @@ describe('Camera', () => {
   it('lướt tới chỗ mới trong 0,4 giây và dừng ở tọa độ nguyên', () => {
     const c = make(); c.glideTo(2500.4, 200.7); for (let i = 0; i < 26; i++) c.update(1 / 60);
     expect(c.moving).toBe(false); expect(Number.isInteger(c.x) && Number.isInteger(c.y)).toBe(true); expect(c.x + c.viewWidth / 2).toBeCloseTo(2500, -1);
+  });
+});
+
+describe('bước cầu thang', () => {
+  const base = floorBaseline(2) - STAIR_FLIGHT.foot, tread = STAIR_FLIGHT.rise / STAIR_FLIGHT.steps;
+  const path = Array.from({ length: 238 }, (_, i) => treadAt('hall:2', base - i / 2)?.y ?? NaN);
+  it('phần lớn thời gian chân đứng đúng trên một mặt bậc', () => {
+    const onTread = path.filter((y) => { const k = (base - y) / tread; return Math.abs(k - Math.round(k)) < 0.02; });
+    expect(onTread.length).toBeGreaterThan(path.length * 0.45);
+  });
+  it('lên thang thì không bao giờ tụt xuống và không lệch quá một sải chân', () => {
+    path.forEach((y, i) => { expect(Math.abs(y - (base - i / 2))).toBeLessThanOrEqual(tread * 1.1); if (i) expect(y).toBeLessThanOrEqual((path[i - 1] as number) + 1e-9); });
+  });
+  it('đứng ở sàn hay đi trong sân thì không đụng tới', () => {
+    expect(treadAt('hall:2', floorBaseline(2) + 21)).toBeNull();
+    expect(treadAt('yard', base - 40)).toBeNull();
   });
 });

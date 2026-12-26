@@ -8,7 +8,7 @@ import { paintRoom, paintUnfinished } from '../art/rooms';
 import { LOGO_SIZE, paintLogo } from '../art/logo';
 import * as Ground from '../art/ground';
 import * as Art from '../art/scenery';
-import { soften } from '../art/soften';
+import { crisp } from '../art/crisp';
 import * as Ride from '../art/vehicles';
 import { ROOM_DEFS, countsAs, getRoomSign } from '../data/rooms';
 import type { SnackId, VendorDef } from '../data/vendors';
@@ -161,7 +161,7 @@ function cloud(seed: number, w: number): HTMLCanvasElement {
   return asset(`canh/may_${seed}`, () => {
     const px = finePx(w, 46);
     foliage(px, [[w * 0.3, 28, w * 0.2, 11], [w * 0.5, 20, w * 0.22, 15], [w * 0.7, 28, w * 0.2, 11]], [0xffffff, 0xfafdfe, 0xeaf4f8, 0xd6e8f0], seed, { density: 0.9, line: 0xe2eff5 });
-    return soften(px, { round: false, blend: 120 });
+    return crisp(px, { corner: false });
   });
 }
 
@@ -1245,7 +1245,7 @@ function paintPennant(): Px {
   px.rect(1, 1, 17, 2, R.gold[2]);
   px.poly([[2, 3], [17, 3], [17, 17], [9.5, 22], [2, 17]], (x, y) => ((x + y) % 7 < 2 ? R.red[0] : R.red[1]) as number, 0x6b1f22);
   px.poly(Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 2 : 4.6; return [9.5 + Math.cos(a) * r, 10 + Math.sin(a) * r] as const; }), 0xf9c846);
-  return soften(px, { round: false });
+  return crisp(px, { corner: false });
 }
 
 export function ceilingFan(frame: number): Px {
@@ -1255,7 +1255,7 @@ export function ceilingFan(frame: number): Px {
   px.poly([[31, 11], [31 - reach, 8], [31 - reach, 12]], R.board[0], 0x1c3e30); px.poly([[31, 11], [31 + reach, 9], [31 + reach, 13]], R.board[0], 0x1c3e30);
   px.poly([[31, 12], [31 - other, 16], [31 - other + 3, 18]], R.board[1], 0x1c3e30); px.poly([[31, 12], [31 + other, 15], [31 + other - 3, 18]], R.board[1], 0x1c3e30);
   px.ellipse(31, 12, 5, 3, R.board[1], 0x1c3e30);
-  return soften(px, { round: false });
+  return crisp(px, { corner: false });
 }
 
 function wallFanSprite(frame: number): Px {
@@ -1263,7 +1263,7 @@ function wallFanSprite(frame: number): Px {
   px.box(17, 12, 5, 14, R.metal[2], 0x2a211f);
   px.ellipse(11, 11, 10, 10, (x, y) => { const a = Math.atan2(y - 11, x - 11) + frame * 0.52; return Math.floor((a + 7) / 1.047) % 2 ? R.metal[0] : R.metal[2]; }, 0x2a211f);
   px.ellipse(11, 11, 2, 2, R.metal[4]);
-  return soften(px, { round: false });
+  return crisp(px, { corner: false });
 }
 
 export const roomPreviewWidth = (type: RoomTypeId): number => SLOT_WIDTH[ROOM_DEFS[type].size === 'S' ? 'S' : 'L'];

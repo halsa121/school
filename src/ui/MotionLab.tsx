@@ -21,7 +21,7 @@ export function MotionLab() {
   }, [open]);
   if (!open) return null;
   return (
-    <aside className="motion-lab sharp-ui" aria-label="Thử hoạt cảnh">
+    <aside className="motion-lab" aria-label="Thử hoạt cảnh">
       <header>Thử hoạt cảnh<button type="button" className="btn btn-icon" aria-label="Đóng bảng thử hoạt cảnh" onClick={() => toggleLab(false)}>×</button></header>
       <dl><div><dt>Hình/giây</dt><dd>{now.fps}</dd></div><div><dt>Số hạt</dt><dd>{now.particles}</dd></div></dl>
       <div className="lab-speeds" role="group" aria-label="Tốc độ thời gian">

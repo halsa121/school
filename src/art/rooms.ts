@@ -5,7 +5,6 @@ import { phongHoc } from './classroom';
 import { staffShed, studentShed } from './ground';
 import * as F from './roomKit';
 import { INK, INK_SOFT, R } from './ramps';
-import { soften } from './soften';
 import { TONE, crisp } from './crisp';
 import * as New from './roomsNew';
 import { Layout, RoomPx } from './roomKit';
@@ -503,26 +502,15 @@ export function paintRoom(type: RoomTypeId, level: RoomLevel, club?: SocietyId):
       fixtures: drawn.fixtures.map((f) => { if (f.fixed) return f; const [x, y] = f.kind === 'fan' ? [f.x + Math.round(f.x * SPREAD), f.y] : at(f.x, f.kind === 'steam' ? f.y + 5 : f.y); return { ...f, x, y: f.kind === 'steam' ? y - 5 : y }; }),
     };
   }
-  return finishRoom(art, w, SHARP_ROOMS.has(type));
+  return finishRoom(art, w);
 }
-/** Những phòng đã vẽ theo chuẩn nét mới (`crisp`). */
-const SHARP_ROOMS: ReadonlySet<RoomTypeId> = new Set<RoomTypeId>(['phong_hoc']);
-/** Bước cuối của mọi căn phòng: làm mềm nét, rọi sáng, đổ bóng dưới chân đồ đạc. */
-export function finishRoom(art: RoomArt, w: number, sharp = false): RoomArt {
+/** Bước cuối của mọi căn phòng: nét sắc theo chuẩn chung, rọi nắng, đổ bóng phẳng dưới chân đồ đạc. */
+export function finishRoom(art: RoomArt, w: number): RoomArt {
   art.props.sort((a, b) => a.baseline - b.baseline);
   if (art.base instanceof RoomPx) art.base.settle();
-  if (sharp) {
-    crisp(art.base, { corner: false, calm: 0.1 });
-    sunShaft(art.base, w);
-    for (const prop of art.props) { flatShadow(art.base, prop); crisp(prop.sprite); }
-    return art;
-  }
-  soften(art.base, { round: false });
-  roomLight(art.base, w);
-  for (const prop of art.props) {
-    contactShadow(art.base, prop);
-    soften(prop.sprite);
-  }
+  crisp(art.base, { corner: false, calm: 0.1 });
+  sunShaft(art.base, w);
+  for (const prop of art.props) { flatShadow(art.base, prop); crisp(prop.sprite); }
   return art;
 }
 
@@ -547,31 +535,6 @@ function sunShaft(px: Px, w: number): void {
   }
 }
 
-/** Bóng tiếp đất mềm hai lớp dưới chân đồ đạc. */
-function contactShadow(base: Px, prop: RoomArt['props'][number]): void {
-  const foot = footOf(prop);
-  if (!foot) return;
-  const { cx, cy, rx } = foot;
-  base.tintEllipse(cx, cy, rx + 5, 5, 0x6b4a5e, 0.13);
-  base.tintEllipse(cx, cy, rx + 2, 3, 0x6b4a5e, 0.17);
-}
-
-/** Ánh sáng phòng: góc trần và chân tường dịu xuống, một vệt nắng xiên từ cửa sổ bên phải. */
-function roomLight(px: Px, w: number): void {
-  for (let y = 0; y < H; y++) for (let x = 0; x < w; x++) {
-    const corner = Math.max(0, 1 - Math.min(x, w - 1 - x) / 40) * 0.5 + Math.max(0, 1 - y / 30) * 0.7 + Math.max(0, 1 - Math.abs(y - F.FLOOR_LINE) / 9) * 0.35;
-    const shade = Math.round(Math.min(1, corner) * 6) / 6;
-    if (shade > 0) px.tint(x, y, 0x7a5a72, shade * 0.17);
-    // Vệt nắng: hai dải song song, mép nhạt dần từng nấc.
-    const slope = y > F.FLOOR_LINE ? (y - F.FLOOR_LINE) * 1.5 : (F.FLOOR_LINE - y) * -0.75;
-    const along = w * 0.8 - x - slope;
-    for (const [at, half] of [[0, 20], [52, 15]] as const) {
-      const edge = 1 - Math.abs(along - at) / half;
-      if (edge > 0 && y > 26) px.tint(x, y, 0xfff0c4, Math.min(1, Math.ceil(edge * 4) / 3) * (y > F.FLOOR_LINE ? 0.2 : 0.1));
-    }
-  }
-}
-
 /** Phòng thô chưa hoàn thiện: gạch trần, bao xi măng, thang và tấm bạt. */
 export function paintUnfinished(w: number, seed: number, locked: boolean): Px {
   const px = finePx(w, H);
@@ -589,7 +552,7 @@ export function paintUnfinished(w: number, seed: number, locked: boolean): Px {
   for (let r = 0; r < 3; r++) for (let i = 0; i < 4 - r; i++) px.box(w - 82 + i * 13 + r * 6, 164 - r * 7, 13, 7, R.brick[1 + ((i + r) % 2)] as Hex, INK);
   const foot = Math.round(w * 0.64), lean = 26, rise = 104;
   px.part(INK_SOFT, (p) => { for (let i = 1; i < 11; i++) p.line(foot + 1 + (i * lean) / 11, 154 - (i * rise) / 11, foot + 14 + (i * lean) / 11, 154 - (i * rise) / 11, R.wood[0], 1.5); p.line(foot, 154, foot + lean, 154 - rise, R.wood[1], 2.5); p.line(foot + 14, 154, foot + 12 + lean, 154 - rise, R.wood[1], 2.5); });
-  soften(px, { round: false, blend: 110 });
+  crisp(px, { corner: false });
   px.tintRect(0, 0, w, H, 0x6a5a72, locked ? 0.44 : 0.14);
   return px;
 }

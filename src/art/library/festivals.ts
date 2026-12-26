@@ -87,12 +87,12 @@ export const FEST_SPRING: readonly LibraryItem[] = [
 /** Băng rôn đỏ căng dưới dầm cổng. */
 export const banner = (text: string): LibraryItem => item('bang_ron', text, 160, 26, (p, f) => { const s = Math.sin(f * 1.57) * 0.8; p.part(0x7a1f1c, (q) => q.poly([[4, 2], [80, 3 + s], [156, 2], [156, 23], [80, 24 + s], [4, 23]], (x, y) => (y < 4 || y > 21.8 ? GOLD : Math.sin(x / 8 + f) > 0.7 ? 0xe0503f : RED))); caption(p, text, 9, 4.5, 142, 17, 0xfff0a8); for (const x of [4, 156]) p.line(x, 3, x + (x < 50 ? -3 : 3), 0, 0xe9e2d2); }, 4, 3);
 /** Vài chữ phấn màu ở góc bảng, chừa chỗ cho bài học. */
-export const chalk = (text: string, c: Hex, smart = false): LibraryItem => still('phan', text, () => object(124, 25, (p) => { p.rect(2, 1, 120, 21, (x, y) => (smart ? 0xdceff8 : (x * 3 + y * 5) % 11 === 0 ? 0x47776a : 0x3d6b5f)); const ink = smart ? 0xc0392f : 0xfdf0a8; caption(p, text, 14, 1.5, 96, 17, ink, 1); flower(p, 8, 10, 3.6, c); flower(p, 116, 10, 3.6, mixHex(c, 0xffffff, 0.3)); p.path([[24, 20], [50, 19], [78, 20.6], [100, 19.4]], smart ? 0x4077ab : c); }, { line: 0 }));
+export const chalk = (text: string, c: Hex, smart = false): LibraryItem => still('phan', text, () => object(124, 25, (p) => { p.rect(2, 1, 120, 21, (x, y) => (smart ? 0xdceff8 : (x * 3 + y * 5) % 11 === 0 ? 0x47776a : 0x3d6b5f)); const ink = smart ? 0xc0392f : 0xfdf0a8; caption(p, text, 14, 1.5, 96, 17, ink, 1); flower(p, 8, 10, 3.6, c); flower(p, 116, 10, 3.6, mixHex(c, 0xffffff, 0.3)); p.path([[24, 20], [50, 19], [78, 20.6], [100, 19.4]], smart ? 0x4077ab : c); }, { outline: false }));
 export const FEST_EXTRA: readonly LibraryItem[] = [
   item('co_cong', 'Cờ đỏ cắm dọc tường rào', 134, 62, (p, f) => { for (let i = 0; i < 6; i++) { const x = 6 + i * 22; p.line(x, 4, x, 60, 0x8a6a34, 2); p.ellipse(x, 3, 1.6, 1.6, GOLD); flagSmall(p, x + 1, 5, f + i, 1.1); } }, 4, 5),
   still('doi_trai', 'Câu đối trụ cổng bên trái', () => object(20, 78, (p) => couplet(p, 1, 'XUÂN NHẬT VINH HOA PHÚ QUÝ LAI'))),
   still('doi_phai', 'Câu đối trụ cổng bên phải', () => object(20, 78, (p) => couplet(p, 1, 'TÂN NIÊN HẠNH PHÚC BÌNH AN TIẾN'))),
-  still('tuyet_cua_so', 'Hoa tuyết giấy dán ô kính', () => object(26, 60, (p) => { snowflake(p, 9, 10, 7); snowflake(p, 18, 26, 6); snowflake(p, 8, 40, 8); snowflake(p, 19, 53, 5); }, { line: 0 })),
+  still('tuyet_cua_so', 'Hoa tuyết giấy dán ô kính', () => object(26, 60, (p) => { snowflake(p, 9, 10, 7); snowflake(p, 18, 26, 6); snowflake(p, 8, 40, 8); snowflake(p, 19, 53, 5); }, { outline: false })),
   item('lan_mua', 'Con lân đang múa', 128, 76, (p, f) => {
     const t = (f / 8) * Math.PI * 2, bob = Math.sin(t) * 2.4, hump = Math.sin(t + 1.6) * 3; shadow(p, 66, 71, 52, 4);
     // Hai người dưới tấm thân: quần vàng viền đỏ, bước so le.

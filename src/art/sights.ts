@@ -209,7 +209,7 @@ const ART: Readonly<Record<SightId, SightArt>> = {
   } },
 };
 export const sightArt = (id: SightId): SightArt => ART[id];
-export const paintSight = (id: SightId, frame = 0): Px => { const { w, h, draw } = ART[id]; return object(w, h, (p) => draw(p, frame), { line: 0.6 }); };
+export const paintSight = (id: SightId, frame = 0): Px => { const { w, h, draw } = ART[id]; return object(w, h, (p) => draw(p, frame)); };
 
 /** Quét vôi trắng một khoảng thân cây sát gốc: chỉ đổi màu những điểm ảnh vỏ cây. */
 export function whitewash(px: Px, foot: number, tall: number): Px {

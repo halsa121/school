@@ -1,8 +1,9 @@
 import { POSE_FRAMES, POSE_MARK, type Pose } from '../../art/character';
 import { hashId } from '../../engine/hash';
 import type { Actor } from '../../engine/actors';
+import { STAIR_FLIGHT, floorBaseline } from '../../engine/worldLayout';
 import type { Beat } from './clock';
-import { clamp01, easeInQuad, easeOutBack, follow, sineWave } from './easing';
+import { clamp01, easeInOutQuad, easeInQuad, easeOutBack, follow, sineWave } from './easing';
 
 /** Thời gian lấy đà và hãm lại khi đi đứng; bộ lọc này cho đúng chừng 0,15 giây. */
 const TAU = 0.05;
@@ -21,6 +22,17 @@ const FACING_US: ReadonlySet<Pose> = new Set<Pose>(['idle', 'read', 'umbrella', 
 const STEPS: ReadonlySet<Pose> = new Set<Pose>(['walk', 'walk_back', 'run', 'hands_back', 'umbrella_walk', 'push']);
 /** Động tác cần sức: giữ lại ở tư thế lấy đà rồi mới vung. Số là phần chu kỳ dành để lấy đà. */
 const WINDUP: Partial<Record<Pose, number>> = { sweep: 0.42, write: 0.34, drum: 0.36, cymbal: 0.4, punch: 0.34 };
+
+/** Mỗi sải chân lên hoặc xuống hai bậc. */
+const STRIDE = (STAIR_FLIGHT.rise / STAIR_FLIGHT.steps) * 2;
+/** Đang ở vế thang thì bàn chân đứng hẳn trên mặt bậc rồi mới nhấc sang bậc sau, không trượt dọc theo dốc. Không ở vế thang thì trả về null. */
+export function treadAt(zone: string, y: number): { y: number; stride: number } | null {
+  if (!zone.startsWith('hall:')) return null;
+  const up = floorBaseline(Number(zone.slice(5))) - STAIR_FLIGHT.foot - y;
+  if (up < 0 || up > STAIR_FLIGHT.rise) return null;
+  const at = up / STRIDE + 0.5, whole = Math.floor(at), t = at - whole, stride = Math.min(STAIR_FLIGHT.steps / 2, whole + (t < 0.5 ? 0 : easeInOutQuad((t - 0.5) * 2)));
+  return { y: y + up - stride * STRIDE, stride };
+}
 
 type Quirk = 'nhin' | 'ven_toc' | 'nhun_vai' | 'viet';
 interface Bubble { kind: string; since: number; gone: number | null }
@@ -104,6 +116,9 @@ export class Bodies {
       const cycle = a.animTime * fps + phase * count, wind = WINDUP[shown];
       frame = wind === undefined ? Math.floor(cycle) % count : Math.floor(clamp01(((cycle / count) % 1 - wind) / (1 - wind)) * (count - 0.01));
     }
+    // Lên xuống cầu thang: chân nào bước thì đổi khung đúng lúc chuyển bậc.
+    const tread = a.route.length > 0 && a.vehicle === null && STEPS.has(shown) ? treadAt(a.zone, b.y) : null;
+    if (tread) { y = tread.y; frame = Math.floor(((tread.stride + phase * 2) * count) / 2) % count; }
     if (STEPS.has(shown)) rise = Math.abs(Math.cos((frame / count) * Math.PI * 2)) > 0.5 ? 0 : 1;
     if (shown === 'lie') y += sineWave(time, 4.2, phase) > 0.2 ? -1 : 0;
     return { x: b.x + this.lunge(a, shown, phase, count, fps), y, pose: shown, frame: frame + this.marks(a, b, shown, blow), rise, swapping };

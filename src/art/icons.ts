@@ -1,6 +1,6 @@
 import { INK, R } from './ramps';
 import { Px } from './px';
-import { soften } from './soften';
+import { crisp } from './crisp';
 import { trophy } from './furniture';
 import { MID_X, paintCharacter } from './character';
 import type { Appearance } from '../types';
@@ -118,5 +118,5 @@ export function paintIcon(name: IconName): Px {
     case 'tin': px.box(4, 6, 28, 20, 0xfbfaf4, INK); px.path([[5, 7], [18, 18], [31, 7]], INK); break;
     case 'tu_cup': case 'le': trophy(px, 17, 29, 1.5); break;
   }
-  return soften(px, { warmth: 0.04, line: 0.72 });
+  return crisp(px);
 }

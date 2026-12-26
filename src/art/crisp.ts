@@ -2,7 +2,7 @@ import { INK, INK_BLUE, INK_SOFT } from './ramps';
 import { mixHex, type Fill, type Hex, type Px } from './px';
 
 /**
- * Chuẩn nét chung "sắc mà ấm" của game. Mọi hình mới đi qua đây thay cho `soften`:
+ * Chuẩn nét chung "sắc mà ấm" của game. Mọi hình đều đi qua đây:
  *  - Mảng màu tách thành từng bậc rõ, không loang, không hạt nhiễu.
  *  - Viền 1px mang sắc đậm của chính vật (da viền nâu, vải trắng viền xanh xám, gỗ viền nâu sẫm, lá viền rêu); cạnh đón nắng nhạt đi một bậc.
  *  - Nắng từ trên trái: đúng một đường sáng ở mép trên và trái, một đường tối ở mép dưới và phải, không tô tối đều quanh vật.
@@ -39,6 +39,8 @@ const isInk = (r: number, g: number, b: number): boolean => luma(r, g, b) < 0.3 
 export interface CrispOptions {
   /** Hai màu chênh nhau dưới mức này thì thuộc cùng một mảng. */
   blend?: number;
+  /** Hình chỉ gồm ánh sáng hay hạt nhỏ: nét tối hòa hẳn vào màu bên cạnh, không kẻ viền. */
+  outline?: boolean;
   /** Vát góc 1px cho vật có nền trong suốt. */
   corner?: boolean;
   /** Mảng nền lớn thì giảm bão hòa để người và đồ vật nổi lên, 0–1. */
@@ -48,7 +50,7 @@ export interface CrispOptions {
 }
 
 /** Hoàn thiện một hình theo chuẩn nét chung. Chỉ đọc điểm ảnh gốc nên mọi điểm đều dứt khoát, không điểm nào là màu pha giữa hai vật. */
-export function crisp<T extends Px>(px: T, { blend = 60, corner = true, calm = 0, band = 0.05 }: CrispOptions = {}): T {
+export function crisp<T extends Px>(px: T, { blend = 60, outline = true, corner = true, calm = 0, band = 0.05 }: CrispOptions = {}): T {
   const { pw: w, ph: h, data, k } = px, n = w * h, source = data.slice(), ink = new Uint8Array(n), light = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     const v = source[i] as number;
@@ -58,7 +60,35 @@ export function crisp<T extends Px>(px: T, { blend = 60, corner = true, calm = 0
     if (isInk(r, g, b)) ink[i] = 1;
   }
   const near = (a: number, b: number): boolean => Math.abs((a & 255) - (b & 255)) + Math.abs(((a >> 8) & 255) - ((b >> 8) & 255)) + Math.abs(((a >> 16) & 255) - ((b >> 16) & 255)) <= blend;
-  const kin: number[] = [], reach = k;
+  const kin: number[] = [], reach = k, pick = new Int32Array(n), level = new Int16Array(n).fill(-1);
+  // Lượt đầu, lấy điểm đứng giữa trong đám cùng tông: hạt lẻ biến mất mà cạnh giữa hai mảng giữ nguyên.
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x, v = source[i] as number;
+    if (v >>> 24 === 0 || ink[i]) continue;
+    // Mảng phẳng sẵn thì khỏi xét.
+    if (x >= reach && y >= reach && x < w - reach && y < h - reach && source[i - reach] === v && source[i + reach] === v && source[i - reach * w] === v && source[i + reach * w] === v) pick[i] = i;
+    else {
+      kin.length = 0;
+      for (let dy = -reach; dy <= reach; dy += reach) for (let dx = -reach; dx <= reach; dx += reach) {
+        const X = x + dx, Y = y + dy;
+        if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
+        const j = Y * w + X;
+        if (!ink[j] && (source[j] as number) >>> 24 && near(source[j] as number, v)) kin.push(j);
+      }
+      kin.sort((p, q) => (light[p] as number) - (light[q] as number));
+      pick[i] = kin[kin.length >> 1] ?? i;
+    }
+    level[i] = Math.round(Math.max(0.02, light[pick[i] as number] as number) / band);
+  }
+  // Mép giữa hai bậc sáng liền nhau thì là thẳng, không để răng cưa lắt nhắt.
+  const steps = level.slice();
+  for (let y = 0; y < h; y++) for (let x = 2; x < w - 2; x++) {
+    const i = y * w + x, own = steps[i] as number;
+    if (own < 0) continue;
+    let up = 0, down = 0;
+    for (const j of [i - 2, i - 1, i + 1, i + 2]) { const o = steps[j] as number; if (o === own + 1) up++; else if (o === own - 1) down++; }
+    if (up >= 3) level[i] = own + 1; else if (down >= 3) level[i] = own - 1;
+  }
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = y * w + x, v = source[i] as number, alpha = v >>> 24;
     if (alpha === 0) continue;
@@ -76,22 +106,13 @@ export function crisp<T extends Px>(px: T, { blend = 60, corner = true, calm = 0
         if (dx + dy < 0) sunny = false;
         if (d < dist || (d === dist && best >= 0 && (light[j] as number) < (light[best] as number))) { best = j; dist = d; }
       }
-      const c = best >= 0 ? (source[best] as number) : v, t = best < 0 ? 0.2 : sunny ? 0.5 : 0.66;
+      const c = best >= 0 ? (source[best] as number) : v, t = !outline ? 0 : best < 0 ? 0.2 : sunny ? 0.5 : 0.66;
       r = (c & 255) * (1 - t) + 0x2b * t; g = ((c >> 8) & 255) * (1 - t) + 0x20 * t; b = ((c >> 16) & 255) * (1 - t) + 0x30 * t;
     } else {
-      // Lấy điểm đứng giữa trong đám cùng tông: hạt lẻ biến mất mà cạnh giữa hai mảng giữ nguyên.
-      kin.length = 0;
-      for (let dy = -reach; dy <= reach; dy += reach) for (let dx = -reach; dx <= reach; dx += reach) {
-        const X = x + dx, Y = y + dy;
-        if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
-        const j = Y * w + X;
-        if (!ink[j] && (source[j] as number) >>> 24 && near(source[j] as number, v)) kin.push(j);
-      }
-      kin.sort((p, q) => (light[p] as number) - (light[q] as number));
-      const c = source[kin[kin.length >> 1] ?? i] as number;
+      const c = source[pick[i] as number] as number;
       r = c & 255; g = (c >> 8) & 255; b = (c >> 16) & 255;
       // Chia bậc sáng tối.
-      const l = Math.max(0.02, luma(r, g, b)), step = Math.round(l / band) * band, gain = step / l;
+      const gain = ((level[i] as number) * band) / Math.max(0.02, luma(r, g, b));
       r *= gain; g *= gain; b *= gain;
       // Một đường sáng trên trái, một đường tối dưới phải của mỗi khối có viền.
       if (y >= k && x >= k && y < h - k && x < w - k) {
@@ -103,23 +124,13 @@ export function crisp<T extends Px>(px: T, { blend = 60, corner = true, calm = 0
       if (calm > 0) { const grey = luma(r, g, b) * 255; r += (grey - r) * calm; g += (grey - g) * calm; b += (grey - b) * calm; }
     }
     const q = (c: number) => Math.max(0, Math.min(255, Math.round(c)));
-    data[i] = ((alpha << 24) | (q(b) << 16) | (q(g) << 8) | q(r)) >>> 0;
+    // Khói, hơi nước: vài nấc trong suốt rõ ràng, đủ nổi trên nền sáng.
+    const veil = alpha < 255 && alpha > 24 && luma(r, g, b) > 0.8 ? (alpha < 90 ? 150 : alpha < 170 ? 205 : 255) : alpha;
+    data[i] = ((veil << 24) | (q(b) << 16) | (q(g) << 8) | q(r)) >>> 0;
   }
   if (corner) {
     const solid = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && (source[y * w + x] as number) >>> 24 !== 0;
     for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) if (ink[y * w + x] && solid(x - 1, y) !== solid(x + 1, y) && solid(x, y - 1) !== solid(x, y + 1)) data[y * w + x] = 0;
-  }
-  return px;
-}
-
-/** Viền ngoài của nhân vật: cạnh đón nắng (trên, trái) nhạt đi một bậc để người gọn mà không nặng nét. */
-export function sunlitEdge(px: Px): Px {
-  const { pw: w, ph: h, data } = px, source = data.slice(), off = (x: number, y: number) => x < 0 || y < 0 || x >= w || y >= h || (source[y * w + x] as number) >>> 24 === 0;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const i = y * w + x, v = source[i] as number;
-    if (v >>> 24 === 0 || !(off(x, y - 1) || off(x - 1, y)) || off(x + 1, y) || off(x, y + 1)) continue;
-    const r = v & 255, g = (v >> 8) & 255, b = (v >> 16) & 255, t = 0.2;
-    data[i] = ((255 << 24) | (Math.round(b + (0x9a - b) * t) << 16) | (Math.round(g + (0xa4 - g) * t) << 8) | Math.round(r + (0xc4 - r) * t)) >>> 0;
   }
   return px;
 }

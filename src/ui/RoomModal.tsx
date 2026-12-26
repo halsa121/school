@@ -139,7 +139,7 @@ function RoomDetails({ room, school }: { room: Room; school: SchoolState }) {
       : room.type === 'phong_hieu_truong' ? `Tiếp được ${current.capacity} khách` : room.type === 'cong_phu' ? `Đón ${current.capacity} em mỗi sáng` : room.type === 'phong_clb' && !room.club ? 'Chưa có câu lạc bộ' : `Sức chứa ${current.capacity}`;
   const classes = activeClasses(school), inClass = room.type === 'phong_hoc' && classId !== null;
   return (
-    <Modal label={getRoomTitle(room)} onClose={() => game.openRoom(null)} className={`sharp-ui ${inClass ? 'class-modal' : ''}`}>
+    <Modal label={getRoomTitle(room)} onClose={() => game.openRoom(null)} className={inClass ? 'class-modal' : ''}>
       <header className="room-head">
         <h2>{getRoomTitle(room)} <span className="level-tag">Bậc {room.level}/10</span></h2>
         <InfoButton key={tab} page={inClass && tab !== 'lop' ? `lop_${tab}` : roomGuide(room.type)} />

@@ -1,6 +1,6 @@
 import { SKIN } from './materials';
 import { INK } from './ramps';
-import { soften } from './soften';
+import { crisp } from './crisp';
 import { finePx, mixHex, type Hex, type Pt, type Px } from './px';
 import type { Appearance } from '../types';
 
@@ -32,7 +32,7 @@ export function paintUmbrellaBack(kind: number, state: UmbrellaState): Px {
     px.poly(curve(0, Math.PI * 2, (a) => at(Math.cos(a) * RX, Math.sin(a) * 4), 28), (x) => mixHex(inner, 0x1f1828, Math.abs(x - UMBRELLA_GRIP.x) / 60), INK);
     for (const x of [-13, -5, 5, 13]) px.path([at(0, -5), at(x, 2.6)], mixHex(inner, 0xffffff, 0.22));
   }
-  return soften(px);
+  return crisp(px);
 }
 
 /** Phần nằm trước người: cán ô rồi tán ô phủ qua đỉnh đầu. */
@@ -51,7 +51,7 @@ export function paintUmbrellaFront(kind: number, state: UmbrellaState): Px {
     const cup = [at(0, 8), at(-9, 3), at(-19, -9), at(-14, -7), at(-10, -11), at(-4, -7), at(1, -11), at(6, -7), at(11, -11), at(14, -7), at(19, -10), at(9, 3)];
     px.poly(cup, (x, y) => mixHex(shade(x, y), 0x2f2438, 0.12), INK);
     for (const x of [-19, -10, 1, 11, 19]) px.path([at(0, 8), at(x * 0.6, 0), at(x, -10)], RIB);
-    return soften(px);
+    return crisp(px);
   }
   const roof = (a: number): Pt => at(Math.cos(a) * RX, Math.sin(a) * DOME);
   // Mép dưới lượn sóng giữa các nan.
@@ -63,12 +63,12 @@ export function paintUmbrellaFront(kind: number, state: UmbrellaState): Px {
   for (let i = 1; i < hem.length; i++) { const [ax, ay] = hem[i - 1] as Pt, [bx, by] = hem[i] as Pt; px.line(ax, ay - 1.4, bx, by - 1.4, trim); }
   px.path([at(-11, -9), at(-6, -11.6)], mixHex(color, 0xffffff, 0.6), 1.4);
   px.path([at(0, -DOME), at(0, -DOME - 4)], INK, 2);
-  return soften(px);
+  return crisp(px);
 }
 
 /** Mấy ngón tay ôm quanh cán, vẽ đè lên cùng. */
 export function paintUmbrellaFist(skin: Appearance['skin']): Px {
   const px = finePx(7, 7), { base, line, shade } = SKIN[skin];
   px.box(1, 1, 5, 5, (_, y) => (y > 3.5 ? shade : base), line);
-  return soften(px);
+  return crisp(px);
 }

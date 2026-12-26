@@ -5,8 +5,8 @@ import { INK, INK_SOFT, R, clip, down, dyeRamp, object, shadow, still, type Libr
 import { hash2, type Hex, type Px } from './px';
 
 /** Đồ dùng trong các cảnh sinh hoạt: cầm trên tay, đặt trước mặt hoặc cạnh người. */
-const one = (id: PropId, label: string, w: number, h: number, draw: (p: Px) => void): LibraryItem => still(id, label, () => object(w, h, draw, { line: 0.6 }));
-const many = (id: PropId, label: string, w: number, h: number, frames: number, fps: number, draw: (p: Px, f: number) => void): LibraryItem => clip(id, label, frames, fps, (f) => object(w, h, (p) => draw(p, f), { line: 0.6 }));
+const one = (id: PropId, label: string, w: number, h: number, draw: (p: Px) => void): LibraryItem => still(id, label, () => object(w, h, draw));
+const many = (id: PropId, label: string, w: number, h: number, frames: number, fps: number, draw: (p: Px, f: number) => void): LibraryItem => clip(id, label, frames, fps, (f) => object(w, h, (p) => draw(p, f)));
 const book = (p: Px, x: number, y: number, w: number, c: Hex): void => { p.box(x, y, w, 2.5, c, INK_SOFT); p.rect(x + 1, y + 1, w - 2, 0.5, 0xfdf8ea); };
 const sheet = (p: Px, x: number, y: number, w: number, h: number): void => { p.box(x, y, w, h, 0xfdfbf4, 0xa89c88); for (let j = 2; j < h - 1; j += 1.5) p.rect(x + 1.5, y + j, w - 3 - (j % 3), 0.5, 0x8fa3b0); };
 
@@ -55,4 +55,4 @@ export const PROPS: Readonly<Record<PropId, LibraryItem>> = {
   }),
 };
 /** Hố cát nhảy xa. */
-export const paintSandpit = (): Px => object(92, 26, (p) => { p.part(INK_SOFT, (q) => q.poly([[8, 4], [84, 4], [90, 23], [2, 23]], 0xb8865a)); p.poly([[11, 6], [81, 6], [86, 21], [6, 21]], (x, y) => (hash2(Math.round(x), Math.round(y * 2)) > 0.82 ? 0xd9b878 : hash2(Math.round(x), Math.round(y)) < 0.1 ? 0xf8e8bc : 0xecd29a)); p.path([[30, 13], [36, 14], [43, 12]], 0xc9a462, 1); p.rect(6, 23, 80, 0.5, 0xfdfbf4); }, { line: 0.6 });
+export const paintSandpit = (): Px => object(92, 26, (p) => { p.part(INK_SOFT, (q) => q.poly([[8, 4], [84, 4], [90, 23], [2, 23]], 0xb8865a)); p.poly([[11, 6], [81, 6], [86, 21], [6, 21]], (x, y) => (hash2(Math.round(x), Math.round(y * 2)) > 0.82 ? 0xd9b878 : hash2(Math.round(x), Math.round(y)) < 0.1 ? 0xf8e8bc : 0xecd29a)); p.path([[30, 13], [36, 14], [43, 12]], 0xc9a462, 1); p.rect(6, 23, 80, 0.5, 0xfdfbf4); });
