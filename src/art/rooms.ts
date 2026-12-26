@@ -17,9 +17,11 @@ export interface Prop {
   x: number;
   y: number;
   baseline: number;
+  /** Chỉ bày ban ngày (chăn gấp, rèm mở) hoặc chỉ bày sau giờ giới nghiêm (chăn đắp, rèm khép). */
+  when?: 'ngay' | 'dem';
 }
 export interface Fixture {
-  kind: 'fan' | 'wall_fan' | 'screen' | 'steam' | 'led' | 'mist' | 'glow';
+  kind: 'fan' | 'wall_fan' | 'screen' | 'steam' | 'led' | 'mist' | 'glow' | 'lamp' | 'spin' | 'heat';
   x: number;
   y: number;
   /** Đã đặt theo chỗ thật của phòng, không giãn theo đồ đạc nữa. */
@@ -207,7 +209,7 @@ export function finishRoom(art: RoomArt, w: number): RoomArt {
   if (art.base instanceof RoomPx) art.base.settle();
   crisp(art.base, { corner: false, calm: 0.1 });
   sunShaft(art.base, w);
-  for (const prop of art.props) { flatShadow(art.base, prop); crisp(prop.sprite); }
+  for (const prop of art.props) { if (!prop.when) flatShadow(art.base, prop); crisp(prop.sprite); }
   return art;
 }
 

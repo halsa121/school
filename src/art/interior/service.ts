@@ -139,7 +139,7 @@ const py = y + 8;
 };
 
 /** Giường bệnh nhìn ngang. */
-function bed(p: Px, x: number, b: number, w: number, lv: number, sheet: Hex): void {
+export function bed(p: Px, x: number, b: number, w: number, lv: number, sheet: Hex): void {
   const iron: Ramp = lv < 4 ? R.steelBlue : R.metal; F.shadow(p, x + w / 2, b, w / 2 + 3, 3.4);
   p.part(INK, (q) => { for (const X of [x, x + w - 3]) q.slab(X, b - (X === x ? 34 : 25), 3, X === x ? 32 : 23, 1.4, iron[1] as Hex); if (lv >= 4) for (const X of [x + 1.5, x + w - 1.5]) q.ellipse(X, b - 1.6, 2, 2, 0x4a5560); });
   p.part(INK, (q) => q.slab(x + 1, b - 13, w - 2, 4, 1.6, iron[0] as Hex));

@@ -4,7 +4,7 @@ import { SNACK_GRIP, paintSnack } from '../art/snacks';
 import { POSE_FRAMES, indoors, type Costume, type Pose } from '../art/character';
 import { DETAIL, densityOf, finePx, foliage, markDensity, type Px } from '../art/px';
 import { R } from '../art/ramps';
-import { paintRoom, paintUnfinished } from '../art/rooms';
+import { paintRoom, paintUnfinished, type Fixture } from '../art/rooms';
 import { LOGO_SIZE, paintLogo } from '../art/logo';
 import * as Ground from '../art/ground';
 import * as Art from '../art/scenery';
@@ -1208,30 +1208,7 @@ export class SchoolRenderer {
     }
   }
 
-  private fixtures(ctx: CanvasRenderingContext2D, room: Room, rect: Rect, time: number, used: boolean): void {
-    for (const [i, f] of paintRoomOnce(room).fixtures.entries()) {
-      const x = rect.x + f.x, y = rect.y + f.y;
-      if (f.kind === 'fan') {
-        const n = stage.fans.frame(`${room.id}${i}`, used && !this.wardrobe.cold, time);
-        stamp(ctx, asset(`do_vat/quat_tran_${n}`, () => ceilingFan(n)), x - 30, rect.y);
-      } else if (f.kind === 'wall_fan') {
-        const n = stage.fans.frame(`${room.id}${i}`, used && !this.wardrobe.cold, time, 14);
-        stamp(ctx, asset(`do_vat/quat_tuong_${n}`, () => wallFanSprite(n)), x - 11, y - 11);
-      } else if (f.kind === 'steam') {
-        ctx.fillStyle = 'rgba(255,255,255,.5)';
-        for (let i = 0; i < 4; i++) { const t = (time * 0.7 + i / 4) % 1; if (t < 0.85) ctx.fillRect(Math.round(x + Math.sin(time * 3 + i * 2) * 3 + i * 3 - 5), Math.round(y - t * 18), 2, 3); }
-      } else if (f.kind === 'led') {
-        // Đèn báo của máy chủ, hộp mạng: chớp lệch nhịp nhau.
-        if ((time * 2.6 + i * 0.37) % 1 < 0.62) { ctx.fillStyle = '#7dffa0'; ctx.fillRect(Math.round(x), Math.round(y), 1.5, 1); }
-      } else if (f.kind === 'mist') {
-        // Máy khuếch tán: hơi trắng mảnh một, hai điểm ảnh bay lên rồi tan.
-        ctx.fillStyle = 'rgba(255,255,255,.7)'; for (let k = 0; k < 5; k++) { const t = (time * 0.35 + k / 5) % 1; ctx.fillRect(Math.round(x + Math.sin(time * 1.7 + k * 2) * 2 * t), Math.round(y - t * 15), t < 0.5 ? 1 : 2, 1); }
-      } else if (f.kind === 'glow') {
-        // Đèn báo phát sóng, đèn âm thanh: sáng dịu theo nhịp.
-        const t = 0.5 + 0.5 * Math.sin(time * 2.4 + i); ctx.fillStyle = `rgba(255,120,96,${0.18 + 0.32 * t})`; ctx.fillRect(Math.round(x), Math.round(y), 18, 7);
-      }
-    }
-  }
+  private fixtures(ctx: CanvasRenderingContext2D, room: Room, rect: Rect, time: number, used: boolean): void { drawFixtures(ctx, paintRoomOnce(room).fixtures, rect, room.id, time, used && !this.wardrobe.cold); }
 
   /** Đêm phủ lam lên cả cảnh, trừ những phòng còn sáng đèn. */
   private lighting(ctx: CanvasRenderingContext2D, state: SchoolState, actors: readonly Actor[], beat: Beat, camX: number, camY: number, w: number, h: number): void {
@@ -1404,6 +1381,39 @@ function paintPennant(): Px {
   return crisp(px, { corner: false });
 }
 
+/** Đồ biết động trong phòng: quạt, hơi nước, đèn báo. `other` nhận hơi nước bay thành hạt ở Ký túc xá. */
+export function drawFixtures(ctx: CanvasRenderingContext2D, list: readonly Fixture[], rect: { x: number; y: number }, id: string, time: number, windy: boolean, other?: (f: Fixture) => void, temp = 25): void {
+  for (const [i, f] of list.entries()) {
+    const x = rect.x + f.x, y = rect.y + f.y;
+    if (f.kind === 'fan') {
+      const n = stage.fans.frame(`${id}${i}`, windy, time);
+      stamp(ctx, asset(`do_vat/quat_tran_${n}`, () => ceilingFan(n)), x - 30, rect.y);
+    } else if (f.kind === 'wall_fan') {
+      const n = stage.fans.frame(`${id}${i}`, windy, time, 14);
+      stamp(ctx, asset(`do_vat/quat_tuong_${n}`, () => wallFanSprite(n)), x - 11, y - 11);
+    } else if (f.kind === 'steam' && !f.fixed && other) {
+      other(f);
+    } else if (f.kind === 'steam') {
+      ctx.fillStyle = 'rgba(255,255,255,.5)';
+      for (let i = 0; i < 4; i++) { const t = (time * 0.7 + i / 4) % 1; if (t < 0.85) ctx.fillRect(Math.round(x + Math.sin(time * 3 + i * 2) * 3 + i * 3 - 5), Math.round(y - t * 18), 2, 3); }
+    } else if (f.kind === 'led') {
+      // Đèn báo của máy chủ, hộp mạng: chớp lệch nhịp nhau.
+      if ((time * 2.6 + i * 0.37) % 1 < 0.62) { ctx.fillStyle = '#7dffa0'; ctx.fillRect(Math.round(x), Math.round(y), 1.5, 1); }
+    } else if (f.kind === 'mist') {
+      // Máy khuếch tán: hơi trắng mảnh một, hai điểm ảnh bay lên rồi tan.
+      ctx.fillStyle = 'rgba(255,255,255,.7)'; for (let k = 0; k < 5; k++) { const t = (time * 0.35 + k / 5) % 1; ctx.fillRect(Math.round(x + Math.sin(time * 1.7 + k * 2) * 2 * t), Math.round(y - t * 15), t < 0.5 ? 1 : 2, 1); }
+    } else if (f.kind === 'glow') {
+      // Đèn báo phát sóng, đèn âm thanh: sáng dịu theo nhịp.
+      const t = 0.5 + 0.5 * Math.sin(time * 2.4 + i); ctx.fillStyle = `rgba(255,120,96,${0.18 + 0.32 * t})`; ctx.fillRect(Math.round(x), Math.round(y), 18, 7);
+    } else if (f.kind === 'heat' && temp < 15) {
+      // Bình nóng lạnh ngày rét: hơi ấm lững lờ bay lên từng nấc.
+      ctx.fillStyle = '#f2f6fa'; for (let k = 0; k < 4; k++) { const t = (time * 0.4 + k / 4 + i * 0.13) % 1; ctx.globalAlpha = 0.7 * (1 - t); ctx.fillRect(Math.round(x + Math.sin(time * 1.6 + k * 2 + i) * 3), Math.round(y - t * 20), t < 0.5 ? 3 : 4, 2); } ctx.globalAlpha = 1;
+    } else if (f.kind === 'spin') {
+      // Quần áo đảo trong lồng giặt.
+      const turn = time * 3.4 + i; for (const [k, c] of ['#f2a3bd', '#fffdf6', '#7fb2dc'].entries()) { ctx.fillStyle = c; const a = turn + k * 2.1; ctx.fillRect(Math.round(x + Math.cos(a) * 3 - 1), Math.round(y + Math.sin(a) * 3 - 1), 3, 2); }
+    }
+  }
+}
 export function ceilingFan(frame: number): Px {
   const px = finePx(62, 24);
   px.rect(30, 0, 2, 9, R.steelBlue[4]);

@@ -1,14 +1,17 @@
 import * as Art from '../art/scenery';
 import * as Ride from '../art/vehicles';
-import { campusFaceKey, paintCampusRoom, paintCourtGear, paintDormCourt, paintDryingYard, DRYING, type CampusFace } from '../art/campusRooms';
+import { campusFaceKey, paintCampusRoom, type CampusFace } from '../art/campusRooms';
+import { DRY_ROOF, DRYING, GEAR_TOP, paintCourtGear, paintDormCourt, paintDryingYard } from '../art/dormYard';
+import { PORCH, POST_LIGHTS, paintPorch, paintPorchPost, paintPorchRail } from '../art/dormWalk';
+import { WHO_SIGN, type Who } from '../art/interior/dorm';
 import type { Costume, Pose } from '../art/character';
 import { POSE_FRAMES, indoors } from '../art/character';
 import { DETAIL, densityOf } from '../art/px';
 import type { RoomArt } from '../art/rooms';
 import type { ActorSystem } from '../engine/actors';
-import { hallLevel, livingFloors, siteById } from '../engine/campusCore';
+import { hallLevel, livingFloors, matesIn, siteById } from '../engine/campusCore';
 import { GAME_CONFIG } from '../config/gameConfig';
-import { PLAN, busesAt, cellsOf, dwellersOf, planRight, planWidth, roomName, type Box, type Cell, type CellKind, type Dweller } from '../engine/campusScene';
+import { PLAN, ROOM_PLAN, busesAt, cellsOf, dwellersOf, planRight, planWidth, roomName, type Box, type Cell, type CellKind, type Dweller } from '../engine/campusScene';
 import { todayKind } from '../engine/dayEngine';
 import { crewLook } from '../engine/crew';
 import { castLook, dwellerWear, headTop } from './cast';
@@ -19,11 +22,12 @@ import { phenomenaAt } from '../engine/phenomena';
 import { withBag, wardrobeOf, winterOutfitOf } from '../engine/wardrobe';
 import { isRaining } from '../engine/weather';
 import { FLOOR_STRIDE, ROOM_H, SLAB, WALKWAY, WORLD } from '../engine/worldLayout';
-import type { RoomTypeId, SchoolState } from '../types';
+import type { DormRank, RoomTypeId, SchoolState } from '../types';
 import { MID_X, FOOT_Y, asset, fitted, heightOf, lyingOf, stampSwaying, readySprite, setCharacterDetail, setCoarse, setPaintBudget, stamp, widthOf } from './assets';
 import { Camera } from './camera';
-import { ceilingFan, type HitTarget } from './schoolRenderer';
-import { baselineIn, drawSignTexts, plate, type SignText } from './signs';
+import { drawFixtures, type HitTarget } from './schoolRenderer';
+import { postLights, roomLamps } from './roomLights';
+import { baselineIn, drawSignTexts, plate, wallText, type SignText } from './signs';
 import { mix, type RGB } from './skyLighting';
 import { paintSky } from './skyPaint';
 import { paintNight, type LitRoom } from './nightLight';
@@ -50,11 +54,13 @@ export function campusArt(face: CampusFace): RoomArt {
   if (!art) arts.set(key, (art = paintCampusRoom(face)));
   return art;
 }
-export const faceOf = (what: CellKind): CampusFace | null => (what.kind === 'room' ? { kind: 'room', rank: what.rank } : what.kind === 'yard' ? null : what.kind === 'free' || what.level === 0 ? { kind: 'empty' } : what.kind === 'bath' ? { kind: 'bath', level: what.level } : { kind: 'hall', id: what.id, level: what.level });
+export const faceOf = (what: CellKind, who: Who = ''): CampusFace | null => (what.kind === 'room' ? { kind: 'room', rank: what.rank, who } : what.kind === 'yard' ? null : what.kind === 'free' || what.level === 0 ? { kind: 'empty' } : what.kind === 'bath' ? { kind: 'bath', level: what.level } : { kind: 'hall', id: what.id, level: what.level });
 const SIGNS: Record<string, string> = { truc: 'PHÒNG TRỰC', nha_an: 'NHÀ ĂN', tu_hoc: 'TỰ HỌC', sinh_hoat: 'SINH HOẠT CHUNG', giat_ui: 'GIẶT ỦI', tap_hoa: 'TẠP HÓA' };
 const signOf = ({ what }: Cell): string => (what.kind === 'room' ? `PHÒNG ${what.id}` : what.kind === 'bath' ? (what.level > 0 ? 'PHÒNG TẮM CHUNG' : 'CHỖ PHÒNG TẮM') : what.kind === 'free' ? 'Ô TRỐNG' : what.level > 0 ? SIGNS[what.id] ?? '' : `CHỖ ${SIGNS[what.id] ?? ''}`);
 /** Phố xá lấy từ đoạn nền xa sân trường, nên chỉ có cỏ, vỉa hè và mặt đường. */
 const STREET_FROM = 6, BED = 16;
+/** 22 giờ tắt đèn trần, 5 giờ sáng bật lại. */
+const CURFEW = 1320, DAWN = 300;
 const MOVING: readonly unknown[] = [1];
 const roofed = new Set<Pose>(['lie']);
 
@@ -116,31 +122,47 @@ export class CampusRenderer {
     }
     drawPuddles(ctx, now.get('vung_nuoc') ?? 0, raining, time, { x: camX, y: camY, w, h });
     this.building(ctx, floors, top, seen);
-    this.yard(ctx, site.name, state, time, seen, floors);
+    this.yard(ctx, site.name, state, time, seen, floors, raining);
 
     // Người trong khu, xếp theo phòng để đồ đạc che đúng lớp.
-    const people = this.settle(dwellersOf(state, this.siteId, minute, kind), time);
+    const hour = stage.daylight.minute(minute), people = this.settle(dwellersOf(state, this.siteId, minute, kind).map((d) => (hour >= CURFEW ? this.tuckIn(d) : d)), time);
     const draw = (d: Dweller, s: Shade) => this.person(ctx, state, d, s, minute, time, raining);
-    const lit: LitRoom[] = [], clock = stage.daylight.minute(minute);
+    const lit: LitRoom[] = [], clock = stage.daylight.minute(minute), curfew = clock >= CURFEW || clock < DAWN, abed = clock >= CURFEW || clock < 360, bright = clock >= 1080 && clock < CURFEW;
+    const whose = (what: CellKind): Who => (what.kind === 'room' ? stage.preview.who ?? matesIn(state, this.siteId, what.id)[0]?.gender ?? '' : ''), lamps: { art: RoomArt; x: number; y: number }[] = [];
     for (const cell of this.cells) {
-      const face = faceOf(cell.what), { rect } = cell;
+      const who = whose(cell.what), face = faceOf(cell.what, who), { rect } = cell;
       if (!face) continue;
       const inside = people.filter(({ s }) => s.x >= rect.x && s.x < rect.x + rect.w && s.y > rect.y && s.y <= rect.y + rect.h + 3 && !s.where.startsWith('tuan') && s.where !== 'duong');
-      if (cell.what.kind !== 'free' && (inside.length > 0 || cell.what.kind === 'hall') && ('level' in cell.what ? cell.what.level > 0 : true) && (clock < 1320 || cell.key.startsWith('truc'))) lit.push({ id: cell.key, rect });
+      if (cell.what.kind !== 'free' && (inside.length > 0 || bright || cell.what.kind === 'hall') && ('level' in cell.what ? cell.what.level > 0 : true) && (!curfew || cell.key === 'khu:truc')) lit.push({ id: cell.key, rect });
       if (!seen(rect)) continue;
       const art = campusArt(face), name = `ktx/${campusFaceKey(face)}`;
       const hop = stage.bounceOf(cell.key); if (hop) { ctx.save(); ctx.translate(0, hop); }
       stamp(ctx, asset(name, () => art.base), rect.x, rect.y);
-      const layers = [...art.props.map((p, i) => ({ base: rect.y + p.baseline, draw: () => stamp(ctx, asset(`${name}/${i}`, () => p.sprite), rect.x + p.x, rect.y + p.y) })), ...inside.map(({ d, s }) => ({ base: s.base + 0.5, draw: () => draw(d, s) }))];
+      const layers = [...art.props.flatMap((p, i) => (p.when && (p.when === 'dem') !== abed ? [] : [{ base: rect.y + p.baseline, draw: () => stamp(ctx, asset(`${name}/${i}`, () => p.sprite), rect.x + p.x, rect.y + p.y) }])), ...inside.map(({ d, s }) => ({ base: s.base + 0.5, draw: () => draw(d, s) }))];
       layers.sort((a, b) => a.base - b.base).forEach((l) => l.draw());
-      for (const f of art.fixtures) if (f.kind === 'fan') { const n = stage.fans.frame(cell.key, inside.length > 0 && weather.temp >= 24, time); stamp(ctx, asset(`do_vat/quat_tran_${n}`, () => ceilingFan(n)), rect.x + f.x - 30, rect.y); } else if (f.kind === 'steam' && (minute < 460 || (minute > 640 && minute < 760) || minute > 1000)) { if (Math.random() < beat.dt * (weather.temp < 22 ? 7 : 2)) stage.particles.emit('hoi_nuoc', rect.x + f.x + Math.random() * 14 - 7, rect.y + f.y, 0, -11 - Math.random() * 6, 1.6 + Math.random()); }
+      drawFixtures(ctx, art.fixtures, rect, cell.key, time, inside.length > 0 && weather.temp >= 24, (f) => { if (f.kind === 'steam' && !f.fixed && (minute < 460 || (minute > 640 && minute < 760) || minute > 1000) && Math.random() < beat.dt * (weather.temp < 22 ? 7 : 2)) stage.particles.emit('hoi_nuoc', rect.x + f.x + (Math.random() - 0.5) * 12, rect.y + f.y, (Math.random() - 0.5) * 6, -10, 1.6); }, weather.temp);
+      if (curfew && cell.what.kind === 'room' && inside.length > 0) lamps.push({ art, x: rect.x, y: rect.y });
       if (hop) ctx.restore();
       const text = signOf(cell), dim = cell.what.kind === 'free' || ('level' in cell.what && cell.what.level === 0);
       if (dim) { ctx.fillStyle = 'rgba(60,50,60,.28)'; ctx.fillRect(rect.x, rect.y, rect.w, rect.h); }
-      this.signs.push(plate(ctx, text, rect.x + rect.w / 2, rect.y + 6));
+      if (!dim) for (const t of art.texts ?? []) this.signs.push(wallText(t, rect.x, rect.y));
+      this.signs.push(plate(ctx, text, rect.x + rect.w / 2, rect.y + 6, false, WHO_SIGN[who]));
     }
+    // Hành lang đổi theo hạng phòng: mặt sàn và đồ ngoài cửa nằm sau người đi, lan can nằm trước.
+    const porches = this.cells.flatMap(({ what, rect }) => { const rank = this.porchOf(what); return rank && seen({ x: rect.x - 12, y: rect.y, w: PORCH.w + 8, h: FLOOR_STRIDE }) ? [{ rank, who: whose(what), x: rect.x - 8, y: rect.y }] : []; });
+    for (const p of porches) { stamp(ctx, asset(`ktx/hien_${p.rank}_${p.who}`, () => paintPorch(p.rank, p.who)), p.x, p.y + ROOM_H - PORCH.lift); stamp(ctx, asset(`ktx/cot_${p.rank}_${p.who}`, () => paintPorchPost(p.rank, p.who)), p.x - 5, p.y + PORCH.post.y); }
     for (const { d, s } of people) if (s.where.startsWith('tuan')) draw(d, s);
-    for (let f = 1; f <= floors; f++) { const y = WORLD.baseY - (f - 1) * FLOOR_STRIDE + WALKWAY - Art.RAIL_H; if (f > 1) for (let x = PLAN.stairX - 16; x < planRight + 14; x += Art.WALK_TILE) { const span = Math.min(Art.WALK_TILE, planRight + 14 - x); if (seen({ x, y, w: span, h: Art.RAIL_H })) this.part(ctx, asset('canh/lan_can_hien', Art.paintHallRail), span, x, y); } }
+    for (let f = 2; f <= floors; f++) {
+      const y = WORLD.baseY - (f - 1) * FLOOR_STRIDE + WALKWAY - Art.RAIL_H, kept = porches.filter((p) => p.y + ROOM_H + WALKWAY - Art.RAIL_H === y);
+      for (let x = PLAN.stairX - 16; x < planRight + 14; ) {
+        // Đoạn trước phòng ở dùng lan can riêng của hạng; phần còn lại là lan can chung của tòa nhà.
+        const own = kept.find((p) => x >= p.x && x < p.x + PORCH.w); if (own) { x = own.x + PORCH.w; continue; }
+        const next = Math.min(planRight + 14, ...kept.filter((p) => p.x > x).map((p) => p.x)), span = Math.min(Art.WALK_TILE, next - x);
+        if (seen({ x, y, w: span, h: Art.RAIL_H })) this.part(ctx, asset('canh/lan_can_hien', Art.paintHallRail), span, x, y);
+        x += span;
+      }
+    }
+    for (const p of porches) stamp(ctx, asset(`ktx/lan_can_${p.rank}_${p.who}`, () => paintPorchRail(p.rank, p.who)), p.x, p.y + ROOM_H + WALKWAY - PORCH.rail);
     const outside = people.filter(({ s }) => s.where === 'duong' || s.where.startsWith('san') || s.where.startsWith('phoi_do'));
     outside.sort((a, b) => a.s.base - b.s.base).forEach(({ d, s }) => draw(d, s));
     // Xe 29 chỗ là đời cũ chạy dầu, xe 45 chỗ là đời mới sàn thấp chạy điện.
@@ -158,6 +180,7 @@ export class CampusRenderer {
     stage.particles.draw(ctx, { x: camX, y: camY, w, h }, 'bay');
     drawWeather(ctx, weather, now, minute, time, { x: camX, y: camY, w, h, building: { x: PLAN.stairX - 16, y: top - 6, w: planRight - PLAN.stairX + 32, h: WORLD.baseY - top } }, wind);
     paintNight(ctx, { x: camX, y: camY, w, h }, sky, this.siteId, lit, [{ id: 'den_ktx_cong', x: PLAN.gateX + 44, y: 640, rx: 110 }, { id: 'den_ktx_san', x: PLAN.courtX + 150, y: 660, rx: 190 }, { id: 'den_ktx_thang', x: PLAN.stairX + 80, y: 560, rx: 90 }], beat.raw);
+    if (sky.night > 0.3) { roomLamps(ctx, lamps, sky.night); postLights(ctx, porches.map((p) => ({ x: p.x - 5, y: p.y + PORCH.post.y, spots: POST_LIGHTS[p.rank], strip: p.rank === 'dac_biet' ? { x: p.x + 9, y: p.y + ROOM_H, w: PORCH.w - 10 } : null })), sky.night); }
     this.watch(state.seed, site);
     this.marks(ctx, time);
     // Bong bóng nhu cầu: đói, buồn ngủ, chờ tắm, nhớ nhà; mỗi phòng chỉ hiện vài em.
@@ -168,6 +191,16 @@ export class CampusRenderer {
     if (this.fontsReady) drawSignTexts(this.ctx, this.signs, cam.scale, cam.x, cam.y, sky.night > 0.4);
     stage.floats.draw(this.ctx, cam);
   }
+
+  /** Sau 22 giờ các em nằm xuống giường mình, mỗi phòng đông còn một em học nốt dưới đèn bàn. Chỉ là lớp vẽ, không đụng lịch sinh hoạt. */
+  private tuckIn(d: Dweller): Dweller {
+    const cell = d.student && d.home ? this.cells.find((c) => c.what.kind === 'room' && d.where.startsWith(c.what.id) && /^\d+$/.test(d.where.slice(c.what.id.length))) : undefined;
+    if (!cell || cell.what.kind !== 'room') return d;
+    const n = Number(d.where.slice(cell.what.id.length)), { beds } = ROOM_PLAN[cell.what.rank], bed = beds[n % beds.length];
+    return !bed || (n === 0 && beds.length > 1) ? d : { ...d, x: cell.rect.x + bed.x, y: cell.rect.y + bed.y, base: cell.rect.y + (bed.base ?? bed.y), pose: bed.pose, facing: bed.facing, where: `${cell.what.id}n${n}` };
+  }
+  /** Hạng của đoạn hành lang trước một ô: theo chính phòng ấy; ô chưa xây và phòng tắm giữ hành lang chung. */
+  private porchOf(what: CellKind): DormRank | null { return what.kind === 'room' ? what.rank : null; }
 
   private part(ctx: CanvasRenderingContext2D, image: HTMLCanvasElement, w: number, x: number, y: number): void { const d = densityOf(image); ctx.drawImage(image, 0, 0, w * d, image.height, x, y, w, image.height / d); }
 
@@ -188,7 +221,7 @@ export class CampusRenderer {
     }
   }
   /** Cổng, bảng tên, cây và khoảng sân bên trái; hai khu ngoài trời. */
-  private yard(ctx: CanvasRenderingContext2D, name: string, state: SchoolState, time: number, seen: (r: Box) => boolean, floors: number): void {
+  private yard(ctx: CanvasRenderingContext2D, name: string, state: SchoolState, time: number, seen: (r: Box) => boolean, floors: number, raining: boolean): void {
     const gate = PLAN.gateX, reach = PLAN.stairX - 24 - gate, mid = gate + 53;
     if (seen({ x: gate + Art.DORM_GATE.dx, y: Art.DORM_GATE.y, w: reach + 44, h: 170 })) stamp(ctx, asset('ktx/cong', () => Art.paintDormGate(reach)), gate + Art.DORM_GATE.dx, Art.DORM_GATE.y);
     this.signs.push({ text: 'KÝ TÚC XÁ', cx: mid, base: baselineIn(554, 20, 20), size: 20, color: '#ffe58a' }, { text: name.replace('KTX ', '').toLocaleUpperCase('vi'), cx: mid, base: baselineIn(572, 17, 14), size: 14, color: '#fff6e0' });
@@ -198,16 +231,17 @@ export class CampusRenderer {
       if (what.level === 0) {
         ctx.fillStyle = 'rgba(90,70,60,.22)'; ctx.fillRect(rect.x + 8, 656, rect.w - 16, 42); ctx.fillStyle = '#fff6e0'; for (let u = 8; u < rect.w - 12; u += 11) { ctx.fillRect(rect.x + u, 656, 6, 1); ctx.fillRect(rect.x + u, 697, 6, 1); } for (let v = 656; v < 696; v += 11) { ctx.fillRect(rect.x + 8, v, 1, 6); ctx.fillRect(rect.x + rect.w - 9, v, 1, 6); }
         this.signs.push(plate(ctx, what.id === 'san' ? 'CHỖ SÂN CHƠI' : 'CHỖ PHƠI ĐỒ', rect.x + rect.w / 2, 664));
-      } else if (what.id === 'san') { stamp(ctx, asset(`ktx/san_${what.level}`, () => paintDormCourt(what.level)), rect.x, 642); stamp(ctx, asset(`ktx/san_do_${what.level}`, () => paintCourtGear(what.level)), rect.x, 592); }
-      else this.laundry(ctx, what.level, rect.x, 590, time);
+      } else if (what.id === 'san') { stamp(ctx, asset(`ktx/san_${what.level}`, () => paintDormCourt(what.level)), rect.x, 642); stamp(ctx, asset(`ktx/san_do_${what.level}`, () => paintCourtGear(what.level)), rect.x, 592 - GEAR_TOP); }
+      else this.laundry(ctx, what.level, rect.x, 590, time, raining);
     }
     if (floors > 0 && state.date) this.signs.push({ text: name.toLocaleUpperCase('vi'), cx: (PLAN.roomsX + planRight) / 2, base: WORLD.baseY - (floors - 1) * FLOOR_STRIDE - ROOM_H - 12, size: 24, color: '#fff6e0', night: '#ffe58a' });
   }
 
   /** Quần áo phơi: mép trên kẹp vào dây, gấu áo bay theo cơn gió đang đi ngang qua đúng món ấy. */
-  private laundry(ctx: CanvasRenderingContext2D, level: number, x: number, y: number, time: number): void {
+  private laundry(ctx: CanvasRenderingContext2D, level: number, x: number, y: number, time: number, raining: boolean): void {
     stamp(ctx, asset(`ktx/phoi_khung_${level}`, () => paintDryingYard(level, 'khung')), x, y);
-    const sheet = fitted(asset(`ktx/phoi_do_${level}`, () => paintDryingYard(level, 'do'))), k = sheet.width / 220, { top, gap, first, step, items } = DRYING;
+    // Cấp 1–3 chưa có mái: trời mưa thì quần áo sẫm lại vì ướt.
+    const wet = raining && level < DRY_ROOF, sheet = fitted(asset(`ktx/phoi_do_${level}${wet ? '_uot' : ''}`, () => paintDryingYard(level, 'do', wet))), k = sheet.width / 220, { top, gap, first, step, items } = DRYING;
     for (let r = 0; r < DRYING.rows(level); r++) for (let i = 0; i < items; i++) {
       const sx = first + r * 4 + i * step, sy = top + r * gap, blow = stage.wind.at(x + sx), flutter = Math.sin(time * 5 + i * 1.7 + r) * Math.min(1, blow) * 1.6;
       for (let part = 0; part < 4; part++) { const long = part === 3 ? gap - 15 : 5, dx = Math.round(((blow * 5 + flutter) * part) / 3); ctx.drawImage(sheet, sx * k, (sy + part * 5) * k, step * k, long * k, x + sx + dx, y + sy + part * 5, step, long); }
@@ -318,10 +352,13 @@ export class CampusRenderer {
 }
 const phenomenaNone: ReturnType<typeof phenomenaAt> = new Map();
 /** Vẽ một phòng trống để xem trước trong bảng. */
-export function drawCampusPreview(canvas: HTMLCanvasElement, face: CampusFace): void {
+export function drawCampusPreview(canvas: HTMLCanvasElement, face: CampusFace, night = false): void {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const art = campusArt(face), name = `ktx/${campusFaceKey(face)}`;
   ctx.imageSmoothingEnabled = false; ctx.setTransform(2, 0, 0, 2, 0, 0); ctx.clearRect(0, 0, 256, 196);
-  stamp(ctx, asset(name, () => art.base), 0, 0); art.props.forEach((p, i) => stamp(ctx, asset(`${name}/${i}`, () => p.sprite), p.x, p.y));
+  stamp(ctx, asset(name, () => art.base), 0, 0); art.props.forEach((p, i) => { if (!p.when || (p.when === 'dem') === night) stamp(ctx, asset(`${name}/${i}`, () => p.sprite), p.x, p.y); });
+  drawFixtures(ctx, art.fixtures, { x: 0, y: 0 }, name, 0, false);
+  if (night) { ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = 'rgba(24,30,78,.58)'; ctx.fillRect(0, 0, 256, 196); ctx.globalCompositeOperation = 'source-over'; roomLamps(ctx, [{ art, x: 0, y: 0 }], 1); }
+  drawSignTexts(ctx, (art.texts ?? []).map((t) => wallText(t, 0, 0)), 2, 0, 0);
 }

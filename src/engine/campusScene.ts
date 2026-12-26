@@ -37,7 +37,7 @@ interface Spot { x: number; y: number; pose: Pose; facing: 1 | -1; /** Nằm tr�
 const at = (x: number, y: number, pose: Pose, facing: 1 | -1 = 1): Spot => ({ x, y, pose, facing });
 const bed = (x: number, y: number, base: number): Spot => ({ x, y, pose: 'lie', facing: 1, base });
 /** Giường, rồi chỗ ngồi học, đứng nói chuyện của từng hạng phòng. */
-const ROOM_PLAN: Record<DormRank, { beds: Spot[]; day: Spot[] }> = {
+export const ROOM_PLAN: Record<DormRank, { beds: Spot[]; day: Spot[] }> = {
   pho_thong: { beds: [bed(88, 116, 131), bed(220, 116, 131), bed(82, 158, 172), bed(228, 158, 172), bed(88, 84, 131), bed(220, 84, 131), bed(82, 126, 172), bed(228, 126, 172)], day: [at(130, 188, 'read'), at(104, 184, 'talk', 1), at(156, 186, 'talk', -1), bed(82, 158, 172), at(112, 146, 'idle'), at(148, 147, 'idle', -1), bed(228, 126, 172), bed(220, 116, 131)] },
   kha: { beds: [bed(92, 120, 135), bed(220, 120, 135), bed(88, 162, 176), bed(92, 88, 135), bed(220, 88, 135), bed(88, 130, 176)], day: [at(114, 184, 'sit_back'), at(156, 184, 'sit_back'), at(198, 184, 'sit_back'), at(232, 186, 'read', -1), bed(88, 162, 176), at(130, 146, 'talk')] },
   tieu_chuan: { beds: [bed(82, 102, 153), bed(226, 102, 153), bed(82, 74, 153), bed(226, 74, 153)], day: [at(96, 190, 'sit_side'), at(160, 190, 'sit_side'), at(212, 184, 'read', -1), at(130, 152, 'idle')] },
@@ -45,7 +45,7 @@ const ROOM_PLAN: Record<DormRank, { beds: Spot[]; day: Spot[] }> = {
   dac_biet: { beds: [bed(112, 146, 166)], day: [at(166, 188, 'sit_side')] },
 };
 const row = (xs: readonly number[], y: number, pose: Pose, facing: 1 | -1 = 1): Spot[] => xs.map((x, i) => at(x, y, pose, i % 2 ? (facing === 1 ? -1 : 1) : facing));
-const HALL_SPOTS: Record<HallId | 'tam', Spot[]> = {
+export const HALL_SPOTS: Record<HallId | 'tam', Spot[]> = {
   nha_an: [...row([44, 66, 88], 172, 'sit_back'), ...row([150, 172, 194], 176, 'sit_back'), ...row([62, 84, 106], 195, 'sit_back'), ...row([160, 182, 204], 197, 'sit_back'), at(150, 140, 'idle', -1), at(168, 142, 'idle', -1)],
   tu_hoc: [...row([46, 66, 86], 168, 'sit_back'), ...row([146, 166, 186], 170, 'sit_back'), ...row([70, 90, 110], 195, 'sit_back'), ...row([170, 190, 210], 197, 'sit_back'), at(118, 138, 'write')],
   sinh_hoat: [at(56, 168, 'sit_chat'), at(82, 168, 'sit_chat', -1), at(118, 172, 'racket', 1), at(228, 172, 'racket', -1), at(106, 190, 'cheer'), at(160, 192, 'talk'), at(180, 192, 'talk', -1), at(210, 190, 'idle', -1)],

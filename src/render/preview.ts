@@ -3,7 +3,9 @@ import { phenomenaOn, type Phenomena } from '../engine/phenomena';
 import { placeInfo } from '../engine/place';
 import { getSlot } from '../engine/worldLayout';
 import { NO_PREVIEW, stage, type Preview } from './motion/stage';
-import type { Region, SchoolState } from '../types';
+import { HALLS, rankDef } from '../data/campus';
+import { berthOf } from '../engine/campusCore';
+import type { DormRank, DormSite, Region, RoomLevel, SchoolState } from '../types';
 
 /**
  * Trường như bảng thử nghiệm muốn xem: đổi cấp, số tầng, mùa, thời tiết trên một bản sao chỉ dùng để vẽ.
@@ -15,14 +17,27 @@ export function previewOf(real: SchoolState): SchoolState {
   const { preview } = stage;
   if (preview === NO_PREVIEW) return real;
   if (shownAs?.from === real && shownAs.preview === preview) return shownAs.state;
-  const { level, floors, month, rooms } = preview, state = { ...real };
+  const { level, floors, month, rooms, rank, halls } = preview, state = { ...real };
   if (level !== null) state.level = level;
   if (floors !== null) { state.grounds = { ...real.grounds, floors }; state.rooms = real.rooms.filter((r) => getSlot(r.slot).floor <= floors); }
   if (rooms !== null) state.rooms = state.rooms.map((r) => ({ ...r, level: rooms }));
+  if (rank !== null || halls !== null) state.campus = { ...real.campus, lands: real.campus.lands.map((land) => (land.dorm ? { ...land, dorm: dormAs(land.dorm, rank, halls) } : land)) };
+  if (rank !== null) {
+    // Phòng xem thử ít giường hơn thì chỉ vẽ vừa đủ người nằm.
+    const beds = rankDef(rank).beds, taken = new Map<string, number>();
+    state.students = real.students.filter((s) => { const berth = berthOf(real, s); if (!berth) return true; const key = `${berth.site.land.id}:${berth.room.id}`, n = taken.get(key) ?? 0; taken.set(key, n + 1); return n < beds; });
+  }
   if (month !== null) state.date = `${real.date.slice(0, 5)}${String(month).padStart(2, '0')}${real.date.slice(7)}`;
   shownAs = { from: real, preview, state };
   return state;
 }
+
+const dormAs = (dorm: DormSite, rank: DormRank | null, level: RoomLevel | null): DormSite => ({
+  ...dorm,
+  rooms: rank === null ? dorm.rooms : dorm.rooms.map((r) => ({ ...r, rank })),
+  baths: level === null ? dorm.baths : Object.fromEntries(Object.keys(dorm.baths).map((f) => [f, level])),
+  halls: level === null ? dorm.halls : Object.fromEntries(HALLS.map((h) => [h.id, level])),
+});
 
 /** Trời đang vẽ: trời thật, hoặc trời do bảng thử nghiệm chọn. */
 export function weatherShown(state: SchoolState, minute: number): { weather: Weather; now: Phenomena } {

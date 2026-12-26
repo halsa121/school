@@ -63,7 +63,7 @@ describe('Bảng thử nghiệm', () => {
   it('xem thử cấp, tầng, mùa trên bản sao, trường thật không đổi', () => {
     const real = bigSchool(6, 4), before = JSON.stringify(real);
     expect(previewOf(real)).toBe(real);
-    stage.preview = { level: 20, floors: 1, month: 6, rooms: null, weather: 'ret' };
+    stage.preview = { level: 20, floors: 1, month: 6, rooms: null, rank: null, who: null, halls: null, weather: 'ret' };
     const seen = previewOf(real);
     expect([seen.level, seen.grounds.floors, seen.date.slice(5, 7)]).toEqual([20, 1, '06']);
     expect(seen.rooms.every((r) => getSlot(r.slot).floor === 1)).toBe(true);

@@ -48,9 +48,9 @@ export function paintCourt(grade: number): Px {
 /** Gốc hình của lưới: hai chân cọc cắm đúng hai đầu vạch giữa sân, (162, 515) và (130, 589). */
 export const NET = { x: 120, y: 477, baseline: 590 } as const;
 /** Lưới căng dọc vạch giữa sân, mắt lưới chạy song song với vạch chứ không xiên ngang mặt sân. */
-export function paintNet(level: number, run = 74): Px {
+export function paintNet(level: number, run = 74, lean = 32): Px {
   const px = finePx(56, run + 44), post: Ramp = level < 2 ? R.wood : level < 6 ? R.steelBlue : NAVY, tall = 33, deep = 21;
-  const foot = (t: number): Pt => [10 + 32 * t, run + 38 - run * t], at = (t: number, up: number): Pt => { const [x, y] = foot(t); return [x, y - up]; };
+  const foot = (t: number): Pt => [10 + lean * t, run + 38 - run * t], at = (t: number, up: number): Pt => { const [x, y] = foot(t); return [x, y - up]; };
   // Bóng lưới đổ sát vạch.
   px.tintPoly([foot(0), foot(1), [foot(1)[0] + 5, foot(1)[1] + 1], [foot(0)[0] + 5, foot(0)[1] + 1]], 0x3b4a56, 0.18);
   px.tintPoly([at(0, tall - 2), at(1, tall - 2), at(1, tall - deep), at(0, tall - deep)], 0xffffff, 0.22);
