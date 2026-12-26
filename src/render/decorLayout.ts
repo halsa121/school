@@ -2,6 +2,7 @@ import { DECOR_ART } from '../art/decorArt';
 import { sightArt } from '../art/sights';
 import { DECOR, type DecorDef } from '../data/decor';
 import { getSight, type SightDef, type SightId } from '../data/sights';
+import { storeSlot } from '../engine/storehouse';
 import { LOBBY_SLOT, SLOTS, WORLD, frameRight, getSlot, inFrame, roofBase, stairBays, type Slot } from '../engine/worldLayout';
 import type { SchoolState } from '../types';
 
@@ -11,11 +12,8 @@ interface Box { x: number; y: number; w: number; h: number }
 const hit = (a: Box, b: Box, gap = 1): boolean => a.x < b.x + b.w + gap && b.x < a.x + a.w + gap && a.y < b.y + b.h + gap && b.y < a.y + a.h + gap;
 /** Chỗ cố định của sân, tính theo khung hình: gốc phượng, cột cờ, bảng tin, bồn cây đa, bồn rửa tay. */
 const FIXED: readonly Box[] = [{ x: 176, y: 412, w: 122, h: 34 }, { x: 420, y: 400, w: 60, h: 46 }, { x: 482, y: 366, w: 78, h: 84 }, { x: 554, y: 405, w: 132, h: 44 }, { x: 1, y: 442, w: 76, h: 30 }];
-/** Ô trống của Tầng 1 dùng làm nhà kho; trường xây phòng vào đó thì kho không còn hiện. */
-export const STORE_SLOT = 't1-4';
-export const storeSlot = (state: SchoolState): Slot | null => { const slot = getSlot(STORE_SLOT); return inFrame(slot, state.grounds) && !state.rooms.some((r) => r.slot === STORE_SLOT) ? slot : null; };
 /** Các hiên trống của Tầng 1, không kể sảnh và nhà kho. */
-export const openBays = (state: SchoolState): Slot[] => { const used = new Set(state.rooms.map((r) => r.slot)); return SLOTS.filter((s) => s.floor === 1 && s.id !== LOBBY_SLOT && s.id !== STORE_SLOT && inFrame(s, state.grounds) && !used.has(s.id)); };
+export const openBays = (state: SchoolState): Slot[] => { const store = storeSlot(state)?.id, used = new Set(state.rooms.map((r) => r.slot)); return SLOTS.filter((s) => s.floor === 1 && s.id !== LOBBY_SLOT && s.id !== store && inFrame(s, state.grounds) && !used.has(s.id)); };
 
 const boxOf = (def: DecorDef, spot: readonly [number, number], from: { x: number; y: number }): Box => { const art = DECOR_ART[def.id] as { w: number; h: number }; return { x: Math.round(from.x + spot[0] - art.w / 2), y: from.y + spot[1] - art.h, w: art.w, h: art.h }; };
 

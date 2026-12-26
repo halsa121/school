@@ -1,6 +1,7 @@
 import type { Costume, Pose } from '../art/character';
 import { TASKS, type TaskId, type ToolId } from '../data/activities';
 import type { TripDef } from '../data/dayOff';
+import { storePlan, STORE_ZONE, type Store } from './storehouse';
 import { toolHome, type KeptId } from './toolHome';
 import { FOOD, type SnackId } from '../data/vendors';
 import type { ClassId, EmoteKind, FaceExpression, Room, SchoolState, Student, Teacher } from '../types';
@@ -66,6 +67,8 @@ interface Waypoint {
   speed?: number;
   /** Việc làm khi tới nơi: dựng xe vào lán, dắt xe ra, hoặc mua quà ở quầy `vendor`. */
   act?: 'park' | 'mount' | 'buy' | 'lift' | 'drop' | 'desk' | 'bed' | 'mo_cua' | 'buong' | 'rua' | 'goi_mon' | 'an' | 'lay_do' | 'cat_do';
+  /** Chặng đi khuất sau tòa nhà: tới nơi thì hiện dần ra. */
+  unseen?: true;
   /** Đồ lấy ra ở chặng `lay_do`. */
   tool?: KeptId;
   /** Chỗ chỉ một người dùng một lúc (buồng vệ sinh, vòi rửa, ô quầy, ghế ăn): có người rồi thì đứng đợi. */
@@ -455,6 +458,7 @@ export class ActorSystem {
     if (key === this.key) { this.beatTurn(state, minute, beat, kind, bells); this.crewTurn(school, minute); this.yardTurn(state, minute, false); return; }
     this.dorm = state.rooms.find((r) => r.type === 'ky_tuc_xa') ?? null;
     this.rooms = state.rooms;
+    this.store = storePlan(state);
     this.toiletKind = toiletKinds(state.rooms);
     this.shut = lasts(state, 'dong_can_tin');
     this.lessonEnd = [...bells.morning, ...bells.afternoon].find(([a, b]) => minute >= a && minute < b)?.[1] ?? 0;
@@ -689,7 +693,7 @@ export class ActorSystem {
   }
   /** Đứng sẵn ở chỗ làm thì đồ cũng đã cầm trên tay. */
   private keeping(place: Placement): Actor['kept'] {
-    const tool = place.prop ?? (place.task && TASKS[place.task].tool), home = tool ? toolHome(tool, place.zone, this.rooms) : null;
+    const tool = place.prop ?? (place.task && TASKS[place.task].tool), home = tool ? toolHome(tool, place.zone, this.rooms, this.store) : null;
     return tool && home ? { tool: tool as KeptId, at: { ...home } } : null;
   }
   /** Ghé chỗ cất: trả món cũ, lấy món mới cho việc sắp làm. */
@@ -697,7 +701,7 @@ export class ActorSystem {
     const want = 'pose' in place ? this.keeping(place) : null, old = actor.kept, out: Waypoint[] = [];
     if (want && old && want.tool === old.tool && want.at.zone === old.at.zone) return out;
     if (old) out.push(...this.route(from, old.at), { ...old.at, act: 'cat_do' });
-    if (want) { const at = { ...want.at, x: want.at.x + Math.round((hashId(actor.personId, 219) - 0.5) * (want.at.zone === 'hall:1' ? 44 : 6)) }; out.push(...this.route(out.at(-1) ?? from, at), { ...at, act: 'lay_do', tool: want.tool }); }
+    if (want) { const at = { ...want.at, x: want.at.x + Math.round((hashId(actor.personId, 219) - 0.5) * (want.at.zone === this.store.zone ? 28 : 6)) }; out.push(...this.route(out.at(-1) ?? from, at), { ...at, act: 'lay_do', tool: want.tool }); }
     return out;
   }
   private wayTo(actor: Actor, from: Waypoint, place: Placement | Waypoint): Waypoint[] {
@@ -1484,6 +1488,7 @@ export class ActorSystem {
     }
   }
 
+  private store: Store = storePlan({ rooms: [], grounds: { floors: 1, columns: 1 } });
   /** Lộ trình qua cửa, hành lang, cầu thang, vỉa hè và cổng trường. */
   private route(actor: Waypoint, to: Waypoint): Waypoint[] {
     const roof = this.floors + 1, roofY = this.roofY;
@@ -1492,6 +1497,11 @@ export class ActorSystem {
     const target = this.floorOf(to.zone);
     const ground = (zone: Zone) => zone === 'yard' || zone === 'walk' || zone === 'away';
     if (actor.zone === to.zone && !ground(to.zone)) return [to];
+    // Sân và nhà kho thông nhau bằng cửa sau của kho, vòng qua ngõ sau tòa nhà.
+    const { door } = this.store, behind = { ...RIDE_WAY.behind, speed: RIDE_WAY.hidden, unseen: true as const };
+    if (door && to.zone === STORE_ZONE && actor.zone === 'yard') return [{ ...RIDE_WAY.behind, zone: 'yard' }, { x: door.x, y: door.y - 60, zone: STORE_ZONE, speed: RIDE_WAY.hidden, unseen: true }, { ...door, zone: STORE_ZONE }, to];
+    if (door && actor.zone === STORE_ZONE && ground(to.zone)) return [{ ...door, zone: STORE_ZONE }, { ...behind, zone: STORE_ZONE }, ...this.route({ ...RIDE_WAY.behind, zone: 'yard' }, to)];
+    if (door && to.zone === STORE_ZONE && ground(actor.zone)) return [...GATE, ...this.route(GATE.at(-1) as Waypoint, to)];
     let x = actor.x;
     const leaving = to.zone === 'away' || outsideFence(to);
     // Đã đứng ngoài hàng rào mà còn đi tiếp trên phố thì khỏi vòng qua cổng.
@@ -1587,8 +1597,8 @@ export class ActorSystem {
   private yardTurn(state: SchoolState, minute: number, fresh: boolean): void {
     const want = chairCount(state.teachers.length), leap = Math.abs(minute - this.setMinute) > 12;
     this.setMinute = minute;
-    if (this.items.length === 0) { this.items = newSet(state.teachers.length); fresh = true; }
-    else for (let n = this.items.length - 2; n !== want; n += n < want ? 1 : -1) { if (n < want) this.items.push(newChair(n)); else { const last = this.items.at(-1); if (!last || !stowed(last)) break; this.items.pop(); } }
+    if (this.items.length === 0 || (this.items[1]?.home.x !== this.store.podium.x)) { this.items = newSet(state.teachers.length, this.store); this.setting = null; fresh = true; }
+    else for (let n = this.items.length - 2; n !== want; n += n < want ? 1 : -1) { if (n < want) this.items.push(newChair(n, this.store)); else { const last = this.items.at(-1); if (!last || !stowed(last)) break; this.items.pop(); } }
     const event = yardEventAt(state, minute);
     if (event?.id !== this.setting?.id) { this.setting = event; this.waitSpots.clear(); this.aimItems(state, event); }
     if (this.items.every(settled)) return;
@@ -1606,7 +1616,7 @@ export class ActorSystem {
   private askAgain = 0;
   private yardSpots: Map<string, Placement> | null = null;
   private snapItems(): void {
-    for (const item of this.items) Object.assign(item, item.aim ? { ...item.aim, zone: 'yard' } : { ...item.home, zone: 'hall:1' }, { held: null });
+    for (const item of this.items) Object.assign(item, item.aim ? { ...item.aim, zone: 'yard' } : item.home, { held: null });
     for (const a of this.actors) if (a.load || a.route.some((w) => w.act === 'lift' || w.act === 'drop')) { Object.assign(a, { load: null, loadCount: 0 }); a.route = a.route.filter((w) => w.act !== 'lift' && w.act !== 'drop'); }
   }
   /** Mỗi món đồ của buổi này đặt ở đâu. */
@@ -1633,13 +1643,13 @@ export class ActorSystem {
     const pending = this.items.filter((i) => i.held === null && !settled(i)), heavy = pending.filter((i) => i.kind !== 'ghe'), chairs = pending.filter((i) => i.kind === 'ghe');
     if (team.length === 0) return;
     for (const item of heavy) { const lead = team.shift(), mate = team.shift(); if (lead) this.carryTwo(state, minute, event, item, lead, mate); }
-    const hands = Math.min(team.length, 10), each = Math.min(3, Math.ceil(chairs.length / Math.max(1, hands)));
+    const hands = Math.min(team.length, 14), each = Math.min(3, Math.ceil(chairs.length / Math.max(1, hands)));
     for (let i = 0; i < hands; i++) { const mine = chairs.splice(0, each), who = team[i]; if (who && mine.length > 0) this.carry(state, minute, event, who, mine); }
   }
-  private goalOf = (item: YardItem): Waypoint => (item.aim ? { ...item.aim, zone: 'yard' } : { ...item.home, zone: 'hall:1' });
+  private goalOf = (item: YardItem): Waypoint => (item.aim ? { ...item.aim, zone: 'yard' } : { ...item.home });
   private leg(from: Waypoint, to: Waypoint, end: Partial<Waypoint>, speed?: number): Waypoint[] {
     const path = this.route(from, to);
-    return path.map((w, i) => ({ ...w, transit: true, ...(w.zone === 'hall:1' && i < path.length - 1 ? { y: w.y + 2 } : {}), ...(speed ? { speed } : {}), ...(i === path.length - 1 ? end : {}) }));
+    return path.map((w, i) => ({ ...w, transit: true, ...(w.zone === 'hall:1' && i < path.length - 1 ? { y: w.y + 2 } : {}), ...(speed && !w.unseen ? { speed } : {}), ...(i === path.length - 1 ? end : {}) }));
   }
   private carry(state: SchoolState, minute: number, event: YardEvent | null, actor: Actor, items: readonly YardItem[]): void {
     const legs: Waypoint[] = [];
@@ -1926,6 +1936,7 @@ export class ActorSystem {
       actor.x = next.x;
       actor.y = next.y;
       actor.zone = next.zone;
+      if (next.unseen) actor.shown = 0;
       // Đồ nặng phải đủ hai người mới khiêng.
       if (next.act === 'lift' && next.mate && !this.mateReady(next)) { actor.pose = 'idle'; return; }
       if (next.act === 'park') { actor.vehicle = null; this.parked.add(actor.personId); }

@@ -41,7 +41,7 @@ export const CARRIED: Readonly<Record<RackTool | 'bat_khong', { w: number; h: nu
   }) },
 };
 
-/** Giá treo đồ dưới gầm Cầu thang 1: thanh gỗ năm móc, dưới là kệ nhỏ. `there` là những món đang ở trên giá. */
+/** Giá treo dụng cụ trong nhà kho: thanh gỗ năm móc, dưới là kệ nhỏ. `there` là những món đang ở trên giá. */
 export const paintToolRack = (there: ReadonlySet<RackTool>): Px => object(68, 62, (p) => {
   shadow(p, 50, 59, 15, 2);
   p.box(1, 6, 40, 4, down(R.wood, 6, 4), INK);
