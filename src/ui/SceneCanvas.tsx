@@ -12,6 +12,7 @@ import { CampusRenderer } from '../render/campusRenderer';
 import { PLAN, planWidth } from '../engine/campusScene';
 import { gaitRate } from '../render/motion/clock';
 import { stage } from '../render/motion/stage';
+import { pace } from '../render/pace';
 import { SchoolRenderer, type HitTarget } from '../render/schoolRenderer';
 import type { RoomTypeId, SchoolState } from '../types';
 
@@ -53,7 +54,7 @@ function drawCurtain(canvas: HTMLCanvasElement, t: number): void {
 
 export function SceneCanvas({ actors, read, speed, onTick, interactive = false, selected = null, placing = null, onPick, campus = null, label }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null), skyRef = useRef<HTMLCanvasElement>(null), worldRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<SchoolRenderer | CampusRenderer | null>(null);
   const calls = useRef({ read, speed, onTick });
   calls.current = { read, speed, onTick };
@@ -65,9 +66,9 @@ export function SceneCanvas({ actors, read, speed, onTick, interactive = false, 
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    const wrap = wrapRef.current;
-    if (!canvas || !wrap) return;
-    const renderer = campus ? new CampusRenderer(canvas, campus) : new SchoolRenderer(canvas);
+    const wrap = wrapRef.current, sky = skyRef.current, world = worldRef.current;
+    if (!canvas || !wrap || !sky || !world) return;
+    const renderer = campus ? new CampusRenderer({ sky, world, top: canvas }, campus) : new SchoolRenderer({ sky, world, top: canvas });
     setStep(renderer.camera.step);
     rendererRef.current = renderer;
     const fit = () => renderer.resize(wrap.clientWidth, wrap.clientHeight, devicePixelRatio || 1);
@@ -100,12 +101,13 @@ export function SceneCanvas({ actors, read, speed, onTick, interactive = false, 
         if (!live) return;
         actors.sync(live.state, live.minute);
         // Máy vẽ không kịp thì thưa nhịp vẽ nhưng mô phỏng vẫn chạy đủ.
-        if (time - drawnAt < (cost > 40 ? 0.09 : cost > 24 ? 0.045 : cost > 14 ? 0.03 : 0)) return;
+        if (time - drawnAt < (cost > 40 ? 0.09 : cost > 24 ? 0.045 : 0)) return;
+        pace.note(time - drawnAt, renderer.camera.scale > 1.05);
         drawnAt = time;
         const start = performance.now(), beat = stage.tick(time, rate);
         if (curtain.current < 1) curtain.current = Math.min(1, curtain.current + Math.min(0.12, time - curtainAt) / CURTAIN); curtainAt = time;
         if (curtain.current >= 0.5) renderer.render(live.state, actors, live.minute, beat);
-        if (curtain.current < 1) drawCurtain(canvas, curtain.current);
+        if (curtain.current < 1) { drawCurtain(canvas, curtain.current); renderer.spoil(); }
         cost = cost * 0.85 + (performance.now() - start) * 0.15;
       },
     );
@@ -225,6 +227,8 @@ export function SceneCanvas({ actors, read, speed, onTick, interactive = false, 
 
   return (
     <div ref={wrapRef} className="scene">
+      <canvas ref={skyRef} className="scene-layer" aria-hidden="true" />
+      <canvas ref={worldRef} className="scene-layer" aria-hidden="true" />
       <canvas
         ref={canvasRef}
         className="scene-canvas"

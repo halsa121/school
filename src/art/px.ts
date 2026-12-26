@@ -239,17 +239,22 @@ export class Px {
   }
 
   private scan(pts: readonly Pt[], visit: (X: number, Y: number) => void): void {
-    const { k } = this, ys = pts.map((p) => p[1]);
-    for (let Y = Math.floor(Math.min(...ys) * k); Y <= Math.ceil(Math.max(...ys) * k); Y++) {
+    // Chỉ quét phần nằm trong tấm vẽ.
+    const { k } = this, left = -this.ox * k, right = this.pw + left, above = -this.oy * k, below = this.ph + above;
+    let low = Infinity, high = -Infinity, near = Infinity, far = -Infinity;
+    for (const [x, y] of pts) { if (y < low) low = y; if (y > high) high = y; if (x < near) near = x; if (x > far) far = x; }
+    if (near * k > right + 1 || far * k < left - 1) return;
+    const xs: number[] = [];
+    for (let Y = Math.max(above, Math.floor(low * k)), end = Math.min(below - 1, Math.ceil(high * k)); Y <= end; Y++) {
       const cy = (Y + 0.5) / k;
-      const xs: number[] = [];
+      xs.length = 0;
       for (let i = 0; i < pts.length; i++) {
         const a = pts[i] as Pt, b = pts[(i + 1) % pts.length] as Pt;
         if ((a[1] <= cy && b[1] > cy) || (b[1] <= cy && a[1] > cy)) xs.push((a[0] + ((cy - a[1]) / (b[1] - a[1])) * (b[0] - a[0])) * k);
       }
       xs.sort((p, q) => p - q);
       for (let n = 0; n + 1 < xs.length; n += 2)
-        for (let X = Math.ceil((xs[n] as number) - 0.5); X < (xs[n + 1] as number) - 0.5 + 1e-6; X++) visit(X, Y);
+        for (let X = Math.max(left, Math.ceil((xs[n] as number) - 0.5)), end = Math.min(right, (xs[n + 1] as number) - 0.5 + 1e-6); X < end; X++) visit(X, Y);
     }
   }
 
@@ -273,8 +278,9 @@ export class Px {
   }
 
   ellipse(cx: number, cy: number, rx: number, ry: number, fill: Fill, line?: Hex): void {
-    const { k } = this, [a, b] = [rx + 0.3, ry + 0.3], half = (k - 1) / (2 * k);
-    for (let Y = Math.floor(cy - ry - half) * k; Y < (Math.ceil(cy + ry + half) + 1) * k; Y++) for (let X = Math.floor(cx - rx - half) * k; X < (Math.ceil(cx + rx + half) + 1) * k; X++) {
+    const { k } = this, [a, b] = [rx + 0.3, ry + 0.3], half = (k - 1) / (2 * k), left = -this.ox * k, above = -this.oy * k;
+    const x0 = Math.max(left, Math.floor(cx - rx - half) * k), x1 = Math.min(left + this.pw, (Math.ceil(cx + rx + half) + 1) * k), y1 = Math.min(above + this.ph, (Math.ceil(cy + ry + half) + 1) * k);
+    for (let Y = Math.max(above, Math.floor(cy - ry - half) * k); Y < y1; Y++) for (let X = x0; X < x1; X++) {
       const x = X / k - half, y = Y / k - half;
       if (((x - cx) / a) ** 2 + ((y - cy) / b) ** 2 > 1) continue;
       const edge = line !== undefined && (((Math.abs(x - cx) + 1) / a) ** 2 + ((y - cy) / b) ** 2 > 1 || ((x - cx) / a) ** 2 + ((Math.abs(y - cy) + 1) / b) ** 2 > 1);
@@ -384,7 +390,9 @@ export function clump(px: Px, blobs: readonly (readonly [number, number, number,
   puffs.sort((a, b) => a[1] - b[1]);
   // Loài hoa nở rộ (`accentRate` từ 0,5) thì cả búi mang màu hoa, xen với búi lá.
   const full = (opts.accentRate ?? 0) >= 0.5 && opts.accent ? opts.accent : null, leafy = ramp;
+  const from = -px.ox - 3, to = px.w - px.ox + 3, above = -px.oy - 3, below = px.h - px.oy + 3;
   puffs.forEach(([x, y, r], i) => {
+    if (x + r < from || x - r > to || y + r < above || y - r > below) return;
     const tint = full && hash2(i, 9, seed) < (opts.accentRate ?? 0) ? full : leafy, at = (n: number) => tint[Math.min(tint.length - 1, n)] as Hex;
     for (let j = -r; j <= r; j += q) for (let k = -r; k <= r; k += q) {
       const d = Math.hypot(j, k);

@@ -49,7 +49,7 @@ button:disabled { cursor: not-allowed; }
 :focus-visible { outline: 3px solid #e39b2d; outline-offset: 3px; }
 .num { font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 700; }
 .muted { color: var(--ink-soft); font-size: 13px; }
-.pixel, .scene-canvas { image-rendering: crisp-edges; image-rendering: pixelated; }
+.pixel, .scene-canvas, .scene-layer { image-rendering: crisp-edges; image-rendering: pixelated; }
 kbd { font: 400 12px var(--mono); opacity: .75; }
 
 /* --- Khung pixel: ảnh 9 mảnh do `ui/pixelFrames.ts` vẽ --- */
@@ -280,7 +280,9 @@ blockquote::after { content: '”'; }
 .school { position: relative; height: 100vh; height: 100dvh; overflow: hidden; }
 .school > .scene { position: absolute; inset: 0; }
 .scene { position: relative; width: 100%; height: 100%; overflow: hidden; background: #a3d6ee; }
-.scene-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+/* Trời và cảnh nằm dưới, chữ và lời thoại nằm trên; trình duyệt tự ghép ba lớp. */
+.scene-layer { position: absolute; top: 0; left: 0; transform-origin: 0 0; pointer-events: none; }
+.scene-canvas { position: relative; display: block; width: 100%; height: 100%; touch-action: none; }
 .scene-canvas:focus-visible { outline-offset: -3px; box-shadow: none; }
 .scene-tip { position: absolute; z-index: 2; transform: translate(-50%, -100%); padding: 2px 10px 4px; border-image: var(--fr-hud); color: #fbf6e8; font: 400 18px/1.15 var(--pixel); white-space: nowrap; pointer-events: none; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

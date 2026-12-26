@@ -1,3 +1,5 @@
+import { pace } from './pace';
+import { Layers, type SceneCanvases } from './layers';
 import * as Art from '../art/scenery';
 import * as Ride from '../art/vehicles';
 import { campusFaceKey, paintCampusRoom, type CampusFace } from '../art/campusRooms';
@@ -18,7 +20,6 @@ import { castLook, dwellerWear, headTop } from './cast';
 import { drawEmotes, dwellerFeeling } from './feelings';
 import { adultLook } from '../engine/traffic';
 import { hashId } from '../engine/hash';
-import { phenomenaAt } from '../engine/phenomena';
 import { withBag, wardrobeOf, winterOutfitOf } from '../engine/wardrobe';
 import { cloudCover, isRaining } from '../engine/weather';
 import { FLOOR_STRIDE, ROOM_H, SLAB, WALKWAY, WORLD } from '../engine/worldLayout';
@@ -28,6 +29,7 @@ import { Camera } from './camera';
 import { drawFixtures, type HitTarget } from './schoolRenderer';
 import { postLights, roomLamps } from './roomLights';
 import { baselineIn, drawSignTexts, plate, wallText, type SignText } from './signs';
+import { Easel, type Study } from './easel';
 import { mix, type RGB } from './skyLighting';
 import { paintSky } from './skyPaint';
 import { paintNight, type LitRoom } from './nightLight';
@@ -38,14 +40,9 @@ import { drawCorners, drawSnores, pixelDisc } from './motion/shapes';
 import { stage } from './motion/stage';
 import { easeOutCubic } from './motion/easing';
 import { windOf } from './motion/wind';
-import { drawPuddles, drawSkyPhenomena, drawWeather } from './weatherEffects';
+import { drawPuddles, drawWeather } from './weatherEffects';
 import { dressedFor, previewOf, weatherShown } from './preview';
 
-const newCanvas = (w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] => {
-  const canvas = document.createElement('canvas');
-  canvas.width = w; canvas.height = h;
-  return [canvas, canvas.getContext('2d') as CanvasRenderingContext2D];
-};
 const arts = new Map<string, RoomArt>();
 /** Mỗi kiểu phòng chỉ dựng một lần, giữ sẵn để vẽ lại. */
 export function campusArt(face: CampusFace): RoomArt {
@@ -76,22 +73,27 @@ export class CampusRenderer {
   placing: RoomTypeId | null = null;
   fontsReady = false;
   private readonly ctx: CanvasRenderingContext2D;
-  private world = newCanvas(1, 1);
-  private frame = newCanvas(1, 1);
+  private readonly layers: Layers;
   private signs: SignText[] = [];
   private cells: Cell[] = [];
   private shades = new Map<string, Shade>();
   private drawn: { id: string; x: number; y: number; up: number }[] = [];
   private seenAt = 0;
 
-  constructor(private readonly canvas: HTMLCanvasElement, readonly siteId: string) {
-    this.ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+  constructor(canvases: SceneCanvases, readonly siteId: string) {
+    this.layers = new Layers(canvases);
+    this.ctx = this.layers.top;
   }
+  private easel = new Easel();
+  /** Lát nền phố thứ `n` tính từ mép khu; phía trái mép thì lấy đoạn phố khác nối vào. */
+  private street(n: number, each: number): HTMLCanvasElement {
+    const chunk = Math.floor(n / each), at = (STREET_FROM + (chunk < 0 ? 40 - chunk : chunk)) * each + (n - chunk * each);
+    return asset(`canh/nen_${at}`, () => Art.paintBackdrop(at, undefined, Art.BACKDROP_SLICE));
+  }
+  /** Màn chuyển khu vừa vẽ đè lên lớp chữ. */
+  spoil(): void { this.layers.spoil(); }
   resize(cssWidth: number, cssHeight: number, dpr: number): void {
-    const wide = Math.max(1, Math.round(cssWidth * dpr)), tall = Math.max(1, Math.round(cssHeight * dpr));
-    // Đặt lại kích thước là xóa trắng khung vẽ, nên chỉ làm khi thật sự đổi cỡ.
-    if (this.canvas.width !== wide) this.canvas.width = wide;
-    if (this.canvas.height !== tall) this.canvas.height = tall;
+    this.layers.resize(cssWidth, cssHeight, dpr);
     this.camera.resize(cssWidth, cssHeight, dpr);
   }
   focusPlacement(_state: SchoolState): void { this.placing = null; }
@@ -104,24 +106,24 @@ export class CampusRenderer {
     if (!site) return;
     const floors = livingFloors(site.land).length + 1, top = WORLD.baseY - (floors - 1) * FLOOR_STRIDE - ROOM_H, cam = this.camera;
     cam.fitWorld(Math.min(0, top - 230), planWidth); cam.update(beat.raw); cam.clampToWorld();
-    const camX = Math.floor(cam.x), camY = Math.floor(cam.y), w = Math.ceil(cam.viewWidth) + 2, h = Math.ceil(cam.viewHeight) + 2, k = cam.scale > 1.05 ? DETAIL : 1;
+    const camX = Math.floor(cam.x), camY = Math.floor(cam.y), w = Math.ceil(cam.viewWidth) + 2, h = Math.ceil(cam.viewHeight) + 2, k = cam.scale > 1.05 && !pace.light ? DETAIL : 1;
     setCharacterDetail(k); setCoarse(k === 1);
-    if (this.world[0].width !== w * k || this.world[0].height !== h * k) { this.world = newCanvas(w * k, h * k); this.frame = newCanvas(w * k, h * k); }
-    const ctx = this.world[1], kind = todayKind(state), { weather, now } = weatherShown(state, minute), raining = isRaining(weather, minute), { wind } = stage;
+    const ctx = this.layers.open(camX, camY, w, h, k), kind = todayKind(state), { weather, now } = weatherShown(state, minute), raining = isRaining(weather, minute), { wind } = stage;
     stage.daylight.update(beat.raw, minute, cloudCover(weather, minute));
     wind.setWeather(windOf(now)); wind.update(beat.dt, camX, w); stage.viewLeft = camX;
     const sky = stage.daylight.now;
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, w * k, h * k); ctx.setTransform(k, 0, 0, k, -camX * k, -camY * k);
     setPaintBudget(9);
     const seen = (r: Box) => r.x + r.w > camX && r.x < camX + w && r.y + r.h > camY && r.y < camY + h;
     this.signs = []; this.drawn = []; this.cells = cellsOf(site);
 
     // Phố, vỉa hè, mặt đường.
-    const chunk = Art.BACKDROP_CHUNK;
-    if (camY + h > 0) for (let n = Math.floor(camX / chunk); n * chunk < camX + w; n++) {
-      const i = n < 0 ? 40 - n : n;
-      const sheet = asset(`canh/dai_nen_${STREET_FROM + i}`, () => Art.paintBackdrop(STREET_FROM + i)), pad = (widthOf(sheet) - chunk) / 2, d = densityOf(sheet);
-      ctx.drawImage(sheet, pad * d, 0, chunk * d, sheet.height, n * chunk, 0, chunk, sheet.height / d);
+    const slice = Art.BACKDROP_SLICE, each = Art.BACKDROP_CHUNK / slice, first = Math.floor(camX / slice), last = Math.ceil((camX + w) / slice) - 1;
+    if (camY + h > 0) {
+      for (let n = first; n <= last; n++) {
+        const sheet = this.street(n, each), d = densityOf(sheet), pad = (widthOf(sheet) - slice) / 2;
+        ctx.drawImage(sheet, pad * d, 0, slice * d, sheet.height, n * slice, 0, slice, sheet.height / d);
+      }
+      this.easel.offer(() => Array.from({ length: last - first + 1 }, (_, i) => [last + 1 + i, first - 1 - i]).flat().map((n): Study => [`pho${n}`, () => this.street(n, each)]), k === 1);
     }
     // Vũng trên sân Trường Chính không có ở đây: chỉ vẽ những vũng nằm trên vỉa hè và lòng đường.
     const street = Math.max(camY, 715); drawPuddles(ctx, now.get('vung_nuoc') ?? 0, raining, time, { x: camX, y: street, w, h: camY + h - street });
@@ -205,7 +207,9 @@ export class CampusRenderer {
     for (const p of this.drawn) { const d = who.get(p.id); if (d) stage.emotes.offer(d.id, dwellerFeeling(d, feel, dryer), d.where.startsWith('tuan') ? d.where : `${d.where}:${Math.floor(p.x / 270)}:${Math.floor(p.y / FLOOR_STRIDE)}`, p.x, p.y - p.up - 3); }
     if (stage.emotes.asking) stage.emotes.answer(this.selected?.type === 'person' ? this.selected.id : null, this.drawn, cam.x + cam.viewWidth / 2, cam.y + cam.viewHeight / 2); stage.emotes.settle(); drawEmotes(ctx, stage.emotes, cam.scale / cam.pixelRatio);
     this.compose(clock, time, stage.daylight.cloud, camX, camY, w, h, k);
-    if (this.fontsReady) drawSignTexts(this.ctx, this.signs, cam.scale, cam.x, cam.y, sky.night > 0.4);
+    const dark = sky.night > 0.4;
+    if (!this.layers.topDue(this.signs, `${cam.scale}|${cam.x}|${cam.y}|${dark}|${this.fontsReady}`, stage.floats.busy)) return;
+    if (this.fontsReady) drawSignTexts(this.ctx, this.signs, cam.scale, cam.x, cam.y, dark);
     stage.floats.draw(this.ctx, cam);
   }
 
@@ -330,7 +334,7 @@ export class CampusRenderer {
   private watch(seed: number, site: NonNullable<ReturnType<typeof siteById>>): void {
     const levels = this.cells.map((c) => ({ id: c.key, level: c.what.kind === 'room' ? 1 : 'level' in c.what ? c.what.level : 0, rect: c.rect }));
     if (stage.granted('nang_cap')) { const cam = this.camera, at = (r: Box) => Math.hypot(r.x + r.w / 2 - cam.x - cam.viewWidth / 2, r.y + r.h / 2 - cam.y - cam.viewHeight / 2), near = [...levels].sort((a, b) => at(a.rect) - at(b.rect))[0]; if (near) stage.celebrate(near.id, near.rect); }
-    if (stage.showFrames > 0) for (const c of levels) if (c.level > 0) drawCorners(this.world[1], c.rect, stage.beat.time);
+    if (stage.showFrames > 0) for (const c of levels) if (c.level > 0) drawCorners(this.layers.scene, c.rect, stage.beat.time);
     const cx = this.camera.x + this.camera.viewWidth / 2, cy = this.camera.y + this.camera.viewHeight * 0.6;
     if (stage.granted('phao_giay')) stage.particles.confetti(cx, cy + 60, Math.min(150, this.camera.viewWidth * 0.3));
     if (stage.granted('chu_noi')) { stage.floats.add('+150k', 'thu', cx, cy); stage.floats.add('+2 Uy tín', 'uy_tin', cx, cy); stage.floats.add('+3 Hạnh phúc', 'hanh_phuc', cx, cy); stage.floats.add('Tiềm năng!', 'tiem_nang', cx, cy); }
@@ -345,14 +349,11 @@ export class CampusRenderer {
     }
   }
   private compose(minute: number, time: number, grey: number, camX: number, camY: number, w: number, h: number, k: number): void {
-    const ctx = this.frame[1], bare = stage.daylight.now, horizon = Math.max(200, 640 - camY), dull = (c: RGB): RGB => mix(c, [150, 162, 172], grey * 0.7 * (1 - bare.night * 0.6));
-    ctx.setTransform(k, 0, 0, k, 0, 0); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 1;
-    paintSky(ctx, { ...bare, top: dull(bare.top), middle: dull(bare.middle), bottom: dull(bare.bottom) }, minute, grey, time, w, h, horizon);
-    drawSkyPhenomena(ctx, phenomenaNone, time, w, 470 - camY);
-    ctx.drawImage(this.world[0], 0, 0, w, h);
-    const { scale } = this.camera, dx = -(this.camera.x - camX) * scale, dy = -(this.camera.y - camY) * scale;
-    this.ctx.imageSmoothingEnabled = false;
-    this.ctx.drawImage(this.frame[0], Math.round(dx), Math.round(dy), w * scale, h * scale);
+    this.layers.paintSky(camY, w, h, k, false, (ctx) => {
+      const bare = stage.daylight.now, dull = (c: RGB): RGB => mix(c, [150, 162, 172], grey * 0.7 * (1 - bare.night * 0.6));
+      paintSky(ctx, { ...bare, top: dull(bare.top), middle: dull(bare.middle), bottom: dull(bare.bottom) }, minute, grey, time, w, h, Math.max(200, 640 - camY));
+    });
+    this.layers.place(this.camera, camX, camY, k);
   }
 
   hitTest(cssX: number, cssY: number, _state: SchoolState): HitTarget | null {
@@ -368,7 +369,6 @@ export class CampusRenderer {
   }
   describe(target: HitTarget): string { const cell = target.type === 'dorm' ? this.cells.find((c) => c.key === target.id) : undefined; return cell ? roomName(cell) : ''; }
 }
-const phenomenaNone: ReturnType<typeof phenomenaAt> = new Map();
 /** Vẽ một phòng trống để xem trước trong bảng. */
 export function drawCampusPreview(canvas: HTMLCanvasElement, face: CampusFace, night = false): void {
   const ctx = canvas.getContext('2d');

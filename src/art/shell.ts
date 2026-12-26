@@ -29,10 +29,18 @@ export const wallQuad = (w: number, side: 'left' | 'right', u0: number, u1: numb
 
 /** Bảng màu chuyển sắc tính sẵn: mỗi bậc của dải chia năm nấc. */
 const steps = new Map<string, readonly Hex[]>();
+let lastRamp: readonly Hex[] = [], lastSteps: readonly Hex[] = [];
 function shades(ramp: readonly Hex[]): readonly Hex[] {
+  // Cả mảng tường, mảng sân tô cùng một dải màu: so thẳng với dải vừa dùng, khỏi phải tra bảng cho từng điểm ảnh.
+  if (ramp.length === lastRamp.length) {
+    let i = 0;
+    while (i < ramp.length && ramp[i] === lastRamp[i]) i++;
+    if (i > 0 && i === ramp.length) return lastSteps;
+  }
   const key = ramp.join();
   let list = steps.get(key);
   if (!list) steps.set(key, (list = Array.from({ length: (ramp.length - 1) * 5 + 1 }, (_, i) => mixHex(ramp[Math.floor(i / 5)] as Hex, ramp[Math.min(ramp.length - 1, Math.floor(i / 5) + 1)] as Hex, (i % 5) / 5))));
+  lastRamp = ramp; lastSteps = list;
   return list;
 }
 /** Chọn màu theo độ đậm t (0 sáng, 1 tối). */

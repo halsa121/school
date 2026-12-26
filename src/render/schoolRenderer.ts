@@ -14,6 +14,8 @@ import { DECOR_ART, FOOT_BED, paintDecor, paintFootBed, paintPodium, paintWingSi
 import { paintStoreroom } from '../art/storeroom';
 import { FLOOR_LINE } from '../art/furniture';
 import { PAL } from '../art/palette';
+import { pace } from './pace';
+import { Layers, type SceneCanvases } from './layers';
 import { layoutDecor, type Placed } from './decorLayout';
 import { STORE_ZONE, storePlan, storeSlot } from '../engine/storehouse';
 import { crisp } from '../art/crisp';
@@ -70,6 +72,7 @@ import { dressedFor, previewOf, weatherShown } from './preview';
 import { boardingOver, type Boarding } from './motion/transit';
 import { windOf } from './motion/wind';
 import { getSubject } from '../data/subjects';
+import { Easel, type Study } from './easel';
 import { drawBreath, drawPuddles, drawSkyPhenomena, drawSplash, drawWeather, inShape, leafWhirl, traceShape } from './weatherEffects';
 import { drawFootprints, drawFrontAir, drawGroundAir, drawLongShadow, drawRoomAir, drawTermites, drawUmbrellaDrops, hallLamps, GLASS, type Air } from './airEffects';
 import { UMBRELLAS, UMBRELLA_GRIP, UMBRELLA_HAND, paintUmbrellaBack, paintUmbrellaFist, paintUmbrellaFront, type UmbrellaState } from '../art/umbrella';
@@ -231,8 +234,7 @@ export class SchoolRenderer {
   placing: RoomTypeId | null = null;
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
-  private world: [HTMLCanvasElement, CanvasRenderingContext2D] = newCanvas(1, 1);
-  private frame: [HTMLCanvasElement, CanvasRenderingContext2D] = newCanvas(1, 1);
+  private readonly layers: Layers;
   /** Ô trong khung nhà, tính lại khi xây thêm tầng hoặc mở rộng. */
   private frameSlots: Slot[] = [];
   private spots: { state: SchoolState; type: RoomTypeId; slots: Slot[] } | null = null;
@@ -248,16 +250,16 @@ export class SchoolRenderer {
 
   private stalls: readonly Stall[] = [];
 
-  constructor(canvas: HTMLCanvasElement) {
-    this.canvas = canvas;
-    this.ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+  constructor(canvases: SceneCanvases) {
+    this.layers = new Layers(canvases);
+    this.canvas = canvases.top;
+    this.ctx = this.layers.top;
   }
 
+  /** Màn chuyển khu vừa vẽ đè lên lớp chữ. */
+  spoil(): void { this.layers.spoil(); }
   resize(cssWidth: number, cssHeight: number, dpr: number): void {
-    const wide = Math.max(1, Math.round(cssWidth * dpr)), tall = Math.max(1, Math.round(cssHeight * dpr));
-    // Đặt lại kích thước là xóa trắng khung vẽ, nên chỉ làm khi thật sự đổi cỡ.
-    if (this.canvas.width !== wide) this.canvas.width = wide;
-    if (this.canvas.height !== tall) this.canvas.height = tall;
+    this.layers.resize(cssWidth, cssHeight, dpr);
     this.camera.resize(cssWidth, cssHeight, dpr);
   }
 
@@ -273,7 +275,7 @@ export class SchoolRenderer {
     if (key === this.key) return;
     this.key = key;
     // Đổi cấp thì mặt tiền cũ không dùng nữa: trả lại bộ nhớ, dải nền vẽ lại từ đầu.
-    if (this.facade !== c) { this.facade = c; this.warmed.clear(); forgetAssets((name) => /_c\d+(_|$)/.test(name) && !name.endsWith(`_${c}`)); }
+    if (this.facade !== c) { this.facade = c; this.easel.clear(); forgetAssets((name) => /_c\d+(_|$)/.test(name) && !name.endsWith(`_${c}`)); }
     this.frameSlots = SLOTS.filter((slot) => inFrame(slot, state.grounds));
     this.roomProps.clear();
     for (const room of state.rooms) {
@@ -335,8 +337,8 @@ export class SchoolRenderer {
     for (const { rect: r } of this.frameSlots) for (const x of [r.x - 9, r.x + r.w]) if (seen({ x, y: r.y, w: 11, h: r.h })) stamp(ctx, asset(`canh/tru_phong_${c}`, () => Art.paintPillar(site)), x - 1, r.y);
     for (let f = 1; f <= g.floors; f++) {
       const y = WORLD.baseY - (f - 1) * FLOOR_STRIDE - ROOM_H;
-      if (seen({ x: wall, y, w: 215, h: 230 })) stamp(ctx, asset(`canh/hanh_lang_${f % 3}_${c}`, () => Art.paintCorridor(f % 3, false, site)), wall, y);
-      for (const bay of stairBays(g)) if (seen({ x: bay - 16, y, w: 215, h: 230 })) stamp(ctx, asset(`canh/cau_thang_${f % 3}_${c}`, () => Art.paintCorridor(f % 3, true, site)), bay - 16, y);
+      if (seen({ x: wall, y, w: 215, h: 230 })) stamp(ctx, this.corridor(f, false), wall, y);
+      for (const bay of stairBays(g)) if (seen({ x: bay - 16, y, w: 215, h: 230 })) stamp(ctx, this.corridor(f, true), bay - 16, y);
       this.tiled(seen, wall - 4, right + 14, y + ROOM_H, SLAB, (w, x) => stampPart(ctx, asset(`canh/${f === 1 ? 'them_nha' : 'loi_di'}_${c}`, () => Art.paintWalkway(f === 1, site)), 0, w, x, y + ROOM_H));
       ctx.fillStyle = line; for (const x of [wall - 5, right + 14]) ctx.fillRect(x, y + ROOM_H + WALKWAY, 1, EDGE);
     }
@@ -438,7 +440,7 @@ export class SchoolRenderer {
   /** Cảnh phía sau sân cùng hàng cây, vẽ sẵn một lần cho mỗi diện mạo sân để soi xuống vũng nước. */
   private glass(strip: (k: number) => HTMLCanvasElement): HTMLCanvasElement {
     if (this.pane?.key === this.key) return this.pane.canvas;
-    const { top, w, h, scale } = GLASS, [canvas, ctx] = newCanvas(w * scale, h * scale), chunk = Art.BACKDROP_CHUNK;
+    const { top, w, h, scale } = GLASS, [canvas, ctx] = newCanvas(w * scale, h * scale), chunk = Art.BACKDROP_SLICE;
     ctx.imageSmoothingEnabled = false; ctx.setTransform(scale, 0, 0, scale, 0, -top * scale);
     inFullDetail(() => {
       for (let k = 0; k * chunk < w; k++) { const sheet = strip(k); stampPart(ctx, sheet, (widthOf(sheet) - chunk) / 2, chunk, k * chunk, 0); }
@@ -448,14 +450,36 @@ export class SchoolRenderer {
     return canvas;
   }
   private air: Air | null = null;
-  private warmed = new Set<number>();
-  /** Vẽ sẵn dải nền sát hai mép màn hình lúc máy rảnh, để kéo cảnh không khựng. */
-  private warm(wanted: readonly number[], paint: (k: number) => void): void {
-    const next = wanted.find((k) => !this.warmed.has(k));
-    if (next === undefined) return;
-    this.warmed.add(next);
-    const later = window.requestIdleCallback ?? ((run: () => void) => window.setTimeout(run, 200));
-    later(() => paint(next));
+  private easel = new Easel();
+  private stood = 0;
+  private strip = (k: number): HTMLCanvasElement => asset(`canh/nen_${k}_c${this.site.level}`, () => Art.paintBackdrop(k, this.site, Art.BACKDROP_SLICE));
+  private corridor = (floor: number, stairs: boolean): HTMLCanvasElement => asset(`canh/${stairs ? 'cau_thang' : 'hanh_lang'}_${floor % 3}_c${this.site.level}`, () => Art.paintCorridor(floor % 3, stairs, this.site));
+  /** Hình của ô chưa xây phòng: hiên tầng trệt hoặc phòng còn thô. */
+  private vacant(slot: Slot): HTMLCanvasElement {
+    const { rect: { w }, size, column, floor } = slot;
+    return floor === 1 ? asset(`canh/hien_${size}_${column % 3}_c${this.site.level}`, () => Ground.paintArcade(w, column % 3, this.site)) : asset(`canh/phong_tho_${size}_${column % 3}`, () => paintUnfinished(w, 7 + (column % 3), false));
+  }
+  private storeroom = (slot: Slot, ajar: boolean): HTMLCanvasElement => asset(`canh/nha_kho_${slot.size}${ajar ? '_mo' : ''}`, () => paintStoreroom(slot.rect.w, ajar));
+  /** Những hình sắp cần tới, gần màn hình trước: nền hai bên, phòng và hành lang các tầng. */
+  private *studies(state: SchoolState, view: Rect, slices: number, moving: boolean): Generator<Study> {
+    const { site, site: { level } } = this, size = Art.BACKDROP_SLICE, first = Math.floor(view.x / size), last = Math.floor((view.x + view.w) / size), close = view.w * (moving ? 0.25 : 1.2), reach = Math.ceil(close / size);
+    const g = state.grounds, middle = view.x + view.w / 2, centre = view.y + view.h / 2, wanted: { at: number; study: Study }[] = [];
+    /** Khoảng cách từ hình tới mép màn hình; 0 là đang nhìn thấy. */
+    const far = (r: Rect): number => Math.max(0, Math.abs(r.x + r.w / 2 - middle) - (view.w + r.w) / 2, Math.abs(r.y + r.h / 2 - centre) - (view.h + r.h) / 2);
+    const want = (at: number, ...study: Study): void => { if (at < close) wanted.push({ at, study }); };
+    if (view.y + view.h > 0) for (let n = 1; n <= reach; n++) for (const k of [last + n, first - n]) if (k >= 0 && k < slices) want((n - 1) * size, `nen${k}c${level}`, () => this.strip(k));
+    const roof = { x: WORLD.corridorX, y: frameTop(g) - 190, w: frameRight(g) - WORLD.corridorX, h: 190 };
+    want(far(roof), `maidau${level}`, () => asset(`canh/mai_dau_c${level}`, () => Art.paintRoofHead(site)));
+    for (let f = 1; f <= g.floors; f++) for (const x of [WORLD.corridorX - 16, ...stairBays(g).map((bay) => bay - 16)]) { const stairs = x !== WORLD.corridorX - 16; want(far({ x, y: WORLD.baseY - (f - 1) * FLOOR_STRIDE - ROOM_H, w: 215, h: 230 }), `hl${f % 3}${stairs}c${level}`, () => this.corridor(f, stairs)); }
+    const used = new Set(state.rooms.map((r) => r.slot)), store = storeSlot(state);
+    for (const slot of this.frameSlots) {
+      if (used.has(slot.id) || slot.id === LOBBY_SLOT) continue;
+      if (slot === store) want(far(slot.rect), `kho${slot.size}`, () => this.storeroom(slot, false));
+      else want(far(slot.rect), `o${slot.floor === 1 ? `t${level}` : ''}${slot.size}${slot.column % 3}`, () => this.vacant(slot));
+    }
+    for (const room of state.rooms) if (room.type !== 'san_the_duc') want(far(roomRect(room)), `p${assetState.version}|${artName(room)}`, () => this.flatRoom(room));
+    wanted.sort((a, b) => a.at - b.at);
+    for (const { study } of wanted) yield study;
   }
 
   /** Phòng vắng người thì dùng một tấm ghép sẵn, đỡ phải xếp từng cái bàn. */
@@ -493,17 +517,9 @@ export class SchoolRenderer {
     const camX = Math.floor(cam.x), camY = Math.floor(cam.y);
     const w = Math.ceil(cam.viewWidth) + 2, h = Math.ceil(cam.viewHeight) + 2;
     // Phóng quá cỡ gốc thì dựng cảnh ở lưới mịn; nhìn xa thì lưới thường là đủ, đỡ nặng máy.
-    const k = (this.detail = cam.scale > 1.05 ? DETAIL : 1);
+    const k = (this.detail = cam.scale > 1.05 && !pace.light ? DETAIL : 1);
     setCharacterDetail(k); setCoarse(k === 1);
-    if (this.world[0].width !== w * k || this.world[0].height !== h * k) {
-      this.world = newCanvas(w * k, h * k);
-      this.frame = newCanvas(w * k, h * k);
-    }
-    const ctx = this.world[1];
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.imageSmoothingEnabled = false;
-    ctx.clearRect(0, 0, w * k, h * k);
-    ctx.setTransform(k, 0, 0, k, -camX * k, -camY * k);
+    const ctx = this.layers.open(camX, camY, w, h, k);
     this.now = now;
     const clear = Math.max(now.get('cau_vong') ?? 0, now.get('mua_bong_may') ?? 0), grey = weather.rain || weather.kind === 'nhieu_may' ? cloudCover(weather, minute) * (1 - clear * 0.85) : (now.get('suong_mu') ?? 0) * 0.7;
     stage.daylight.update(beat.raw, minute, grey);
@@ -607,9 +623,11 @@ export class SchoolRenderer {
     for (const a of actors) { if (a.zone === 'away') continue; const list = zones.get(a.zone); if (list) list.push(a); else zones.set(a.zone, [a]); }
     const inZone = (test: (zone: string) => boolean) => [...zones].flatMap(([zone, list]) => (test(zone) ? list : []));
 
-    const chunk = Art.BACKDROP_CHUNK;
-    const strip = (k: number) => asset(`canh/dai_nen_${k}_c${this.site.level}`, () => Art.paintBackdrop(k, this.site)), chunks = Math.ceil(worldWidth(state.grounds) / chunk);
-    if (camY + h > 0) this.warm([Math.floor((camX + w) / chunk) + 1, Math.floor(camX / chunk) - 1].filter((k) => k >= 0 && k < chunks), strip);
+    const chunk = Art.BACKDROP_SLICE;
+    // Đang kéo cảnh thì chỉ vẽ sẵn phần sát mép, còn lại chờ cảnh đứng yên.
+    const moving = beat.raw > 0 && this.stood !== camX + camY * 1e5; this.stood = camX + camY * 1e5;
+    const { strip } = this, chunks = Math.ceil(worldWidth(state.grounds) / chunk);
+    this.easel.offer(() => this.studies(state, { x: camX, y: camY, w, h }, chunks, moving), k === 1);
     if (camY + h > 0) for (let k = Math.max(0, Math.floor(camX / chunk)); k * chunk < camX + w && k < chunks; k++) {
       const sheet = strip(k), pad = (widthOf(sheet) - chunk) / 2;
       stampPart(ctx, sheet, pad, chunk, k * chunk, 0);
@@ -643,11 +661,11 @@ export class SchoolRenderer {
         // Tầng trệt để trống: sảnh chính, rồi hành lang nhìn ra vườn.
         const { rect } = slot;
         if (slot.id === LOBBY_SLOT) { stamp(ctx, asset(`canh/sanh_c${this.site.level}`, () => Ground.paintLobby(rect.w, this.site)), rect.x, rect.y); this.plate(ctx, 'SẢNH CHÍNH', rect.x + rect.w / 2, rect.y + 6); }
-        else if (slot === store) { const { door } = storePlan(state), ajar = door !== null && (zones.get(STORE_ZONE) ?? []).some((a) => a.y < door.y + 14 && Math.abs(a.x - door.x) < 32); stamp(ctx, asset(`canh/nha_kho_${slot.size}${ajar ? '_mo' : ''}`, () => paintStoreroom(rect.w, ajar)), rect.x, rect.y); this.plate(ctx, 'NHÀ KHO', rect.x + rect.w / 2, rect.y + 6); this.dust(rect, time); }
-        else stamp(ctx, asset(`canh/hien_${slot.size}_${slot.column % 3}_c${this.site.level}`, () => Ground.paintArcade(rect.w, slot.column % 3, this.site)), rect.x, rect.y);
+        else if (slot === store) { const { door } = storePlan(state), ajar = door !== null && (zones.get(STORE_ZONE) ?? []).some((a) => a.y < door.y + 14 && Math.abs(a.x - door.x) < 32); stamp(ctx, this.storeroom(slot, ajar), rect.x, rect.y); this.plate(ctx, 'NHÀ KHO', rect.x + rect.w / 2, rect.y + 6); this.dust(rect, time); }
+        else stamp(ctx, this.vacant(slot), rect.x, rect.y);
         continue;
       }
-      stamp(ctx, asset(`canh/phong_tho_${slot.size}_${slot.column % 3}`, () => paintUnfinished(slot.rect.w, 7 + (slot.column % 3), false)), slot.rect.x, slot.rect.y);
+      stamp(ctx, this.vacant(slot), slot.rect.x, slot.rect.y);
       this.plate(ctx, 'PHÒNG TRỐNG', slot.rect.x + slot.rect.w / 2, slot.rect.y + 8);
     }
 
@@ -766,25 +784,34 @@ export class SchoolRenderer {
     this.grey = stage.daylight.cloud;
     const glow = afterglow(sky, now.get('rang_chieu') ?? 0);
     this.compose(this.grey > 0.01 ? overcast(glow, now.has('rang_chieu') ? this.grey * 0.3 : this.grey) : glow, stage.daylight.minute(minute), time, camX, camY, w, h);
-    if (this.fontsReady) drawSignTexts(this.ctx, this.signs, cam.scale, cam.x, cam.y, sky.night > 0.4);
+    const dark = sky.night > 0.4, spoken = this.speakers(scene.street.size > 0 ? new Map([...scene.talks.speeches, ...scene.street]) : scene.talks.speeches);
+    if (!this.layers.topDue(this.signs, `${cam.scale}|${cam.x}|${cam.y}|${dark}|${this.fontsReady}${spoken.map((s) => `|${s.speech.text}@${Math.round(s.at.x)},${Math.round(s.at.y)}`).join('')}`, stage.floats.busy)) return;
+    if (this.fontsReady) drawSignTexts(this.ctx, this.signs, cam.scale, cam.x, cam.y, dark);
     stage.floats.draw(this.ctx, cam);
-    this.speechBubbles(scene.street.size > 0 ? new Map([...scene.talks.speeches, ...scene.street]) : scene.talks.speeches);
+    this.speechBubbles(spoken);
+  }
+
+  /** Ai đang nói gì, ở đâu trên màn hình. Người ở giữa màn hình được ưu tiên. */
+  private speakers(speeches: ReadonlyMap<string, Speech>): { speech: Speech; at: { x: number; y: number } }[] {
+    if (speeches.size === 0 || this.camera.step === 0) return [];
+    const dpr = this.camera.pixelRatio, w = this.canvas.width / dpr, h = this.canvas.height / dpr;
+    const spots = this.drawn.flatMap(({ actor, x, y }) => { const speech = speeches.get(actor.personId); return speech ? [{ speech, x, y: y - headTop(actor.pose) - 6 }] : []; });
+    for (const s of this.stalls) { const cry = speeches.get(`quay:${s.vendor.id}`), { dx, dy } = this.sellerAt(s); if (cry) spots.push({ speech: cry, x: s.x + dx, y: s.y + dy - 54 }); }
+    const middle = (p: { x: number; y: number }) => Math.hypot(p.x - w / 2, p.y - h / 2);
+    return spots.map((s) => ({ speech: s.speech, at: this.camera.worldToScreen(s.x, s.y) })).filter((s) => s.at.x > -20 && s.at.x < w + 20 && s.at.y > 40 && s.at.y < h).sort((a, b) => middle(a.at) - middle(b.at));
   }
 
   /** Lời thoại vẽ thẳng lên màn hình theo cỡ chữ dễ đọc, không co giãn theo mức phóng. */
-  private speechBubbles(speeches: ReadonlyMap<string, Speech>): void {
-    if (speeches.size === 0 || this.camera.step === 0) return;
+  private speechBubbles(spoken: readonly { speech: Speech; at: { x: number; y: number } }[]): void {
+    if (spoken.length === 0) return;
     const { ctx } = this, dpr = this.camera.pixelRatio, view = { w: this.canvas.width / dpr, h: this.canvas.height / dpr };
-    const spots = this.drawn.flatMap(({ actor, x, y }) => { const speech = speeches.get(actor.personId); return speech ? [{ speech, x, y: y - headTop(actor.pose) - 6 }] : []; });
-    for (const s of this.stalls) { const cry = speeches.get(`quay:${s.vendor.id}`), { dx, dy } = this.sellerAt(s); if (cry) spots.push({ speech: cry, x: s.x + dx, y: s.y + dy - 54 }); }
-    const middle = (p: { x: number; y: number }) => Math.hypot(p.x - view.w / 2, p.y - view.h / 2);
     const placed: Rect[] = [];
     const size = view.w < 600 ? 13 : 14, line = Math.round(size * 1.35);
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.textBaseline = 'alphabetic';
-    // Người ở giữa màn hình được ưu tiên; bong bóng nào đè lên cái đã có thì bỏ qua.
-    for (const { speech, at } of spots.map((s) => ({ speech: s.speech, at: this.camera.worldToScreen(s.x, s.y) })).filter((s) => s.at.x > -20 && s.at.x < view.w + 20 && s.at.y > 40 && s.at.y < view.h).sort((a, b) => middle(a.at) - middle(b.at))) {
+    // Bong bóng nào đè lên cái đã có thì bỏ qua.
+    for (const { speech, at } of spoken) {
       ctx.font = `${speech.whisper ? 'italic ' : ''}400 ${size}px 'Space Mono', monospace`;
       const lines = wrapText(ctx, speech.text, view.w < 600 ? 164 : 210);
       const w = Math.ceil(Math.max(...lines.map((l) => ctx.measureText(l).width))) + 18, h = lines.length * line + 11;
@@ -1362,24 +1389,17 @@ export class SchoolRenderer {
   }
 
   private compose(sky: Parameters<typeof paintSky>[1], minute: number, time: number, camX: number, camY: number, w: number, h: number): void {
-    const ctx = this.frame[1], k = this.detail;
-    ctx.setTransform(k, 0, 0, k, 0, 0);
-    ctx.imageSmoothingEnabled = false;
-    ctx.globalAlpha = 1;
-    const horizon = Math.max(200, 640 - camY);
-    paintSky(ctx, sky, minute, this.grey, time, w, h, horizon);
-    ctx.globalAlpha = 1 - sky.night * 0.75;
-    for (const [i, [cw, cy, speed]] of ([[170, 46, 5], [120, 96, 3], [210, 20, 4], [140, 130, 2.4]] as const).entries()) {
-      const span = w + 400;
-      stamp(ctx, cloud(i + 41, cw), Math.round(((time * speed + i * 420) % span) - 220), Math.round(cy - camY * 0.25 + Math.max(0, -camY) * 0.4));
-    }
-    ctx.globalAlpha = 1;
-    drawSkyPhenomena(ctx, this.now, time, w, 470 - camY);
-    ctx.drawImage(this.world[0], 0, 0, w, h);
-    // Tỉ lệ luôn là số nguyên lần mật độ hình nên chỉ phóng thẳng, không làm mịn; vị trí chốt vào điểm màn hình.
-    const { scale } = this.camera;
-    this.ctx.imageSmoothingEnabled = false;
-    this.ctx.drawImage(this.frame[0], Math.round((camX - this.camera.x) * scale), Math.round((camY - this.camera.y) * scale), w * scale, h * scale);
+    this.layers.paintSky(camY, w, h, this.detail, this.now.has('sam_set'), (ctx) => {
+      paintSky(ctx, sky, minute, this.grey, time, w, h, Math.max(200, 640 - camY));
+      ctx.globalAlpha = 1 - sky.night * 0.75;
+      for (const [i, [cw, cy, speed]] of ([[170, 46, 5], [120, 96, 3], [210, 20, 4], [140, 130, 2.4]] as const).entries()) {
+        const span = w + 400;
+        stamp(ctx, cloud(i + 41, cw), Math.round(((time * speed + i * 420) % span) - 220), Math.round(cy - camY * 0.25 + Math.max(0, -camY) * 0.4));
+      }
+      ctx.globalAlpha = 1;
+      drawSkyPhenomena(ctx, this.now, time, w, 470 - camY);
+    });
+    this.layers.place(this.camera, camX, camY, this.detail);
   }
   // --- Tương tác ------------------------------------------------------------
 

@@ -51,6 +51,9 @@ export class Floats {
   /** Phông chữ vừa tải xong thì vẽ lại chữ. */
   forget(): void { this.images.clear(); }
 
+  /** Đang có chữ bay hay không. */
+  get busy(): boolean { return this.count > 0; }
+
   /** Vẽ theo điểm màn hình để chữ luôn đủ to; tọa độ chốt nguyên. */
   draw(ctx: CanvasRenderingContext2D, camera: Camera): void {
     if (camera.step === 0 || this.count === 0) return;
