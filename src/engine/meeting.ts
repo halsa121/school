@@ -75,7 +75,7 @@ export function replyValue(state: SchoolState, student: Student, reply: MeetingR
   const home = student.family.backgroundId, fit = reply.likes?.includes(home) ? 'hop' : reply.dislikes?.includes(home) ? 'khong_hop' : null;
   const host = 1 + scaled(GAME_CONFIG.roomEffects.officeMeeting, bestRoom(state, 'phong_hieu_truong')) / 100;
   const v = reply.reputation + (fit === 'hop' ? 1 : fit === 'khong_hop' ? -1 : 0);
-  return { reputation: reputationChange(v > 0 ? v * host : v), fit };
+  return { reputation: reputationChange((v > 0 ? v * host : v) * (state.meeting?.office ? GAME_CONFIG.privateVisit : 1)), fit };
 }
 
 /** Hiệu trưởng trả lời người đang phát biểu. */
@@ -85,7 +85,7 @@ export function replyMeeting(state: SchoolState, replyId: string): ActionResult 
   const reply = speaker && getConcern(speaker.concern).replies.find((r) => r.id === replyId);
   if (!meeting || meeting.closed || !speaker || !student || !reply) return { state, ok: false, message: 'Không có phụ huynh nào đang chờ.' };
   const gain = replyValue(state, student, reply), { low } = extremes(student);
-  const paid = reply.fund ? spend(state, 'su_kien', `Họp phụ huynh: ${student.fullName}`, -reply.fund) : state;
+  const paid = reply.fund ? spend(state, 'su_kien', `${meeting.office ? 'Gặp phụ huynh' : 'Họp phụ huynh'}: ${student.fullName}`, -reply.fund) : state;
   return {
     state: {
       ...paid,
@@ -93,7 +93,7 @@ export function replyMeeting(state: SchoolState, replyId: string): ActionResult 
       meeting: { ...meeting, reputation: meeting.reputation + gain.reputation, speakers: meeting.speakers.map((s, i) => (i === at ? { ...s, replyId } : s)) },
       students: paid.students.map((s) => {
         if (s.id !== student.id) return s;
-        const lifted = { ...s, conduct: clamp(s.conduct + (reply.conduct ?? 0), 0, 100), mastery: s.mastery.map((m, i) => (i === low ? clamp(m + (reply.tutor ?? 0), 0, 10) : m)), notes: [{ date: state.date, text: `Họp phụ huynh: ${reply.answer.replace(/\{con\}/g, 'cháu').replace(/\{\w+\}/g, 'môn này')}`, tone: 'trung_tinh' as const }, ...s.notes].slice(0, 40) };
+        const lifted = { ...s, conduct: clamp(s.conduct + (reply.conduct ?? 0), 0, 100), mastery: s.mastery.map((m, i) => (i === low ? clamp(m + (reply.tutor ?? 0), 0, 10) : m)), notes: [{ date: state.date, text: `${meeting.office ? 'Gặp phụ huynh' : 'Họp phụ huynh'}: ${reply.answer.replace(/\{con\}/g, 'cháu').replace(/\{\w+\}/g, 'môn này')}`, tone: 'trung_tinh' as const }, ...s.notes].slice(0, 40) };
         return reply.drive ? addDrive(lifted, reply.drive, state.date) : lifted;
       }),
     },
@@ -105,5 +105,12 @@ const sign = (n: number) => `${n >= 0 ? '+' : '−'}${String(Math.abs(n)).replac
 export function closeMeeting(state: SchoolState): ActionResult {
   const { meeting } = state;
   if (!meeting || meeting.speakers.some((s) => s.replyId === null)) return { state, ok: false, message: 'Vẫn còn phụ huynh đang chờ phát biểu.' };
-  return { state: { ...state, meeting: { ...meeting, closed: true } }, ok: true, message: `Họp phụ huynh kết thúc: Uy tín ${sign(Math.round(meeting.reputation * 10) / 10)}.` };
+  return { state: { ...state, meeting: { ...meeting, closed: true } }, ok: true, message: `${meeting.office ? 'Đã tiễn phụ huynh ra về' : 'Họp phụ huynh kết thúc'}: Uy tín ${sign(Math.round(meeting.reputation * 10) / 10)}.` };
 }
+
+/** Hiệu trưởng tự mình ngồi tiếp phụ huynh đang đợi trong phòng. */
+export function openOffice(state: SchoolState, visit: { student: Student; concern: ConcernId } | null): ActionResult {
+  if (!visit || officeDone(state)) return { state, ok: false, message: 'Hiện không có phụ huynh nào đang đợi.' };
+  return { state: { ...state, meeting: { date: state.date, term: 1, office: true, speakers: [{ studentId: visit.student.id, concern: visit.concern, replyId: null }], reputation: 0, closed: false } }, ok: true, message: '' };
+}
+export const officeDone = (state: Pick<SchoolState, 'meeting' | 'date'>): boolean => state.meeting?.office === true && state.meeting.date === state.date;

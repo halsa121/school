@@ -4,15 +4,15 @@ import type { ClassId, FeedItem, SchoolState, Student } from '../types';
 import { didDeed } from './societyCore';
 import { addDays } from '../utils/date';
 import { clamp } from '../utils/format';
-import { bellsOf } from './bells';
+import { bellsOf, type Span } from './bells';
 import { officerPower, groupByClass, speechPending } from './classLife';
 import { formatMark, standingOf } from './grades';
 import { compareClass } from './scheduler';
 import { reviewBooks } from './classBook';
-import { pouring, weatherToday } from './weather';
+import { weatherToday } from './weather';
 
-/** Mưa to đúng giờ chào cờ thì cả trường làm lễ trong lớp học. */
-export const ceremonyIndoors = (state: Pick<SchoolState, 'seed' | 'place' | 'date'>): boolean => { const [from, to] = bellsOf(state).morning[0] ?? [0, 0]; return pouring(weatherToday(state), from - 5, to); };
+/** Mưa đúng giờ chào cờ thì cả trường làm lễ trong lớp học. */
+export const ceremonyIndoors = (state: Pick<SchoolState, 'seed' | 'place' | 'date'>, span?: Span): boolean => { const [from, to] = span ?? bellsOf(state).morning[0] ?? [0, 0]; const { rain } = weatherToday(state); return rain !== null && rain[0] < to && rain[1] > from - 5; };
 
 const best = (students: readonly Student[]): Student | undefined => students.reduce<Student | undefined>((top, s) => (!top || standingOf(s).average > standingOf(top).average ? s : top), undefined);
 

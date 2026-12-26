@@ -3,6 +3,7 @@ import { bellsOf } from './bells';
 import { todayKind } from './dayEngine';
 import { bandOn, festivalOn, showAt, showSpan } from './festive';
 import { ceremonyIndoors } from './flagCeremony';
+import { veteranTalk } from './occasions';
 import { isFlagPeriod } from './timetable';
 import { isRaining, weatherToday } from './weather';
 import { LOBBY_SLOT, WORLD, getSlot } from './worldLayout';
@@ -52,6 +53,8 @@ export const SET_LEAD = { chao_co: 24, le: 26, hoi: 12 } as const;
 export function yardEvents(state: SchoolState): YardEvent[] {
   const kind = todayKind(state), bells = bellsOf(state), [first, end] = bells.morning[0] ?? [0, 0], out: YardEvent[] = [];
   if (kind === 'school' && isFlagPeriod(state.date, 0) && !ceremonyIndoors(state)) out.push({ id: 'chao_co', kind: 'chao_co', from: first, to: end, podium: true, drum: null });
+  const talk = veteranTalk(state);
+  if (talk && !talk.indoors) out.push({ id: 'noi_chuyen', kind: 'chao_co', from: talk.span[0], to: talk.span[1], podium: true, drum: null });
   if (kind === 'ceremony' && !ceremonyIndoors(state)) {
     // Trống trường chỉ khiêng ra sân trong lễ Khai giảng.
     const band = festivalOn(state.date)?.def.id === 'khai_giang' ? bandOn(state) : null;

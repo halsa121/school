@@ -11,14 +11,17 @@ import { CAMPUS_LEVEL } from '../data/campus';
 import { bellsOf } from '../engine/bells';
 import { siteById } from '../engine/campusCore';
 import { chooseSpeech, clubMembers, clubTime, rulesPending, speechPending } from '../engine/classLife';
-import { blockReason, todayKind } from '../engine/dayEngine';
+import { blockReason, holidayNow, todayKind } from '../engine/dayEngine';
+import { officeVisit, officeVisitAt } from '../engine/guests';
+import { PRINCIPAL_ID } from '../engine/principal';
+import { officeDone, openOffice } from '../engine/meeting';
 import { describeEffects, fillEventText, getEvent } from '../engine/eventsEngine';
 import { formatMark } from '../engine/grades';
 import { computeIndicators } from '../engine/indicators';
 import { isAbsent } from '../engine/learning';
 import { levelUpStatus } from '../engine/progression';
 import { deadlineCountdown } from '../engine/summer';
-import { isFlagPeriod, lessonsAt, papersOn, periodAt, phaseAt, phaseLabel, schoolWeek } from '../engine/timetable';
+import { isFlagPeriod, isTalkPeriod, lessonsAt, papersOn, periodAt, phaseAt, phaseLabel, schoolWeek } from '../engine/timetable';
 import { hourName } from '../engine/weekPlan';
 import { phenomenaAt, skyNow } from '../engine/phenomena';
 import { weatherToday } from '../engine/weather';
@@ -137,7 +140,7 @@ function Hud({ school }: { school: SchoolState }) {
   const { achievement, happiness } = computeIndicators(school);
   const caps = getSchoolLevel(school.level).caps;
   const seats = school.rooms.filter((r) => r.classId).length * caps.maxStudentsPerClass;
-  const summer = todayKind(school) === 'summer';
+  const summer = todayKind(school) === 'summer', holiday = summer ? null : holidayNow(school);
   const held = useGame((s) => s.outcome !== null) || blockReason(school) !== null;
   return (
     <header className="hud">
@@ -155,7 +158,8 @@ function Hud({ school }: { school: SchoolState }) {
         <SpeedButtons />
         <div className="hud-skips" role="group" aria-label="Tua nhanh">
           {!summer && <button type="button" className="hud-btn" disabled={held} aria-label="Qua ngày mới" title="Qua ngày mới" onClick={game.skipToTomorrow}>Ngày mới</button>}
-          <button type="button" className="hud-btn" disabled={held} aria-label={summer ? 'Qua nhanh mùa hè đến 01/09' : 'Tua tới sự kiện'} title={summer ? 'Qua nhanh mùa hè đến 01/09' : 'Tua tới sự kiện gần nhất'} onClick={summer ? game.skipSummer : game.skipToEvent}>{summer ? 'Qua hè' : 'Sự kiện'}</button>
+          {summer && <button type="button" className="hud-btn" disabled={held} aria-label="Qua nhanh mùa hè đến 01/09" title="Qua nhanh mùa hè đến 01/09" onClick={game.skipSummer}>Qua hè</button>}
+          {holiday && <button type="button" className="hud-btn" disabled={held} aria-label={`Qua ${holiday.name}, tới ngày ${formatDate(holiday.back)}`} title={`Tới ngày đi học lại, ${formatDate(holiday.back)}`} onClick={game.skipHoliday}>Qua nghỉ lễ</button>}
           <InfoButton page="chung" className="hud-btn" />
         </div>
       </div>
@@ -306,9 +310,11 @@ function Feed() {
 function MomentButton({ school }: { school: SchoolState }) {
   const minute = useGame((s) => Math.floor(s.minute / 5) * 5);
   const period = periodAt(minute, todayKind(school), bellsOf(school));
+  if (officeVisitAt(school, minute) && !officeDone(school)) return <button type="button" className="hud-btn moment" onClick={() => game.run((s) => openOffice(s, officeVisit(s)))}>Tiếp phụ huynh</button>;
   if (period === null) return <ListenButton school={school} minute={minute} />;
   if (papersOn(school.date)) return <button type="button" className="hud-btn moment" onClick={() => game.openPanel('thoi_khoa_bieu')}>Xem lịch thi</button>;
   if (isFlagPeriod(school.date, period)) return <button type="button" className="hud-btn moment" onClick={() => game.openClassTab('thi_dua')}>Xem điểm thi đua</button>;
+  if (isTalkPeriod(school.date, period)) return null;
   const lessons = lessonsAt(school, school.date, period).filter((l) => l.teacher && !l.test);
   const lesson = lessons[Math.floor(minute / 30) % Math.max(1, lessons.length)];
   if (!lesson) return <ListenButton school={school} minute={minute} />;
@@ -471,7 +477,9 @@ export function SchoolScreen({ school }: { school: SchoolState }) {
   useEffect(() => { if (blocked === 'admission') game.openPanel('tuyen_sinh'); }, [blocked]);
   const selected: HitTarget | null = personId ? { type: 'person', id: personId } : roomId ? { type: 'room', id: roomId } : slotId ? { type: 'slot', id: slotId } : sightId ? { type: 'sight', id: sightId } : area && cellKey ? { type: 'dorm', id: cellKey } : null;
   const onPick = (target: HitTarget) => {
-    if (target.type === 'person') game.openPerson(target.id);
+    // Bấm vào phụ huynh đang đợi hoặc Hiệu trưởng thì ngồi tiếp chuyện luôn; khách khác thì chỉ xem tên.
+    if (target.type === 'person' && actorSystem.guestLooks.has(target.id)) { const visit = officeVisitAt(school, school.minuteOfDay); if (visit && !officeDone(school) && (target.id === PRINCIPAL_ID || target.id === `ph_${visit.student.id}`)) game.run((s) => openOffice(s, visit)); }
+    else if (target.type === 'person') game.openPerson(target.id);
     else if (target.type === 'dorm') game.openCampus('nha', target.id);
     else if (target.type === 'room') game.openRoom(target.id);
     else if (target.type === 'sight') game.openSight(target.id);

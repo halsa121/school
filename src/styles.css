@@ -639,6 +639,8 @@ tbody tr:hover { background: var(--paper-2); }
 .timetable .cell-test { padding: 6px 10px; background: #f3c65a; }
 .cell-test b { font: 400 18px/1.1 var(--pixel); }
 .cell-rest { background: none; border-style: dashed; color: var(--ink-soft); }
+.timetable div.cell { cursor: default; opacity: .62; }
+.timetable th.is-past { opacity: .62; }
 .cell.is-own { box-shadow: inset 4px 0 0 #2f6fae; }
 .cell .team-tag { color: #8a4b12; white-space: normal; }
 .squad-table th small { display: block; font-weight: 400; font-size: 12.5px; }
@@ -782,6 +784,8 @@ body:has(.countdown) .toasts { top: 102px; }
   .feed { bottom: 58px; left: 4px; width: 210px; }
   .feed li:not(:last-child) { display: none; }
   .moment { right: auto; left: 4px; bottom: 100px; }
+  /* Có nút theo giờ thì dòng tin nhích lên trên nút, không chồng chữ. */
+  body:has(.moment) .feed { bottom: 140px; }
   .zoom-tools { right: 4px; bottom: 96px; }
   .window { left: 4px; right: 4px; width: auto; top: 78px; bottom: 58px; transform: none; }
   .window-body { padding: 14px 12px 20px; }
@@ -1127,7 +1131,7 @@ body:has(.countdown) .toasts { top: 102px; }
 }
 /* Màn hẹp có thêm hàng nút khu Ký túc xá thì dòng tin và nút Dự giờ nhích lên trên hàng đó. */
 @media (max-width: 900px) { body:has(.area-switch) .feed { bottom: 108px; } }
-@media (max-width: 640px) { body:has(.area-switch) .moment { bottom: 142px; } }
+@media (max-width: 640px) { body:has(.area-switch) .moment { bottom: 142px; }  body:has(.area-switch):has(.moment) .feed { bottom: 182px; } }
 
 /* --- Số bay ở ngân quỹ --- */
 .fund-floats { position: absolute; left: 6px; top: 100%; display: grid; pointer-events: none; }

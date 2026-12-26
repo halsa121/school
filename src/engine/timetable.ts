@@ -1,4 +1,4 @@
-import { academicStartYear, buildAcademicCalendar } from '../data/calendarVN';
+import { academicStartYear, buildAcademicCalendar, isExamSlot } from '../data/calendarVN';
 import { EXAM_TIMETABLE, FINAL_PAPERS, SCORED_SUBJECTS, getSubject, type SubjectDef } from '../data/subjects';
 import { NATIONAL_DAY } from '../data/contests';
 import type { CalendarEntry, ClassId, ISODate, LessonId, SchoolState, ScoredSubjectId, Teacher, TimetableCell } from '../types';
@@ -26,7 +26,7 @@ export function finalExamNear(date: ISODate, ahead = 0): FinalExam | null {
   let exam = finals.get(entry);
   if (!exam) {
     const days: { date: ISODate; papers: readonly ScoredSubjectId[] }[] = [];
-    for (let d = entry.start; d <= entry.end; d = addDays(d, 1)) { const papers = FINAL_PAPERS[days.length]; if (papers && parseISO(d).getUTCDay() !== 0) days.push({ date: d, papers }); }
+    for (let d = entry.start; d <= entry.end; d = addDays(d, 1)) { const papers = FINAL_PAPERS[days.length]; if (papers && isExamSlot(d)) days.push({ date: d, papers }); }
     finals.set(entry, (exam = { entry, semester: entry.id.endsWith('_2') ? 1 : 0, days }));
   }
   return exam;
@@ -71,6 +71,16 @@ export const weekdayIndex = (date: ISODate): number => parseISO(date).getUTCDay(
 export const slotOf = (weekday: number, period: number): number => weekday * PERIODS_PER_DAY + period;
 /** Tiết 1 Thứ 2 của mọi lớp dành cho chào cờ, không xếp môn nào vào được. */
 export const FLAG_SLOT = 0;
+/** Buổi nói chuyện dịp 22/12 rơi vào ngày học gần nhất, thay cho tiết 3 và tiết 4. */
+export const TALK_PERIODS = [2, 3] as const;
+const talkDays = new Map<string, ISODate>();
+export function talkDay(year: string): ISODate {
+  let day = talkDays.get(year);
+  if (!day) { day = `${year}-12-22`; while (dayKindOf(day, false) !== 'school') day = addDays(day, -1); talkDays.set(year, day); }
+  return day;
+}
+export const isTalkDay = (date: ISODate): boolean => date.slice(5, 7) === '12' && talkDay(date.slice(0, 4)) === date;
+export const isTalkPeriod = (date: ISODate, period: number): boolean => (period === TALK_PERIODS[0] || period === TALK_PERIODS[1]) && isTalkDay(date);
 export const isFlagPeriod = (date: ISODate, period: number): boolean => period === 0 && weekdayIndex(date) === 0 && !papersOn(date);
 
 /** Sinh hoạt lớp ở tiết cuối sáng Thứ 7; trường cho nghỉ Thứ 7 thì dời về tiết cuối sáng Thứ 6. */
@@ -141,7 +151,7 @@ export function testsAt(state: DayState, date: ISODate, period: number): ScoredS
 /** Tiết học của mọi lớp ở một ngày và một tiết (0–4 sáng, 5–7 chiều), theo đúng thời khóa biểu. Lớp tự học thì không có trong danh sách. */
 export function lessonsAt(state: Pick<SchoolState, 'timetables' | 'teachers' | 'afternoonMode' | 'saturdayMorningClasses'> & Partial<Pick<SchoolState, 'weekCells' | 'teams'>>, date: ISODate, period: number): Lesson[] {
   const weekday = weekdayIndex(date);
-  if (weekday < 0 || isFlagPeriod(date, period) || papersOn(date) || (period >= 5 && (state.afternoonMode === 'tu_do' || period > 6 || weekday > 4))) return [];
+  if (weekday < 0 || isFlagPeriod(date, period) || isTalkPeriod(date, period) || papersOn(date) || (period >= 5 && (state.afternoonMode === 'tu_do' || period > 6 || weekday > 4))) return [];
   if (isClassHour(state, date, period)) return (Object.keys(state.timetables) as ClassId[]).map((classId) => ({ classId, subject: CLASS_HOUR, teacher: state.teachers.find((t) => t.homeroomClass === classId) ?? null, substitute: false }));
   const teachers = teacherIndex(state.teachers);
   const out: Lesson[] = [], slot = slotOf(weekday, period), [test] = testsAt(state, date, period), changed = state.weekCells && Object.keys(state.weekCells).length > 0;
@@ -164,7 +174,7 @@ function teacherIndex(teachers: readonly Teacher[]): Map<string, Teacher> {
 export function hasSportOn(state: Cells, classId: ClassId | null, date: ISODate): boolean {
   const weekday = weekdayIndex(date), cells = classId ? state.timetables[classId] : undefined;
   if (weekday < 0 || !cells || papersOn(date)) return false;
-  for (let p = 0; p < PERIODS_PER_DAY; p++) if (cellOn(state, classId as ClassId, date, slotOf(weekday, p))?.subject === 'the_chat') return true;
+  for (let p = 0; p < PERIODS_PER_DAY; p++) if (!isTalkPeriod(date, p) && cellOn(state, classId as ClassId, date, slotOf(weekday, p))?.subject === 'the_chat') return true;
   return false;
 }
 
@@ -184,6 +194,13 @@ export function periodSoon(minute: number, kind: DayKind, bells: Bells): number 
   if (now !== null || (kind !== 'school' && kind !== 'half') || minute < bells.review || minute >= bells.leave) return now;
   const next = [...bells.morning, ...(kind === 'school' ? bells.afternoon : [])].findIndex(([from]) => from > minute);
   return next < 0 ? null : next;
+}
+
+/** Mấy phút giải lao để đổi tiết, đổi thầy cô: tiết vừa xong và tiết sắp vào, đếm từ 0. `null` khi không phải lúc đó. */
+export function changeover(minute: number, kind: DayKind, bells: Bells): { done: number; next: number; from: number; to: number } | null {
+  if (kind !== 'school' && kind !== 'half') return null;
+  const spans = [...bells.morning, ...(kind === 'school' ? bells.afternoon : [])], next = spans.findIndex(([from]) => from > minute), before = spans[next - 1], after = spans[next];
+  return next > 0 && before && after && minute >= before[1] && after[0] - before[1] <= 10 ? { done: next - 1, next, from: before[1], to: after[0] } : null;
 }
 
 export type Phase = 'arrive' | 'review' | 'lesson' | 'break' | 'lunch' | 'afternoon' | 'ceremony' | 'dismiss' | 'closed';
@@ -211,6 +228,9 @@ export function phaseLabel(minute: number, kind: DayKind, bells: Bells, date?: I
     if (phase === 'break') return minute < bells.noon ? 'GIỮA HAI MÔN THI' : 'THI XONG';
   }
   if (date && kind === 'school' && period === 0 && isFlagPeriod(date, 0)) return 'CHÀO CỜ';
+  if (date && kind === 'school' && isTalkDay(date) && minute >= (bells.morning[TALK_PERIODS[0]]?.[0] ?? 0) && minute < (bells.morning[TALK_PERIODS[1]]?.[1] ?? 0)) return 'NÓI CHUYỆN 22/12';
+  const change = papers ? null : changeover(minute, kind, bells);
+  if (change) return `GIẢI LAO, CÒN ${Math.max(1, Math.ceil(change.to - minute))} PHÚT`;
   switch (phaseAt(minute, kind, bells)) {
     case 'arrive': return 'ĐẾN TRƯỜNG';
     case 'review': return 'TRUY BÀI';

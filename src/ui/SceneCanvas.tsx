@@ -154,7 +154,7 @@ export function SceneCanvas({ actors, read, speed, onTick, interactive = false, 
   };
 
   const describe = (target: HitTarget, state: SchoolState): string => {
-    if (target.type === 'person') return [...state.students, ...state.teachers].find((p) => p.id === target.id)?.fullName ?? crewName(state, target.id);
+    if (target.type === 'person') return [...state.students, ...state.teachers].find((p) => p.id === target.id)?.fullName ?? (actors.guestLooks.get(target.id)?.name || crewName(state, target.id));
     if (target.type === 'stall') return visitStall(state, target.id).name;
     if (target.type === 'sight') return getSight(target.id).name;
     if (target.type === 'dorm') return rendererRef.current instanceof CampusRenderer ? rendererRef.current.describe(target) : '';

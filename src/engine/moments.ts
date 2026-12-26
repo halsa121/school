@@ -94,7 +94,7 @@ export function castMoments(scene: MomentScene): { plan: Map<string, MomentSpot>
   const free = new Map(scene.pool.map((s) => [s.id, s])), teachers = [...scene.teachers];
   let left = scene.most;
   // Cảnh kén ngày (thi, mưa, rét, cuối năm) được xét trước vì lâu lâu mới có dịp.
-  const sites = MOMENTS.filter((m) => m.when.includes(when) && fits(state, m.needs, wet)).flatMap((m) => sitesOf(state, m).map((site) => ({ site, order: rng.next() - (m.needs && m.needs !== 'kho' ? 0.45 : 0) - (site.home === null && when !== 'tan' ? 0.25 : 0) }))).sort((a, b) => a.order - b.order);
+  const sites = MOMENTS.filter((m) => m.when.includes(when) && fits(state, m.needs, wet) && !(wet && m.place === 'san' && m.needs !== 'mua')).flatMap((m) => sitesOf(state, m).map((site) => ({ site, order: rng.next() - (m.needs && m.needs !== 'kho' ? 0.45 : 0) - (site.home === null && when !== 'tan' ? 0.25 : 0) }))).sort((a, b) => a.order - b.order);
   for (const { site } of sites) {
     const { moment } = site, { players } = moment;
     if (players.length > left || (site.room && scene.closed?.(site.room)) || (perMoment.get(moment.id) ?? 0) >= (site.home === null ? 1 : 2)) continue;

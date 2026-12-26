@@ -20,7 +20,7 @@ import { adultLook } from '../engine/traffic';
 import { hashId } from '../engine/hash';
 import { phenomenaAt } from '../engine/phenomena';
 import { withBag, wardrobeOf, winterOutfitOf } from '../engine/wardrobe';
-import { isRaining } from '../engine/weather';
+import { cloudCover, isRaining } from '../engine/weather';
 import { FLOOR_STRIDE, ROOM_H, SLAB, WALKWAY, WORLD } from '../engine/worldLayout';
 import type { DormRank, RoomTypeId, SchoolState } from '../types';
 import { MID_X, FOOT_Y, asset, fitted, heightOf, lyingOf, stampSwaying, readySprite, setCharacterDetail, setCoarse, setPaintBudget, stamp, widthOf } from './assets';
@@ -108,7 +108,7 @@ export class CampusRenderer {
     setCharacterDetail(k); setCoarse(k === 1);
     if (this.world[0].width !== w * k || this.world[0].height !== h * k) { this.world = newCanvas(w * k, h * k); this.frame = newCanvas(w * k, h * k); }
     const ctx = this.world[1], kind = todayKind(state), { weather, now } = weatherShown(state, minute), raining = isRaining(weather, minute), { wind } = stage;
-    stage.daylight.update(beat.raw, minute, raining ? 0.8 : weather.kind === 'nhieu_may' ? 0.45 : 0);
+    stage.daylight.update(beat.raw, minute, cloudCover(weather, minute));
     wind.setWeather(windOf(now)); wind.update(beat.dt, camX, w); stage.viewLeft = camX;
     const sky = stage.daylight.now;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, w * k, h * k); ctx.setTransform(k, 0, 0, k, -camX * k, -camY * k);

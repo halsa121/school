@@ -10,7 +10,7 @@ import { reputationChange, withReputation } from './fame';
 import { bellsOf } from './bells';
 import { placeInfo } from './place';
 import { festivalDiscount } from './posts';
-import { dayKindFor } from './timetable';
+import { dayKindFor, talkDay } from './timetable';
 
 /** Rằm tháng Tám âm lịch theo năm dương lịch. */
 const MID_AUTUMN: Readonly<Record<number, ISODate>> = {
@@ -37,7 +37,7 @@ export function festivalsOf(year: number): FestivalDate[] {
   const fixed = (id: string) => calendar.find((e) => e.id === id)?.start ?? `${year}-09-05`;
   const days: Record<FestivalId, ISODate> = {
     khai_giang: fixed('khai_giang'), trung_thu: schoolDayBefore(MID_AUTUMN[year] ?? `${year}-09-20`), nha_giao: fixed('nha_giao'), giang_sinh: `${year}-12-24`, chuong_vang: quiz === contest ? schoolDayBefore(addDays(contest, -1)) : quiz,
-    phu_nu_vn: schoolDayBefore(`${year}-10-20`), quan_doi: schoolDayBefore(`${year}-12-22`), cho_xuan: schoolDayBefore(addDays(spring, -5)), gio_to: kings === unity ? schoolDayBefore(addDays(kings, -1)) : kings,
+    phu_nu_vn: schoolDayBefore(`${year}-10-20`), quan_doi: talkDay(String(year)), cho_xuan: schoolDayBefore(addDays(spring, -5)), gio_to: kings === unity ? schoolDayBefore(addDays(kings, -1)) : kings,
     tet: spring, phu_nu: schoolDayBefore(`${n}-03-08`), hoi_trai: fixed('hoi_trai'), thong_nhat: unity, be_giang: fixed('be_giang'),
   };
   const list = FESTIVALS_IN_YEAR.map((def): FestivalDate => ({ def, day: days[def.id], from: addDays(days[def.id], -def.before), to: def.id === 'tet' ? addDays(tet.end, 3) : addDays(days[def.id], def.after) })).sort((a, b) => a.day.localeCompare(b.day));

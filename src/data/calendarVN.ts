@@ -49,8 +49,10 @@ export function academicStartYear(iso: ISODate): number {
 /** Ngày thi cuối cùng: thi liền mọi buổi sáng Thứ 2 đến Thứ 7 cho hết môn. */
 function examEnd(start: ISODate): ISODate {
   let day = start;
-  for (let left = FINAL_PAPERS.length; ; day = addDays(day, 1)) if (parseISO(day).getUTCDay() !== 0 && --left === 0) return day;
+  for (let left = FINAL_PAPERS.length; ; day = addDays(day, 1)) if (isExamSlot(day) && --left === 0) return day;
 }
+/** Chủ nhật không thi; ngày 22/12 trong tuần để trống cho buổi nghe cựu chiến binh nói chuyện. */
+export const isExamSlot = (day: ISODate): boolean => { const weekday = parseISO(day).getUTCDay(); return weekday !== 0 && !(day.endsWith('-12-22') && weekday !== 6); };
 
 /** Toàn bộ mốc lịch của năm học bắt đầu tháng 9 năm `startYear`. */
 export function buildAcademicCalendar(startYear: number): CalendarEntry[] {

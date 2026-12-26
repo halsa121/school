@@ -30,7 +30,9 @@ describe('lịch thi cuối kỳ', () => {
       expect(exam.days).toHaveLength(Math.ceil(SCORED_SUBJECTS.length / 2)); expect(exam.days.at(-1)!.date).toBe(exam.entry.end);
       for (const d of exam.days) { expect(d.papers.length).toBeLessThanOrEqual(2); expect(dayKindOf(d.date, false)).toBe('half'); expect(new Date(d.date).getUTCDay()).not.toBe(0); }
     }
-    expect(papersOn('2026-12-25')).toBeNull(); expect(dayKindOf('2026-12-25', false)).toBe('school'); expect(lessonsAt(base, '2026-12-25', 0).length).toBeGreaterThan(0);
+    // Ngày 22/12 để trống cho buổi nói chuyện nên đợt thi lùi thêm một ngày.
+    expect(papersOn('2026-12-22')).toBeNull(); expect(dayKindOf('2026-12-22', false)).toBe('school');
+    expect(papersOn('2026-12-28')).toBeNull(); expect(dayKindOf('2026-12-28', false)).toBe('school'); expect(lessonsAt(base, '2026-12-28', 1).length).toBeGreaterThan(0);
     expect(lessonsAt(base, '2026-12-21', 0)).toEqual([]); expect(papersOn('2026-10-20')).toBeNull();
   });
   it('giờ thi, tên trên đồng hồ và điểm từng môn vào sổ ngay khi hết giờ', () => {
@@ -41,7 +43,7 @@ describe('lịch thi cuối kỳ', () => {
     const one = run(s, s.date, b.morning[0]![1] + 1); expect(mark(one, 'van')).not.toBeNull(); expect(mark(one, 'su')).toBeNull();
     const two = run(one, s.date, b.noon + 1); expect(mark(two, 'su')).not.toBeNull(); expect(mark(two, 'toan')).toBeNull();
     const books = (x: SchoolState) => JSON.stringify(x.classBooks); expect(books(two)).toBe(books(s));
-    const end = run(two, '2026-12-25', 380); expect(end.students.every((x) => x.books[0].marks.every((m) => m.every((v) => v !== null)))).toBe(true); expect(end.termAverage).not.toBeNull();
+    const end = run(two, '2026-12-26', 380); expect(end.students.every((x) => x.books[0].marks.every((m) => m.every((v) => v !== null)))).toBe(true); expect(end.termAverage).not.toBeNull();
   });
 });
 

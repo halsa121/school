@@ -8,14 +8,16 @@ import { BEST_CHATS, ORAL_CHATS, PLACE_CHATS, SUBJECT_CHATS, TIME_CHATS, type Ch
 import { GRADE_ASIDE, GRADE_CHATS, GRADE_END, GRADE_OPEN } from '../data/gradeTalk';
 import { LECTURES, type Lecture } from '../data/lectures';
 import { SCORED_SUBJECTS, getSubject } from '../data/subjects';
-import type { ClassId, Grade, SchoolState, Student, Teacher } from '../types';
+import type { ConcernId, ClassId, Grade, SchoolState, Student, Teacher } from '../types';
 import { diffDays } from '../utils/date';
 import { ceremonyIndoors } from './flagCeremony';
 import { fillText, givenName as given, politeName } from '../utils/names';
 import { driveDays, inConflict, slipOf } from './classLife';
 import { formatMark, standingOf } from './grades';
 import { hashId } from './hash';
-import { extremes } from './meeting';
+import { getConcern } from '../data/meeting';
+import { extremes, fillMeeting } from './meeting';
+import { adultLook } from './traffic';
 import { PRINCIPAL_ID, principalTitle } from './principal';
 import { affinityBetween, romanceOf } from './relations';
 import { calendarOf, finalExamNear, isExamDay, lessonsAt, papersOn, weekdayIndex, type Lesson } from './timetable';
@@ -183,6 +185,14 @@ export function staffScript(state: SchoolState, a: Teacher, b: Teacher, turn = 0
 export function officeScript(state: SchoolState, guest: Teacher, turn = 0): Line[] {
   const chat = pick(OFFICE_CHATS, `${guest.id}${state.date}`, turn);
   return chat.map((text, i) => ({ speakerId: i % 2 === 0 ? PRINCIPAL_ID : guest.id, text: fillText(text, { a: politeName(guest), lop: someClass(state, guest) }) }));
+}
+/** Phụ huynh lên phòng Hiệu trưởng: chào hỏi, nói chuyện của con, còn cách giải quyết thì để Hiệu trưởng tự quyết. */
+export function officeCallScript(state: SchoolState, visit: { student: Student; concern: ConcernId }, parentId: string): Line[] {
+  const { student, concern } = visit, texts = getConcern(concern).texts, you = adultLook(student.id).gender === 'nam' ? 'anh' : 'chị', child = given(student.fullName);
+  const at = Math.floor(hashId(student.id + state.date, 189) * 3), text = texts[at % texts.length] ?? texts[0] ?? '';
+  const hello = [`Mời ${you} ngồi, uống chén nước đã.`, `Chào ${you}, ${you} là phụ huynh em ${child} phải không?`, `${you === 'anh' ? 'Anh' : 'Chị'} lên từ sớm thế, có việc gì gấp không?`][at] ?? '';
+  const close = [`Tôi hiểu rồi. Để tôi xem lại từng việc cùng ${you}.`, `Cảm ơn ${you} đã lên tận nơi. Việc này trường sẽ lo cùng gia đình.`, `${you === 'anh' ? 'Anh' : 'Chị'} nói vậy là đúng lúc lắm, tôi ghi lại đây rồi.`][at] ?? '';
+  return [{ speakerId: PRINCIPAL_ID, text: hello }, { speakerId: parentId, text: fillMeeting(state, student, text) }, { speakerId: PRINCIPAL_ID, text: close }];
 }
 /** Hiệu trưởng gọi một em lên trò chuyện, nội dung theo tinh thần và điểm số của em. */
 export function encourageScript(state: SchoolState, student: Student): Line[] {

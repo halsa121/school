@@ -3,10 +3,10 @@ import { getSubject } from '../data/subjects';
 import { getTrip } from '../data/dayOff';
 import type { ClassId, ISODate, SchoolState, SubjectId, Teacher } from '../types';
 import { addDays } from '../utils/date';
-import { CELLS, inWeek, isTutorSlot, slotActive } from './scheduler';
+import { CELLS, inWeek, settleRhythm, isTutorSlot, slotActive } from './scheduler';
 import { festivalOn } from './festive';
 import { contestsFor } from './contests';
-import { FLAG_SLOT, PERIODS_PER_DAY, classHourSlot, commonTestOn, dayKindFor, entriesOn, nationalExamOn, papersOn, periodAt, slotOf, testsAt, weekdayIndex, type DayKind } from './timetable';
+import { FLAG_SLOT, PERIODS_PER_DAY, classHourSlot, commonTestOn, dayKindFor, entriesOn, isTalkPeriod, nationalExamOn, papersOn, periodAt, slotOf, testsAt, weekdayIndex, type DayKind } from './timetable';
 import { teamDay } from './teamCore';
 import { nationalStage } from './teamTable';
 import { bellsOf } from './bells';
@@ -15,7 +15,7 @@ import { fairDay } from './societies';
 
 export type NoteTone = 'thi' | 'nghi' | 'le' | 'viec';
 export interface DayNote { text: string; tone: NoteTone }
-export type CellKind = 'chao_co' | 'sinh_hoat' | 'kiem_tra' | 'thi' | 'hoc' | 'phu_dao' | 'nghi';
+export type CellKind = 'chao_co' | 'noi_chuyen' | 'sinh_hoat' | 'kiem_tra' | 'thi' | 'hoc' | 'phu_dao' | 'nghi';
 export interface WeekCell { slot: number; kind: CellKind; subject: SubjectId | null; teacher: Teacher | null; /** Chỉ đổi riêng tuần này. */ own: boolean; /** Số em của lớp tách ra học đội tuyển vào ca đó. */ team: number }
 export interface WeekDay { date: ISODate; weekday: number; kind: DayKind; /** Cả ngày không có tiết nào, kèm lý do. */ off: string | null; notes: DayNote[]; cells: WeekCell[] }
 
@@ -53,8 +53,8 @@ export function notesOn(state: SchoolState, date: ISODate): DayNote[] {
 }
 
 /** Thời khóa biểu của một lớp trong tuần bắt đầu từ Thứ 2 `monday`, đã ghi sẵn ngày thi, ngày nghỉ và các việc của trường. */
-export function weekView(school: SchoolState, classId: ClassId, monday: ISODate): WeekDay[] {
-  const state = inWeek(school, monday), cells = state.timetables[classId] ?? [], own = school.weekCells[classId]?.[monday] ?? {}, staff = new Map(school.teachers.map((t) => [t.id, t]));
+export function weekView(input: SchoolState, classId: ClassId, monday: ISODate): WeekDay[] {
+  const school = settleRhythm(input, monday), state = inWeek(school, monday), cells = state.timetables[classId] ?? [], own = school.weekCells[classId]?.[monday] ?? {}, staff = new Map(school.teachers.map((t) => [t.id, t]));
   const mates = new Set(school.students.filter((s) => s.classId === classId).map((s) => s.id)), hour = classHourSlot(school);
   return Array.from({ length: CELLS / PERIODS_PER_DAY }, (_, weekday): WeekDay => {
     const date = addDays(monday, weekday), kind = dayKindFor(school, date), notes = notesOn(school, date), papers = papersOn(date), learning = kind === 'school' || kind === 'half';
@@ -67,6 +67,7 @@ export function weekView(school: SchoolState, classId: ClassId, monday: ISODate)
         if (papers) { const paper = papers[period]; return paper ? { ...base, kind: 'thi', subject: paper } : { ...base, kind: 'nghi' }; }
         if (!learning) return { ...base, kind: 'nghi' };
         if (slot === FLAG_SLOT) return { ...base, kind: 'chao_co' };
+        if (isTalkPeriod(date, period)) return { ...base, kind: 'noi_chuyen' };
         const teacherOf = (id: string | null | undefined) => (id ? staff.get(id) ?? null : null);
         if (slot === hour) return { ...base, kind: 'sinh_hoat', teacher: school.teachers.find((t) => t.homeroomClass === classId) ?? null };
         if (!slotActive(slot, school.afternoonMode, school.saturdayMorningClasses) || (period >= 5 && kind === 'half')) return { ...base, kind: 'nghi' };

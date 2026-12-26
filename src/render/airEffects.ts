@@ -2,7 +2,7 @@ import { FLOOR_LINE } from '../art/furniture';
 import { hash2 } from '../art/px';
 import type { Pane } from '../art/windows';
 import type { Phenomena } from '../engine/phenomena';
-import { isRaining, type Weather } from '../engine/weather';
+import { isRaining, rainPower, type Weather } from '../engine/weather';
 import { FLOOR_STRIDE, WORLD, hallLine } from '../engine/worldLayout';
 import type { Room } from '../types';
 import { addDisc, pixelArc, pixelDisc, pixelPoly, pixelRing, discPath } from './motion/shapes';
@@ -15,7 +15,7 @@ import { PUDDLES } from './weatherEffects';
  */
 type Ctx = CanvasRenderingContext2D;
 interface Box { x: number; y: number; w: number; h: number }
-export interface Air { weather: Weather; now: Phenomena; minute: number; month: number; time: number; view: Box; building: Box; night: number; wind: Wind }
+export interface Air { weather: Weather; now: Phenomena; minute: number; month: number; time: number; view: Box; building: Box; night: number; wind: Wind; glass: () => HTMLCanvasElement }
 const frac = (v: number): number => v - Math.floor(v);
 const half = (v: number): number => Math.round(v * 2) / 2;
 const on = (air: Air, id: Parameters<Phenomena['get']>[0]): number => air.now.get(id) ?? 0;
@@ -71,23 +71,14 @@ export function drawGroundAir(ctx: Ctx, air: Air): void {
   ctx.restore();
 }
 
-let pane: HTMLCanvasElement | undefined;
-/** Chép một mảng cảnh đã vẽ rồi lật ngược xuống, như soi gương. Toạ độ thế giới. */
-function mirror(ctx: Ctx, from: Box, y: number, h: number, wave: number, time: number): void {
-  pane ??= document.createElement('canvas');
-  const m = ctx.getTransform(), k = m.a, rows = Math.ceil(h / 3), sw = Math.min(ctx.canvas.width, Math.round(from.w * k)), sx = Math.round(from.x * k + m.e);
-  if (sx + sw <= 0 || sx >= ctx.canvas.width) return;
-  const left = Math.max(0, sx), width = Math.min(ctx.canvas.width, sx + sw) - left;
-  // Chép mảng cần soi ra tấm riêng một lần: đọc thẳng từ khung đang vẽ thì mỗi dải lại phải sao cả khung.
-  const from0 = Math.max(0, Math.floor(from.y * k + m.f)), to0 = Math.min(ctx.canvas.height, Math.ceil((from.y + from.h) * k + m.f) + 1), copy = pane.getContext('2d');
-  if (to0 <= from0 || !copy) return;
-  if (pane.width < width) pane.width = width; if (pane.height < to0 - from0) pane.height = to0 - from0;
-  copy.imageSmoothingEnabled = false; copy.globalCompositeOperation = 'copy'; copy.drawImage(ctx.canvas, left, from0, width, to0 - from0, 0, 0, width, to0 - from0);
-  for (let i = 0; i < rows; i++) {
-    const src = Math.round((from.y + from.h - ((i + 1) * from.h) / rows) * k + m.f), band = Math.max(1, Math.round((from.h / rows) * k));
-    if (src < from0 || src + band > to0) continue;
-    ctx.drawImage(pane, 0, src - from0, width, band, (left - m.e) / k + Math.sin(time * 2 + i * 0.9) * wave, y + i * 3, width / k, 3.2);
-  }
+/** Tấm cảnh sân dựng sẵn để soi xuống nước: gốc toạ độ, cỡ và số điểm trên một đơn vị. */
+export const GLASS = { top: 200, w: 880, h: 256, scale: 2 } as const;
+/** Lật ngược một mảng của tấm cảnh dựng sẵn, chia dải cho gợn sóng. Không đọc lại khung đang vẽ nên phóng to hay kéo đi đâu bóng vẫn còn. */
+function mirror(ctx: Ctx, glass: HTMLCanvasElement, from: Box, y: number, h: number, wave: number, time: number): void {
+  const k = GLASS.scale, rows = Math.max(3, Math.round(h / 3)), high = from.h / rows, x = Math.max(0, from.x), w = Math.min(GLASS.w, from.x + from.w) - x;
+  if (w <= 0) return;
+  ctx.imageSmoothingEnabled = false;
+  for (let i = 0; i < rows; i++) ctx.drawImage(glass, x * k, (from.y + from.h - (i + 1) * high - GLASS.top) * k, w * k, high * k, x + Math.sin(time * 2 + i * 0.9) * wave, y + (i * h) / rows, w, h / rows + 0.25);
 }
 /** Vũng nước lớn trên sân soi bóng cây và trời. */
 function mirrorPuddles(ctx: Ctx, air: Air, wet: number): void {
@@ -96,7 +87,7 @@ function mirrorPuddles(ctx: Ctx, air: Air, wet: number): void {
     const ry = Math.round(p.rx * 0.19), high = ry * 9;
     if (p.x + p.rx < air.view.x || p.x - p.rx > air.view.x + air.view.w) continue;
     ctx.save(); discPath(ctx, p.x, p.y, p.rx * 0.78, ry * 0.8); ctx.clip();
-    ctx.globalAlpha = 0.42; mirror(ctx, { x: p.x - p.rx, y: 440 - high, w: p.rx * 2, h: high }, p.y - ry, ry * 2, 0.6, air.time); ctx.restore();
+    ctx.globalAlpha = 0.6; mirror(ctx, air.glass(), { x: p.x - p.rx, y: 440 - high, w: p.rx * 2, h: high }, p.y - ry, ry * 2, 0.6, air.time); ctx.restore();
   }
 }
 /** Mưa to lâu thì sân ngập một lớp nước mỏng, soi bóng cây và toà nhà. */
@@ -105,10 +96,10 @@ function flood(ctx: Ctx, air: Air, deep: number): void {
   if (v.x > right) return;
   ctx.save();
   ctx.beginPath(); for (let x = -40; x <= right; x += 4) { const edge = Math.round(top + 5 + Math.sin(x / 47) * 5 + Math.sin(x / 19) * 2); ctx.rect(x, edge, Math.min(4, right - x), top + h - edge); } ctx.clip();
-  ctx.globalAlpha = 0.52 * deep; mirror(ctx, { x: Math.max(0, v.x), y: 222, w: Math.min(right, v.x + v.w) - Math.max(0, v.x), h: 230 }, top, h, 1.4, time);
+  ctx.globalAlpha = 0.52 * deep; mirror(ctx, air.glass(), { x: Math.max(0, v.x), y: 222, w: Math.min(right, v.x + v.w) - Math.max(0, v.x), h: 230 }, top, h, 1.4, time);
   ctx.globalAlpha = 1; ctx.fillStyle = `rgba(142,182,206,${0.36 * deep})`; ctx.fillRect(-40, top, right + 40, h);
   for (let i = 0; i < 34; i++) { const y = top + 8 + hash2(i, 3) * (h - 12), x = hash2(i, 5) * right + Math.sin(time * 0.7 + i) * 5; ctx.fillStyle = `rgba(255,255,255,${0.34 * deep})`; ctx.fillRect(half(x), half(y), 8 + (i % 5) * 5, 0.75); }
-  if (isRaining(air.weather, air.minute)) for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 40 * rainPower(air.weather, air.minute); i++) {
     const beat = time * 1.1 + i * 0.31, step = Math.floor(frac(beat) * 3), n = Math.floor(beat);
     ctx.fillStyle = `rgba(250,253,255,${[0.7, 0.45, 0.2][step]! * deep})`;
     pixelRing(ctx, hash2(i, n) * right, top + 10 + hash2(n, i + 7) * (h - 16), 2 + step * 3, 1 + step);
@@ -187,7 +178,8 @@ export function drawFrontAir(ctx: Ctx, air: Air): void {
 
 /** Nước bắn trên mái, rồi tràn máng xối chảy thành dòng xuống mép nhà. */
 function roofWater(ctx: Ctx, air: Air): void {
-  const { building: b, view: v, time, weather } = air, strong = weather.heavy ? 1 : 0.55;
+  const { building: b, view: v, time, weather } = air, strong = (weather.heavy ? 1 : 0.55) * rainPower(weather, air.minute);
+  if (strong < 0.12) return;
   if (b.y > v.y - 10 && b.y < v.y + v.h) { ctx.fillStyle = 'rgba(240,250,255,.85)'; for (let i = 0; i < 70; i++) {
     const beat = time * 2.6 + i * 0.41, t = frac(beat), x = Math.max(b.x, v.x) + hash2(i, Math.floor(beat)) * Math.min(b.w, v.w);
     if (x < b.x + b.w) for (const s of [-1, 1]) ctx.fillRect(half(x + s * (1 + t * 4)), half(b.y + 1 - Math.sin(t * Math.PI) * 5), 1, 1);

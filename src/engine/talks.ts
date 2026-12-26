@@ -1,14 +1,16 @@
 import type { ChatPlace } from '../data/placeChats';
 import type { RoomTypeId, SchoolState, Student, Teacher } from '../types';
 import type { Actor, Zone } from './actors';
-import { parentScript, remindScript, taskScript, type ParentVisit, type remindPair } from './activities';
+import { GUEST_ID, parentScript, remindScript, taskScript, type ParentVisit, type remindPair } from './activities';
 import { groupByClass } from './classLife';
-import { chatScript, lessonScript, officeScript, staffScript, type Line } from './dialogue';
+import { chatScript, lessonScript, officeCallScript, officeScript, staffScript, type Line } from './dialogue';
 import { hashId } from './hash';
 import { PRINCIPAL_ID } from './principal';
+import { officeVisit } from './guests';
 import type { Rng } from './rng';
 import type { Lesson } from './timetable';
 
+interface Pairs { visit: ParentVisit | null; remind: ReturnType<typeof remindPair>; /** Khách và Hiệu trưởng đã ngồi yên chỗ. */ seated: ReadonlySet<string> }
 export interface Speech { text: string; whisper: boolean }
 interface Talk { lines: readonly Line[]; at: number; left: number }
 
@@ -61,7 +63,7 @@ export class TalkDirector {
   }
 
   /** `dt` là giây thật, không nhân tốc độ game, để chữ luôn đọc kịp. */
-  step(dt: number, state: SchoolState, actors: readonly Actor[], lessons: readonly Lesson[], period: number, resting: boolean, officeId: string | null, rng: Rng, pairs: { visit: ParentVisit | null; remind: ReturnType<typeof remindPair> } = { visit: null, remind: null }): void {
+  step(dt: number, state: SchoolState, actors: readonly Actor[], lessons: readonly Lesson[], period: number, resting: boolean, officeId: string | null, rng: Rng, pairs: Pairs = { visit: null, remind: null, seated: new Set() }): void {
     this.speeches.clear();
     for (const lesson of lessons) this.teach(state, lesson, period, actors);
     for (const [key, talk] of this.lessons) if (!this.advance(talk, dt)) this.lessons.delete(key);
@@ -98,9 +100,11 @@ export class TalkDirector {
   }
 
   /** Hai cuộc hẹn riêng: phụ huynh với chủ nhiệm, chủ nhiệm với em vừa mắc lỗi. Mỗi cuộc nói một lần, khi cả hai đã ngồi vào chỗ. */
-  private meet(state: SchoolState, actors: readonly Actor[], { visit, remind }: { visit: ParentVisit | null; remind: ReturnType<typeof remindPair> }): void {
+  private meet(state: SchoolState, actors: readonly Actor[], { visit, remind, seated }: Pairs): void {
     const ready = (id: string, task: Actor['task']) => actors.some((a) => a.personId === id && a.task === task && a.route.length === 0 && a.delay <= 0);
-    if (visit && !this.heard.has('khach') && ready(visit.teacher.id, 'tiep_phu_huynh')) { this.heard.add('khach'); this.begin(parentScript(state, visit), [visit.teacher.id]); }
+    if (visit && seated.has(GUEST_ID) && !this.heard.has('khach') && ready(visit.teacher.id, 'tiep_phu_huynh')) { this.heard.add('khach'); this.begin(parentScript(state, visit), [visit.teacher.id]); }
+    const caller = officeVisit(state), parentId = caller ? `ph_${caller.student.id}` : '';
+    if (caller && seated.has(parentId) && seated.has(PRINCIPAL_ID) && !this.heard.has('hieu_truong')) { this.heard.add('hieu_truong'); this.begin(officeCallScript(state, caller, parentId), []); }
     if (remind && !this.heard.has('nhac') && ready(remind.teacher.id, 'nhac_nho') && ready(remind.student.id, 'nhac_nho')) { this.heard.add('nhac'); this.begin(remindScript(state, remind.teacher, remind.student, remind.slip), [remind.teacher.id, remind.student.id]); }
   }
   /** Người đang trực nhật, chấm bài, xếp hàng... buột miệng một câu, hoặc nói qua lại với người cùng làm. */

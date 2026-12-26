@@ -2,7 +2,7 @@ import { LA_XOAY } from '../art/library/weather';
 import { finePx, hash2, mixHex, smoothNoise, type Hex } from '../art/px';
 import { FLOOR_STRIDE, WORLD } from '../engine/worldLayout';
 import type { Phenomena } from '../engine/phenomena';
-import { isRaining, type Weather } from '../engine/weather';
+import { isRaining, rainPower, type Weather } from '../engine/weather';
 import { asset, stamp, widthOf } from './assets';
 import { pixelDisc, pixelRing, pixelStreak } from './motion/shapes';
 import type { Wind } from './motion/wind';
@@ -140,10 +140,10 @@ function flyingLeaves(ctx: CanvasRenderingContext2D, n: number, speed: number, f
   }
 }
 
-function rainfall(ctx: CanvasRenderingContext2D, weather: Weather, sunny: boolean, time: number, view: Scene, wind: Wind): void {
+function rainfall(ctx: CanvasRenderingContext2D, weather: Weather, power: number, sunny: boolean, time: number, view: Scene, wind: Wind): void {
   const { x, y, w, h, building: b } = view;
   const drizzle = weather.kind === 'mua_phun', fierce = weather.kind === 'bao' || weather.kind === 'giong' || weather.kind === 'mua_lon';
-  const count = Math.min(900, Math.round((w * h) / (drizzle ? 1300 : sunny ? 1500 : fierce ? 620 : 850)));
+  const count = Math.round(Math.min(900, (w * h) / (drizzle ? 1300 : sunny ? 1500 : fierce ? 620 : 850)) * power);
   const fall = drizzle ? 150 : fierce ? 620 : 470, slant = weather.kind === 'bao' ? 0.62 : drizzle ? 0.1 : 0.24, length = drizzle ? 3 : fierce ? 13 : 10;
   /** Hai lớp hạt: xa thì mảnh và mờ, gần thì dài và rõ. Độ xiên theo gió tại chỗ, nên cơn gió giật đi tới đâu mưa ngả tới đó. */
   const slants = Array.from({ length: 33 }, (_, i) => slant + Math.min(0.75, wind.at(x + (i / 32) * w) * 0.42));
@@ -162,14 +162,14 @@ function rainfall(ctx: CanvasRenderingContext2D, weather: Weather, sunny: boolea
   ctx.clip('evenodd');
   drops(0, 1);
   // Giọt bắn tung trên sân, vỉa hè và mặt đường.
-  if (!drizzle) { ctx.fillStyle = 'rgba(236,246,252,.8)'; for (let i = 0; i < 90; i++) {
+  if (!drizzle) { ctx.fillStyle = 'rgba(236,246,252,.8)'; for (let i = 0; i < 90 * power; i++) {
     const beat = time * 2.4 + i * 0.37, t = frac(beat), n = Math.floor(beat), sx = x + hash2(i, n) * w, sy = 470 + hash2(n, i + 3) * 380;
     for (const s of [-1, 1]) ctx.fillRect(Math.round((sx + s * (1 + t * 3)) * 2) / 2, Math.round((sy - Math.sin(t * Math.PI) * 3) * 2) / 2, 1, 1);
   } }
   ctx.restore();
   ctx.save(); ctx.beginPath(); ctx.rect(b.x, b.y, b.w, b.h); ctx.clip(); ctx.globalAlpha = 0.5; drops(0, 4); ctx.restore();
-  ctx.fillStyle = sunny ? 'rgba(255,240,184,.1)' : drizzle ? 'rgba(222,230,236,.16)' : 'rgba(66,84,116,.15)';
-  ctx.fillRect(x, y, w, h);
+  ctx.globalAlpha = power; ctx.fillStyle = sunny ? 'rgba(255,240,184,.1)' : drizzle ? 'rgba(222,230,236,.16)' : 'rgba(66,84,116,.15)';
+  ctx.fillRect(x, y, w, h); ctx.globalAlpha = 1;
 }
 
 /** Đốm đá nảy trên sân rồi nằm lại, tan dần. */
@@ -190,7 +190,7 @@ export function drawWeather(ctx: CanvasRenderingContext2D, weather: Weather, now
   const { x, y, w, h, building: b } = view, on = (id: Parameters<Phenomena['get']>[0]): number => now.get(id) ?? 0, raining = isRaining(weather, minute);
   /** Gió và lá chỉ bay ngoài trời, không lọt vào các phòng đang mở vách. */
   const outside = (draw: () => void): void => { ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.rect(b.x, b.y, b.w, b.h); ctx.clip('evenodd'); draw(); ctx.restore(); };
-  if (raining) rainfall(ctx, weather, on('mua_bong_may') > 0, time, view, wind);
+  if (raining) rainfall(ctx, weather, rainPower(weather, minute), on('mua_bong_may') > 0, time, view, wind);
   if (on('mua_da') > 0) hail(ctx, on('mua_da'), raining && on('mua_da') > 0.55, time, view);
   if (on('gio_bao') > 0) outside(() => { streaks(ctx, 22, 0.9, '#eef4f8', view, time); flyingLeaves(ctx, 30, 0.55, 0.5, ['#5f8a4a', '#8a9a4a', '#7a5a3a', '#4d7340'], view, time); });
   if (on('sam_set') > 0) { const { power } = flashAt(time); if (power > 0.05) { ctx.fillStyle = `rgba(240,244,255,${0.24 * power * on('sam_set')})`; ctx.fillRect(x, y, w, h); } }

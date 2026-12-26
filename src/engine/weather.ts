@@ -90,6 +90,19 @@ export const weatherToday = (state: WeatherState): Weather => weatherOn(state.se
 export const isRaining = (w: Weather, minute: number): boolean => w.rain !== null && minute >= w.rain[0] && minute < w.rain[1];
 /** Mưa to đúng lúc này: hoạt động ngoài sân chuyển vào trong nhà. */
 export const pouring = (w: Weather, from: number, to = from + 1): boolean => w.heavy && w.rain !== null && w.rain[0] < to && w.rain[1] > from;
+const soften = (t: number): number => { const u = Math.max(0, Math.min(1, t)); return u * u * (3 - 2 * u); };
+/** Cơn mưa nặng hạt dần rồi ngớt dần, 0–1. */
+export function rainPower(w: Weather, minute: number): number {
+  if (!w.rain || !isRaining(w, minute)) return 0;
+  const [from, to] = w.rain, turn = Math.min(16, (to - from) / 3);
+  return Math.max(0.05, soften(Math.min((minute - from) / turn, (to - minute) / turn)));
+}
+/** Mây che trời, 0–1: kéo tới từ hơn một tiếng trước cơn mưa, tạnh rồi mới tan dần. */
+export function cloudCover(w: Weather, minute: number): number {
+  if (!w.rain) return w.kind === 'nhieu_may' ? 0.45 : 0;
+  const [from, to] = w.rain, calm = 0.28;
+  return calm + (0.8 - calm) * soften(minute < from ? (minute - from + 75) / 75 : minute < to ? 1 : 1 - (minute - to) / 60);
+}
 export const isCold = (w: Weather): boolean => w.temp < COLD_BELOW;
 export const isHot = (w: Weather): boolean => w.temp > HOT_ABOVE;
 /** Biểu tượng đang hiện: tạnh mưa thì trời lại quang. */

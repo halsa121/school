@@ -90,7 +90,7 @@ export const FESTIVALS_IN_YEAR: readonly FestivalDef[] = [
     speech: ['Hôm nay trường mình dành trọn cho thầy cô.', 'Cảm ơn thầy cô đã đứng lớp cả những hôm khản giọng.', 'Các em nhớ, một lời cảm ơn cũng là quà.', 'Xin mời các em gửi hoa tặng thầy cô!'], shouts: ['Hát nữa đi! Hát nữa đi!', 'Con chúc thầy cô nhiều sức khỏe ạ!', 'Tiết mục lớp mình tới rồi!', 'Cô khóc kìa, lớp mình hát hay quá!', 'Vỗ tay to lên các bạn ơi!'],
     pitch: 'Báo tường các lớp đã nộp gần đủ. Sân khấu văn nghệ dựng tới đâu tùy Hiệu trưởng.' },
   { id: 'quan_doi', name: 'Kỷ niệm 22/12', main: 'Nghe bác cựu chiến binh kể chuyện', before: 2, after: 0, banner: 'CHÀO MỪNG 22-12', chalk: { text: 'CHÀO MỪNG 22-12', color: 0x9ccf7a }, show: null,
-    decor: [...FLAGS, { art: 'bao_tuong', x: 538, base: 484, tier: 0, at: 'san' }, ...STRINGS, { art: 'ghe_do', x: 580, base: 490, tier: 2, at: 'san', eve: true }],
+    decor: [...FLAGS, { art: 'bao_tuong', x: 712, base: 466, tier: 0, at: 'san' }, ...STRINGS, { art: 'ghe_do', x: 580, base: 490, tier: 2, at: 'san', eve: true }],
     speech: ['Hôm nay trường mình mời các bác cựu chiến binh về thăm.', 'Các em ngồi gần lại, nghe các bác kể chuyện hành quân.', 'Lớp nào thuộc bài hát tặng các bác thì mời lên trước!'], shouts: [],
     pitch: 'Mấy bác cựu chiến binh trong phường nhận lời về trường kể chuyện ngày 22/12.' },
   { id: 'giang_sinh', name: 'Giáng sinh', main: 'Trang trí cây thông', before: 7, after: 1, banner: null, chalk: { text: 'MỪNG GIÁNG SINH', color: 0x9fd0ea }, show: null,

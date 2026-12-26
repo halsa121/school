@@ -99,6 +99,8 @@ export const GAME_CONFIG = {
   dayEndMinute: 21 * 60 + 30,
   /** Ở x1, mỗi giây thực trôi đúng một phút trong game; x2, x4, x8, x16 nhân lên theo. */
   minutesPerSecondAtX1: 1,
+  /** Giải lao 5 phút đổi tiết: đồng hồ chạy bằng ngần này lần bình thường. */
+  changeoverPace: 0.4,
   speedMultipliers: [0, 1, 2, 4, 8, 16],
   /** Bước cố định của mô phỏng (giây). */
   fixedStepSeconds: 1 / 30,
@@ -173,6 +175,10 @@ export const GAME_CONFIG = {
   /** Nội quy: chờ bao nhiêu ngày mới đổi lại, dưới bao nhiêu độ thì rét đậm. */
   policies: { waitDays: 14, coatBelow: 15, coatFrail: 17, coatSporty: 12, coldJoy: -5, coldAbsence: 1.7, hotJoy: -2.5, stuckJoy: -5 },
   /** Sổ đầu bài: giữ mấy tuần, xác suất phạm lỗi mỗi tiết, bao nhiêu lần ghi tên trong tháng thì trừ Hạnh kiểm. */
+  /** Buổi nói chuyện 22/12: cộng sức học Lịch sử, hạnh kiểm và hạnh phúc. */
+  veteranTalk: { mastery: 0.04, conduct: 0.5, joy: 0.8 },
+  /** Tiếp riêng một phụ huynh thì uy tín đổi ít hơn họp cả trường chừng này lần. */
+  privateVisit: 0.3,
   classBook: { weeks: 5, offence: 0.0022, lateAfternoon: 0.006, strikes: 3, strikeConduct: 4, strikeWait: 21, cleanMin: 12, signConduct: 0.35, cleanJoy: 0.4, cleanBond: 0.5 },
   /** Đoàn và lao động. */
   union: { patrol: 6, untidy: 0.004, memberConduct: 1.5, labourConduct: 0.8, saving: 0.012, savingMax: 0.1 },

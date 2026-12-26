@@ -34,24 +34,23 @@ import { bagOf, type BagId } from '../art/bags';
 import { STOWED, paintStowedBag } from '../art/stowed';
 import { LION } from '../engine/festivalScene';
 import type { Stall } from '../engine/vendors';
-import { isRaining } from '../engine/weather';
-import { roofBase, bagSpot, EDGE, FLOOR_STRIDE, NOTICE_BOARD, ROOM_H, ROOM_SPOTS, SHED_DOOR, shedDoorX, BOARD, LOBBY_SLOT, SLOT_WIDTH, SLAB, SLOTS, WALKWAY, WASH_TROUGH, WORLD, frameRight, frameTop, getSlot, inFrame, roomRect, stairBays, worldTop, worldWidth, type Rect, type Slot } from '../engine/worldLayout';
+import { cloudCover, isRaining } from '../engine/weather';
+import { roofBase, bagSpot, EDGE, FLOOR_STRIDE, NOTICE_BOARD, ROOM_H, SHED_DOOR, shedDoorX, BOARD, LOBBY_SLOT, SLOT_WIDTH, SLAB, SLOTS, WALKWAY, WASH_TROUGH, WORLD, frameRight, frameTop, getSlot, inFrame, roomRect, stairBays, worldTop, worldWidth, type Rect, type Slot } from '../engine/worldLayout';
 import type { ClassId, Appearance, Person, Room, RoomLevel, RoomTypeId, SchoolState, SocietyId } from '../types';
-import { todayKind } from '../engine/dayEngine';
 import { bellsOf } from '../engine/bells';
-import { PRINCIPAL_ID, principalAt, principalLook } from '../engine/principal';
+import { PRINCIPAL_ID } from '../engine/principal';
 import type { Speech } from '../engine/talks';
 import { lyingOf, stampSwaying, CHAR_H, CHAR_W, FOOT_Y, MID_X, asset, assetState, forgetAssets, characterSprite, fitted, inFullDetail, readySprite, setCharacterDetail, setCoarse, setPaintBudget, pixelText, heightOf, stamp, widthOf } from './assets';
 import { balloonRelease, hangTrims, isBunting, railTrims, roomTrims, treeLights, slantBunting } from './trims';
 import { festivalOn, speechAt } from '../engine/festive';
 import { GRIP, bannerSprite, chalkSprite, decorBox, decorToday, festSprite, isTool, toolSprite } from './festive';
 import { DRUM } from '../engine/festive';
-import { crewLook, crewOf } from '../engine/crew';
+import { crewLook, crewOf, type CrewPost } from '../engine/crew';
+import type { GuestPost } from '../engine/guests';
 import { CHAIR_STACK, stowed as putAway, type YardItem } from '../engine/yardSet';
 import { paintSandpit } from '../art/props';
 import { CLASS_SIGN, STACK_MAX, STOOL, STOOL_COLORS, UNDER, paintClassSign, paintStool, paintStoolStack, paintWoodChair, paintBasketball, paintHandSign, paintHoop, paintNoticeBoard, paintSchoolDrum, paintWashTrough } from '../art/tools';
 import type { ToolId } from '../data/activities';
-import { GUEST_ID } from '../engine/activities';
 import { banner, baselineIn, drawSignTexts, fitText, plate, sizeIn, wallText, type SignText } from './signs';
 import { roomLooks } from './roomLooks';
 import { Camera } from './camera';
@@ -69,7 +68,7 @@ import { boardingOver, type Boarding } from './motion/transit';
 import { windOf } from './motion/wind';
 import { getSubject } from '../data/subjects';
 import { drawBreath, drawPuddles, drawSkyPhenomena, drawSplash, drawWeather, inShape, leafWhirl, traceShape } from './weatherEffects';
-import { drawFootprints, drawFrontAir, drawGroundAir, drawLongShadow, drawRoomAir, drawTermites, drawUmbrellaDrops, hallLamps, type Air } from './airEffects';
+import { drawFootprints, drawFrontAir, drawGroundAir, drawLongShadow, drawRoomAir, drawTermites, drawUmbrellaDrops, hallLamps, GLASS, type Air } from './airEffects';
 import { UMBRELLAS, UMBRELLA_GRIP, UMBRELLA_HAND, paintUmbrellaBack, paintUmbrellaFist, paintUmbrellaFront, type UmbrellaState } from '../art/umbrella';
 import type { Phenomena } from '../engine/phenomena';
 import { drawEmotes, feelingOf, type Scene as Feel } from './feelings';
@@ -113,6 +112,7 @@ const outside = (a: Actor): boolean => (a.zone === 'walk' && a.task !== 'truc_co
 const GLOWING: ReadonlySet<SightId> = new Set<SightId>(['den_quan_nuoc', 'bang_led', 'dong_ho_lon']);
 /** Bóng dưới chân ai cũng một màu, không nhòe mép. */
 const SHADE = 'rgba(37,42,64,.26)';
+const helperJob = (job: CrewPost['job'] | GuestPost['job'] | undefined) => (job === undefined || job === 'khach' || job === 'hieu_truong' ? null : job);
 const CLEANING: ReadonlySet<string> = new Set(['lau_nha', 'rua_bat', 'sua_chua']);
 /** Mặt giường cao hơn sàn chừng này. */
 const BED = 16;
@@ -244,8 +244,6 @@ export class SchoolRenderer {
   private drawn: Drawn[] = [];
 
   private stalls: readonly Stall[] = [];
-  /** Chỗ phụ huynh đang ngồi trong phòng giáo viên. */
-  private guest: { x: number; y: number } | null = null;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -433,6 +431,19 @@ export class SchoolRenderer {
     }
   }
 
+  private pane: { key: string; canvas: HTMLCanvasElement } | null = null;
+  /** Cảnh phía sau sân cùng hàng cây, vẽ sẵn một lần cho mỗi diện mạo sân để soi xuống vũng nước. */
+  private glass(strip: (k: number) => HTMLCanvasElement): HTMLCanvasElement {
+    if (this.pane?.key === this.key) return this.pane.canvas;
+    const { top, w, h, scale } = GLASS, [canvas, ctx] = newCanvas(w * scale, h * scale), chunk = Art.BACKDROP_CHUNK;
+    ctx.imageSmoothingEnabled = false; ctx.setTransform(scale, 0, 0, scale, 0, -top * scale);
+    inFullDetail(() => {
+      for (let k = 0; k * chunk < w; k++) { const sheet = strip(k); stampPart(ctx, sheet, (widthOf(sheet) - chunk) / 2, chunk, k * chunk, 0); }
+      for (const s of [...this.yard].sort((a, b) => a.baseline - b.baseline)) if (s.baseline < 470) stamp(ctx, s.image, Math.round(s.x), Math.round(s.y));
+    });
+    this.pane = { key: this.key, canvas };
+    return canvas;
+  }
   private air: Air | null = null;
   private warmed = new Set<number>();
   /** Vẽ sẵn dải nền sát hai mép màn hình lúc máy rảnh, để kéo cảnh không khựng. */
@@ -491,7 +502,7 @@ export class SchoolRenderer {
     ctx.clearRect(0, 0, w * k, h * k);
     ctx.setTransform(k, 0, 0, k, -camX * k, -camY * k);
     this.now = now;
-    const grey = now.has('cau_vong') || now.has('mua_bong_may') ? 0.1 : raining ? 0.8 : weather.kind === 'nhieu_may' || weather.rain ? 0.45 : (now.get('suong_mu') ?? 0) * 0.7;
+    const clear = Math.max(now.get('cau_vong') ?? 0, now.get('mua_bong_may') ?? 0), grey = weather.rain || weather.kind === 'nhieu_may' ? cloudCover(weather, minute) * (1 - clear * 0.85) : (now.get('suong_mu') ?? 0) * 0.7;
     stage.daylight.update(beat.raw, minute, grey);
     const sky = stage.daylight.now, wind = stage.wind;
     wind.setWeather(windOf(now)); wind.update(beat.dt, camX, w); stage.viewLeft = camX;
@@ -517,12 +528,12 @@ export class SchoolRenderer {
     const kinds = new Map(state.rooms.map((r) => [`room:${r.id}`, r.type])), testing = papersOn(state.date) !== null;
     const drawActor = (a: Actor) => {
       if (a.shown === 0 || a.zone.startsWith('stair:') || (stage.preview.floors !== null && a.y < frameTop(state.grounds) + 20)) return;
-      const person = people.get(a.personId), helper = a.kind === 'nhan_vien' ? staff.get(a.personId) : undefined;
-      if ((!person && !helper) || (!whole && !seen({ x: a.x - 30, y: a.y - 90, w: 60, h: 100 }))) return;
-      const worn = helper ? crewLook(helper, scene.crewPosts.get(a.personId)?.gear ?? []) : person ? this.wardrobe.look(person) : null;
+      const person = people.get(a.personId), helper = a.kind === 'nhan_vien' ? staff.get(a.personId) : undefined, visitor = a.kind === 'nhan_vien' && !helper ? scene.guestLooks.get(a.personId) : undefined;
+      if ((!person && !helper && !visitor) || (!whole && !seen({ x: a.x - 30, y: a.y - 90, w: 60, h: 100 }))) return;
+      const worn = visitor ? visitor.look : helper ? crewLook(helper, scene.crewPosts.get(a.personId)?.gear ?? []) : person ? this.wardrobe.look(person) : null;
       if (!worn) return;
-      const open = raining && (a.zone === 'yard' || a.zone === 'walk' || a.zone === 'roof') && !(this.roofed && a.zone === 'yard' && inShape(Art.HALL_ROOF, a.x, a.y)), coat = open && a.task !== 'chung_o' && (a.vehicle ? person !== undefined : (helper && a.costume !== 'bv_ao_mua') || (person?.kind === 'student' && hashId(a.personId, 63) < 0.2));
-      const costume: Costume = coat ? 'bh_ao_mua' : a.costume ? this.wardrobe.activity(a.costume) : person ? this.wardrobe.outfit(person, minute) : 'gv_so_mi';
+      const open = raining && (a.zone === 'yard' || a.zone === 'walk' || a.zone === 'roof') && !(this.roofed && a.zone === 'yard' && inShape(Art.HALL_ROOF, a.x, a.y)), coat = open && a.task !== 'chung_o' && (a.vehicle ? person !== undefined : ((helper || visitor) && a.costume !== 'bv_ao_mua') || (person?.kind === 'student' && hashId(a.personId, 63) < 0.2));
+      const costume: Costume = coat ? 'bh_ao_mua' : a.personId === PRINCIPAL_ID ? principalCostume(state) : a.costume ? this.wardrobe.activity(a.costume) : person ? this.wardrobe.outfit(person, minute) : 'gv_so_mi';
       const look = person ? castLook(person.kind === 'student' ? withBag(worn, person.id, a.bag) : worn, person, costume, a.task, state.date) : worn, grown = person?.kind !== 'student';
       // Ngoài mưa thì cầm ô hoặc khoác áo mưa, đi xe thì trùm áo mưa kín cả cặp; ngồi, chơi thì giữ nguyên tư thế.
       const covered = open && !coat && !a.vehicle && person && UPRIGHT.has(a.pose) && !(a.destination?.shared && a.route.length === 0), pose: Pose = covered ? (STEPPING.has(a.pose) ? 'umbrella_walk' : 'umbrella') : a.pose;
@@ -552,7 +563,11 @@ export class SchoolRenderer {
       const hold = covered && person ? this.umbrella(pen, a, person, x, y, stance.pose === 'umbrella_walk' ? (stance.frame & 63) % count : -1, now, time) : null;
       hold?.back();
       if (stance.pose === 'lie') { const flat = lyingOf(sprite); stamp(pen, flat, x - FOOT_Y, y - BED - heightOf(flat) + MID_X); }
-      else this.sprite(pen, sprite, x, y, a.facing < 0, 0);
+      else {
+        const deep = a.zone === 'yard' && !whole && y > 522 && y < 694 && !this.roofed ? now.get('san_ngap') ?? 0 : 0;
+        if (deep > 0.15) { pen.save(); pen.globalAlpha = 0.3 * deep; pen.translate(0, y * 2 + 1); pen.scale(1, -1); this.sprite(pen, sprite, x, y, a.facing < 0, 0); pen.restore(); }
+        this.sprite(pen, sprite, x, y, a.facing < 0, 0);
+      }
       hold?.front();
       if (stance.pose === 'lie' || stance.pose === 'sleep_back') drawSnores(pen, x + (stance.pose === 'lie' ? -36 : 4), y - (stance.pose === 'lie' ? BED + 10 : 48), snores(time, hashId(a.personId, 557)));
       if (outdoors && moving && !a.vehicle) drawSplash(pen, now.get('vung_nuoc') ?? 0, x, y, a.animTime);
@@ -595,17 +610,15 @@ export class SchoolRenderer {
       const sheet = strip(k), pad = (widthOf(sheet) - chunk) / 2;
       stampPart(ctx, sheet, pad, chunk, k * chunk, 0);
     }
-    const air: Air = this.air = { weather, now, minute, month: Number(state.date.slice(5, 7)), time, night: sky.night, wind, view: { x: camX, y: camY, w, h }, building: { x: WORLD.corridorX - 16, y: frameTop(state.grounds) - 6, w: frameRight(state.grounds) - WORLD.corridorX + 24, h: WORLD.groundY + 4 - frameTop(state.grounds) + 6 } };
+    const air: Air = this.air = { weather, now, minute, month: Number(state.date.slice(5, 7)), time, night: sky.night, wind, view: { x: camX, y: camY, w, h }, building: { x: WORLD.corridorX - 16, y: frameTop(state.grounds) - 6, w: frameRight(state.grounds) - WORLD.corridorX + 24, h: WORLD.groundY + 4 - frameTop(state.grounds) + 6 }, glass: () => this.glass(strip) };
     drawPuddles(ctx, now.get('vung_nuoc') ?? 0, raining, time, { x: camX, y: camY, w, h });
     for (const g of scene.games) if (g.kind === 'nhay_xa') stamp(ctx, asset('do_choi/ho_cat', paintSandpit), Math.round(g.x - 32), Math.round(g.y - 16));
     for (const g of scene.games) if (g.kind === 'o_an_quan' && g.zone === 'yard') stamp(ctx, asset('do_choi/o_an_quan', Ride.paintSquares), Math.round(g.x - 23), Math.round(g.y - 12));
-    const boss = principalAt(state, minute, todayKind(state));
-    const bossLayer = (to: () => CanvasRenderingContext2D): Layered[] => (boss ? [{ baseline: boss.y, draw: () => this.drawExtra(to(), { look: principalLook(state.principal), costume: principalCostume(state), pose: boss.place === 'san' ? 'idle' : 'sit_side', x: boss.x, y: boss.y }, time) }] : []);
     if (this.court) stamp(ctx, this.court.image, this.court.x, this.court.y);
     this.outsideHall(ctx, () => drawGroundAir(ctx, air));
     this.litter(beat.dt, air.month, raining);
     stage.particles.draw(ctx, air.view, 'san');
-    layered(this.yard, inZone((z) => z === 'yard'), [...(boss?.place === 'san' ? bossLayer(() => ctx) : []), ...scene.games.filter((g) => g.zone === 'yard').map((g) => this.toy(ctx, g)), ...dress('san'), ...(fest?.items ?? []).filter(isBunting).map((d): Layered => ({ baseline: 447, draw: () => slantBunting(ctx, state, d, time, wind.at(d.x + 100)) })), ...sights('san'), ...this.visitors(ctx, state, minute, time), ...decor((d) => d.def.at === 'san'), ...this.shared(ctx, scene.items, 'yard', visible), ...leafWhirl(ctx, now.get('loc_la') ?? 0, time), ...(scene.show?.kind === 'mua_lan' ? [this.lion(ctx, time)] : [])]);
+    layered(this.yard, inZone((z) => z === 'yard'), [...scene.games.filter((g) => g.zone === 'yard').map((g) => this.toy(ctx, g)), ...dress('san'), ...(fest?.items ?? []).filter(isBunting).map((d): Layered => ({ baseline: 447, draw: () => slantBunting(ctx, state, d, time, wind.at(d.x + 100)) })), ...sights('san'), ...this.visitors(ctx, state, minute, time), ...decor((d) => d.def.at === 'san'), ...this.shared(ctx, scene.items, 'yard', visible), ...leafWhirl(ctx, now.get('loc_la') ?? 0, time), ...(scene.show?.kind === 'mua_lan' ? [this.lion(ctx, time)] : [])]);
     if (scene.show?.kind === 'chup_anh') for (const [x, y, lag] of [[520, 420, 0], [270, 400, 0.5]] as const) stamp(ctx, festSprite('may_bay_giay', time + lag), x, y);
     // Cờ phần phật nhanh chậm theo gió ngay tại cột cờ.
     this.flap += beat.dt * (5 + Math.min(1.3, wind.at(BACK_LEFT + 330)) * 12);
@@ -619,8 +632,6 @@ export class SchoolRenderer {
       const area = { ...box, w: widthOf(picture), h: heightOf(picture) };
       if (seen(area) && !this.decor.some((p) => p.x < area.x + area.w && p.x + p.w > area.x && p.y < area.y + area.h && p.y + p.h > area.y)) stamp(ctx, picture, box.x, box.y);
     }
-    const staffRoom = scene.visit ? state.rooms.find((r) => r.type === 'phong_giao_vien') : undefined, seat = ROOM_SPOTS.phong_giao_vien[2];
-    this.guest = staffRoom && seat ? { x: roomRect(staffRoom).x + seat.x, y: roomRect(staffRoom).y + seat.y } : null;
     const used = new Set(state.rooms.map((r) => r.slot)), store = storeSlot(state);
     for (const slot of this.frameSlots) {
       if (used.has(slot.id) || !seen(slot.rect)) continue;
@@ -652,7 +663,7 @@ export class SchoolRenderer {
     const isShed = (type: RoomTypeId) => type === 'lan_xe' || type === 'lan_xe_gv', twoSheds = state.rooms.some((r) => r.type === 'lan_xe') && state.rooms.some((r) => r.type === 'lan_xe_gv');
     const drawRoom = (room: Room, rect: Rect) => {
       const inside = zones.get(`room:${room.id}`) ?? [], games = scene.games.filter((g) => g.zone === `room:${room.id}`);
-      const empty = inside.length === 0 && games.length === 0 && !(isShed(room.type) && scene.parked.size > 0) && room.type !== 'can_tin' && boss?.roomId !== room.id && !(room.type === 'phong_giao_vien' && scene.visit) && !bags.has(room.classId ?? '');
+      const empty = inside.length === 0 && games.length === 0 && !(isShed(room.type) && scene.parked.size > 0) && room.type !== 'can_tin' && !bags.has(room.classId ?? '');
       stamp(pen, empty ? this.flatRoom(room) : asset(artName(room), () => paintRoomOnce(room).base), rect.x, rect.y);
       pen.save();
       pen.beginPath();
@@ -666,8 +677,6 @@ export class SchoolRenderer {
         const spot = scene.parkingOf(id, room);
         return { baseline: spot.y - 1, draw: () => this.mount(pen, id, parkedKind(people.get(id)), spot.x, spot.y, false, 1) };
       });
-      const { guest } = this, parent = room.type === 'phong_giao_vien' ? scene.visit : null;
-      const visitor: Layered[] = parent && guest ? [{ baseline: guest.y, draw: () => this.drawExtra(pen, { look: parent.look, costume: 'gv_so_mi', pose: 'sit_chat', ...guest, flip: true }, time) }] : [];
       // Xe còn ở ngõ sau thì chỉ thấy qua ô cửa.
       const lane = isShed(room.type) ? inside.filter((a) => a.vehicle && a.y <= rect.y + SHED_DOOR.sill) : [];
       if (lane.length > 0) {
@@ -679,7 +688,7 @@ export class SchoolRenderer {
         pen.restore();
       }
       const stowed = room.type === 'phong_hoc' ? (bags.get(room.classId ?? '') ?? []).map((bag) => this.stowedBag(pen, bag, rect)).filter((b) => b !== null) : [];
-      if (!empty) layered(this.roomProps.get(room.id) ?? [], lane.length > 0 ? inside.filter((a) => !lane.includes(a)) : inside, [...visitor, ...(boss?.roomId === room.id ? bossLayer(() => pen) : []), ...parked, ...stowed, ...games.map((g) => this.toy(pen, g))]);
+      if (!empty) layered(this.roomProps.get(room.id) ?? [], lane.length > 0 ? inside.filter((a) => !lane.includes(a)) : inside, [...parked, ...stowed, ...games.map((g) => this.toy(pen, g))]);
       drawRoomAir(pen, air, room, rect, inside.length, paintRoomOnce(room).panes ?? []);
       pen.restore();
     };
@@ -748,18 +757,14 @@ export class SchoolRenderer {
     this.compose(this.grey > 0.01 ? overcast(glow, now.has('rang_chieu') ? this.grey * 0.3 : this.grey) : glow, stage.daylight.minute(minute), time, camX, camY, w, h);
     if (this.fontsReady) drawSignTexts(this.ctx, this.signs, cam.scale, cam.x, cam.y, sky.night > 0.4);
     stage.floats.draw(this.ctx, cam);
-    this.speechBubbles(scene.street.size > 0 ? new Map([...scene.talks.speeches, ...scene.street]) : scene.talks.speeches, boss);
+    this.speechBubbles(scene.street.size > 0 ? new Map([...scene.talks.speeches, ...scene.street]) : scene.talks.speeches);
   }
 
   /** Lời thoại vẽ thẳng lên màn hình theo cỡ chữ dễ đọc, không co giãn theo mức phóng. */
-  private speechBubbles(speeches: ReadonlyMap<string, Speech>, boss: { x: number; y: number } | null): void {
+  private speechBubbles(speeches: ReadonlyMap<string, Speech>): void {
     if (speeches.size === 0 || this.camera.step === 0) return;
     const { ctx } = this, dpr = this.camera.pixelRatio, view = { w: this.canvas.width / dpr, h: this.canvas.height / dpr };
     const spots = this.drawn.flatMap(({ actor, x, y }) => { const speech = speeches.get(actor.personId); return speech ? [{ speech, x, y: y - headTop(actor.pose) - 6 }] : []; });
-    const own = speeches.get(PRINCIPAL_ID);
-    if (own && boss) spots.push({ speech: own, x: boss.x, y: boss.y - 56 });
-    const parent = speeches.get(GUEST_ID);
-    if (parent && this.guest) spots.push({ speech: parent, x: this.guest.x, y: this.guest.y - 56 });
     for (const s of this.stalls) { const cry = speeches.get(`quay:${s.vendor.id}`), { dx, dy } = this.sellerAt(s); if (cry) spots.push({ speech: cry, x: s.x + dx, y: s.y + dy - 54 }); }
     const middle = (p: { x: number; y: number }) => Math.hypot(p.x - view.w / 2, p.y - view.h / 2);
     const placed: Rect[] = [];
@@ -1296,7 +1301,7 @@ export class SchoolRenderer {
     const rooms = new Map(state.rooms.map((r) => [`room:${r.id}`, r])), { emotes } = stage;
     for (const { actor: a, x, y } of this.drawn) {
       const speaking = scene.talks.speeches.has(a.personId) || scene.street.has(a.personId);
-      emotes.offer(a.personId, speaking || a.vehicle ? null : feelingOf(a, feel, rooms.get(a.zone) ?? null, scene.crewPosts.get(a.personId)?.job ?? null), a.zone.startsWith('room:') ? a.zone : `${a.zone}:${Math.floor(x / 300)}`, x, y - headTop(a.pose) - 3);
+      emotes.offer(a.personId, speaking || a.vehicle ? null : feelingOf(a, feel, rooms.get(a.zone) ?? null, helperJob(scene.crewPosts.get(a.personId)?.job)), a.zone.startsWith('room:') ? a.zone : `${a.zone}:${Math.floor(x / 300)}`, x, y - headTop(a.pose) - 3);
     }
     if (emotes.asking) emotes.answer(this.selected?.type === 'person' ? this.selected.id : null, this.drawn.map((d) => ({ id: d.actor.personId, x: d.x, y: d.y })), this.camera.x + this.camera.viewWidth / 2, this.camera.y + this.camera.viewHeight / 2);
     // Hết tiết thì quyển sổ đầu bài hiện ở góc lớp: xanh là tốt, đỏ là bị ghi lỗi.

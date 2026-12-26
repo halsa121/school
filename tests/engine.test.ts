@@ -102,7 +102,7 @@ describe('tiếng trống trường', () => {
       }
       return heard;
     };
-    expect(day('2026-09-08')).toEqual(['Truy bài đầu giờ', 'Bắt đầu tiết 1', 'Bắt đầu tiết 2', 'Ra chơi', 'Bắt đầu tiết 3', 'Bắt đầu tiết 4', 'Bắt đầu tiết 5', 'Tan học']);
+    expect(day('2026-09-08')).toEqual(['Truy bài đầu giờ', 'Bắt đầu tiết 1', 'Hết tiết 1, giải lao 5 phút rồi vào tiết 2', 'Bắt đầu tiết 2', 'Ra chơi', 'Bắt đầu tiết 3', 'Hết tiết 3, giải lao 5 phút rồi vào tiết 4', 'Bắt đầu tiết 4', 'Bắt đầu tiết 5', 'Tan học']);
     expect(day('2026-09-09').slice(-4)).toEqual(['Nghỉ trưa, lớp không có phụ đạo ra về', 'Phụ đạo chiều, tiết 1', 'Phụ đạo chiều, tiết 2', 'Tan học']);
   });
 });
