@@ -1,5 +1,5 @@
 import { Wind } from '../src/render/motion/wind';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { POSE_FRAMES, paintCharacter } from '../src/art/character';
 import { UMBRELLAS, UMBRELLA_GRIP, UMBRELLA_HAND, paintUmbrellaBack, paintUmbrellaFist, paintUmbrellaFront } from '../src/art/umbrella';
 import { GUIDE } from '../src/data/guide';
@@ -14,6 +14,7 @@ import { makeSchool } from './helpers';
 const REGIONS: readonly Region[] = ['bac', 'trung', 'nam'], days = Array.from({ length: 720 }, (_, i) => addDays('2026-09-01', i));
 const each = (look: (region: Region, date: string, minute: number, now: ReturnType<typeof phenomenaOn>) => void): void => { for (const region of REGIONS) for (const date of days) for (let minute = 380; minute < 1110; minute += 15) look(region, date, minute, phenomenaOn(9, region, date, minute)); };
 
+afterEach(() => { vi.unstubAllGlobals(); });
 describe('hiện tượng thời tiết', () => {
   it('trong hai năm, hiện tượng nào cũng có lúc xuất hiện, độ mạnh luôn từ 0 tới 1', () => {
     const seen = new Set<PhenomenonId>();
@@ -39,6 +40,8 @@ describe('hiện tượng thời tiết', () => {
   it('hiệu ứng nắng gió vẽ được ở mọi giờ, mọi kiểu trời, không văng lỗi và trả bút vẽ về như cũ', () => {
     let depth = 0, calls = 0;
     const gradient = { addColorStop: () => undefined }, pen = new Proxy({}, { get: (_, key) => key === 'save' ? () => { depth++; } : key === 'restore' ? () => { depth--; } : key === 'getTransform' ? () => ({ a: 1, e: 0, f: 0 }) : key === 'canvas' ? { width: 900, height: 700 } : key === 'createLinearGradient' ? () => gradient : (...args: unknown[]) => { calls++; for (const a of args) if (typeof a === 'number' && !Number.isFinite(a)) throw new Error(`${String(key)}: ${args.join(',')}`); }, set: (_, key, value) => { if (/NaN|undefined/.test(String(value))) throw new Error(`${String(key)}: ${String(value)}`); return true; } }) as unknown as CanvasRenderingContext2D;
+    // Mặt nước soi bóng chép cảnh qua một tấm vẽ riêng.
+    vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => pen }) });
     const wind = new Wind();
     const room = makeSchool().rooms.find((r) => r.type === 'phong_hoc')!, building = { x: 690, y: 0, w: 1400, h: 700 }, view = { x: 0, y: 0, w: 900, h: 800 };
     for (const region of REGIONS) for (const date of days.filter((_, i) => i % 9 === 0)) for (let minute = 390; minute < 1200; minute += 45) {
