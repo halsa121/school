@@ -1,3 +1,4 @@
+import { warmTie } from './relations';
 import { GAME_CONFIG } from '../config/gameConfig';
 import type { ClassId, FeedItem, SchoolState, Student } from '../types';
 import { didDeed } from './societyCore';
@@ -44,7 +45,7 @@ export function flagCeremony(state: SchoolState): { state: SchoolState; feed: Fe
       emulation: { points, patrol: {}, flagClass: leader, lastSummary: { date: state.date, leader, praise, remind, indoors, clean: books.clean, table: ranked.map((c) => ({ classId: c.id, book: c.book, patrol: c.patrol, other: c.other, total: Math.round(c.points) })) } },
       students: state.students.map((s) => {
         const clean = s.classId !== null && books.clean.includes(s.classId), flag = s.classId === leader && classes.length > 1;
-        return clean || flag ? { ...s, conduct: clamp(s.conduct + (flag ? 0.4 : 0) + (clean ? 0.4 : 0), 0, 100), friends: clean ? s.friends.map((f) => (f.affinity > 4 ? { ...f, affinity: Math.min(100, f.affinity + GAME_CONFIG.classBook.cleanBond) } : f)) : s.friends } : s;
+        return clean || flag ? { ...s, conduct: clamp(s.conduct + (flag ? 0.4 : 0) + (clean ? 0.4 : 0), 0, 100), friends: clean ? s.friends.map((f) => warmTie(s.id, f, GAME_CONFIG.classBook.cleanBond)) : s.friends } : s;
       }),
     },
     feed: [...books.feed, { icon: 'le', text: `${indoors ? 'Mưa to, chào cờ trong lớp học' : 'Chào cờ đầu tuần'}: lớp ${leader ?? ''} nhận Cờ thi đua.${speechPending(state) ? ' Hiệu trưởng chưa chọn chủ đề tháng này.' : ''}`, tone: 'tot' }],

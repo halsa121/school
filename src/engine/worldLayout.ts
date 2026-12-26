@@ -322,8 +322,6 @@ export const BOARD_READERS: readonly Spot[] = [
 ];
 /** Đứng sau bồn, tay với xuống vòi. */
 export const WASHERS: readonly Spot[] = [{ x: 12, y: 463, pose: 'push', facing: 1, task: 'rua_tay', still: 0 }, { x: 46, y: 463, pose: 'push', facing: 1, task: 'rua_tay', still: 0 }];
-/** Hàng người chờ mua ở quầy căng tin, tính từ người đứng đầu. */
-export const CANTEEN_QUEUE: readonly Spot[] = [168, 188, 207, 226].map((x, i) => ({ x: x + 46, y: 149 + (i % 2), pose: 'talk', facing: -1, task: 'xep_hang' }));
 /** Chỗ trực nhật trong lớp: quét lớp, kê bàn, mang sọt rác. */
 export const DUTY_SPOTS: Readonly<Record<'quet_lop' | 'ke_ban' | 'do_rac', Spot>> = {
   quet_lop: { x: 340, y: 195.4, pose: 'sweep', facing: -1, task: 'quet_lop' }, ke_ban: { x: 366, y: 176, pose: 'push', facing: -1, task: 'ke_ban', still: 0 }, do_rac: { x: 24, y: 195.4, pose: 'push', facing: 1, task: 'do_rac', still: 0 },

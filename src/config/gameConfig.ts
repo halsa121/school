@@ -157,9 +157,13 @@ export const GAME_CONFIG = {
   /** Học sinh Giỏi: sức học tối thiểu để vào đội tuyển và các mốc đạt giải của kỳ thi cấp Tỉnh; kỳ thi khác cộng trừ theo `bar`. */
   /** Quan hệ bạn bè, tình cảm học đường và độ quý mến thầy cô. */
   relations: {
-    friend: 40, close: 70, soulmate: 80, romanceFrom: 80, startChance: 0.02, stepChance: 0.035, classShare: 9, fondnessDrift: 0.03, group: 80,
+    /** Dưới `cool` tim là không ưa nhau; `clash` phần đôi khắc khẩu, tới `dislike` là khó hợp. */
+    cool: 11, clash: 0.05, dislike: 0.16,
+    /** Thân chậm lại bấy nhiêu lần; xác suất một đôi cãi nhau mỗi ngày học. */
+    pace: 1.25, quarrel: 0.003,
+    friend: 40, close: 70, soulmate: 80, romanceFrom: 72, startChance: 0.02, stepChance: 0.035, classShare: 9, fondnessDrift: 0.03, group: 66,
     /** Hai em mới gặp: nửa tim tới một tim rưỡi; hiếm lắm mới có cặp học chung cấp hai. */
-    start: { min: 5, max: 18 }, oldFriends: { share: 14, min: 20, max: 25 },
+    start: { min: 11, max: 18 }, oldFriends: { share: 14, min: 20, max: 25 },
     /** Thiện cảm lớn thêm mỗi ngày học chung lớp, ngồi cùng bàn, là đôi bạn cùng tiến. */
     daily: 0.04, desk: 0.1, partner: 0.06,
     /** Mỗi buổi học thêm tối, mỗi lần cùng lao động hoặc sinh hoạt Đoàn, đi dã ngoại, dự ngày lễ, rủ nhau mua quà. */

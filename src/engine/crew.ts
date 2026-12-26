@@ -108,7 +108,7 @@ export function crewAt(state: SchoolState, minute: number): CrewPost[] {
     if (!room) return;
     const rect = roomRect(room), zone = `room:${room.id}` as const, washing = minute >= b.noon + 45 && minute < b.noon + 120;
     // Người bán đứng trong quầy, quầy che từ thắt lưng xuống; chỗ đứng theo bề dài quầy của từng cấp.
-    const till = (n: 0 | 1) => { const [a, c] = room.level === 1 ? [90, 56] : room.level < 4 ? [122, 66] : [176, 66]; return { x: rect.x + (n ? c : a), y: rect.y + 133 }; };
+    const till = (n: 0 | 1) => { const [a, c] = room.level === 1 ? [90, 56] : room.level < 4 ? [122, 66] : [176, 66]; return { x: rect.x + (n ? c : a), y: rect.y + 125 }; };
     if (turn === 0) add(w, { job: 'ban_hang', ...till(0), zone, pose: resting || minute < b.review ? 'talk' : 'idle', facing: 1, ...wearing(cold ? 'ct_ni_dong' : 'ct_hoa_yem') });
     else if (turn === 1) add(w, { job: washing ? 'rua_bat' : 'ban_hang', ...till(1), zone, pose: 'idle', facing: 1, ...wearing(washing ? 'ct_yem_cao_su' : hashId(w.id, 156) < 0.5 ? 'ct_ao_bep' : 'ct_polo_tap_de') });
     else add(w, { job: 'bung_khay', x: rect.x + 60 + (turn - 2) * 40, y: rect.y + 187, zone, patrol: [rect.x + 40, rect.x + 330], pose: 'push', facing: 1, prop: 'khay_com', ...wearing('ct_chia_com') });

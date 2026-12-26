@@ -1,3 +1,4 @@
+import { warmTie } from './relations';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { TRIPS, getTrip, type OffKind, type TripDef, type TripId } from '../data/dayOff';
 import type { FeedItem, ISODate, SchoolState, Student } from '../types';
@@ -95,7 +96,7 @@ export function finishTrip(input: SchoolState): Out {
     students: state.students.map((s) => {
       const met = helped?.has(s.id) ? addDrive(s, 14, state.date) : s;
       if (!crew.has(s.id)) return met;
-      return lift({ ...met, conduct: clamp(met.conduct + trip.conduct, 0, 100), fondness: clamp(met.fondness + (trip.id === 'chuc_tet' ? 4 : 0.5), 0, 100), friends: met.friends.map((f) => (f.affinity > 4 && crew.has(f.studentId) ? { ...f, affinity: Math.min(100, f.affinity + trip.bond) } : f)) });
+      return lift({ ...met, conduct: clamp(met.conduct + trip.conduct, 0, 100), fondness: clamp(met.fondness + (trip.id === 'chuc_tet' ? 4 : 0.5), 0, 100), friends: met.friends.map((f) => (crew.has(f.studentId) ? warmTie(met.id, f, trip.bond) : f)) });
     }),
     ...(trip.id === 'chuc_tet' ? { teachers: state.teachers.map((t) => ({ ...t, stats: { ...t.stats, haiLong: clamp(t.stats.haiLong + 3, 0, 100) } })) } : {}),
   };

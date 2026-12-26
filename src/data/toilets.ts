@@ -1,0 +1,25 @@
+import type { Room, Student } from '../types';
+
+/** Bốn loại nhà vệ sinh; trường mới có một, hai phòng thì phải dùng chung. */
+const KINDS: Readonly<Record<number, readonly string[]>> = { 1: ['hs_chung'], 2: ['hs_nam', 'hs_nu'], 3: ['hs_nam', 'hs_nu', 'gv_chung'] };
+const FULL = ['hs_nam', 'hs_nu', 'gv_nam', 'gv_nu', 'hs_nam', 'hs_nu'];
+/** Từng nhà vệ sinh dành cho ai. */
+export function toiletKinds(rooms: readonly Room[]): Map<string, string> {
+  const toilets = rooms.filter((r) => r.type === 'nha_ve_sinh'), kinds = KINDS[toilets.length] ?? FULL;
+  return new Map(toilets.map((r, i) => [r.id, kinds[i % kinds.length] as string]));
+}
+
+/** Kích thước dãy buồng và dãy chậu rửa, tính từ mép trái phòng; hình vẽ và chỗ đứng cùng lấy từ đây. */
+export function toiletPlan(kind: string): { x: number; wide: number; stalls: number; wash: number; washW: number; taps: number } {
+  const staff = kind.startsWith('gv'), men = kind.endsWith('nam'), wide = staff ? 44 : 36, stalls = men || staff ? 2 : 3, wash = men ? 164 : 31 + stalls * wide + 12;
+  return { x: 31, wide, stalls, wash, washW: 256 - 34 - wash, taps: men || staff ? 2 : 3 };
+}
+export const stallX = (kind: string, i: number): number => { const p = toiletPlan(kind); return p.x + 4 + i * p.wide + (p.wide - 4) / 2; };
+export const tapX = (kind: string, i: number): number => { const p = toiletPlan(kind); return p.wash + ((i + 0.5) * p.washW) / p.taps; };
+/** Người này được vào những buồng nào của nhà vệ sinh ấy. */
+export function stallsFor(kind: string, gender: Student['gender'], staff: boolean): number[] {
+  if (kind.startsWith('gv') !== staff && !(staff && kind === 'hs_chung')) return [];
+  const { stalls } = toiletPlan(kind), all = Array.from({ length: stalls }, (_, i) => i);
+  if (kind.endsWith('chung')) return all.filter((i) => (i === 0) === (gender === 'nam'));
+  return kind.endsWith(gender) ? all : [];
+}

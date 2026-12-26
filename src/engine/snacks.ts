@@ -1,3 +1,4 @@
+import { warmTie } from './relations';
 import { GAME_CONFIG } from '../config/gameConfig';
 import type { SchoolState } from '../types';
 import { clamp } from '../utils/format';
@@ -24,6 +25,6 @@ export function snackRound(state: SchoolState, time: SnackTime): SchoolState {
   return {
     ...state,
     happiness: clamp(state.happiness + (GAME_CONFIG.vendors.snackJoy * buyers.size) / Math.max(1, state.students.length), 0, 100),
-    students: state.students.map((s) => (buyers.has(s.id) ? { ...s, friends: s.friends.map((f) => (f.affinity > 4 && buyers.has(f.studentId) ? { ...f, affinity: Math.min(100, f.affinity + bond) } : f)) } : s)),
+    students: state.students.map((s) => (buyers.has(s.id) ? { ...s, friends: s.friends.map((f) => (buyers.has(f.studentId) ? warmTie(s.id, f, bond) : f)) } : s)),
   };
 }

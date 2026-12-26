@@ -1,3 +1,4 @@
+import { warmTie } from './relations';
 import { bestHall } from './campusCore';
 import { getSociety, type SocietyDef } from '../data/societies';
 import { SCORED_SUBJECTS, getSubject } from '../data/subjects';
@@ -276,7 +277,7 @@ function holdSession(state: SchoolState, id: SocietyId): SchoolState {
     const at = index.get(s.id);
     if (at === undefined) return s;
     const bond = warm * (s.nature.open === 'noi' && id === 'co' ? S.shyBond : 1) * (id === 'thien_van' && s.lodging ? 1.5 : 1), met = new Set(partners(at)), known = new Set(s.friends.map((f) => f.studentId));
-    const friends = s.friends.map((f) => (met.has(f.studentId) ? { ...f, affinity: Math.min(100, f.affinity + bond) } : f));
+    const friends = s.friends.map((f) => (met.has(f.studentId) ? warmTie(s.id, f, bond) : f));
     for (const m of met) if (!known.has(m) && friends.length < S.friendsMax) friends.push({ studentId: m, affinity: 5 + bond });
     const mastery = subjects.length === 0 ? s.mastery : s.mastery.map((m, i) => (subjects.includes(i) && m < S.ceiling ? m + S.lift * power : m));
     // Dấu hiệu năng khiếu: chỉ môn nào em thật sự có khiếu mới cộng, và chỉ cộng một lần mỗi buổi.

@@ -12,6 +12,7 @@ import { Layout, RoomPx } from './roomKit';
 import { fitWindows, type Pane } from './windows';
 import { Px, finePx, hash2, mixHex, type Hex, type Ramp } from './px';
 
+export { openStall } from './interior/toilet';
 /** Đồ đạc cần xếp lớp trước / sau nhân vật theo `baseline`. */
 export interface Prop {
   sprite: Px;

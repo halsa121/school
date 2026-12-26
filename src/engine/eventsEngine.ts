@@ -223,7 +223,7 @@ function applyEffect(state: SchoolState, active: ActiveEvent, effect: EventEffec
       const change = (s: Student, other: string | undefined): Student => {
         if (!other) return s;
         const known = s.friends.some((f) => f.studentId === other);
-        return { ...s, friends: known ? s.friends.map((f) => (f.studentId === other ? { ...f, affinity: clamp(f.affinity + effect.value, 0, 100) } : f)) : [...s.friends, { studentId: other, affinity: clamp(10 + effect.value, 0, 100) }] };
+        return { ...s, friends: known ? s.friends.map((f) => (f.studentId === other ? { ...f, affinity: clamp(f.affinity + effect.value * (effect.value > 0 && f.affinity > 45 ? 0.6 : 1), 0, 100) } : f)) : [...s.friends, { studentId: other, affinity: clamp(10 + effect.value, 0, 100) }] };
       };
       return { ...state, students: state.students.map((s) => (s.id === a ? change(s, b) : s.id === b ? change(s, a) : s)) };
     }

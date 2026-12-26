@@ -1,10 +1,11 @@
+import { toiletPlan } from '../data/toilets';
 import { look as lookOf, person as sellerPerson, type LibraryItem } from '../art/library/kit';
 import { BOOTHS, CARTS, LOWERED, ROVERS, STREET_PROPS } from '../art/library/street';
 import { SNACK_GRIP, paintSnack } from '../art/snacks';
 import { POSE_FRAMES, indoors, type Costume, type Pose } from '../art/character';
 import { DETAIL, densityOf, finePx, foliage, markDensity, type Px } from '../art/px';
 import { R } from '../art/ramps';
-import { paintRoom, paintUnfinished, type Fixture } from '../art/rooms';
+import { paintRoom, paintUnfinished, type Fixture, openStall } from '../art/rooms';
 import { LOGO_SIZE, paintLogo } from '../art/logo';
 import * as Ground from '../art/ground';
 import * as Art from '../art/scenery';
@@ -526,7 +527,7 @@ export class SchoolRenderer {
       // Ngoài mưa thì cầm ô hoặc khoác áo mưa, đi xe thì trùm áo mưa kín cả cặp; ngồi, chơi thì giữ nguyên tư thế.
       const covered = open && !coat && !a.vehicle && person && UPRIGHT.has(a.pose) && !(a.destination?.shared && a.route.length === 0), pose: Pose = covered ? (STEPPING.has(a.pose) ? 'umbrella_walk' : 'umbrella') : a.pose;
       const { count, fps } = POSE_FRAMES[pose], outdoors = a.zone === 'yard' || a.zone === 'walk' || a.zone === 'roof';
-      if (this.alighting.has(a.personId)) return;
+      if (a.hidden || this.alighting.has(a.personId)) return;
       const stance = stage.bodies.pose(a, pose, outdoors ? wind.at(a.x) : 0), moving = a.route.length > 0;
       const sprite = readySprite(outside(a) || (a.zone === 'yard' && cold) ? look : indoors(look), costume, moodOf(a, kinds.get(a.zone) ?? null, testing), stance.pose, stance.pose === 'sit_floor' ? (stance.frame & ~63) + (a.prop === 'bang_dap_an' && boardsUp(time) ? 2 : 0) + ((stance.frame & 63) > 0 ? 1 : 0) : stance.frame) ?? this.lastSprite.get(a.personId);
       if (!sprite) return;
@@ -659,6 +660,7 @@ export class SchoolRenderer {
       pen.clip();
       const words = room.type === 'phong_hoc' && room.classId && fest?.def ? chalkSprite(fest.def, room.level >= 9) : null;
       if (!(fest && roomTrims(pen, fest.items, room, rect, wind.local(rect.x))) && words) stamp(pen, words, rect.x + BOARD.x + 14, rect.y + BOARD.y + 3);
+      if (room.type === 'nha_ve_sinh') this.drawStalls(pen, room, rect, scene);
       this.fixtures(pen, room, rect, time, inside.length > 0 || games.length > 0);
       const parked = !isShed(room.type) ? [] : [...scene.parked].filter((id) => people.get(id)?.kind === (room.type === 'lan_xe_gv' ? 'teacher' : 'student') || !twoSheds).map((id): Layered => {
         const spot = scene.parkingOf(id, room);
@@ -1252,6 +1254,18 @@ export class SchoolRenderer {
     }
   }
 
+  /** Buồng vệ sinh: ai ra vào thì cửa mở, có người thì cửa khép; không ai dùng thì buồng cuối để hé. */
+  private drawStalls(ctx: CanvasRenderingContext2D, room: Room, rect: Rect, scene: ActorSystem): void {
+    const kind = looks.get(room.id) ?? 'hs_chung', { stalls } = toiletPlan(kind);
+    for (let i = 0; i < stalls; i++) {
+      if (!scene.stallOpen(room.id, i) && (i < stalls - 1 || scene.stallBusy(room.id, i))) continue;
+      const name = `phong/buong/${kind}/${room.level}/${i}`;
+      let at = OPEN_STALLS.get(name);
+      if (!at) OPEN_STALLS.set(name, (at = openStall(kind, room.level, i)));
+      const { sprite } = at;
+      stamp(ctx, asset(name, () => sprite), rect.x + at.x, rect.y + at.y);
+    }
+  }
   private fixtures(ctx: CanvasRenderingContext2D, room: Room, rect: Rect, time: number, used: boolean): void { drawFixtures(ctx, paintRoomOnce(room).fixtures, rect, room.id, time, used && !this.wardrobe.cold); }
 
   /** Đêm phủ lam lên cả cảnh, trừ những phòng còn sáng đèn. */
@@ -1402,6 +1416,7 @@ const artName = (room: RoomFace): string => { const look = faceLook(room); retur
 /** Biến thể của từng phòng trong trường đang xem, tính lại mỗi khi khung cảnh đổi; không lưu vào bản lưu. */
 const looks = new Map<string, string>();
 const faceLook = (room: RoomFace): string => room.look ?? (room.id ? looks.get(room.id) ?? '' : '');
+const OPEN_STALLS = new Map<string, ReturnType<typeof openStall>>();
 const flatRooms = new Map<string, HTMLCanvasElement>();
 const roomArt = new Map<string, ReturnType<typeof paintRoom>>();
 /** Nội thất của một loại phòng ở một bậc chỉ cần vẽ một lần. */

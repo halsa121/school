@@ -1,5 +1,7 @@
 import { bareWall } from '../windows';
-import { mixHex, type Hex, type Px, type Ramp } from '../px';
+import { toiletPlan } from '../../data/toilets';
+import { crisp } from '../crisp';
+import { finePx, mixHex, type Hex, type Px, type Ramp } from '../px';
 import { F, FOOT, INK, INK_SOFT, K, OAK, R, pick, type Interior } from './common';
 import { FRESH, LIME, PLAIN, cool } from './skin';
 
@@ -8,21 +10,31 @@ const COMPACT: Ramp = [0x7f9fb0, 0x628496, 0x4d6b7b, 0x3b5462, 0x2c404c];
 const STONE: Ramp = [0xf2ede2, 0xe6dfd1, 0xd2c8b6, 0xb0a48f, 0x8a7f6d];
 const DARK: Ramp = [0x7d8790, 0x69737c, 0x565f68, 0x434b53, 0x333a41];
 
-/** Dãy buồng: vách gạch cửa gỗ, vách ốp cửa nhôm, vách compact, vách vân gỗ. */
+interface StallLook { side: Ramp; door: Ramp; top: number; b: number }
+const stallLook = (lv: number): StallLook => ({ side: lv <= 2 ? R.brick : lv <= 5 ? R.white : lv <= 8 ? COMPACT : OAK, door: lv <= 3 ? R.wood : lv <= 5 ? R.metal : lv <= 8 ? COMPACT : lv === 10 ? STONE : OAK, top: FL - (lv >= 6 ? 74 : 66), b: FL + 5 });
+/** Một buồng: cửa đóng có biển nam nữ, hoặc cửa mở thấy bệ sứ trắng và cuộn giấy. */
+function stall(px: Px, X: number, W: number, lv: number, tag: Hex, ajar: boolean): void {
+  const { door, top, b } = stallLook(lv);
+  px.slab(X - 0.5, top + 4, W + 1, b - top - 5, 1, (_, j) => (j > b - 7 ? 0x6b625c : ajar ? 0xd9e2e4 : 0x857a72), undefined, 1, true);
+  if (ajar) { px.part(INK_SOFT, (p) => { p.slab(X + 5, b - 28, W - 12, 11, 2, 0xfffdf8); p.slab(X + 4, b - 18, W - 9, 6, 2.8, 0xf6f8f8); p.slab(X + 7, b - 13, W - 16, 8, 1.8, 0xe6ecee); }); if (lv >= 5) px.slab(X + W - 6, b - 32, 4, 4, 1.8, 0xfffdf8, 0xa9b4bc, 0.5); }
+  const dw = ajar ? W * 0.36 : W - 1;
+  px.part(INK, (p) => p.slab(X, top + 5, dw, b - top - 12, 1.2, (a, j) => (lv <= 3 ? (Math.floor((a - X) / 5) % 2 ? (door[1] as Hex) : (door[0] as Hex)) : lv >= 9 && lv < 10 && Math.sin(j / 3 + a / 9) > 0.82 ? (door[2] as Hex) : a < X + 1.6 ? mixHex(door[0] as Hex, 0xffffff, 0.3) : (door[lv >= 6 ? 0 : 1] as Hex)), undefined, 1, true));
+  if (!ajar) { px.slab(X + W - 6, top + 32, 2, 5, 1, lv === 10 ? BRASS : lv <= 3 ? R.woodDark[2] : 0xf0f3f5); px.slab(X + W / 2 - 4, top + 11, 8, 8, 1.6, tag, 0xfffaf0, 0.6); figure(px, X + W / 2, top + 12.4, tag === NU); }
+  if (lv >= 6) for (const u of [X + 1, X + W - 3]) px.rect(u, b - 6, 1.6, 5, 0xd5dde4);
+}
+/** Dãy buồng: vách gạch cửa gỗ, vách ốp cửa nhôm, vách compact, vách vân gỗ. Cửa nào cũng đóng, buồng mở là hình rời đặt lên sau. */
 function stalls(px: Px, x: number, n: number, w: number, lv: number, tag: (i: number) => Hex): void {
-  const side: Ramp = lv <= 2 ? R.brick : lv <= 5 ? R.white : lv <= 8 ? COMPACT : OAK, door: Ramp = lv <= 3 ? R.wood : lv <= 5 ? R.metal : lv <= 8 ? COMPACT : lv === 10 ? STONE : OAK, top = FL - (lv >= 6 ? 74 : 66), b = FL + 5;
+  const { side, top, b } = stallLook(lv);
   px.part(INK, (p) => p.slab(x, top, n * w + 4, b - top, 1.6, lv <= 2 ? F.brickwork(x, top, 9, 5, 0xe0cdb8, (c, r) => ((c + r) % 3 ? 0xc98a6c : 0xd79b7c)) : (i) => (i < x + 2 ? mixHex(side[0] as Hex, 0xfffaf0, 0.3) : (side[1] as Hex)), undefined, 1, true));
-  for (let i = 0; i < n; i++) {
-    const X = x + 4 + i * w, W = w - 4, ajar = i === n - 1 && n > 1;
-    px.slab(X - 0.5, top + 4, W + 1, b - top - 5, 1, (_, j) => (j > b - 7 ? 0x6b625c : ajar ? 0xd9e2e4 : 0x857a72), undefined, 1, true);
-    // Buồng cuối hé cửa, thấy bệ sứ trắng và cuộn giấy.
-    if (ajar) { px.part(INK_SOFT, (p) => { p.slab(X + 5, b - 28, W - 12, 11, 2, 0xfffdf8); p.slab(X + 4, b - 18, W - 9, 6, 2.8, 0xf6f8f8); p.slab(X + 7, b - 13, W - 16, 8, 1.8, 0xe6ecee); }); if (lv >= 5) px.slab(X + W - 6, b - 32, 4, 4, 1.8, 0xfffdf8, 0xa9b4bc, 0.5); }
-    const dw = ajar ? W * 0.36 : W - 1;
-    px.part(INK, (p) => p.slab(X, top + 5, dw, b - top - 12, 1.2, (a, j) => (lv <= 3 ? (Math.floor((a - X) / 5) % 2 ? (door[1] as Hex) : (door[0] as Hex)) : lv >= 9 && lv < 10 && Math.sin(j / 3 + a / 9) > 0.82 ? (door[2] as Hex) : a < X + 1.6 ? mixHex(door[0] as Hex, 0xffffff, 0.3) : (door[lv >= 6 ? 0 : 1] as Hex)), undefined, 1, true));
-    if (!ajar) { px.slab(X + W - 6, top + 32, 2, 5, 1, lv === 10 ? BRASS : lv <= 3 ? R.woodDark[2] : 0xf0f3f5); px.slab(X + W / 2 - 4, top + 11, 8, 8, 1.6, tag(i), 0xfffaf0, 0.6); figure(px, X + W / 2, top + 12.4, tag(i) === NU); }
-    if (lv >= 6) for (const u of [X + 1, X + W - 3]) px.rect(u, b - 6, 1.6, 5, 0xd5dde4);
-  }
+  for (let i = 0; i < n; i++) stall(px, x + 4 + i * w, w - 4, lv, tag(i), false);
   px.slab(x - 1, top - 1.5, n * w + 6, 3, 1, lv === 10 ? BRASS : lv >= 6 ? 0xd5dde4 : K.lid(side[0] as Hex, top - 1.5), INK_SOFT, 0.5);
+}
+const tagOf = (kind: string, i: number): Hex => (kind.endsWith('nam') ? NAM : kind.endsWith('nu') ? NU : i ? NU : NAM);
+/** Buồng đang mở cửa, đặt đúng chỗ `at` tính từ góc phòng. */
+export function openStall(kind: string, lv: number, i: number): { sprite: Px; x: number; y: number } {
+  const { wide } = toiletPlan(kind), x = 31 + i * wide, y = stallLook(lv).top, px = finePx(wide + 6, FL + 12 - y);
+  px.at(-x, -y, () => stall(px, x + 4, wide - 4, lv, tagOf(kind, i), true));
+  return { sprite: crisp(px, { outline: false, corner: false }), x, y };
 }
 /** Hình người trên biển: áo vuông hoặc váy xòe. */
 function figure(px: Px, cx: number, y: number, nu: boolean): void { px.slab(cx - 1, y, 2, 1.8, 0.9, 0xfffaf0); if (nu) px.poly([[cx - 0.4, y + 2], [cx + 0.6, y + 2], [cx + 2.4, y + 5], [cx - 2.2, y + 5]], 0xfffaf0); else px.rect(cx - 1.4, y + 2, 3, 3, 0xfffaf0); }
@@ -54,9 +66,9 @@ export const toilet: Interior = (px, w, lv, art, look) => {
   if (lv >= 2) { px.poly([[34, FL + 17], [w - 34, FL + 17], [w - 32, FL + 20], [32, FL + 20]], lv >= 8 ? 0xb9c4cb : 0x8a847a, INK_SOFT); for (let x = 36; x < w - 36; x += 4) px.rect(x, FL + 18, 1.6, 1.6, 0x5c564e); }
   if (lv === 1) F.bareBulb(px, 196, 12); else if (lv <= 5) { F.tubeLight(px, 176, 7, 34); if (lv >= 5) F.tubeLight(px, 60, 7, 34); } else F.ceiling(px, w, lv >= 9 ? 0xffedb8 : null);
   bareWall(px);
-  const wide = staff ? 44 : 36, n = kind === 'nam' ? 2 : staff ? 2 : 3;
-  stalls(px, 31, n, wide, lv, (i) => (kind === 'chung' ? (i ? NU : NAM) : tone));
-  const after = 31 + n * wide + 8, wash = kind === 'nam' ? 164 : after + 4, W = w - 34 - wash;
+  const { wide, stalls: n, wash } = toiletPlan(look);
+  stalls(px, 31, n, wide, lv, (i) => tagOf(look, i));
+  const after = 31 + n * wide + 8, W = w - 34 - wash;
   if (kind === 'nam') urinals(px, after - 1, staff ? 2 : 3, (158 - after) / (staff ? 2 : 3), lv);
   const taps = kind === 'nam' || staff ? 2 : 3; sinks(px, wash, W, taps, lv, art);
   // Gương: gương nhỏ, gương dài có kệ, gương viền nhôm, gương viền sáng mảnh.

@@ -1,3 +1,4 @@
+import { warmTie } from './relations';
 import { rivalOn } from './localSchools';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { countsAs } from '../data/rooms';
@@ -35,6 +36,6 @@ export function playMatch(state: SchoolState, kind: MatchKind): SchoolState {
     ...state, deeds: kind === 'bong_ro' || (kind === 'chuong_vang' && !won) ? state.deeds : didDeed(state, kind),
     matches: [{ date: state.date, kind, won, rival: rivalOn(state.place, state.date) }, ...state.matches].slice(0, 60),
     happiness: clamp(state.happiness + (won ? F.winJoy : F.loseJoy), 0, 100), reputation: withReputation(state, reputationChange(won ? F.winFame : F.loseFame)),
-    students: state.students.map((s) => (s.classId ? { ...s, friends: s.friends.map((f) => (f.affinity > 4 ? { ...f, affinity: Math.min(100, f.affinity + F.bond) } : f)) } : s)),
+    students: state.students.map((s) => (s.classId ? { ...s, friends: s.friends.map((f) => warmTie(s.id, f, F.bond)) } : s)),
   };
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CONFLICT_AFFINITY, classmates } from '../engine/classLife';
+import { classmates } from '../engine/classLife';
 import { formatMark, standingOf } from '../engine/grades';
 import { ROMANCE_STAGES, TIERS, affinityBetween, friendGroups, romanceOf, tierOf } from '../engine/relations';
 import { game } from '../state/store';
@@ -22,8 +22,9 @@ export function RelationMap({ school, classId }: { school: SchoolState; classId:
     if (known) ties.push({ a, b, affinity, love: r && (r.a === b.id || r.b === b.id) ? r.stage : 0 });
   }));
   // Không chọn ai thì chỉ vẽ những sợi đáng chú ý, cho khỏi rối.
-  const shown = ties.filter((t) => (picked ? t.a.id === picked || t.b.id === picked : t.love > 0 || t.affinity <= CONFLICT_AFFINITY || t.affinity >= 40));
+  const shown = ties.filter((t) => (picked ? t.a.id === picked || t.b.id === picked : t.love > 0 || t.affinity < 11 || t.affinity >= 40));
   const me = mates.find((s) => s.id === picked), mine = me ? ties.filter((t) => t.a.id === me.id || t.b.id === me.id).sort((x, y) => y.affinity - x.affinity) : [];
+  const sour = ties.filter((t) => t.affinity < 11).sort((x, y) => x.affinity - y.affinity);
   const love = school.romances.filter((r) => mates.some((s) => s.id === r.a));
   const name = (id: string) => mates.find((s) => s.id === id)?.fullName ?? '';
   return (
@@ -54,6 +55,11 @@ export function RelationMap({ school, classId }: { school: SchoolState; classId:
               <h3>Hội bạn thân</h3>
               {groups.length === 0 ? <p>Chưa có hội nào.</p>
                 : <ul className="relation-groups">{groups.map((g) => <li key={g.id}><b>{g.name}</b><span>{g.members.map(given).join(', ')}</span></li>)}</ul>}
+            </section>
+            <section>
+              <h3>Đang có chuyện</h3>
+              {sour.length === 0 ? <p>Lớp đang yên ấm.</p>
+                : <ul className="relation-list">{sour.map((t) => <li key={t.a.id + t.b.id}><span>{t.a.fullName} và {t.b.fullName}</span><b style={{ color: tierOf(t.affinity).color }}>{tierOf(t.affinity).label}</b></li>)}</ul>}
             </section>
             <section>
               <h3>Tình cảm học đường</h3>

@@ -2,7 +2,7 @@ import { MOMENTS, type MomentId, type PropId } from './moments';
 /** Việc đang làm của học sinh và thầy cô ngoài giờ học. */
 export type TaskId = MomentId | CoreTask;
 export type CoreTask =
-  | 'lau_bang' | 'quet_lop' | 'do_rac' | 'ke_ban' | 'bang_tin' | 'rua_tay' | 'xep_hang' | 'ngoi_quan' | 'the_duc_giua_gio' | 'chay_muon'
+  | 'lau_bang' | 'quet_lop' | 'do_rac' | 'ke_ban' | 'bang_tin' | 'rua_tay' | 'ngoi_quan' | 'the_duc_giua_gio' | 'chay_muon'
   | 'cham_bai' | 'soan_bai' | 'uong_tra' | 'di_kiem_tra' | 'coi_thi' | 'truc_cong' | 'xung_kich' | 'nhac_nho' | 'tiep_phu_huynh' | 'thi_nghiem' | 'khoi_dong' | 'bam_gio' | 'nhay_xa' | 'gian_co' | 'di_deu' | 'bang_bo'
   /** Bên các món cảnh trí. */
   | 'cho_ca' | 'doc_sach' | 'tuoi_cay' | 'uong_nuoc' | 'lat_so' | 'ngam_bang' | 'xem_so_do' | 'gian_hoa' | 'quan_ngoai' | 'xem_tuong';
@@ -47,10 +47,6 @@ export const CORE_TASKS: Readonly<Record<CoreTask, TaskDef>> = {
     ['Ê, đừng có té nước, ướt hết áo tớ rồi!', 'Tớ có té đâu, tại vòi nó phun đấy chứ.'],
     ['Mát quá! Rửa luôn cái mặt cho tỉnh.'], ['Mực dính tay rửa mãi không ra.', 'Lấy xà phòng ấy, chà hai lần là hết.'],
     ['Khóa vòi lại đi cậu, phí nước.', 'Ừ nhỉ, tớ quên mất.'],
-  ] },
-  xep_hang: { lines: [
-    ['Còn bánh mì trứng không cô ơi?'], ['Bạn ơi, xếp hàng đi chứ, tớ đứng đây từ nãy.', 'À ừ, xin lỗi, tớ tưởng cậu đợi bạn.'],
-    ['Cậu mua hộ tớ hộp sữa luôn nhé.', 'Đưa tiền đây, lần trước còn chưa trả tớ đâu.'], ['Hàng dài thế này thì trống vào mất.', 'Yên tâm, cô bán nhanh lắm.'],
   ] },
   ngoi_quan: { tool: 'ghe_nhua', lines: [['Ngồi đây có gió, mát hơn căng tin.'], ['Trà đá ngọt thế này mới đúng vị.'], ['Ăn từ từ thôi, còn lâu mới vào học mà.']] },
   the_duc_giua_gio: { lines: [

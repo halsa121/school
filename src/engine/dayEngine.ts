@@ -24,7 +24,7 @@ import { alumniGifts } from './alumniNet';
 import { receiveInspection } from './inspection';
 import { receiveVisit } from './outreach';
 import { snackRound } from './snacks';
-import { CONFLICT_AFFINITY, activeSpeech, averageAffinity, classJoy, clubMembers, groupByClass, inConflict, officerPower, ruleTotal, seatMap, slipOf } from './classLife';
+import { activeSpeech, averageAffinity, classJoy, clubMembers, groupByClass, inConflict, officerPower, ruleTotal, seatMap, slipOf } from './classLife';
 import { sightJoy, sightUpkeep } from './sights';
 import { coolingCost, hardshipAid, monthlyMaintenanceCost, monthlyOperatingCost, monthlyTuitionIncome, teachersPay } from './economy';
 import { enqueueEvent, postConfession, postNotice, rollRandomEvent, toiletShortage, triggerDueEvents } from './eventsEngine';
@@ -47,7 +47,8 @@ import { expectedSalary } from './recruitment';
 import { admitMembers, bigCleaning, branchMeeting, labourDay, labourSaving, morningPatrol, unionPlan, youthMonth } from './union';
 import { careerLift, postsJoy, postsPay, upkeepDiscount } from './posts';
 import { publishRanking } from './region';
-import { fondnessTarget, settleRomances } from './relations';
+import { needsJoy } from './needs';
+import { fondnessTarget, settleRomances, warmTie, coolTie } from './relations';
 import { policyMood, policyTotal } from './policies';
 import { newRng } from './rng';
 import { pruneWeeks, weeklyPeriods } from './scheduler';
@@ -112,11 +113,11 @@ function settleStudents(state: SchoolState, kind: DayKind): Student[] {
     const absent = kind !== 'ceremony' && isAbsent(state, s);
     const slip = absent || kind === 'ceremony' ? null : slipOf(state, s);
     const conduct = clamp(toward(s.conduct, conductTarget(state, s, mine.conduct, clubConduct) - (conflict ? 7 : 0), GAME_CONFIG.conduct.drift) - (slip ? 0.8 * (1 - mine.calm * 0.4) : 0), 0, 100);
-    // Tình bạn lớn dần theo những ngày học chung; hai em đang giận nhau thì không tự hết.
+    // Tình bạn lớn dần theo những ngày học chung, tùy hai em hợp nhau tới đâu; cũng có hôm cãi nhau, có đôi cứ xa dần.
     const { daily, desk: atDesk, partner: together, start } = GAME_CONFIG.relations, desk = pairs.indexOf(s.id), partner = desk < 0 ? undefined : pairs[desk ^ 1];
     const known = mateId && !s.friends.some((f) => f.studentId === mateId) ? [...s.friends, { studentId: mateId, affinity: start.min }] : s.friends;
     // Bí thư lớp hay bày việc chung nên cả lớp mau thân nhau hơn.
-    const friends = known.map((f) => (f.affinity <= CONFLICT_AFFINITY || f.affinity >= 100 ? f : { ...f, affinity: Math.min(100, f.affinity + daily * mine.close + (f.studentId === mateId ? atDesk : 0) + (f.studentId === partner ? together : 0)) }));
+    const friends = known.map((f) => coolTie(s.id, warmTie(s.id, f, daily * mine.close + (f.studentId === mateId ? atDesk : 0) + (f.studentId === partner ? together : 0)), state.date));
     // Đôi bạn cùng tiến kéo môn yếu nhất của em học yếu; nhóm văn nghệ nhích nhóm Sáng tạo.
     const weakest = desk % 2 === 1 ? s.mastery.indexOf(Math.min(...s.mastery)) : -1, creative = art.get(s.id) ?? NONE;
     const mastery = weakest < 0 && creative.length === 0 ? s.mastery : s.mastery.map((m, i) => (i === weakest && m < 7 ? m + D.clubLift : creative.includes(i) && m < 8 ? m + D.clubLift * 0.4 : m));
@@ -148,7 +149,7 @@ export function happinessTarget(state: SchoolState): number {
     + mean(state.teachers.map((t) => t.stats.haiLong)) * H.teachers + averageAffinity(state.students) * H.friends
     + (isExamDay(state.date) ? H.exam * (societyOn(state, 'sach') ? CLB.examCalm : 1) : 0) + (isHot(weatherToday(state)) ? H.hot * lowRooms : 0)
     + ruleTotal(state, 'happiness') + policyMood(state) + (activeSpeech(state) === 'phong_trao' ? 3 : 0) + (state.clubs.includes('van_nghe') ? 1.5 : 0) + (state.clubs.includes('the_thao') ? 1 : 0)
-    + workersJoy(state) + postsJoy(state) + sightJoy(state) + societyJoy(state) + campusJoy(state);
+    + workersJoy(state) + postsJoy(state) + sightJoy(state) + societyJoy(state) + campusJoy(state) + needsJoy(state);
 }
 
 function settleTeachers(state: SchoolState, kind: DayKind): Teacher[] {
