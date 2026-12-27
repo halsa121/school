@@ -959,7 +959,7 @@ export interface SchoolCounters {
 /** Tổ hợp môn của một lớp, từ Cấp 7. */
 export type ComboId = 'tu_nhien' | 'xa_hoi' | 'sang_tao';
 /** Chức vụ do Hiệu trưởng bổ nhiệm. */
-export type PostId = 'quan_nhiem' | 'hieu_pho_cm' | 'hieu_pho_pt' | 'doan' | 'to_toan_tin' | 'to_van_xh' | 'to_khtn' | 'to_nn_tc';
+export type PostId = 'quan_nhiem' | 'hieu_pho_ph' | 'hieu_pho_cm' | 'hieu_pho_pt' | 'doan' | 'to_toan_tin' | 'to_van_xh' | 'to_khtn' | 'to_nn_tc';
 /** Một dòng trong Bảng xếp hạng Giáo dục khu vực. */
 /** Loại hình trường THPT: Chuyên, công lập tốp đầu, công lập đại trà, tư thục. */
 export type SchoolKind = 'chuyen' | 'top' | 'cong_lap' | 'tu_thuc';

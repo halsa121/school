@@ -1169,3 +1169,15 @@ body:has(.countdown) .toasts { top: 102px; }
 .learners.grants li { grid-template-columns: auto minmax(0, 1fr) auto; }
 .strain-list { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
 .strain-list li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; }
+/* Hàng thẻ cuộn ngang nên chừa chỗ cho dấu nhắc nhô lên khỏi nút. */
+.window-body > .subtabs { padding-top: 10px; margin-top: -10px; }
+.summit-body h3 { margin-top: 16px; }
+.summit-body .subtabs + h3, .summit-body section > h3:first-child { margin-top: 0; }
+.summit-body .facts, .summit-body .plots, .summit-body .button-row { margin-top: 6px; }
+/* Danh sách tên và nút của các thẻ Giai đoạn IV: tên giữ một cột, nút giữ một cột. */
+.branch-list li { grid-template-columns: minmax(0, 1fr) auto; }
+.branch-list li > div:first-child { grid-column: 1; }
+.plots .choice[aria-pressed='true'] { border-image: var(--fr-card-on); }
+.plots .choice b { font-size: 16px; }
+.plots .choice small { color: var(--ink-soft); font-size: 13px; line-height: 1.4; }
+@media (min-width: 900px) { .branch-list { grid-template-columns: 1fr 1fr; column-gap: 18px; } }

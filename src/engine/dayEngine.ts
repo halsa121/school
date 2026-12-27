@@ -1,3 +1,5 @@
+import { branchCosts } from './branch';
+import { branchConduct } from './branchCore';
 import { summitJoy, summitMorning } from './summit';
 import { campusJoy, campusLevel } from './campusCore';
 import { campusCosts, campusIncome, campusMorning, campusNight, campusRush } from './campusLife';
@@ -84,7 +86,7 @@ const isLearningDay = (kind: DayKind) => kind === 'school' || kind === 'half' ||
 export function conductTarget(state: SchoolState, student: Student, classBonus: number, clubConduct = societyConduct(state)): number {
   const C = GAME_CONFIG.conduct;
   const own = sumEffect(student.traits, 'conductDaily', (e) => e.value) * 20;
-  return C.base + (hashId(student.id, 17) * 2 - 1) * C.spread + C.order[student.nature.order] + own + classBonus + state.level * 0.25 + (student.fondness - 50) * 0.06 + (state.clubs.includes('the_thao') ? 1.5 : 0) + clubConduct + (student.unionSince ? GAME_CONFIG.union.memberConduct : 0) + lodgerConduct(state, student);
+  return C.base + branchConduct(state, student.classId) + (hashId(student.id, 17) * 2 - 1) * C.spread + C.order[student.nature.order] + own + classBonus + state.level * 0.25 + (student.fondness - 50) * 0.06 + (state.clubs.includes('the_thao') ? 1.5 : 0) + clubConduct + (student.unionSince ? GAME_CONFIG.union.memberConduct : 0) + lodgerConduct(state, student);
 }
 function classConduct(state: SchoolState, classId: ClassId, mates: readonly Student[]): number {
   const C = GAME_CONFIG.conduct;
@@ -333,13 +335,15 @@ function openDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed:
     next = societyMonth(next);
     const campus = campusCosts(next, kind);
     next = campus.state;
+    const branch = branchCosts(next, kind === 'summer');
+    next = branch.state;
     const cooling = coolingCost(next.rooms, Number(month));
     if (cooling > 0) next = spend(next, 'bao_tri', `Tiền điện điều hòa tháng ${Number(month)}`, cooling);
     const operating = (GAME_CONFIG.tuitionMonths as readonly number[]).includes(Number(month)) ? monthlyOperatingCost(next.students, next.level) : 0;
     if (operating > 0) next = spend(next, 'bao_tri', `Vận hành tháng ${Number(month)}`, operating);
     const tea = next.rules.includes('phu_cap_gv') ? next.teachers.length * GAME_CONFIG.rules.teacherAllowance : 0;
     if (tea > 0) next = spend(next, 'luong', 'Phụ cấp chấm bài và trà nước', tea);
-    feed.push({ icon: 'tien', text: `Trả lương và bảo trì: −${formatVND(salaries + crew + duty + upkeep + cooling + operating + tea + campus.total)}`, tone: 'trung_tinh' });
+    feed.push({ icon: 'tien', text: `Trả lương và bảo trì: −${formatVND(salaries + crew + duty + upkeep + cooling + operating + tea + campus.total + branch.total)}`, tone: 'trung_tinh' });
   }
   // Miền Bắc đổi giờ đầu tháng 11 và đầu tháng 4.
   if (changesSeason(next.place) && ['11-01', '04-01'].includes(next.date.slice(5)) && next.students.length > 0) {

@@ -63,13 +63,14 @@ export function sellLand(state: SchoolState, landId: string): ActionResult {
   const land = state.campus.lands.find((l) => l.id === landId);
   if (!land) return fail(state, 'Không tìm thấy mảnh đất.');
   if (land.dorm) return fail(state, 'Mảnh đất này đang có khu Ký túc xá.');
+  if (state.summit.branch?.landId === landId) return fail(state, 'Mảnh đất này đang có Phân hiệu.');
   const back = Math.round((land.price * 0.85) / 1_000_000) * 1_000_000;
   return { state: withCampus(spend(state, 'xay_dung', `Bán lại đất: ${land.name}`, -back), { lands: state.campus.lands.filter((l) => l !== land) }), ok: true, message: `Đã bán lại ${land.name}, thu về ${formatVND(back)}.` };
 }
 /** Dựng khung nhà, cổng và sân của một khu Ký túc xá. */
 export function openSite(state: SchoolState, landId: string): ActionResult {
   const land = state.campus.lands.find((l) => l.id === landId);
-  if (!land || land.dorm) return fail(state, 'Mảnh đất này không còn trống.');
+  if (!land || land.dorm || state.summit.branch?.landId === landId) return fail(state, 'Mảnh đất này không còn trống.');
   const cost = landDef(land.kind).frame;
   if (state.fund < cost) return fail(state, 'Quỹ trường không đủ.');
   const paid = spend(state, 'xay_dung', `Dựng khu Ký túc xá trên ${land.name}`, cost), dorm: DormSite = { openedOn: state.date, rooms: [], baths: {}, halls: {} };

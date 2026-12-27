@@ -15,4 +15,12 @@ export const SUMMIT_CONFIG = {
       fade: 0.085, from: 58, drag: 0.85, mark: 0.011, joy: 7, reportFrom: 58, coachDays: 70, coachFee: 2 * TR, moved: 18,
     },
   },
+  /** Phân hiệu: giá dựng, nâng cấp, xe trung chuyển và cái giá của việc bỏ bê. */
+  branch: {
+    level: 17, frame: 900 * TR, halls: 4, hallCost: 380 * TR, perFloor: 3, wing: { phong_hoc: 210 * TR, chuc_nang: 320 * TR, san_choi: 120 * TR, nha_an: 150 * TR, phong_gv: 110 * TR }, startWing: 2, wingLevel: 8,
+    upkeep: { base: 42 * TR, hall: 7 * TR, wing: 3 * TR, summer: 0.35 }, clubFee: [0, 9 * TR, 20 * TR],
+    shuttle: { price: 780 * TR, monthly: 13 * TR, seats: 29, runs: 2, resale: 0.55, late: 16 },
+    weight: { rooms: 0.45, teachers: 0.3, clubs: 0.25 }, clubLife: [0.2, 0.65, 1], step: 0.35, noHead: 14, headLift: 6,
+    fair: 72, lesson: 0.2, noHeadLesson: 6, noHeadConduct: 6, quiet: 6, quietStrain: -0.7, joy: 5, envyEvery: 45, envyJoy: 1.2, refuse: 0.006,
+  },
 } as const;

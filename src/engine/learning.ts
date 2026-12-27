@@ -14,6 +14,7 @@ import { formatMark, round1, schoolTermAverage, strongSubjects } from './grades'
 import { hashId } from './hash';
 import { eyeOf, noticeMark, setting } from './insight';
 import { inChuyen, inStream } from './elite';
+import { branchClasses, branchLesson, classroomLevel } from './branchCore';
 import { strainDrag, strainMark, streamLesson } from './strain';
 import { sweethearts } from './relations';
 import { newRng, type Rng } from './rng';
@@ -48,7 +49,7 @@ export function isAbsent(state: SchoolState, student: Student): boolean {
   const roll = hashId(student.id + state.date, 91);
   if (roll > 0.12) return false;
   const w = weatherToday(state);
-  const classroom = state.rooms.find((r) => r.classId !== null && r.classId === student.classId)?.level ?? 1;
+  const classroom = classroomLevel(state, student.classId) ?? 1;
   const cupboard = classroom >= 3 ? 0.7 : 1;
   const care = 1 - Math.max(roomEffect(state, 'phong_y_te', E.clinic) / 100, 0) * (0.5 + 0.6 * service(state, 'y_te'));
   const season = coldSick(state, w.temp) * (isCold(w) || w.rain !== null ? GAME_CONFIG.absence.sickSeason : 1);
@@ -185,7 +186,7 @@ export function runPeriod(state: SchoolState, period: number, power: number): Pe
   const rng = newRng(state, 40 + period);
   const byClass = new Map(lessons.map((l) => [l.classId, l])), weather = weatherToday(state);
   const mates = groupByClass(state.students);
-  const rooms = new Map(state.rooms.flatMap((r) => (r.classId ? [[r.classId, r.level] as const] : [])));
+  const rooms = new Map<ClassId, number>([...state.rooms.flatMap((r) => (r.classId ? [[r.classId, r.level] as const] : [])), ...branchClasses(state).map((c) => [c, state.summit.branch?.wings.phong_hoc ?? 1] as const)]);
   const seats = seatMap(state.seating), sweet = sweethearts(state), drilled = ruleTotal(state, 'test') + policyTotal(state, 'test'), lines: [ClassId, BookLine][] = [];
   const people = new Map(state.students.map((s) => [s.id, s]));
   const semester = semesterIndex(state.date), afternoon = period >= 5;
@@ -202,7 +203,7 @@ export function runPeriod(state: SchoolState, period: number, power: number): Pe
     if (index < 0) continue;
     const combo = comboOf(state, classId), level = rooms.get(classId) ?? 1, hot = heat && level < C.from;
     const helpers = list.reduce((sum, s) => sum + sumTraitPercent(s.traits, 'mateLearn'), 0);
-    const extra = schoolwide + (inStream(state, classId, subject.id) ? streamLesson(state, classId) : 0) + functionRoomPercent(state, subject, afternoon) + Math.min(6, helpers) + officerPower(state, classId, 'lop_pho_hoc_tap', list) * 2 + teachingLift(state, subject.group) + (combo && combo.field === subject.field ? GAME_CONFIG.combos.lift : 0) + (state.policies.dien_thoai === 'tra_cuu' && LOOKUP.includes(subject.id) ? 8 : 0);
+    const extra = schoolwide + branchLesson(state, classId) + (inStream(state, classId, subject.id) ? streamLesson(state, classId) : 0) + functionRoomPercent(state, subject, afternoon) + Math.min(6, helpers) + officerPower(state, classId, 'lop_pho_hoc_tap', list) * 2 + teachingLift(state, subject.group) + (combo && combo.field === subject.field ? GAME_CONFIG.combos.lift : 0) + (state.policies.dien_thoai === 'tra_cuu' && LOOKUP.includes(subject.id) ? 8 : 0);
     // Đi ôn đội tuyển thì ghi riêng một nhãn, không tính là vắng.
     const away = new Map(list.flatMap((s) => { const why = excused(state, s.id, period, subject.id); return why && !isAbsent(state, s) ? [[s.id, why] as const] : []; }));
     const present = list.filter((s) => !away.has(s.id) && !isAbsent(state, s)), strict = lesson.teacher ? sumEffect(lesson.teacher.traits, 'marks', (e) => e.value) : 0, calm = officerPower(state, classId, 'lop_truong', list);

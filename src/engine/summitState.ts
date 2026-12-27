@@ -35,7 +35,7 @@ function cleanBranch(raw: unknown, school: Pick<SchoolState, 'campus'>): Branch 
   if (!landId || !school.campus.lands.some((l) => l.id === landId)) return null;
   return {
     landId, openedOn: text(b.openedOn) ?? '', aim: oneOf(b.aim, ['giam_tai', 'mui_nhon', 'lien_cap'] as const, 'giam_tai'), wings: Object.fromEntries(WINGS.map((w) => [w, tenth(obj(b.wings)[w])])) as Branch['wings'],
-    classes: strings(b.classes).filter((c) => /^1[0-2]A\d+$/.test(c)) as Branch['classes'], teachers: strings(b.teachers), shuttles: Math.max(0, Math.round(num(b.shuttles))), clubs: oneOf(b.clubs, [0, 1, 2] as const, 0), balance: num(b.balance, 60), envy: text(b.envy),
+    halls: Math.max(1, Math.min(15, Math.round(num(b.halls, 4)))), classes: strings(b.classes).filter((c) => /^1[0-2]A\d+$/.test(c)) as Branch['classes'], teachers: strings(b.teachers), shuttles: Math.max(0, Math.round(num(b.shuttles))), clubs: oneOf(b.clubs, [0, 1, 2] as const, 0), balance: num(b.balance, 60), cutoff: ((c) => (isNum(c.year) && isNum(c.main) && isNum(c.own) ? { year: c.year, main: c.main, own: c.own } : null))(obj(b.cutoff)), envy: text(b.envy),
   };
 }
 const cleanStars = (v: unknown): JuniorStar[] => whole<JuniorStar>(v, ['name'], ['average']);

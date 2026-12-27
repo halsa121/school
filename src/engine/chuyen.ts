@@ -8,6 +8,7 @@ import { addDays } from '../utils/date';
 import { clamp, formatVND } from '../utils/format';
 import { spend, type ActionResult } from './actions';
 import { addDrive, clubMembers, driveDays, ensureSeating, groupByClass } from './classLife';
+import { branchCalm } from './branchCore';
 import { chuyenClasses, chuyenLack, inChuyen, streamName, streamOf } from './elite';
 import { enqueueEvent, postNotice } from './eventsEngine';
 import { reputationChange, withReputation } from './fame';
@@ -57,6 +58,7 @@ export function strainParts(state: SchoolState, s: Student, classMean: number): 
   if (s.traits.some((t) => ANXIOUS.has(t))) add(P.anxious, 'Hay lo âu, tự ép mình');
   if (driveDays(s, state.date) < 0) add(P.sad, 'Đang có chuyện buồn');
   const joined = societiesOfStudent(state, s.id).length > 0, casual = !joined && state.clubs.some((c) => clubMembers(state, c).some((m) => m.id === s.id));
+  add(branchCalm(state, s.classId), '');
   if (joined) add(P.society, ''); else if (casual) add(P.club, ''); else add(0.8, 'Không tham gia câu lạc bộ nào');
   if (state.afternoonMode === 'tu_do') add(P.rest, '');
   if (s.friends.some((f) => f.affinity >= 60)) add(P.friend, '');

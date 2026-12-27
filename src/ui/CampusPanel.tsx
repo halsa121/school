@@ -7,6 +7,7 @@ import { todayKind } from '../engine/dayEngine';
 import { placeInfo } from '../engine/place';
 import { roleStatus } from '../engine/workers';
 import { drawCampusPreview, faceOf } from '../render/campusRenderer';
+import { BRANCH_AREA } from '../engine/branchScene';
 import { game, useGame, type CampusTab } from '../state/store';
 import type { SchoolState, Student } from '../types';
 import { formatDate, formatMinute } from '../utils/date';
@@ -24,11 +25,12 @@ export function campusBadge(school: SchoolState): boolean {
 /** Nút chuyển khu vực trên màn hình chơi; đồng hồ của cả trường vẫn chạy. */
 export function AreaSwitch({ school, area }: { school: SchoolState; area: string | null }) {
   const sites = sitesOf(school);
-  if (sites.length === 0) return null;
+  if (sites.length === 0 && !school.summit.branch) return null;
   return (
     <div className="area-switch" role="group" aria-label="Chuyển khu vực">
       <button type="button" className="hud-btn" aria-pressed={area === null} onClick={() => game.goArea(null)}>Trường Chính</button>
       {sites.map((s) => <button key={s.land.id} type="button" className="hud-btn" aria-pressed={area === s.land.id} onClick={() => game.goArea(s.land.id)}>{s.name}</button>)}
+      {school.summit.branch && <button type="button" className="hud-btn" aria-pressed={area === BRANCH_AREA} onClick={() => game.goArea(BRANCH_AREA)}>Cơ sở 2</button>}
     </div>
   );
 }
@@ -59,11 +61,11 @@ function LandTab({ school }: { school: SchoolState }) {
         {lands.length === 0 && <p>Chưa có mảnh đất nào.</p>}
         <div className="plots">
           {lands.map((l) => {
-            const def = landDef(l.kind), site = siteById(school, l.id);
+            const def = landDef(l.kind), site = siteById(school, l.id), branch = school.summit.branch?.landId === l.id;
             return (
               <article key={l.id} className="plot is-own">
-                <b>{l.name}</b><span>{def.name}, mua ngày {formatDate(l.boughtOn)}</span><span>{site ? `${site.name}: ${residentsOf(school, l.id).length}/${siteBeds(site.dorm)} giường` : 'Đất trống, có thể giữ lại cho sau này'}</span>
-                {site ? <button type="button" className="btn btn-small btn-primary" onClick={() => game.openCampus('nha', null, l.id)}>Tới {site.name}</button> : (
+                <b>{l.name}</b><span>{def.name}, mua ngày {formatDate(l.boughtOn)}</span><span>{site ? `${site.name}: ${residentsOf(school, l.id).length}/${siteBeds(site.dorm)} giường` : branch ? 'Phân hiệu, Cơ sở 2 của trường' : 'Đất trống, có thể giữ lại cho sau này'}</span>
+                {site ? <button type="button" className="btn btn-small btn-primary" onClick={() => game.openCampus('nha', null, l.id)}>Tới {site.name}</button> : branch ? <button type="button" className="btn btn-small btn-primary" onClick={() => game.openSummit('phan_hieu')}>Quản lý Phân hiệu</button> : (
                   <div className="button-row">
                     <button type="button" className="btn btn-small btn-primary" disabled={school.fund < def.frame} onClick={() => { if (game.run((s) => openSite(s, l.id))) game.openCampus('nha', null, l.id); }}>Dựng khu Ký túc xá · {formatMillions(def.frame)}</button>
                     <button type="button" className="btn btn-small" onClick={() => game.run((s) => sellLand(s, l.id))}>Bán lại · {formatMillions(Math.round(l.price * 0.85))}</button>

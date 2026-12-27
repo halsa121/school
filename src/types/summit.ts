@@ -37,6 +37,8 @@ export interface Branch {
   openedOn: ISODate;
   aim: BranchAim;
   wings: Record<BranchWing, RoomLevel>;
+  /** Số phòng học đã xây. */
+  halls: number;
   /** Các lớp THPT đang học ở đây. */
   classes: ClassId[];
   /** Thầy cô chuyển sang dạy hẳn ở Phân hiệu. */
@@ -47,6 +49,8 @@ export interface Branch {
   clubs: 0 | 1 | 2;
   /** Mức cân bằng với trường chính, 0–100, cập nhật mỗi tuần. */
   balance: number;
+  /** Điểm chuẩn gần nhất: trường chính và Phân hiệu, thang 30. */
+  cutoff: { year: number; main: number; own: number } | null;
   /** Lần gần nhất có chuyện so bì. */
   envy: ISODate | null;
 }

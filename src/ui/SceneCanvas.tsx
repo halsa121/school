@@ -33,6 +33,8 @@ interface Props {
   onPick?: (target: HitTarget) => void;
   /** Đang xem khu Ký túc xá nào; để trống là trường chính. */
   campus?: string | null;
+  /** Dãy nhà nào đang xem khi không ở khu Ký túc xá; đổi thì dựng lại cảnh. */
+  zone?: string;
   label: string;
 }
 
@@ -52,7 +54,7 @@ function drawCurtain(canvas: HTMLCanvasElement, t: number): void {
   ctx.restore();
 }
 
-export function SceneCanvas({ actors, read, speed, onTick, interactive = false, selected = null, placing = null, onPick, campus = null, label }: Props) {
+export function SceneCanvas({ actors, read, speed, onTick, interactive = false, selected = null, placing = null, onPick, campus = null, zone = '', label }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null), skyRef = useRef<HTMLCanvasElement>(null), worldRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<SchoolRenderer | CampusRenderer | null>(null);
@@ -135,7 +137,7 @@ export function SceneCanvas({ actors, read, speed, onTick, interactive = false, 
       canvas.removeEventListener('touchend', noGhostClick);
       rendererRef.current = null;
     };
-  }, [actors, interactive, campus]);
+  }, [actors, interactive, campus, zone]);
 
   useEffect(() => {
     if (rendererRef.current) rendererRef.current.selected = selected;

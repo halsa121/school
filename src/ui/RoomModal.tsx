@@ -1,3 +1,4 @@
+import { branchView, isBranchRoom } from '../engine/branchScene';
 import { admitToDorm, dormKeeper, dormOf } from '../engine/lodging';
 import { HeritageRoom } from './HeritageRoom';
 import { inChuyen, streamName } from '../engine/elite';
@@ -78,7 +79,7 @@ function ClassroomHome({ school, room }: { school: SchoolState; room: Room }) {
       <section className="room-tools">
         {classId && <button type="button" className="btn btn-small" onClick={() => game.openClassBook(classId)}>Xem Sổ đầu bài</button>}
         {classId && <button type="button" className="btn btn-small" aria-pressed={duty} onClick={() => setDuty(!duty)}>Lịch trực nhật</button>}
-        {classes.length > 0 && (
+        {classes.length > 0 && !isBranchRoom(room.id) && (
           <label className="combo-pick">Phòng của lớp
             <select value={classId ?? ''} onChange={(e) => { const next = classes.find((c) => c === e.target.value); if (next) game.run((s) => setRoomClass(s, room.id, next)); }}>
               {!classId && <option value="">Chưa có</option>}
@@ -124,7 +125,7 @@ function DormPanel({ school }: { school: SchoolState }) {
 export function RoomModal() {
   const id = useGame((s) => s.openRoomId);
   const school = useGame((s) => s.school);
-  const room = school?.rooms.find((r) => r.id === id);
+  const room = (school && id && isBranchRoom(id) ? branchView(school) : school)?.rooms.find((r) => r.id === id);
   if (!school || !room) return null;
   return <RoomDetails key={room.id} room={room} school={school} />;
 }
@@ -143,7 +144,7 @@ function RoomDetails({ room, school }: { room: Room; school: SchoolState }) {
       <header className="room-head">
         <h2>{getRoomTitle(room)} <span className="level-tag">Bậc {room.level}/10</span></h2>
         <InfoButton key={tab} page={inClass && tab !== 'lop' ? `lop_${tab}` : roomGuide(room.type)} />
-        <button type="button" className="btn btn-small" onClick={() => game.openUpgrade(room.id)}>Nâng cấp</button>
+        <button type="button" className="btn btn-small" onClick={() => (isBranchRoom(room.id) ? game.openSummit('phan_hieu') : game.openUpgrade(room.id))}>Nâng cấp</button>
       </header>
       {inClass && (
         <div className="segmented subtabs" role="tablist" aria-label={`Lớp ${classId}`}>

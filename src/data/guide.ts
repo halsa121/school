@@ -204,6 +204,12 @@ const pages = {
     ['Cuối học kỳ', `Có báo cáo các em quá sức: kèm riêng và tư vấn 10 tuần, hoặc cho em tự nguyện sang lớp nhẹ hơn cùng khối. Có Phòng Tham vấn Tâm lý thì hồi nhanh gấp đôi.`],
     ['Học bổng Khuyến khích', `Mỗi Lớp Chuyên ${C.summit.chuyen.scholars} em dẫn đầu, môn Chuyên và trung bình chung từ ${C.summit.chuyen.scholarMark}, Hạnh kiểm Tốt. Mỗi suất ${formatMillions(C.summit.chuyen.scholarAmount)}, đổi lại Hạnh phúc, Uy tín và sự hăng hái.`],
     ['Phòng đơn miễn phí', 'Em trong đội tuyển Quốc gia, có giải Quốc gia, Quốc tế được ưu tiên phòng Đặc biệt và miễn phí nội trú.']),
+  summit_phan_hieu: page('Phân hiệu, Cơ sở 2', ['Dựng cơ sở', `Từ Cấp ${C.summit.branch.level}, trên một mảnh đất còn trống, tách khỏi khu Ký túc xá. Có sẵn ${C.summit.branch.halls} phòng học và năm khu ở bậc ${C.summit.branch.startWing}.`],
+    ['Ba hướng', 'Giảm tải: lớp mới tràn sang khi trường chính hết phòng. Chuyên sâu mũi nhọn: Lớp Chuyên, lớp chọn học vào hơn, bớt áp lực. Dành cho THCS, Tiểu học: chỉ nhận các em nhỏ.'],
+    ['Phó Hiệu trưởng phụ trách', 'Bổ nhiệm trong Nhân sự, thẻ Chức vụ. Để trống thì nề nếp và chất lượng ở Phân hiệu tụt hẳn. Người đó vắng thì người dạy thay nắm việc.'],
+    ['Thầy cô', 'Người chuyển hẳn sang chỉ dạy ở Phân hiệu. Môn nào chưa có ai chuyển thì thầy cô trường chính đi lại dạy.'],
+    ['Xe trung chuyển', `Chỉ cần khi Phân hiệu ở đất xa: chở thầy cô dạy hai nơi và học sinh ở Ký túc xá khu khác. Mỗi xe ${C.summit.branch.shuttle.seats} chỗ, chạy ${C.summit.branch.shuttle.runs} chuyến mỗi sáng. Thiếu chỗ thì vào lớp trễ, học hụt.`],
+    ['Cân bằng', `So phòng ốc, tay nghề thầy cô và phong trào câu lạc bộ với trường chính. Dưới ${C.summit.branch.fair} điểm thì học sinh so bì, kém vui, điểm chuẩn riêng của Phân hiệu tụt.`]),
   mo_giao_vien: page('Mời giáo viên', ['Số người', `Mời ${C.teachersToRecruit.min} đến ${C.teachersToRecruit.max} người, rồi chọn một người làm chủ nhiệm lớp 10A1.`], ['Bảy tổ bộ môn', SUBJECT_GROUPS.map((g) => g.name).join(', ')], ['Dạy kèm', 'Toán và Khoa học tự nhiên, Ngữ văn và Khoa học xã hội dạy kèm được cho nhau, chỉ kém một chút. Năm người là đủ dạy hết các môn.'], ['Dạy thay', 'Tổ nào không có ai thì người tổ khác dạy thay, học sinh tiến bộ chậm hẳn.']),
   mo_du_toan: page('Dự toán', ['Năm đầu', `Học phí thu 9 tháng, lương và bảo trì trả 12 tháng. Trường bắt đầu với ${formatMillions(C.startingFund)}.`], ['Nếu bị hụt', 'Quay lại nhận thêm học sinh hoặc mời người lương thấp hơn.']),
 } satisfies Record<string, GuidePage>;
@@ -211,4 +217,4 @@ const pages = {
 export type GuideId = keyof typeof pages;
 export const GUIDE: Readonly<Record<GuideId, GuidePage>> = pages;
 /** Mục lục trong trang hướng dẫn chung trên màn hình chơi. */
-export const GUIDE_INDEX: readonly GuideId[] = ['xay_dung', 'ky_tuc', 'summit_chuyen', 'quan_ly', 'nhan_su', 'chuc_vu', 'nhan_vien', 'tuyen_sinh', 'nang_cap', 'cong_truong', 'thoi_khoa_bieu', 'thi_cuoi_ky', 'hoc_ba', 'tai_chinh', 'tu_cup', 'ngay_nghi', 'lich', 'hien_tuong', 'sinh_hoat', 'lop_cho_ngoi', 'lop_can_su', 'lop_quan_he', 'lop_so_dau_bai', 'lop_cau_lac_bo', 'lop_thi_dua', 'lop_doan', 'lop_phu_huynh', 'lop_noi_quy', 'lop_nhom'];
+export const GUIDE_INDEX: readonly GuideId[] = ['xay_dung', 'ky_tuc', 'summit_chuyen', 'summit_phan_hieu', 'quan_ly', 'nhan_su', 'chuc_vu', 'nhan_vien', 'tuyen_sinh', 'nang_cap', 'cong_truong', 'thoi_khoa_bieu', 'thi_cuoi_ky', 'hoc_ba', 'tai_chinh', 'tu_cup', 'ngay_nghi', 'lich', 'hien_tuong', 'sinh_hoat', 'lop_cho_ngoi', 'lop_can_su', 'lop_quan_he', 'lop_so_dau_bai', 'lop_cau_lac_bo', 'lop_thi_dua', 'lop_doan', 'lop_phu_huynh', 'lop_noi_quy', 'lop_nhom'];

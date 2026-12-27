@@ -5,6 +5,7 @@ import type { ClassId, FeedItem, Room, SchoolState } from '../types';
 import { diffDays } from '../utils/date';
 import { clamp } from '../utils/format';
 import { activeClassIds } from './scheduler';
+import { branchHalls } from './branchCore';
 
 const S = GAME_CONFIG.summer;
 export const classrooms = (state: Pick<SchoolState, 'rooms'>): Room[] => state.rooms.filter((r) => r.type === 'phong_hoc');
@@ -12,21 +13,21 @@ export const classrooms = (state: Pick<SchoolState, 'rooms'>): Room[] => state.r
 export const continuingClasses = (state: Pick<SchoolState, 'students'>): ClassId[] => activeClassIds(state).filter((c) => !c.startsWith('12'));
 
 /** Phòng học cần có trước năm học mới: mỗi lớp cũ một phòng, thêm ít nhất một phòng cho khối 10 mới. */
-export function roomNeed(state: Pick<SchoolState, 'students' | 'rooms'>): { need: number; have: number; missing: number } {
-  const need = continuingClasses(state).length + 1, have = classrooms(state).length;
+export function roomNeed(state: Pick<SchoolState, 'students' | 'rooms' | 'summit'>): { need: number; have: number; missing: number } {
+  const need = continuingClasses(state).length + 1, have = classrooms(state).length + branchHalls(state);
   return { need, have, missing: Math.max(0, need - have) };
 }
 
 /** Số lớp 10 mở được và số chỗ tuyển được trong mùa hè này. */
-export function admissionCapacity(state: Pick<SchoolState, 'students' | 'rooms' | 'level'>): { classes: number; seats: number } {
+export function admissionCapacity(state: Pick<SchoolState, 'students' | 'rooms' | 'level' | 'summit'>): { classes: number; seats: number } {
   const { maxClassesPerGrade, maxStudentsPerClass } = getSchoolLevel(state.level).caps;
-  const classes = clamp(classrooms(state).length - continuingClasses(state).length, 0, maxClassesPerGrade);
+  const classes = clamp(classrooms(state).length + branchHalls(state) - continuingClasses(state).length, 0, maxClassesPerGrade);
   return { classes, seats: classes * maxStudentsPerClass };
 }
 
 const day = (date: string) => date.slice(5);
 /** Từ 01/06 đến 04/08 mà còn thiếu phòng: số ngày còn lại tới hạn 05/08; ngoài khoảng đó là `null`. */
-export function deadlineCountdown(state: Pick<SchoolState, 'students' | 'rooms' | 'date' | 'admission'>): { days: number; missing: number } | null {
+export function deadlineCountdown(state: Pick<SchoolState, 'students' | 'rooms' | 'date' | 'admission' | 'summit'>): { days: number; missing: number } | null {
   if (day(state.date) < S.warnFrom || day(state.date) >= S.deadline) return null;
   const { missing } = roomNeed(state);
   return missing > 0 ? { days: diffDays(state.date, `${state.date.slice(0, 4)}-${S.deadline}`), missing } : null;

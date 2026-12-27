@@ -8,6 +8,7 @@ import { DISCIPLINE_FOLLOW_UPS } from '../data/discipline';
 import { STAFF_FOLLOW_UPS } from '../data/eventsStaff';
 import { SUMMIT_EVENTS } from '../data/eventsSummit';
 import { ACT_TEXT } from '../data/summit';
+import { classroomLevel } from './branchCore';
 import { summitAct } from './summit';
 import { MAX_ROOM_LEVEL, ROOM_DEFS, countsAs, scaled } from '../data/rooms';
 import { fillText, politeName } from '../utils/names';
@@ -64,7 +65,7 @@ function studentMatches(student: Student, test: StudentTest): boolean {
 function castEvent(state: SchoolState, event: GameEvent, rng: Rng): ActiveEvent | null {
   const { requiresStudent: rs, requiresTeacher: rt, pair, classroomBelow } = event.trigger;
   const enrolled = state.students.filter((s) => s.classId !== null), people = new Map(enrolled.map((s) => [s.id, s]));
-  const lowRoom = (s: Student) => classroomBelow === undefined || (state.rooms.find((r) => r.classId === s.classId)?.level ?? 99) < classroomBelow;
+  const lowRoom = (s: Student) => classroomBelow === undefined || (classroomLevel(state, s.classId) ?? 99) < classroomBelow;
   const students = enrolled.filter((s) => (!rs || studentMatches(s, rs)) && lowRoom(s));
   const teachers = state.teachers.filter((t) => !t.suspended && !t.contract.coverFor && (!rt || compare(t.stats[rt.stat], rt.op, rt.value)));
   if ((event.involves.students > 0 || rs) && students.length === 0) return null;

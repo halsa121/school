@@ -37,6 +37,7 @@ import { formatSignedVND, formatVND, shortMoney } from '../utils/format';
 import { Icon, Modal, Portrait } from './common';
 import { InfoButton } from './Info';
 import { AdmissionPanel } from './AdmissionPanel';
+import { BRANCH_AREA, branchView, mainView } from '../engine/branchScene';
 import { AreaSwitch, CampusPanel, campusBadge } from './CampusPanel';
 import { ClassPanel } from './ClassPanel';
 import { BookPanel } from './HocBa';
@@ -280,7 +281,7 @@ function useLeaving(ref: { readonly current: HTMLElement | null }, open: boolean
   }, [open, ref]);
 }
 
-const SUMMIT_GUIDE: Record<SummitTab, GuideId> = { chuyen: 'summit_chuyen', phan_hieu: 'summit_chuyen', ban_sac: 'summit_chuyen', lien_cap: 'summit_chuyen', hop_tac: 'summit_chuyen', di_san: 'summit_chuyen' };
+const SUMMIT_GUIDE: Record<SummitTab, GuideId> = { chuyen: 'summit_chuyen', phan_hieu: 'summit_phan_hieu', ban_sac: 'summit_chuyen', lien_cap: 'summit_chuyen', hop_tac: 'summit_chuyen', di_san: 'summit_chuyen' };
 function PanelWindow({ school }: { school: SchoolState }) {
   const summitTab = useGame((s) => s.summitTab), panel = useGame((s) => s.panel), classTab = useGame((s) => s.classTab), staffTab = useGame((s) => s.staffTab);
   const ref = useRef<HTMLElement>(null), grouped = inSchool(panel), opened = panel !== null;
@@ -465,8 +466,8 @@ function useShortcuts(): void {
 }
 
 const readLive = () => {
-  const { school, minute } = getStore();
-  return school ? { state: school, minute } : null;
+  const { school, minute, areaId } = getStore();
+  return school ? { state: areaId === BRANCH_AREA && school.summit.branch ? branchView(school) : mainView(school), minute } : null;
 };
 const liveSpeed = () => (game.isHeld() ? 0 : game.pace());
 
@@ -478,7 +479,7 @@ export function SchoolScreen({ school }: { school: SchoolState }) {
   const placing = useGame((s) => s.placing);
   const showReport = useGame((s) => s.showReport);
   const areaId = useGame((s) => s.areaId), cellKey = useGame((s) => s.cellKey);
-  const area = areaId !== null && siteById(school, areaId) ? areaId : null;
+  const area = areaId !== null && siteById(school, areaId) ? areaId : null, away = areaId === BRANCH_AREA && school.summit.branch !== null;
   useShortcuts();
   const blocked = blockReason(school), countdown = deadlineCountdown(school);
   useEffect(() => { if (blocked === 'admission') game.openPanel('tuyen_sinh'); }, [blocked]);
@@ -491,14 +492,15 @@ export function SchoolScreen({ school }: { school: SchoolState }) {
     else if (target.type === 'room') game.openRoom(target.id);
     else if (target.type === 'sight') game.openSight(target.id);
     else if (target.type === 'stall') game.openDialogue({ kind: 'hang_quan', vendorId: target.id });
+    else if (away) game.openSummit('phan_hieu');
     else if (placing) game.build(placing, target.id);
     else game.selectSlot(target.id);
   };
   return (
     <main className="school">
-      <SceneCanvas interactive campus={area} actors={actorSystem} read={readLive} speed={liveSpeed} onTick={game.tick} selected={selected} placing={placing} onPick={onPick} label={`Khuôn viên ${school.name}, ${school.rooms.map(getRoomTitle).join(', ')}`} />
+      <SceneCanvas interactive campus={area} zone={away ? BRANCH_AREA : ''} actors={actorSystem} read={readLive} speed={liveSpeed} onTick={game.tick} selected={selected} placing={placing} onPick={onPick} label={`Khuôn viên ${school.name}, ${school.rooms.map(getRoomTitle).join(', ')}`} />
       <Hud school={school} />
-      <AreaSwitch school={school} area={area} />
+      <AreaSwitch school={school} area={away ? BRANCH_AREA : area} />
       {placing && <div className="hud-box placing-bar"><span>Đặt <b>{ROOM_DEFS[placing].name}</b></span><button type="button" className="hud-btn" onClick={game.cancelPlacing}>Hủy đặt</button></div>}
       {school.fund < 0 && <button type="button" className="alert-bar" onClick={() => game.openPanel('tai_chinh')}>Quỹ âm {Math.max(1, school.counters.consecutiveNegativeDays)}/{GAME_CONFIG.bankruptcyDays} ngày. Trường có thể phải đóng cửa.</button>}
       {blocked === 'admission' && <div className="alert-bar">Ngày cuối hè: hãy chốt danh sách lớp 10 trước khi vào năm học mới.</div>}

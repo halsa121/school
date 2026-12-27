@@ -1,4 +1,5 @@
 import type { FeedItem, SchoolState, SummitAct } from '../types';
+import { branchJoy, branchWeek } from './branch';
 import { chuyenJoy, chuyenReport, chuyenWeek, settleAll } from './chuyen';
 import { calendarOf, dayKindFor, weekdayIndex } from './timetable';
 
@@ -14,12 +15,13 @@ export function summitMorning(state: SchoolState): Out {
   let next = state;
   const run = (out: Out): void => { next = out.state; feed.push(...out.feed); };
   if (weekdayIndex(state.date) === 0) next = chuyenWeek(next, resting(state));
+  if (weekdayIndex(state.date) === 0 && !resting(state)) run(branchWeek(next));
   if (day === '12-29') run(chuyenReport(next, 1));
   if (day === '05-31') run(chuyenReport(next, 2));
   return { state: next, feed };
 }
 /** Cộng, trừ vào mức Hạnh phúc trường hướng tới. */
-export const summitJoy = (state: SchoolState): number => (state.level < SUMMIT_LEVEL ? 0 : chuyenJoy(state));
+export const summitJoy = (state: SchoolState): number => (state.level < SUMMIT_LEVEL ? 0 : chuyenJoy(state) + branchJoy(state));
 
 /** Những lựa chọn trong hộp thoại Giai đoạn IV. */
 export function summitAct(state: SchoolState, act: SummitAct): SchoolState {
