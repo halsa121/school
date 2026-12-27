@@ -6,6 +6,7 @@ import { diffDays } from '../utils/date';
 import { clamp } from '../utils/format';
 import { activeClassIds } from './scheduler';
 import { branchHalls } from './branchCore';
+import { heldTens } from './verdict';
 
 const S = GAME_CONFIG.summer;
 export const classrooms = (state: Pick<SchoolState, 'rooms'>): Room[] => state.rooms.filter((r) => r.type === 'phong_hoc');
@@ -22,7 +23,8 @@ export function roomNeed(state: Pick<SchoolState, 'students' | 'rooms' | 'summit
 export function admissionCapacity(state: Pick<SchoolState, 'students' | 'rooms' | 'level' | 'summit'>): { classes: number; seats: number } {
   const { maxClassesPerGrade, maxStudentsPerClass } = getSchoolLevel(state.level).caps;
   const classes = clamp(classrooms(state).length + branchHalls(state) - continuingClasses(state).length, 0, maxClassesPerGrade);
-  return { classes, seats: classes * maxStudentsPerClass };
+  // Em ở lại lớp 10 cũng cần chỗ ngồi trong các lớp mới.
+  return { classes, seats: Math.max(0, classes * maxStudentsPerClass - (classes > 0 ? heldTens(state) : 0)) };
 }
 
 const day = (date: string) => date.slice(5);

@@ -18,6 +18,8 @@ import { bonusOf, totalWith } from '../engine/advantage';
 import { homeText } from '../engine/lodging';
 import { Modal, Portrait, TraitTag } from './common';
 import { InfoButton } from './Info';
+import { lastRecord, verdictLine } from '../engine/verdict';
+import { SummerDesk, WatchList, warningOf } from './RetakeDesk';
 
 const lastWord = (name: string) => name.split(' ').slice(-1)[0] ?? name;
 const genderLabel = { nam: 'Nam', nu: 'Nữ' } as const;
@@ -89,6 +91,8 @@ export function BookPanel({ school }: { school: SchoolState }) {
           ))}
         </div>
       )}
+      {!wide && <SummerDesk school={school} />}
+      {!wide && <WatchList school={school} />}
       <section>
         <h2>{wide ? `Tìm thấy ${found.length} học sinh${former.length ? `, ${former.length} cựu học sinh` : ''}` : `Lớp ${classId ?? ''}`}</h2>
         {!wide && homeroom && <p className="muted">Chủ nhiệm {homeroom.fullName}, sĩ số {found.length}</p>}
@@ -102,7 +106,7 @@ export function BookPanel({ school }: { school: SchoolState }) {
                   const now = standingOf(s);
                   return (
                     <tr key={s.id} onClick={() => game.openBook(s.id)}>
-                      <td><button type="button" className="row-name" onClick={(e) => { e.stopPropagation(); game.openBook(s.id); }}><Portrait look={s.appearance} scale={1} crop="head" />{s.fullName}</button></td>
+                      <td><button type="button" className="row-name" onClick={(e) => { e.stopPropagation(); game.openBook(s.id); }}><Portrait look={s.appearance} scale={1} crop="head" />{s.fullName}</button>{warningOf(s) && <small className="cell-note note-xau">{warningOf(s)}</small>}</td>
                       <td className="num">{s.code}</td><td className="num">{s.classId}</td>
                       <td className="num">{formatMark(now.average)}{!now.fromMarks && ' *'}</td>
                       <td><RankTag rank={now.rank} /></td><td>{CONDUCT_LABEL[conductOf(s.conduct)]}</td>{senior && <SeniorCells student={s} year={examYear(school.date)} />}<td>{insightText(s).short}</td>
@@ -189,6 +193,7 @@ function RecordPage({ record }: { record: YearRecord }) {
         <div><dt>Hạnh kiểm</dt><dd>{CONDUCT_LABEL[record.conduct]}</dd></div>
         <div><dt>Danh hiệu</dt><dd>{record.title || 'Không có'}</dd></div>
         <div><dt>Nghỉ học</dt><dd>{record.absences} ngày</dd></div>
+        {verdictLine(record) && <div className="facts-full"><dt>Kết luận</dt><dd>{verdictLine(record)}</dd></div>}
         <div className="facts-full"><dt>Giải thưởng</dt><dd>{record.awards.length > 0 ? record.awards.join('; ') : 'Chưa có giải Học sinh Giỏi'}</dd></div>
       </dl>
       <figure className="comment"><figcaption>Lời phê của giáo viên chủ nhiệm</figcaption><blockquote>{record.comment}</blockquote><p>{record.homeroom}</p></figure>
@@ -211,8 +216,8 @@ function ownerOf(school: SchoolState, id: string): Owner | null {
     const { average, fromMarks, rank } = standingOf(s);
     return {
       fullName: s.fullName, code: s.code, gender: s.gender, birthDate: s.birthDate, ethnicity: s.ethnicity, hometown: s.hometown, look: s.appearance, family: s.family, records: s.records,
-      potential: '', traits: s.traits, cohort: `${s.cohort}–${s.cohort + 3}`, after: [], certs: s.certs ?? [],
-      now: { classId: s.classId ?? '', year: academicStartYear(school.date), books: s.books, average, fromMarks, rank, conduct: conductOf(s.conduct), homeroom: school.teachers.find((t) => t.homeroomClass === s.classId)?.fullName ?? 'Đang thiếu' },
+      potential: '', traits: s.traits, cohort: `${s.cohort}–${s.cohort + 3}`, after: !s.classId && lastRecord(s) ? [{ label: 'Năm học tới', value: lastRecord(s)?.again ? 'Học lại lớp 12' : 'Chờ quyết định học lại' }] : [], certs: s.certs ?? [],
+      now: !s.classId ? null : { classId: s.classId, year: academicStartYear(school.date), books: s.books, average, fromMarks, rank, conduct: conductOf(s.conduct), homeroom: school.teachers.find((t) => t.homeroomClass === s.classId)?.fullName ?? 'Đang thiếu' },
     };
   }
   const a: Alumni | undefined = school.alumni.find((x) => x.studentId === id);
@@ -268,7 +273,13 @@ function WishPage({ school, id }: { school: SchoolState; id: string }) {
 }
 const formatTotal = (n: number) => n.toFixed(2).replace('.', ',');
 
-type Page = 'ly_lich' | 'bang_diem' | 'nguyen_vong' | Grade;
+/** Mỗi năm học một trang; em học lại có hai trang cùng khối. Số nhỏ hơn 100 là khối còn trống. */
+type Page = 'ly_lich' | 'bang_diem' | 'nguyen_vong' | number;
+
+const yearPages = (records: readonly YearRecord[]): { id: number; label: string }[] => ([10, 11, 12] as const).flatMap((grade: Grade): { id: number; label: string }[] => {
+  const own = records.filter((r) => r.grade === grade).sort((a, b) => a.year - b.year);
+  return own.length === 0 ? [{ id: grade, label: `Lớp ${grade}` }] : own.map((r, i) => ({ id: r.year, label: i === 0 ? `Lớp ${grade}` : `Lớp ${grade} (học lại)` }));
+});
 
 export function BookModal() {
   const id = useGame((s) => s.openBookId), school = useGame((s) => s.school);
@@ -280,8 +291,8 @@ export function BookModal() {
 function Book({ id, owner, school }: { id: string; owner: Owner; school: SchoolState }) {
   const [page, setPage] = useState<Page>('ly_lich');
   const { now } = owner, person = school.students.find((s) => s.id === id), talent = person ? insightText(person) : null, family = owner.family && getFamilyBackground(owner.family.backgroundId);
-  const pages: { id: Page; label: string }[] = [{ id: 'ly_lich', label: 'Lý lịch' }, ...(now ? [{ id: 'bang_diem' as const, label: 'Bảng điểm năm nay' }] : []), ...([10, 11, 12] as const).map((g) => ({ id: g, label: `Lớp ${g}` })), ...(school.students.find((s) => s.id === id)?.wishes || school.alumni.find((a) => a.studentId === id)?.wishes ? [{ id: 'nguyen_vong' as const, label: 'Thi thử, nguyện vọng' }] : [])];
-  const record = typeof page === 'number' ? owner.records.find((r) => r.grade === page) : undefined;
+  const pages: { id: Page; label: string }[] = [{ id: 'ly_lich', label: 'Lý lịch' }, ...(now ? [{ id: 'bang_diem' as const, label: 'Bảng điểm năm nay' }] : []), ...yearPages(owner.records), ...(school.students.find((s) => s.id === id)?.wishes || school.alumni.find((a) => a.studentId === id)?.wishes ? [{ id: 'nguyen_vong' as const, label: 'Thi thử, nguyện vọng' }] : [])];
+  const record = typeof page === 'number' ? owner.records.find((r) => r.year === page) : undefined;
   return (
     <div className="book">
       <nav className="book-tabs" aria-label="Các phần học bạ">{pages.map((p) => <button key={p.id} type="button" aria-pressed={page === p.id} onClick={() => setPage(p.id)}>{p.label}</button>)}</nav>
@@ -327,6 +338,7 @@ function Book({ id, owner, school }: { id: string; owner: Owner; school: SchoolS
               <div><dt>Học lực</dt><dd>{RANK_NOTE[now.rank]}</dd></div>
               <div><dt>Hạnh kiểm</dt><dd>{CONDUCT_LABEL[now.conduct]}</dd></div>
             </dl>
+            {person && warningOf(person) && <p className="note-xau">{warningOf(person)}.</p>}
             <MarkTable books={now.books} />
           </>
         )}

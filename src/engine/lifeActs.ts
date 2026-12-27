@@ -9,12 +9,14 @@ import { addDays } from '../utils/date';
 import { clamp } from '../utils/format';
 import { roomFor } from './campus';
 import { mondayOf } from './classBook';
-import { classmates, driveDays, officerPower, seatMap } from './classLife';
+import { addDrive, classmates, driveDays, officerPower, seatMap } from './classLife';
 import { round1 } from './grades';
 import { hashId } from './hash';
 import { noticeTalent } from './insight';
 import { bestRoom, isAbsent, recordMark, rollMark } from './learning';
 import { withdraw } from './leaving';
+import { assignAll, decideSeniors, liftMarks } from './retake';
+import { easeSlump } from './slump';
 import { dormOf } from './lodging';
 import { postPower } from './posts';
 import { warmTie } from './relations';
@@ -39,6 +41,7 @@ function bedFor(state: SchoolState, s: Student): Student['lodging'] | null {
   return null;
 }
 function meets(state: SchoolState, active: ActiveEvent, need: ChoiceNeed): boolean {
+  if (need === 'phong_tam_ly') return bestRoom(state, 'phong_tam_ly') > 0;
   if (need === 'quy_hoc_bong') return state.level >= AID.minLevel && state.alumniFund.balance >= AID.award.vuot_kho;
   const s = state.students.find((x) => x.id === active.studentIds[0]);
   return s !== undefined && bedFor(state, s) !== null;
@@ -51,7 +54,7 @@ export const choicesOf = (state: SchoolState, event: GameEvent, active: ActiveEv
 
 export const LUCK_TEXT: Readonly<Record<LuckId, string>> = {
   ban_linh: 'Tùy bản lĩnh của thầy cô', to_truong: 'Tùy năng lực Tổ trưởng', tham_van: 'Tùy người khuyên khéo tới đâu', lop_truong: 'Tùy uy của Lớp trưởng', tu_hoa: 'Có thể êm, có thể không', phu_huynh: 'Tùy phụ huynh có nghe không',
-  o_lai: 'Tùy gia đình có đồng ý không', xung_kich: 'Tùy sức Đoàn trường', phat_thanh: 'Tìm thấy hoặc trường tạm ứng', cam_lanh: 'Em có thể ốm', thoi_hoc: 'Em có thể phải nghỉ học', giau_kin: 'Dễ lộ lên Góc tâm sự',
+  o_lai: 'Tùy gia đình có đồng ý không', xung_kich: 'Tùy sức Đoàn trường', phat_thanh: 'Tìm thấy hoặc trường tạm ứng', cam_lanh: 'Em có thể ốm', thoi_hoc: 'Em có thể phải nghỉ học', nhan_loi: 'Có thể lan rộng hơn nhiều', giau_kin: 'Dễ lộ lên Góc tâm sự',
 };
 /** Khả năng chuyện ngả về hướng tốt, 0–1. */
 export function oddsOf(state: SchoolState, active: ActiveEvent, luck: LuckId): number {
@@ -67,7 +70,7 @@ export function oddsOf(state: SchoolState, active: ActiveEvent, luck: LuckId): n
     case 'xung_kich': return 0.4 + 0.35 * postPower(state, 'doan');
     case 'phat_thanh': return bestRoom(state, 'phong_phat_thanh') > 0 ? 0.8 : 0.45;
     case 'tu_hoa': case 'cam_lanh': case 'thoi_hoc': return 0.5;
-    case 'giau_kin': return 0.35;
+    case 'giau_kin': case 'nhan_loi': return 0.35;
   }
 }
 /** Gieo mọi chuyện may rủi trong một lựa chọn trước khi áp dụng, để lời kể khớp với kết quả. */
@@ -154,6 +157,17 @@ export function lifeAct(state: SchoolState, act: LifeAct, active: ActiveEvent, r
     case 'vao_ktx': return patch(state, id, (s) => { const lodging = bedFor(state, s); return lodging ? noted({ ...s, lodging }, state.date, 'Vào Ký túc xá để học nốt cùng bạn bè.', 'tot') : s; });
     case 'chuyen_truong': return id ? withdraw(state, [id]) : state;
     case 'cho_hoa_dong': return seatWithFriend(state, active);
+    case 'he_phu_dao': return assignAll(state, 'thi_lai', 'phu_dao');
+    case 'he_kem': return assignAll(state, 'thi_lai', 'kem');
+    case 'he_tu_on': return assignAll(state, 'thi_lai', 'tu_on');
+    case 'he_cung_doan': return assignAll(state, 'ren_luyen', 'cung_doan');
+    case 'he_o_nha': return assignAll(state, 'ren_luyen', 'o_nha');
+    case 'cham_that': return state;
+    case 'nang_vot': return liftMarks(state, rng);
+    case 'nhan_hoc_lai': case 'gia_dinh_chon': case 've_tu_on': return decideSeniors(state, act);
+    case 'giai_toa': return patch(state, id, (s) => noted(easeSlump(addDrive({ ...s, drive: null }, 20, state.date), 3), state.date, 'Đã vui vẻ trở lại với lớp mới.', 'tot'));
+    case 'de_em_tu_xoay': return patch(state, id, (s) => addDrive(s, -20, state.date));
+    case 'cham_lai_bai': return { ...state, life: { ...state.life, lifts: [] } };
   }
 }
 /** Bốn kiểu hệ quả mới; `luck` đã được gieo từ trước nên tới đây không còn gì để làm. */
@@ -182,6 +196,9 @@ export function lifeEffect(state: SchoolState, active: ActiveEvent, effect: Life
 const ACT_SAY: Readonly<Record<LifeAct, { text: string; good: boolean } | null>> = {
   kiem_tra_15: { text: 'Cả lớp có điểm 15 phút', good: true }, tang_tiem_nang: { text: 'Tiềm năng của em lên một bậc', good: true }, ghi_an_vat: { text: 'Ghi tên vào Sổ đầu bài', good: false }, ghi_noi_chuyen: { text: 'Ghi tên vào Sổ đầu bài', good: false }, ghi_ngu_gat: { text: 'Ghi tên vào Sổ đầu bài', good: false },
   lech_tu: { text: 'Điểm 45 phút môn ấy thấp hơn', good: false }, sua_den: { text: 'Lớp học vào trở lại như thường', good: true }, mo_nguyen_vong: { text: 'Thêm một lần chỉnh nguyện vọng', good: true }, sua_nguyen_vong: { text: 'Nguyện vọng hợp sức hơn', good: true }, huong_nghiep: { text: 'Em có nguyện vọng quá sức được điền lại', good: true },
+  he_phu_dao: { text: 'Gần như em nào cũng đạt', good: true }, he_kem: { text: 'Dễ đạt nếu chủ nhiệm giỏi, thầy cô mệt hơn', good: true }, he_tu_on: { text: 'Phần lớn sẽ trượt', good: false }, he_cung_doan: { text: 'Phần lớn sẽ đạt', good: true }, he_o_nha: { text: 'Dễ không đạt', good: false },
+  cham_that: { text: 'Các em phải thi lại hoặc học lại', good: false }, nang_vot: { text: 'Các em lên lớp nhưng hổng kiến thức, có thể bị phản ánh', good: false }, nhan_hoc_lai: { text: 'Vào lớp 12 khóa dưới từ tháng 9', good: true }, gia_dinh_chon: { text: 'Mỗi nhà một hướng', good: true }, ve_tu_on: { text: 'Các em rời trường, vào Sổ Cựu học sinh', good: false },
+  giai_toa: { text: 'Em vui học trở lại', good: true }, de_em_tu_xoay: { text: 'Em buồn thêm một thời gian', good: false }, cham_lai_bai: { text: 'Khép lại chuyện nâng điểm', good: true },
   khoe_som: { text: 'Em khỏe, mai đi học lại', good: true }, xin_hoc_bong: { text: 'Chi từ Quỹ Cựu học sinh, giảm nửa học phí', good: true }, vao_ktx: { text: 'Em vào Ký túc xá', good: true }, chuyen_truong: { text: 'Em rời trường', good: false }, cho_hoa_dong: { text: 'Ngồi cạnh bạn hòa đồng', good: true },
 };
 const num = (n: number): string => `${n > 0 ? '+' : '−'}${String(Math.abs(n)).replace('.', ',')}`;
@@ -194,7 +211,7 @@ export function describeLife(e: LifeEffect): { text: string; good: boolean }[] {
     }
     case 'classBond': return [{ text: e.value > 0 ? 'Cả lớp thân nhau hơn' : 'Cả lớp xa nhau hơn', good: e.value > 0 }];
     case 'fondness': return [{ text: `${e.target === 'involved' ? 'Em' : 'Lớp'} quý thầy cô ${num(e.value)}`, good: e.value > 0 }];
-    case 'luck': return [{ text: LUCK_TEXT[e.odds], good: !['cam_lanh', 'thoi_hoc', 'giau_kin'].includes(e.odds) }];
+    case 'luck': return [{ text: LUCK_TEXT[e.odds], good: !['cam_lanh', 'thoi_hoc', 'giau_kin', 'nhan_loi'].includes(e.odds) }];
     case 'life': { const say = ACT_SAY[e.act]; return say ? [say] : []; }
     case 'again': return [{ text: e.days > 200 ? 'Cả năm học không lo lặp lại' : 'Lâu mới lặp lại', good: true }];
   }

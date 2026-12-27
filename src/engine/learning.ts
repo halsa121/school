@@ -2,6 +2,7 @@ import { campusSick } from './campusCore';
 import { LODGING } from '../data/lodging';
 import { rents } from './lodging';
 import { GAME_CONFIG } from '../config/gameConfig';
+import { repeating } from './verdict';
 import { academicStartYear, semesterIndex } from '../data/calendarVN';
 import { countsAs, scaled } from '../data/rooms';
 import { SCORED_SUBJECTS, getSubject, isNearGroup, scoredIndex, type SubjectDef } from '../data/subjects';
@@ -33,6 +34,7 @@ import { coldSick, policyTotal } from './policies';
 import { rippleOf, rippleStudy, ripplesByStudent } from './ripples';
 import { comboOf } from '../data/combos';
 
+const RT = GAME_CONFIG.retake;
 const L = GAME_CONFIG.learning;
 const M = GAME_CONFIG.marks;
 const E = GAME_CONFIG.roomEffects;
@@ -51,6 +53,7 @@ export const onExchange = (state: Pick<SchoolState, 'summit' | 'date'>, id: stri
 export function isAbsent(state: SchoolState, student: Student): boolean {
   if (onExchange(state, student.id)) return true;
   if ((student.suspendedUntil && student.suspendedUntil > state.date) || (student.restUntil && student.restUntil > state.date)) return true;
+  if (student.slump?.kind === 'bo_buoi' && hashId(student.id + state.date, 773) < GAME_CONFIG.retake.slump.skip) return true;
   const roll = hashId(student.id + state.date, 91);
   if (roll > 0.12) return false;
   const w = weatherToday(state);
@@ -131,7 +134,7 @@ export function rollMark(student: Student, index: number, kind: MarkKind, ctx: M
   const traits = sumEffect(student.traits, 'test', (e) => (e.when === kind || e.when === 'tat_ca' ? e.value : 0));
   const quick = quick0(kind);
   const steady = quick0(kind) ? 0 : sumEffect(student.traits, 'steady', (e) => e.value);
-  const raw = (student.mastery[index] ?? 0) + (steady > 0 ? Math.max(0, noise) : noise) * M.spread[kind] + steady + (ctx.extra ?? 0) + traits + ctx.driving * M.drive
+  const raw = (student.mastery[index] ?? 0) + (steady > 0 ? Math.max(0, noise) : noise) * M.spread[kind] + steady + (ctx.extra ?? 0) - (student.slump?.depth ?? 0) + traits + ctx.driving * M.drive
     + (quick && ctx.front ? M.frontRow : 0) + (ctx.conflict ? M.conflictPair : 0) + (ctx.hot ? M.hotAfternoon : 0);
   return quick ? clamp(Math.round(raw * 2) / 2, 0, 10) : round1(clamp(raw, 0, 10));
 }
@@ -228,7 +231,7 @@ export function runPeriod(state: SchoolState, period: number, power: number): Pe
       const driving = Math.sign(driveDays(s, state.date));
       const pair = mate && (mate.mastery[index] ?? 0) - (s.mastery[index] ?? 0) >= 1 ? M.strongPair * 100 : 0;
       const conflict = mate !== undefined && inConflict(s, mate);
-      const gain = lessonGain(s, subject, lesson.teacher, level, extra + (climbing.get(s.id) ?? 0) + pair + (rough ? sumEffect(s.traits, 'weather', (e) => e.percent) : 0) + (conflict ? -8 : 0) - (heavy ? strainDrag(state, s.id) : 0) + (combo && combo.field === subject.field && s.potential.lean === combo.field ? GAME_CONFIG.combos.leanLift : 0), driving) * (subject.group === 'the_chat' ? outside : 1) * power * (afternoon ? tutorShare(s.mastery[index] ?? 0) : 1);
+      const gain = lessonGain(s, subject, lesson.teacher, level, extra + (climbing.get(s.id) ?? 0) + (s.slump ? RT.slump.study : 0) + (repeating(s) ? RT.again.study : 0) + pair + (rough ? sumEffect(s.traits, 'weather', (e) => e.percent) : 0) + (conflict ? -8 : 0) - (heavy ? strainDrag(state, s.id) : 0) + (combo && combo.field === subject.field && s.potential.lean === combo.field ? GAME_CONFIG.combos.leanLift : 0), driving) * (subject.group === 'the_chat' ? outside : 1) * power * (afternoon ? tutorShare(s.mastery[index] ?? 0) : 1);
       let next: Student = { ...s, mastery: s.mastery.map((m, i) => (i === index ? Math.min(10, m + gain) : m)) };
       const kind: MarkKind | null = quiz ? 'p15' : called.has(s.id) ? 'mieng' : null;
       if (kind) {

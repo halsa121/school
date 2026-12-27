@@ -1193,3 +1193,6 @@ body:has(.countdown) .toasts { top: 102px; }
 .medal-table td:first-child, .medal-table th:first-child { text-align: left; }
 .medal-table th, .medal-table td { text-align: center; white-space: nowrap; }
 @media (max-width: 640px) { .trial-chip { top: 82px; } .medal-table th { white-space: normal; } .medal-table th, .medal-table td { padding-inline: 4px; } }
+.retake-list { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+.retake-row { display: grid; gap: 6px; padding-bottom: 8px; border-bottom: 1px solid #e6cfa9; font-size: 14px; }
+.retake-row .btn small { display: block; font-size: 12px; }

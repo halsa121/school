@@ -16,6 +16,7 @@ import { clamp, formatVND } from '../utils/format';
 import { reputationChange, withReputation } from './fame';
 import { addDrive } from './classLife';
 import { bestRoom } from './learning';
+import { easeSlump } from './slump';
 import { repairTimetables } from './scheduler';
 
 /** Kết quả một hành động: trạng thái mới + lời nhắn cho người chơi. */
@@ -82,7 +83,7 @@ export function encourageStudent(state: SchoolState, studentId: string): ActionR
   const days = encourageDays(student, bestRoom(state, 'phong_hieu_truong'));
   return {
     state: updateStudent(state, studentId, (s) => ({
-      ...addDrive(s, days, state.date),
+      ...addDrive(easeSlump(s), days, state.date),
       lastEncouragedOn: state.date,
       fondness: clamp(s.fondness + 1, 0, 100),
       notes: addNote(s.notes, { date: state.date, text: 'Hiệu trưởng trò chuyện, động viên.', tone: 'tot' }),

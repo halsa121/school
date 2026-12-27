@@ -68,6 +68,8 @@ import { refreshTeacherMarket, settleCareers } from './staff';
 import { fillWorkerMarket, refreshWorkerMarket, seasonWorkers, service, workersFame, workersJoy, workersPay } from './workers';
 import { admitSeniors, mockDue, runMock, seniorsOf } from './wishes';
 import { dormDay, dormIncome, lodgerConduct, rentDay } from './lodging';
+import { askMarks, askSummer, settleRetake } from './retake';
+import { settleSlumps } from './slump';
 import { admissionCapacity, enforceDeadline, openAdmissionIfReady, roomNeed } from './summer';
 import { TUTOR_PERIODS, calendarOf, changeover, dayKindFor, entriesOn, isExamDay, isFlagPeriod, isTalkPeriod, TALK_PERIODS, mondayOf, nationalExamOn, papersOn, testsAt, weekdayIndex, type DayKind } from './timetable';
 import { dailyMoment } from './dailyLife';
@@ -92,7 +94,7 @@ const isLearningDay = (kind: DayKind) => kind === 'school' || kind === 'half' ||
 export function conductTarget(state: SchoolState, student: Student, classBonus: number, clubConduct = societyConduct(state)): number {
   const C = GAME_CONFIG.conduct;
   const own = sumEffect(student.traits, 'conductDaily', (e) => e.value) * 20;
-  return C.base + branchConduct(state, student.classId) + (hashId(student.id, 17) * 2 - 1) * C.spread + C.order[student.nature.order] + own + classBonus + state.level * 0.25 + (student.fondness - 50) * 0.06 + (state.clubs.includes('the_thao') ? 1.5 : 0) + clubConduct + (student.unionSince ? GAME_CONFIG.union.memberConduct : 0) + lodgerConduct(state, student);
+  return C.base + (student.slump?.kind === 'quay_pha' ? GAME_CONFIG.retake.slump.conduct : 0) + branchConduct(state, student.classId) + (hashId(student.id, 17) * 2 - 1) * C.spread + C.order[student.nature.order] + own + classBonus + state.level * 0.25 + (student.fondness - 50) * 0.06 + (state.clubs.includes('the_thao') ? 1.5 : 0) + clubConduct + (student.unionSince ? GAME_CONFIG.union.memberConduct : 0) + lodgerConduct(state, student);
 }
 function classConduct(state: SchoolState, classId: ClassId, mates: readonly Student[]): number {
   const C = GAME_CONFIG.conduct;
@@ -222,7 +224,7 @@ function closeDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed
     const goal = reputationTarget(next), fair = kind === 'ceremony' ? 0.1 * (1 + scaled(E.hall, bestRoom(state, 'hoi_truong')) / 100) : 0;
     next = { ...next, reputation: clamp(toward(next.reputation, goal, goal < next.reputation ? D.reputation.fall : D.reputation.drift) + fair, 0, 100) };
   }
-  if (isLearningDay(kind)) { const grown = growTraits(next); next = grown.state; feed.push(...grown.feed); const seen = settleInsight(next); next = seen.star ? postNotice(seen.state, 'lo_nang_khieu', newRng(next, 51), { studentId: seen.star.id }, { mon: getSubject(bestOf(seen.star)).name }) : seen.state; feed.push(...seen.feed); }
+  if (isLearningDay(kind)) { const grown = growTraits(next); next = grown.state; feed.push(...grown.feed); const slid = settleSlumps(next, newRng(next, 776)); next = slid.state; feed.push(...slid.feed); const seen = settleInsight(next); next = seen.star ? postNotice(seen.state, 'lo_nang_khieu', newRng(next, 51), { studentId: seen.star.id }, { mon: getSubject(bestOf(seen.star)).name }) : seen.state; feed.push(...seen.feed); }
   const night = campusNight(next, kind);
   next = watchTeachers(night.state, isLearningDay(kind));
   feed.push(...night.feed);
@@ -295,6 +297,14 @@ function openDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed:
     const mock = runMock(next, newRng(next, 17));
     next = mock.state;
     feed.push(...mock.feed);
+  }
+  const at = next.date.slice(5), RT = GAME_CONFIG.retake;
+  if (at === RT.askOnMarks) next = askMarks(next);
+  if (at === RT.askOn) next = askSummer(next);
+  if (at === RT.settleOn) {
+    const summer = settleRetake(next, newRng(next, 774)), proud = summer.state.life.retake?.entries.find((e) => e.passed && e.kind === 'thi_lai');
+    next = proud && next !== summer.state ? postNotice(summer.state, 'tl_dau_lai', newRng(next, 775), { studentId: proud.id }) : summer.state;
+    feed.push(...summer.feed);
   }
   if (next.date.slice(5) === GAME_CONFIG.wishes.resultDate) {
     const results = admitSeniors(next, newRng(next, 18));

@@ -43,6 +43,8 @@ import { insightText } from '../engine/insight';
 import { NEED_NAMES, needsOf, type Needs } from '../engine/needs';
 import { Modal, Portrait, StatBar, TraitTag } from './common';
 import { InfoButton } from './Info';
+import { repeating } from '../engine/verdict';
+import { warningOf } from './RetakeDesk';
 
 const TEACHER_KEYS = Object.keys(TEACHER_STAT_LABELS) as TeacherStatKey[];
 const genderLabel = { nam: 'Nam', nu: 'Nữ' } as const;
@@ -179,6 +181,8 @@ function StudentProfile({ student, school }: { student: Student; school: SchoolS
             <li>{now.fromMarks ? 'Điểm tạm tính từ sổ điểm năm nay.' : 'Năm nay chưa có bài kiểm tra nào, đang lấy điểm cũ.'}</li>
             <li>Tiềm năng: <b>{talent.label}</b>{talent.best && <>, giỏi nhất môn <b>{talent.best}</b></>}.{talent.line && ` ${talent.line}`}</li>
             {drive !== 0 && <li className={drive > 0 ? 'good-text' : 'note-xau'}>{drive > 0 ? `Đang hăng hái, còn ${drive} ngày.` : `Đang chán nản, còn ${-drive} ngày.`}</li>}
+            {warningOf(student) && <li className="note-xau">{warningOf(student)}.</li>}
+            {repeating(student) && <li>Đang học lại, vào bài nhanh hơn các bạn.</li>}
             {student.absences > 0 && <li>Nghỉ học {student.absences} ngày trong năm nay.</li>}
             {student.awards.map((a) => <li key={a.date + a.title} className="good-text">{a.title}</li>)}
           </ul>

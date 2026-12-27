@@ -14,7 +14,7 @@ export function withdraw(state: SchoolState, ids: readonly string[]): SchoolStat
     duty: Object.fromEntries(Object.entries(state.duty).map(([c, d]) => [c, d ? { ...d, ids: stay(d.ids) } : d])) as SchoolState['duty'],
     teams: { ...state.teams, squads: state.teams.squads.map((q) => (q.entries.some((e) => gone.has(e.id)) ? { ...q, entries: q.entries.filter((e) => !gone.has(e.id)) } : q)) },
     scheduledEvents: state.scheduledEvents.filter((e) => !e.studentIds.some((id) => gone.has(id))),
-    life: { ...state.life, ripples: state.life.ripples.filter((r) => !r.studentId || !gone.has(r.studentId)) },
+    life: { ...state.life, staying: state.life.staying.filter((e) => !gone.has(e.id)), retake: state.life.retake && { ...state.life.retake, entries: state.life.retake.entries.filter((e) => !gone.has(e.id)) }, ripples: state.life.ripples.filter((r) => !r.studentId || !gone.has(r.studentId)) },
   };
   return ensureSeating(next);
 }

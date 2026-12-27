@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { stageDaily } from '../engine/dailyLife';
-import { TRIALS, TRIAL_LEVELS, TRIAL_STORMS, type Trial } from '../engine/trial';
+import { TRIALS, TRIAL_LEVELS, TRIAL_RETAKE, TRIAL_STORMS, type Trial } from '../engine/trial';
 import { QUICK_EVENTS } from '../data/dailyQuick';
 import { game, useGame, type SummitTab } from '../state/store';
 
@@ -12,6 +12,7 @@ function start(trial: Trial): void {
   game.startTrial(trial.make);
   const tab = SHOW[trial.id];
   if (tab) game.openSummit(tab);
+  else if (trial.id === 'thi_lai_he') game.openPanel('hoc_ba');
   else if (CUPS.has(trial.id)) game.openPanel('tu_cup');
 }
 const Row = ({ name, list }: { name: string; list: readonly Trial[] }) => <section><h3>{name}</h3><div className="lab-row is-wide">{list.map((t) => <button key={t.id} type="button" className="btn" onClick={() => start(t)}>{t.name}</button>)}</div></section>;
@@ -29,6 +30,7 @@ export function TrialTab() {
       <Row name="Cấp trường" list={TRIAL_LEVELS} />
       <Row name="Giai đoạn IV" list={TRIALS} />
       <Row name="Dư luận" list={TRIAL_STORMS} />
+      <Row name="Thi lại, ở lại lớp" list={TRIAL_RETAKE} />
       <DailyRow />
     </>
   );

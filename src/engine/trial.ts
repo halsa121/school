@@ -3,7 +3,8 @@ import { academicStartYear } from '../data/calendarVN';
 import { NATION_FAIR, TOPICS } from '../data/elite';
 import { STORM_NAME, STORMS_LIST } from '../data/summit';
 import { getSubject, scoredIndex } from '../data/subjects';
-import type { RoomLevel, RoomTypeId, SchoolState, Student, StormId, Teacher } from '../types';
+import type { RoomLevel, RoomTypeId, SchoolState, Student, StormId, SubjectMarks, Teacher } from '../types';
+import { closeAcademicYear } from './academicYear';
 import { buildRoom, placesFor } from './building';
 import { groupByClass } from './classLife';
 import { branchOf, branchClasses } from './branchCore';
@@ -16,6 +17,8 @@ import { heirsFor, pairUp, pillars } from './mentoring';
 import { crown } from './nationalInspection';
 import { holdRoundTwo, olympicToday } from './olympiad';
 import { worldFairToday } from './research';
+import { askMarks } from './retake';
+import { newRng } from './rng';
 import { stormEvent } from './storm';
 import { olympicDay } from './teamCore';
 
@@ -85,6 +88,15 @@ function chuyen(state: SchoolState): SchoolState {
   const ready = raised(state, G.chuyen.level), ids = [...groupByClass(ready.students).keys()].sort();
   return chuyenClasses(ready).length > 0 || !ids[0] ? ready : { ...ready, streams: { ...ready.streams, [ids[0]]: 'c_toan' } };
 }
+/** Cuối tháng 5, vài em rơi vào từng ngưỡng để thử trọn chuyện thi lại, ở lại lớp. */
+function weakClass(state: SchoolState): SchoolState {
+  const list = state.students.filter((s) => s.classId && !s.classId.startsWith('12')), senior = state.students.find((s) => s.classId?.startsWith('12')), year = Number(state.date.slice(0, 4)) + (state.date.slice(5) > '05-26' ? 1 : 0);
+  const low = (s: Student, mark: number): Student => ({ ...s, books: s.books.map((b) => ({ ...b, marks: b.marks.map((): SubjectMarks => [mark, mark, mark, mark]) })) as Student['books'] });
+  const change = new Map<string, (s: Student) => Student>([[list[0]?.id ?? '', (s) => low(s, 4.8)], [list[1]?.id ?? '', (s) => low(s, 4.2)], [list[2]?.id ?? '', (s) => ({ ...s, conduct: 20 })], [list[3]?.id ?? '', (s) => low(s, 3)], [senior?.id ?? '', (s) => low(s, 4)]]);
+  return askMarks({ ...state, date: `${year}-05-27`, minuteOfDay: 400, dayOpened: true, eventQueue: [], students: state.students.map((s) => change.get(s.id)?.(s) ?? s) });
+}
+const story = (id: string) => (state: SchoolState): SchoolState => { const s = state.students.find((x) => x.classId?.startsWith('10')) ?? state.students[0]; return s ? enqueueEvent(state, { eventId: id, studentIds: [s.id], teacherIds: [] }) : state; };
+export const TRIAL_RETAKE: readonly Trial[] = [{ id: 'hoc_yeu', name: 'Cuối năm có em yếu', make: weakClass }, { id: 'thi_lai_he', name: 'Danh sách thi lại hè', make: (s) => { const weak = weakClass(s); return { ...closeAcademicYear({ ...weak, date: `${weak.date.slice(0, 4)}-05-30`, eventQueue: [] }, newRng(weak, 12)).state, date: `${weak.date.slice(0, 4)}-06-20` }; } }, { id: 'mac_cam', name: 'Mặc cảm vì học lại', make: story('tl_mac_cam') }, { id: 'xin_thoi_hoc', name: 'Xin thôi học', make: story('tl_xin_thoi_hoc') }];
 export const TRIAL_LEVELS: readonly Trial[] = [16, 17, 18, 19, 20].map((level) => ({ id: `cap_${level}`, name: `Cấp ${level}`, make: toLevel(level) }));
 export const TRIALS: readonly Trial[] = [
   { id: 'chuyen', name: 'Mở Lớp Chuyên', make: chuyen }, { id: 'phan_hieu', name: 'Có Phân hiệu', make: withBranch }, { id: 'lien_cap', name: 'Có Liên cấp', make: withJuniors },

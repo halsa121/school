@@ -247,6 +247,27 @@ export const GAME_CONFIG = {
   events: { dailyChance: 0.26, perWeek: 2, checks: 3, daily: { quickChance: 0.24, askChance: 0.12, perMonth: 2, minStudents: 4 } },
   secondConfession: 0.35,
 
+  // --- Xét lên lớp, thi lại hè, ở lại lớp ---
+  retake: {
+    /** Lên lớp thẳng: trung bình năm từ `pass`, không môn nào dưới `floor`, nghỉ không quá `absences` buổi. Dưới `poor` là Kém. */
+    pass: 5, floor: 3.5, poor: 3.5, absences: 45,
+    askOn: '07-01', lockOn: '07-25', settleOn: '07-28',
+    /** Tiền mở lớp phụ đạo và tiền mỗi em; kèm riêng thì trả thêm cho chủ nhiệm. */
+    cost: { open: 4_000_000, each: 1_200_000, tutor: 600_000, union: 400_000 },
+    odds: { phu_dao: 0.95, kem: 0.68, kemSkill: 0.28, tu_on: 0.3, cung_doan: 0.76, doanPower: 0.2, o_nha: 0.35, perSubject: 0.035, perGap: 0.16 },
+    /** Thi đạt rồi thì những môn thi lại vững lên tới mức này. */
+    lifted: 5,
+    /** Học lại một năm: học vào nhanh hơn, vào lớp mới bỡ ngỡ. */
+    again: { study: 30, fondness: 18, gloom: 26, joy: -0.6, joyMin: -3, sad: 0.75, sadMax: 3, shine: 6.5, fame: 0.9, fameMax: 2 },
+    /** Tỉ lệ ở lại lớp trừ vào điểm xếp hạng khu vực. */
+    rankCost: 0.8, rankMax: 14,
+    /** Mấp mé ngưỡng thì có thể nâng vớt; lên lớp mà hổng kiến thức. */
+    near: { average: 0.35, subject: 0.5 }, hollow: 0.6, examHole: 1, leak: { base: 0.18, again: 0.22, each: 0.03, years: 3 },
+    askOnMarks: '05-27',
+    /** Quãng sa sút: tỉ lệ mỗi năm học, số ngày học kéo dài, điểm hụt. */
+    slump: { yearly: 0.032, days: [90, 230], fade: 0.005, depth: { bo_be: [2.4, 4.8], quay_pha: [0.6, 1.4], bo_buoi: [1, 2.4] }, conduct: -34, skip: 0.42, study: -55, talk: 10, talkDepth: 0.35, mate: 0.5, counsel: 0.12, warm: 0.6 },
+  },
+
   // --- Kinh tế ---
   salaryDay: 25,
   /** Phí nhập học thu một lần khi chốt danh sách, tính theo số tháng học phí. */

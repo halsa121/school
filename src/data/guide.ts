@@ -21,6 +21,7 @@ export interface GuidePage { title: string; rows: readonly (readonly [string, st
 const joined = (list: readonly string[]): string => list.map((x, i) => (i === 0 ? x : x.charAt(0).toLocaleLowerCase('vi') + x.slice(1))).join('; ');
 const page = (title: string, ...rows: (readonly [string, string])[]): GuidePage => ({ title, rows });
 const C = GAME_CONFIG;
+const num = (n: number): string => n.toFixed(1).replace('.', ',');
 
 /** Điều kiện riêng, ngoài cấp trường. */
 const NEEDS: Partial<Record<RoomTypeId, string>> = {
@@ -102,7 +103,7 @@ const pages = {
     ['Học bổng Thủ khoa', `${formatVND(C.entrance.cost.hoc_bong)}. Em đứng đầu được miễn học phí, các em từ ${C.entrance.scholarFrom} điểm ít bỏ sang trường bạn.`],
     ['Tư vấn tại các trường THCS', `${formatVND(C.entrance.cost.tu_van)}. Thêm khoảng một phần năm thí sinh.`],
     ['Lớp chọn', `Từ Cấp ${C.combos.minLevel}. Dồn em giỏi vào lớp đầu, hoặc chia đều học lực cho mọi lớp.`],
-    ['Xếp hạng toàn tỉnh', 'Công bố ngày 20/06, tính trên mọi trường THPT của tỉnh, bảng chỉ liệt kê trường gần trường mình và nhóm đầu bảng. Điểm trung bình tối đa 50, giải Học sinh Giỏi tối đa 20, tỉ lệ đỗ tốt nghiệp tối đa 30. Lên hoặc xuống rõ rệt thì Uy tín đổi theo.'],
+    ['Xếp hạng toàn tỉnh', 'Công bố ngày 20/06, tính trên mọi trường THPT của tỉnh, bảng chỉ liệt kê trường gần trường mình và nhóm đầu bảng. Điểm trung bình tối đa 50, giải Học sinh Giỏi tối đa 20, tỉ lệ đỗ tốt nghiệp tối đa 30, trừ bớt khi nhiều em ở lại lớp. Lên hoặc xuống rõ rệt thì Uy tín đổi theo.'],
     ...OPEN_DAY_SCALES.map((s) => [s.name, `${s.note}, tốn ${formatVND(C.openDay.scales[s.id].cost)}. Có từ Cấp 5, Truyền miệng càng cao càng đông khách.`] as const)),
   nang_cap: page('Nâng cấp trường', ['Điều kiện', 'Đạt đủ mọi mục trong danh sách và có đủ quỹ thì nút nâng cấp sáng lên.'], ['Cấp càng cao', 'Từ Cấp 8 trường phải có giải Học sinh Giỏi cấp Tỉnh, từ Cấp 14 có thêm huy chương Cụm Chuyên, từ Cấp 18 có giải Quốc gia. Giải của cựu học sinh vẫn được tính.'], ['Lên cấp để làm gì', 'Được xây cao hơn, rộng hơn, thêm lớp, thêm giáo viên, mở phòng mới và thu học phí khóa mới cao hơn.']),
   xay_dung: page('Xây dựng',
@@ -161,6 +162,12 @@ const pages = {
     ['Đi lại', 'Nút Trường Chính và KTX Cơ sở nằm phía trên thanh công cụ. Đổi khu vực thì thời gian vẫn chạy.']),
   cuu_hs: page('Sổ Cựu học sinh', ['Quỹ học bổng', `Từ Cấp ${C.alumniNet.minLevel}, đầu mỗi quý cựu học sinh thành đạt góp vào quỹ riêng. Thủ khoa đầu vào nhận ${formatMillions(C.alumniNet.award.thu_khoa)}, em vượt khó nhận ${formatMillions(C.alumniNet.award.vuot_kho)}, mỗi học kỳ một lần. Em ở trọ có học bổng thì tới hạn tiền trọ không còn phải lo.`], ['Về trường dạy học', 'Từ Cấp 14, người đỗ sư phạm hoặc trường top đầu sau bốn, năm năm có thể nộp đơn ở mục Nhân sự.'], ['Khóa đầu tiên', 'Tốt nghiệp vào tháng 6 năm thứ ba.'], ['Kết quả đại học', 'Ngày 20/07 xét lần lượt nguyện vọng 1, 2, 3. Trường và ngành trúng tuyển quyết định nghề nghiệp sau này.'], ['Thủ khoa đầu ra', 'Em có điểm thi tốt nghiệp cao nhất khóa.'], ['Kỷ yếu', `Từ Cấp ${C.wishes.yearbookLevel}, Lễ Tri ân ngày 28/05 quyết định số ảnh mỗi lớp: làm lễ lớn bốn tấm, làm gọn hai tấm. Khóa không làm lễ vẫn có một tấm chung.`], ['Album', 'Mỗi lớp một dãy ảnh. Trên máy tính, bấm vào ảnh để xem to, bấm lần nữa để thu lại.'], ['Về thăm trường', 'Cựu học sinh thành đạt hay về thăm và ủng hộ quỹ.']),
   hoc_ba: page('Học bạ',
+    ['Lên lớp thẳng', `Trung bình năm từ ${num(C.retake.pass)}, không môn nào dưới ${num(C.retake.floor)}, Hạnh kiểm từ Trung bình, nghỉ không quá ${C.retake.absences} buổi.`],
+    ['Thi lại, rèn luyện hè', `Trung bình từ ${num(C.retake.poor)} tới dưới ${num(C.retake.pass)}, có môn dưới ${num(C.retake.floor)}, hoặc Hạnh kiểm Yếu. Từ bế giảng tới 24/07 chọn cách kèm từng em, ngày 28/07 có kết quả. Phụ đạo hè gần như chắc đạt, tự ôn phần lớn trượt.`],
+    ['Ở lại lớp', `Trung bình dưới ${num(C.retake.poor)}, nghỉ quá ${C.retake.absences} buổi, vừa Yếu học lực vừa Yếu hạnh kiểm, hoặc thi lại không đạt. Em vào lớp cùng khóa đàn em, dễ mặc cảm lúc đầu nhưng học vào nhanh hơn ${C.retake.again.study}%. Hai năm liền ở lại thì em xin thôi học. Nhiều em ở lại thì trường tụt hạng.`],
+    ['Khối 12', 'Không đủ ngưỡng thì không được dự thi Tốt nghiệp. Em chưa tốt nghiệp có thể học lại lớp 12 cùng khóa dưới hoặc về ôn thi tự do.'],
+    ['Sa sút', 'Thỉnh thoảng có em bỏ bê học hành, quậy phá hoặc bỏ buổi. Trò chuyện mỗi ngày, xếp ngồi cạnh bạn học tốt, chủ nhiệm Truyền cảm hứng cao và Phòng Tham vấn Tâm lý giúp em gượng dậy sớm.'],
+    ['Nâng điểm vớt', 'Em lên lớp nhưng hổng kiến thức, thi Tốt nghiệp thấp hẳn. Năm nào cũng nâng thì càng dễ bị phản ánh, mất nhiều Uy tín.'],
     ['Nguyện vọng lớp 12', 'Mỗi em ba nguyện vọng: mơ ước, vừa sức, an toàn. Đèn xanh là dư điểm so với chuẩn năm trước, đèn đỏ là thiếu nhiều. Sổ khóa hết ngày 31/05.'],
     ['Tuyển thẳng', 'Chỉ dành cho Giải Ba Quốc gia trở lên, xét ngành đúng môn, hoặc giải Khoa học Kỹ thuật cấp Quốc gia. Giải thi vượt cấp năm lớp 11 vẫn được giữ. Giấy báo về ngày 22/05 và chỉ có hiệu lực khi đỗ tốt nghiệp.'],
     ['Xét tuyển kết hợp', 'Giải cấp Tỉnh, Cụm Chuyên cộng 0,5 đến 1,5 điểm. Chứng chỉ Ngoại ngữ thay điểm Tiếng Anh; từ bậc 6,5 trường top đầu cho thay môn thấp nhất trừ môn chính. Chủ nhiệm câu lạc bộ cộng 0,5, thành viên cộng 0,2. Nhiều điểm cộng thì dễ có học bổng, suất du học.'],

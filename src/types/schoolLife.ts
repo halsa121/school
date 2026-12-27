@@ -18,11 +18,11 @@ export interface Ripple {
 }
 
 /** Chuyện thành hay không tùy vào ai: bản lĩnh thầy cô trẻ, năng lực Tổ trưởng, người tư vấn... */
-export type LuckId = 'ban_linh' | 'to_truong' | 'tham_van' | 'lop_truong' | 'tu_hoa' | 'phu_huynh' | 'o_lai' | 'xung_kich' | 'phat_thanh' | 'cam_lanh' | 'thoi_hoc' | 'giau_kin';
+export type LuckId = 'ban_linh' | 'to_truong' | 'tham_van' | 'lop_truong' | 'tu_hoa' | 'phu_huynh' | 'o_lai' | 'xung_kich' | 'phat_thanh' | 'cam_lanh' | 'thoi_hoc' | 'giau_kin' | 'nhan_loi';
 /** Việc riêng của kho chuyện đời thường, xem `engine/lifeActs.ts`. */
-export type LifeAct = 'kiem_tra_15' | 'tang_tiem_nang' | 'ghi_an_vat' | 'ghi_noi_chuyen' | 'ghi_ngu_gat' | 'lech_tu' | 'sua_den' | 'mo_nguyen_vong' | 'sua_nguyen_vong' | 'khoe_som' | 'xin_hoc_bong' | 'vao_ktx' | 'chuyen_truong' | 'cho_hoa_dong' | 'huong_nghiep';
+export type LifeAct = RetakeAct | 'kiem_tra_15' | 'tang_tiem_nang' | 'ghi_an_vat' | 'ghi_noi_chuyen' | 'ghi_ngu_gat' | 'lech_tu' | 'sua_den' | 'mo_nguyen_vong' | 'sua_nguyen_vong' | 'khoe_som' | 'xin_hoc_bong' | 'vao_ktx' | 'chuyen_truong' | 'cho_hoa_dong' | 'huong_nghiep';
 /** Lựa chọn chỉ hiện khi trường đã có thứ này. */
-export type ChoiceNeed = 'ktx' | 'quy_hoc_bong';
+export type ChoiceNeed = 'ktx' | 'quy_hoc_bong' | 'phong_tam_ly';
 
 export type LifeEffect =
   | { kind: 'ripple'; id: RippleId; /** `mon`: chỉ môn của thầy cô trong cuộc. */ scope: 'truong' | 'lop' | 'em' | 'mon'; power: number; days: number; field?: PotentialLean }
@@ -57,8 +57,39 @@ export interface DressBook {
   named: string[];
   home: string[];
 }
-/** Đời sống học đường: dư âm các chuyện đời thường, sổ theo dõi đồng phục. */
+
+/** Kết luận cuối năm: hai mức đầu dành cho khối 12. */
+export type Verdict = 'du_thi' | 'khong_du' | 'len_lop' | 'thi_lai' | 'ren_luyen' | 'o_lai';
+/** Cách các em qua mùa hè: ba cách cho em thi lại, hai cách cho em rèn luyện hạnh kiểm. */
+export type SummerHelp = 'phu_dao' | 'kem' | 'tu_on' | 'cung_doan' | 'o_nha';
+/** Một em phải thi lại hoặc rèn luyện trong hè. */
+export interface RetakeEntry {
+  id: string; kind: 'thi_lai' | 'ren_luyen';
+  /** Các môn phải thi lại, theo thứ tự `SCORED_SUBJECTS`. */
+  subjects: number[];
+  average: number;
+  /** `null` = chưa ai quyết định cách kèm. */
+  help: SummerHelp | null;
+  /** Kết quả chốt cuối tháng 7. */
+  passed: boolean | null;
+}
+export interface RetakeBook { /** Năm bắt đầu năm học vừa khép lại. */ year: number; entries: RetakeEntry[] }
+/** Em khối 12 chưa tốt nghiệp, đang chờ quyết định học lại hay về ôn thi tự do. */
+export interface StayEntry { id: string; why: 'khong_du' | 'truot'; score: number; marks: number[]; /** Đã nhận lại vào lớp 12 năm sau. */ kept: boolean }
+/** Quãng sa sút của một em: bỏ bê học hành, quậy phá hoặc bỏ buổi. */
+export type SlumpKind = 'bo_be' | 'quay_pha' | 'bo_buoi';
+export interface Slump { kind: SlumpKind; from: ISODate; /** Còn chừng này ngày học mới qua; được quan tâm thì ngắn lại. */ left: number; /** Điểm bài làm bị hụt. */ depth: number }
+/** Việc riêng của chuyện thi lại, ở lại lớp; xem `engine/retakeActs.ts`. */
+export type RetakeAct = 'he_phu_dao' | 'he_kem' | 'he_tu_on' | 'he_cung_doan' | 'he_o_nha' | 'cham_that' | 'nang_vot' | 'nhan_hoc_lai' | 'gia_dinh_chon' | 've_tu_on' | 'giai_toa' | 'de_em_tu_xoay' | 'cham_lai_bai';
+
+/** Đời sống học đường: dư âm các chuyện đời thường, sổ theo dõi đồng phục, chuyện thi lại và ở lại lớp. */
 export interface SchoolLife {
   ripples: Ripple[];
   dress: DressBook;
+  /** Danh sách thi lại, rèn luyện hè của năm học vừa khép lại. */
+  retake: RetakeBook | null;
+  /** Khối 12 chưa tốt nghiệp, chờ quyết định. */
+  staying: StayEntry[];
+  /** Những năm đã nâng điểm vớt và số em được nâng. */
+  lifts: { year: number; count: number }[];
 }

@@ -8,6 +8,7 @@ import { DISCIPLINE_FOLLOW_UPS } from '../data/discipline';
 import { STAFF_FOLLOW_UPS } from '../data/eventsStaff';
 import { SUMMIT_EVENTS } from '../data/eventsSummit';
 import { DAILY_EVENTS, DAILY_FOLLOW_UPS } from '../data/dailyEvents';
+import { RETAKE_EVENTS } from '../data/retakeEvents';
 import { ACT_TEXT } from '../data/summit';
 import { classOf, describeLife, lifeEffect, settleLuck } from './lifeActs';
 import { classroomLevel } from './branchCore';
@@ -44,7 +45,7 @@ import { keepYearbook } from './wishes';
 import { cheatRisk } from './exams';
 import { calendarOf, isExamDay } from './timetable';
 
-const ALL_EVENTS = new Map([...EVENTS, ...FOLLOW_UP_EVENTS, ...DEADLINE_EVENTS, ...STAFF_FOLLOW_UPS, ...DISCIPLINE_FOLLOW_UPS, ...SUMMIT_EVENTS, ...DAILY_EVENTS, ...DAILY_FOLLOW_UPS, TET_BONUS_EVENT].map((e) => [e.id, e]));
+const ALL_EVENTS = new Map([...EVENTS, ...FOLLOW_UP_EVENTS, ...DEADLINE_EVENTS, ...STAFF_FOLLOW_UPS, ...DISCIPLINE_FOLLOW_UPS, ...SUMMIT_EVENTS, ...DAILY_EVENTS, ...DAILY_FOLLOW_UPS, ...RETAKE_EVENTS, TET_BONUS_EVENT].map((e) => [e.id, e]));
 export function getEvent(id: string): GameEvent {
   const event = ALL_EVENTS.get(id);
   if (!event) throw new Error(`Không có sự kiện ${id}`);
@@ -369,7 +370,7 @@ export function describeEffects(effects: readonly EventEffect[]): { text: string
       case 'record': return { text: 'Ghi vào Học bạ', good: false };
       case 'suspendStudent': return { text: `Nghỉ học ${e.days} ngày`, good: false };
       case 'yearbook': return { text: e.tier === 2 ? 'Kỷ yếu bìa cứng' : 'Ảnh kỷ yếu từng lớp', good: true };
-      case 'post': return { text: 'Có bài trên Góc tâm sự', good: !['phat_qua_tay', 'nghi_bao_che'].includes(e.template) };
+      case 'post': return { text: 'Có bài trên Góc tâm sự', good: !['phat_qua_tay', 'nghi_bao_che', 'tl_lo_diem'].includes(e.template) };
       case 'romance': return { text: e.step > 0 ? 'Hai em thân nhau hơn' : 'Hai em xa nhau hơn', good: e.step > 0 };
       case 'classroomUp': return { text: 'Phòng học của lớp lên một bậc', good: true };
       case 'restTeacher': return { text: `Nghỉ ốm ${e.days} ngày, có người dạy thay`, good: true };
@@ -382,7 +383,7 @@ export function describeEffects(effects: readonly EventEffect[]): { text: string
       case 'restStudent': return { text: `Nghỉ học ${e.days} ngày`, good: false };
       case 'lasting': return LASTING_TEXT[e.id];
       case 'ripple': case 'classBond': case 'fondness': case 'luck': case 'life': case 'again': return describeLife(e);
-      case 'delayedEvent': return { text: 'Có thể còn hồi sau', good: !['tai_pham', 'phu_huynh_phan_doi'].includes(e.eventId) };
+      case 'delayedEvent': return { text: 'Có thể còn hồi sau', good: !['tai_pham', 'phu_huynh_phan_doi', 'tl_xin_thoi_hoc'].includes(e.eventId) };
     }
   });
 }

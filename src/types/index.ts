@@ -1,4 +1,4 @@
-import type { ChoiceNeed, DayMoment, LifeEffect, SchoolLife } from './schoolLife';
+import type { ChoiceNeed, DayMoment, LifeEffect, SchoolLife, Slump, SummerHelp, Verdict } from './schoolLife';
 export type * from './schoolLife';
 import type { ChuyenId, Summit, SummitAct } from './summit';
 import type { SightId } from '../data/sights';
@@ -72,6 +72,12 @@ export interface YearRecord {
   awards: string[];
   absences: number;
   comment: string;
+  /** Kết luận cuối năm; học bạ chốt từ bản cũ không có. */
+  verdict?: Verdict;
+  /** Đã qua kỳ thi lại hoặc rèn luyện hè thế nào. */
+  summer?: { help: SummerHelp; passed: boolean };
+  /** Khối 12 xin học lại thêm một năm. */
+  again?: true;
 }
 
 // ---------------------------------------------------------------------------
@@ -340,6 +346,10 @@ export interface Student {
   lodging?: Lodging;
   /** Môn giỏi nhất: học vào nhanh hơn, điểm tối đa cũng cao hơn. */
   best?: SubjectId;
+  /** Đang trong quãng sa sút. */
+  slump?: Slump;
+  /** Số lần được nâng điểm vớt qua môn: lên lớp nhưng hổng kiến thức. */
+  lifted?: number;
 }
 
 /** Một nguyện vọng: mã trường và mã ngành trong `data/universities.ts`. */
@@ -991,6 +1001,8 @@ export interface RankingRow {
   prizes: number;
   /** Tỉ lệ đỗ tốt nghiệp; `null` = năm đó chưa có khối 12. */
   graduation: number | null;
+  /** Phần trăm học sinh ở lại lớp. */
+  held?: number;
   score: number;
 }
 export interface Ranking { year: number; rows: RankingRow[]; /** Tổng số trường của cả tỉnh. */ total?: number }

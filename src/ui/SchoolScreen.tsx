@@ -42,6 +42,7 @@ import { BRANCH_AREA, branchView, mainView } from '../engine/branchScene';
 import { AreaSwitch, CampusPanel, campusBadge } from './CampusPanel';
 import { ClassPanel } from './ClassPanel';
 import { BookPanel } from './HocBa';
+import { retakeOpen } from '../engine/retake';
 import { Logo } from './LogoPicker';
 import { ManagePanel } from './ManagePanel';
 import { MeetingDialog } from './MeetingDialog';
@@ -215,6 +216,7 @@ function badgesOf(school: SchoolState): ReadonlySet<PanelId> {
   if (deadlineCountdown(school)) on.add('xay_dung');
   if (allRoles(school).some((r) => r.mood === 'thieu') || openPosts(school).length > 0) on.add('nhan_su');
   if (speechPending(school) || rulesPending(school)) on.add('lop_hoc');
+  if (retakeOpen(school)) on.add('hoc_ba');
   if (school.fund < 0) on.add('tai_chinh');
   if (campusBadge(school)) on.add('ky_tuc');
   if (summitBadge(school)) on.add('dinh_cao');
