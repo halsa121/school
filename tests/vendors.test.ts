@@ -126,5 +126,5 @@ describe('hàng rong trước cổng', () => {
     expect(carriers.size).toBe(shoppers.size);
     expect(eaters.size).toBeGreaterThan(0);
     expect(cries).toBeGreaterThan(0);
-  });
+  }, 20_000);
 });

@@ -138,7 +138,8 @@ Bản lưu cũ tự nâng cấp khi mở: em ở xa chuyển sang ở trọ, cá
 | Sổ đầu bài, lịch trực nhật, đổi phòng cho lớp: mở khi bấm vào phòng học | `classBook.ts`, `activities.ts`, `building.ts` |
 | Đội hình theo lớp dưới sân, biển lớp, ghế nhựa | `lineup.ts`, `festivalScene.ts` |
 | Hành lang và lan can trước các phòng | `worldLayout.ts` (`WALKWAY`, `hallLine`) |
-| Ngày nghỉ trống tự chạy x100 | `autoSpeed.ts` |
+| Buổi trống tự chạy x100, dừng đúng lúc có việc | `autoSpeed.ts` |
+| Buổi lao động: giờ làm, chia việc, sân sạch dần | `labour.ts`, `labourPlan.ts` |
 
 ## Bản 3
 

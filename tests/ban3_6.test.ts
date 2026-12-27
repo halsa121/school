@@ -80,7 +80,7 @@ describe('áo khoác và hàng rong', () => {
 
 describe('ngày nghỉ', () => {
   it('ngày nghỉ trống tự x100; mốc quan trọng, ngày học và giờ hoạt động thì theo người chơi', () => {
-    expect(autoSpeed({ ...base, date: '2026-10-11' }, 600)).toMatchObject({ speed: 100, label: 'Ngày nghỉ — Tự động x100' }); expect(autoSpeed({ ...base, date: '2026-10-06' }, 600)).toBeNull(); expect(autoSpeed({ ...base, date: '2026-10-06' }, 1150)?.speed).toBe(16);
+    expect(autoSpeed({ ...base, date: '2026-10-11' }, 600)).toMatchObject({ speed: 100, label: 'Ngày nghỉ — Tự động x100' }); expect(autoSpeed({ ...base, date: '2026-10-06' }, 600)).toBeNull(); expect(autoSpeed({ ...base, date: '2026-10-06' }, 1150)).toMatchObject({ speed: 100, label: 'Buổi tối trống — Tự động x100' });
     for (const d of ['2027-08-05', '2027-06-01', '2027-08-31']) { expect(bigDay(d)).toBe(true); expect(autoSpeed({ ...base, date: d }, 600)).toBeNull(); }
     expect(autoSpeed({ ...base, date: '2027-07-20' }, 600)?.speed).toBe(100);
     const booked = planTrip({ ...base, date: '2026-10-06', fund: 1e9 }, 'da_ngoai', '2026-10-11').state, day = { ...booked, date: '2026-10-11' }; expect(autoSpeed(day, 600)).toBeNull(); expect(autoSpeed(day, 1010)?.speed).toBe(100);
@@ -124,7 +124,7 @@ describe('lớp học tối', () => {
     const senior = ownWishes({ ...s, classId: '12A1', potential: { ...s.potential, lean: 'tu_nhien' } }, base, 2027); expect(want({ wishes: senior })).toBeGreaterThan(want({}));
   });
   it('tối có lớp về x1, đeo cặp tới, 21:00 tan rồi về hết; học vào hơn, thân hơn', () => {
-    const start = bellsOf(night).night; expect(nightStage(night, start - 10)).toBe('toi'); expect(nightStage(night, start + 10)).toBe('hoc'); expect(autoSpeed(night, start + 10)?.speed).toBe(1); expect(autoSpeed({ ...night, date: '2026-10-06' }, start + 10)?.speed).toBe(16); expect(nightStage({ ...night, date: '2027-04-30' }, start)).toBeNull();
+    const start = bellsOf(night).night; expect(nightStage(night, start - 10)).toBe('toi'); expect(nightStage(night, start + 10)).toBe('hoc'); expect(autoSpeed(night, start + 10)?.speed).toBe(1); expect(autoSpeed({ ...night, date: '2026-10-06' }, start + 10)?.speed).toBe(100); expect(nightStage({ ...night, date: '2027-04-30' }, start)).toBeNull();
     const [session] = nightsToday(night), ids = new Set(session!.students.map((s) => s.id)); let worn = 0;
     const scene = run(night, start - 60, start + 12, undefined, (_, sc) => { for (const a of pupil(sc)) if (a.zone === 'walk' && ids.has(a.personId) && a.bag) worn++; }); expect(worn).toBeGreaterThan(0);
     const seated = pupil(scene).filter((a) => a.zone === `room:${session!.room.id}` && a.route.length === 0); expect(seated.length).toBe(ids.size); expect(seated.every((a) => !a.bag)).toBe(true); expect(scene.actors.find((a) => a.personId === session!.teacher.id)?.pose).toBe('teach'); expect(new Set(seated.map((a) => `${a.x}|${a.y}`)).size).toBe(ids.size);

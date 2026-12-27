@@ -4,11 +4,14 @@ export type TaskId = MomentId | CoreTask;
 export type CoreTask =
   | 'lau_bang' | 'quet_lop' | 'do_rac' | 'ke_ban' | 'bang_tin' | 'rua_tay' | 'ngoi_quan' | 'the_duc_giua_gio' | 'chay_muon'
   | 'cham_bai' | 'soan_bai' | 'uong_tra' | 'di_kiem_tra' | 'coi_thi' | 'truc_cong' | 'xung_kich' | 'nhac_nho' | 'tiep_phu_huynh' | 'thi_nghiem' | 'khoi_dong' | 'bam_gio' | 'nhay_xa' | 'gian_co' | 'di_deu' | 'bang_bo'
+  /** Buổi lao động. */
+  | 'quet_san' | 'hot_la' | 'giu_bao' | 'lam_co' | 'tuoi_bon' | 'cat_tia' | 'lau_kinh' | 'lau_ban' | 'lau_san' | 'lau_lan_can' | 'phan_viec'
   /** Bên các món cảnh trí. */
   | 'cho_ca' | 'doc_sach' | 'tuoi_cay' | 'uong_nuoc' | 'lat_so' | 'ngam_bang' | 'xem_so_do' | 'gian_hoa' | 'quan_ngoai' | 'xem_tuong';
 /** Đồ dùng cầm tay hoặc đặt cạnh người đang làm việc. */
 export type ToolId = 'choi' | 'sot_rac' | 'gie_lau' | 'nuoc_rua' | 'ghe_nhua' | 'bai_cham' | 'hoi_tra' | 'giao_an' | 'dong_ho' | 'ong_nghiem' | 'binh_tuoi' | 'vun_banh' | 'coc_nuoc'
   | 'choi_tre' | 'cay_lau' | 'chum_chia_khoa' | 'gay_chi_duong' | 'khay_com' | 'hop_cuu_thuong' | 'con_dau' | 'hop_do_nghe'
+  | 'bao_la' | 'ky_hot' | 'keo_tia' | 'khan_lau' | 'cay_lau_kinh'
   | PropId;
 
 export interface TaskDef {
@@ -54,6 +57,39 @@ export const CORE_TASKS: Readonly<Record<CoreTask, TaskDef>> = {
   ] },
   chay_muon: { lines: [
     ['Chết rồi, trống sắp điểm!'], ['Bác ơi, đừng đóng cổng vội ạ!'], ['Tại cái đồng hồ báo thức hết pin!'], ['Chờ em với, em tới rồi đây!'],
+  ] },
+
+  quet_san: { tool: 'choi_tre', lines: [
+    ['Vừa quét xong góc này, gió lại thổi hết ra.'], ['Cậu quét dồn về phía tớ đi, tớ gom một đống luôn.', 'Ừ, nhưng đứng xa ra, bụi lắm.'], ['Chổi dài hơn cả người tớ.'], ['Quét xuôi theo chiều gió mới nhanh, mẹ tớ bảo thế.'],
+    ['Ai quét xong trước được nghỉ trước đấy nhé.', 'Thế để tớ quét hàng bên này, thi luôn!'], ['Đừng cầm chổi làm kiếm nữa, cô đang nhìn kìa.', 'Đánh nốt hiệp này thôi.'], ['Lá vàng rơi đẹp mà quét thì mỏi tay ghê.'], ['Hết sân là đi uống nước mía luôn.', 'Cậu bao thì tớ quét hộ cả phần cậu.'],
+  ] },
+  hot_la: { tool: 'ky_hot', lines: [
+    ['Mở miệng bao rộng ra cậu ơi, rơi hết ra ngoài rồi.'], ['Thêm hai kỳ nữa là đầy bao.'], ['Trong đống lá có con sâu róm!', 'Đâu đâu? Đừng hất về phía tớ!'], ['Nén xuống đi cho đỡ tốn bao.'],
+  ] },
+  giu_bao: { tool: 'bao_la', lines: [
+    ['Từ từ thôi, bụi bay vào mắt tớ rồi.'], ['Bao này buộc được rồi, lấy bao khác đi.'], ['Tớ giữ bao, cậu hốt. Lát nữa đổi.'], ['Nặng phết đấy, lát hai đứa cùng khiêng nhé.', 'Ừ, tớ một đầu cậu một đầu.'],
+  ] },
+  lam_co: { tool: 'co_dai', lines: [
+    ['Phải nhổ cả rễ, không tuần sau nó lại mọc.'], ['Cây này là cỏ hay là hoa thế?', 'Hoa mười giờ đấy! Cắm lại mau.'], ['Ngồi xổm lâu tê hết cả chân.'], ['Có con giun to lắm này!', 'Thả nó xuống đất đi, để nó xới đất cho cây.'], ['Tay tớ toàn mùi cỏ.'],
+  ] },
+  tuoi_bon: { tool: 'binh_tuoi', lines: [
+    ['Tưới gốc thôi, đừng dội lên hoa.'], ['Đất khô nứt ra rồi, tội mấy bụi hoa.'], ['Cậu tưới trúng giày tớ rồi!', 'Xin lỗi, tại bình đầy quá.'], ['Bình này đầy nặng thật, xách hai tay mới nổi.'],
+  ] },
+  cat_tia: { tool: 'keo_tia', lines: [
+    ['Tỉa bớt lá héo cho cây đẻ nhánh mới.'], ['Tròn chưa? Bên trái hình như còn nhô ra.', 'Tròn rồi, cắt nữa là trụi đấy.'], ['Cành này che hết cả hoa.'],
+  ] },
+  lau_kinh: { tool: 'cay_lau_kinh', lines: [
+    ['Kính sạch rồi mà sao vẫn mờ nhỉ?', 'Vết bẩn ở mặt bên kia cơ.'], ['Lau xong soi gương được luôn.'], ['Với mãi mới tới mép trên.'], ['Nước xà phòng chảy ngược xuống tay áo tớ rồi.'],
+  ] },
+  lau_ban: { tool: 'khan_lau', lines: [
+    ['Ai vẽ con mèo lên mặt bàn thế này?', 'Bàn cậu mà, còn hỏi.'], ['Vết mực này chà mãi không ra.'], ['Trong ngăn bàn có hộp sữa từ tuần trước!'], ['Lau xong nhớ kê lại cho thẳng hàng.'],
+  ] },
+  lau_san: { tool: 'cay_lau', lines: [
+    ['Sàn ướt đấy, đi men bên này nhé.'], ['Ai vừa để lại nguyên vết giày thế kia!', 'Tớ xin lỗi, để tớ lau lại.'], ['Xô nước đen thui rồi, đi thay thôi.'], ['Lau giật lùi thì mới không giẫm lên chỗ vừa lau.'],
+  ] },
+  lau_lan_can: { tool: 'khan_lau', lines: [['Quệt một cái đen cả khăn.'], ['Từ trên này nhìn xuống sân sạch hẳn.'], ['Cậu lau đầu kia, gặp nhau ở giữa nhé.', 'Ai chậm hơn thì giặt khăn.']] },
+  phan_viec: { lines: [
+    ['Tổ một quét sân, tổ hai lo bồn hoa, tổ ba làm trong lớp nhé.'], ['Các em đeo găng vào rồi hãy nhổ cỏ.'], ['Mệt thì vào chỗ mát nghỉ một lát, uống nước đã.'], ['Góc sân bên này sạch lắm rồi, {thay} khen tổ hai.'], ['Xong việc nhớ cất chổi, bình tưới về đúng nhà kho.'], ['Đừng nghịch nước nữa, ướt hết rồi kìa.'],
   ] },
 
   cho_ca: { tool: 'vun_banh', lines: [

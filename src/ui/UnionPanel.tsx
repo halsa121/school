@@ -1,5 +1,6 @@
 import { postHolder } from '../engine/posts';
-import { assignLabour, labourClass, labourSaving, patrolTeam, unionMembers, unionReady } from '../engine/union';
+import { assignLabour } from '../engine/labour';
+import { labourClass, labourSaving, patrolTeam, unionMembers, unionReady } from '../engine/union';
 import { game } from '../state/store';
 import type { ClassId, SchoolState, Student } from '../types';
 import { formatDate } from '../utils/date';

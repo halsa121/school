@@ -1,5 +1,6 @@
 import { SIGHTS } from '../src/data/sights';
 import { describe, expect, it } from 'vitest';
+import { labourPlan } from '../src/engine/labourPlan';
 import { TOOLS } from '../src/art/tools';
 import { CORE_TASKS, PARENT_CHATS, REMIND_CHATS, TASKS, type TaskId } from '../src/data/activities';
 import { ActorSystem, type Actor } from '../src/engine/actors';
@@ -52,6 +53,9 @@ describe('sinh hoạt trong ngày', () => {
       for (const a of scene.actors) if (a.task) seen.add(a.task);
       if (want.every((t) => seen.has(t))) break;
     }
+    // Buổi lao động: trường thử ít em nên chia việc cho danh sách nhân bốn.
+    const crowd = Array.from({ length: 4 }, (_, k) => base.students.map((x) => ({ ...x, id: `${x.id}_${k}` }))).flat();
+    for (const spot of labourPlan(base, crowd, { classId: base.students[0]!.classId, wet: false }).values()) seen.add(spot.task);
     // Ngồi quán cần có quầy đồ ăn trước cổng; xem riêng ở bài kiểm thử giờ trưa.
     // Các cảnh nhỏ (mượn bút, so đáp án...) xét riêng ở `ban5_4.test.ts`.
     expect([...seen, 'ngoi_quan', 'coi_thi'].filter((v, i, all) => all.indexOf(v) === i && v in CORE_TASKS).sort()).toEqual(Object.keys(CORE_TASKS).sort());

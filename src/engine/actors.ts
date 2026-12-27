@@ -39,6 +39,8 @@ import { examRooms } from './exams';
 import { changeover, isFlagPeriod, isTalkDay, lessonsAt, papersOn, periodAt, periodSoon, phaseAt, schoolWeek, type Lesson, type Phase, subjectOfLesson } from './timetable';
 import { gateLoad, gateOpen, gatesOf, lateToday } from './gates';
 import { labourClass, patrolTeam } from './union';
+import { labourCrew, labourNow, yardChores, type LabourShift, type LabourStage, type YardChores } from './labour';
+import { labourPlan } from './labourPlan';
 import { classLists, lineUp, signBearer } from './lineup';
 import { countsAs } from '../data/rooms';
 import { CUSTOMER_SPOTS, accent, speaksNorth, stallsAt, type Stall } from './vendors';
@@ -274,6 +276,8 @@ export class ActorSystem {
   /** Hai người đang nói chuyện riêng ngoài hành lang. */
   remind: ReturnType<typeof remindPair> = null;
   schoolDay = false;
+  /** Hôm nay có buổi dọn sân: lá rụng vơi dần theo giờ. */
+  chores: YardChores | null = null;
   /** Hàng đợi và lượt đi kế tiếp ở mỗi lối hẹp. */
   private gates = new Map<string, { line: { id: string; side: 1 | -1 }[]; next: number; lanes: { last: number; up: boolean }[]; due: number }>();
   /** Số người đã được phân qua mỗi cầu thang, để chia đều các lối. */
@@ -409,8 +413,10 @@ export class ActorSystem {
     // Ca chiều của đội tuyển: ngày đi học thì các em ở lại trường từ trưa, Thứ 7 và ngày hè thì tới trước 25 phút.
     const training = night || trip || national ? [] : sessionsOf(state, 'chieu'), [trainFrom, trainTo] = bells.team.chieu;
     const coaching = training.length > 0 && minute < trainTo && minute >= (kind === 'school' ? bells.noon : trainFrom - 25);
-    const base = phaseAt(minute, kind, bells), alone = national !== null || (coaching && !schoolday && !tripNow(state, minute));
-    const phase: Phase = alone ? ((national ? national === 'tap_trung' : minute < trainFrom) ? 'arrive' : 'afternoon') : night ? (night === 'toi' ? 'arrive' : night === 'hoc' ? 'afternoon' : 'dismiss') : trip ? (trip.stage === 'tap_trung' ? 'arrive' : far ? 'dismiss' : trip.trip.place === 'san' ? 'break' : 'afternoon') : base;
+    // Buổi lao động: ngày nghỉ thì lớp trực từ nhà tới, ngày học thì ở lại làm sau giờ tan.
+    const labour = night || trip || national ? null : labourNow(state, minute), visiting = labour?.shift.come ? labour : null;
+    const base = phaseAt(minute, kind, bells), alone = national !== null || (coaching && !schoolday && !tripNow(state, minute) && !visiting);
+    const phase: Phase = alone ? ((national ? national === 'tap_trung' : minute < trainFrom) ? 'arrive' : 'afternoon') : night ? (night === 'toi' ? 'arrive' : night === 'hoc' ? 'afternoon' : 'dismiss') : trip ? (trip.stage === 'tap_trung' ? 'arrive' : far ? 'dismiss' : trip.trip.place === 'san' ? 'break' : 'afternoon') : visiting ? (visiting.stage === 'tap_trung' ? 'arrive' : visiting.stage === 'lam' ? 'afternoon' : 'dismiss') : base;
     const exact = night || trip || alone ? null : periodAt(minute, kind, bells);
     // Trong 5 phút chuyển tiết, thầy cô và lớp học ngoài sân đã đi tới chỗ của tiết sau.
     const period = !night && !trip && !alone && (phase === 'lesson' || phase === 'afternoon') ? periodSoon(minute, kind, bells) : null;
@@ -421,7 +427,7 @@ export class ActorSystem {
     const hour = night ? null : parentsHour(state), meeting = hour !== null && minute >= hour[0] - 24 && minute < hour[1] + 6;
     const staying = !night && !trip && this.show !== null && phase === 'dismiss', holiday = festivalOn(state.date);
     // Tan học vẫn có nhóm nán lại: làm bài nhóm, luyện đội tuyển, đá bóng, đợi bố mẹ. Trời quá xấu hay được về sớm thì về hết.
-    const ended = !night && !trip && !staying && !(holiday?.day === state.date && holiday.def.show) && stayTime(state, minute), societies = ended ? meetingToday(state) : [], club = ended && (clubTime(state, minute) || societies.length > 0);
+    const ended = !night && !trip && !labour && !staying && !(holiday?.day === state.date && holiday.def.show) && stayTime(state, minute), societies = ended ? meetingToday(state) : [], club = ended && (clubTime(state, minute) || societies.length > 0);
     const linger = ended && !lastingNote(state, 've_som')[0] && !hour && !(wet && pouring(weather, minute, minute + 60)), after = club || linger;
     this.stage = stageUp(state);
     // Buổi nói chuyện 22/12: gần hết giờ ra chơi thì cả trường lên lấy ghế, xuống sân xếp hàng.
@@ -454,13 +460,14 @@ export class ActorSystem {
     this.stay = stayersOf(state);
     const beat = this.beatAt(state, minute, kind);
     const change = !night && !national && !trip && !alone && papersOn(state.date) === null ? changeover(minute, kind, bells) : null;
-    const key = [meeting ? 'hop' : '', talkIn, change ? `nghi${change.next}` : '', night ?? '', national ?? '', coaching ? training.map((t) => `${t.squad.id}${t.room?.id ?? ''}${t.ids.length}`).join() : '', alone, this.stay?.size ?? '', trip ? trip.trip.id + trip.stage : '', night ? state.nightClasses.map((n) => n.id + n.students.length).join() : '', early, gathering, this.seated, state.date, wet, flag, after ? 'tan' : '', club ? `${state.clubs.join()}+${societies.join()}` : '', this.show ? this.show.kind + this.show.turn : '', this.stage, state.grounds.floors, this.stairways.length, seatMapKey(state), examStamp(state), JSON.stringify(state.lasting), JSON.stringify(state.duty), phase, phase === 'lesson' || phase === 'afternoon' ? period : '', state.rooms.map((r) => r.id + r.level + r.classId).join(), state.students.length, state.students[0]?.classId, state.teachers.map((t) => t.id + t.homeroomClass).join()].join('|');
+    const key = [meeting ? 'hop' : '', labour ? `ld${labour.shift.classId ?? ''}${labour.stage}` : '', talkIn, change ? `nghi${change.next}` : '', night ?? '', national ?? '', coaching ? training.map((t) => `${t.squad.id}${t.room?.id ?? ''}${t.ids.length}`).join() : '', alone, this.stay?.size ?? '', trip ? trip.trip.id + trip.stage : '', night ? state.nightClasses.map((n) => n.id + n.students.length).join() : '', early, gathering, this.seated, state.date, wet, flag, after ? 'tan' : '', club ? `${state.clubs.join()}+${societies.join()}` : '', this.show ? this.show.kind + this.show.turn : '', this.stage, state.grounds.floors, this.stairways.length, seatMapKey(state), examStamp(state), JSON.stringify(state.lasting), JSON.stringify(state.duty), phase, phase === 'lesson' || phase === 'afternoon' ? period : '', state.rooms.map((r) => r.id + r.level + r.classId).join(), state.students.length, state.students[0]?.classId, state.teachers.map((t) => t.id + t.homeroomClass).join()].join('|');
     if (key === this.key) { this.beatTurn(state, minute, beat, kind, bells); this.crewTurn(school, minute); this.yardTurn(state, minute, false); return; }
     this.dorm = state.rooms.find((r) => r.type === 'ky_tuc_xa') ?? null;
     this.rooms = state.rooms;
     this.store = storePlan(state);
     this.toiletKind = toiletKinds(state.rooms);
     this.shut = lasts(state, 'dong_can_tin');
+    this.chores = yardChores(state);
     this.lessonEnd = [...bells.morning, ...bells.afternoon].find(([a, b]) => minute >= a && minute < b)?.[1] ?? 0;
     this.schoolDay = !night && !trip && !alone && (kind === 'school' || kind === 'half');
     this.deskDay = !night && !trip && !alone && (this.schoolDay || kind === 'ceremony');
@@ -473,7 +480,7 @@ export class ActorSystem {
     for (const [id, gate] of this.gates) this.gates.set(id, { ...gate, line: [], due: 0 });
     this.booked.clear();
     this.talks.clear();
-    this.resting = night || alone || (coached && phase === 'closed') ? false : trip ? trip.trip.place !== 'lop' : after || staying || (!early && (phase === 'break' || phase === 'lunch')) || (phase === 'afternoon' && (period === null || lessonsAt(state, state.date, period).length === 0));
+    this.resting = night || alone || labour || (coached && phase === 'closed') ? false : trip ? trip.trip.place !== 'lop' : after || staying || (!early && (phase === 'break' || phase === 'lunch')) || (phase === 'afternoon' && (period === null || lessonsAt(state, state.date, period).length === 0));
 
     this.floorOfRoom = new Map(state.rooms.map((r) => [r.id, getSlot(r.slot).floor]));
     this.opening = phase === 'arrive' && this.schoolDay ? Math.max(0, bells.review - RUSH_HOUR - minute) : 0;
@@ -491,12 +498,13 @@ export class ActorSystem {
     for (const actor of this.actors) actor.frame = null;
     const sessions = night === 'toi' || night === 'hoc' ? nightsToday(state) : null, crew = trip ? tripCrew(state, trip.trip) : [];
     const groups = coaching ? training.map((t) => ({ room: t.room, teacher: state.teachers.find((x) => x.id === t.squad.coachId) ?? null, students: state.students.filter((s) => t.ids.includes(s.id) && !isAbsent(state, s)) })) : [];
-    const plan = national ? this.classPlan(nationalHalls(state), false, national === 'lam_bai') : alone ? this.classPlan(groups, coached) : sessions ? this.classPlan(sessions, night === 'hoc') : trip ? this.tripPlan(state, trip, crew)  : early ? this.plan(state, next, periodSoon(soon, kind, bells), wet, false) : this.plan(state, phase, period, wet, flag);
+    const plan = national ? this.classPlan(nationalHalls(state), false, national === 'lam_bai') : alone ? this.classPlan(groups, coached) : sessions ? this.classPlan(sessions, night === 'hoc') : trip ? this.tripPlan(state, trip, crew, wet) : visiting ? this.labourTurn(state, visiting, labourCrew(state, visiting.shift), wet) : early ? this.plan(state, next, periodSoon(soon, kind, bells), wet, false) : this.plan(state, phase, period, wet, flag);
     if (!sessions && !trip && !early && !alone && phase === 'lesson') this.leavePlan(state, plan);
     if (change) this.stretch(state, plan, change.next, wet);
     if (coaching && !alone && (phase === 'afternoon' || phase === 'dismiss' || phase === 'closed' || (early && next === 'afternoon'))) for (const [id, place] of this.classPlan(groups, coached)) plan.set(id, place);
     if ((crowded && phase === 'arrive') || gathering) this.gatherInYard(state, plan);
     if (club) this.clubPlan(state, plan, state.students.filter((s) => { const a = this.byId.get(s.id); return !isAbsent(state, s) && (firstTime || (a !== undefined && a.zone !== 'away' && !a.aboard)); }), wet);
+    if (labour && !visiting) for (const [id, place] of this.labourTurn(state, labour, labourCrew(state, labour.shift).filter((s) => { const a = this.byId.get(s.id); return firstTime || (a !== undefined && a.zone !== 'away' && !a.aboard); }), wet)) plan.set(id, place);
     if (linger) this.afterPlan(state, plan, wet, firstTime);
     // Chủ nhiệm đứng lớp họp với phụ huynh.
     if (meeting) for (const t of state.teachers) { const room = state.rooms.find((r) => r.classId && r.classId === t.homeroomClass), spot = TEACHING_SPOTS[0]; if (room && spot) { const rect = roomRect(room); plan.set(t.id, { x: rect.x + spot.x, y: rect.y + spot.y, zone: `room:${room.id}`, pose: 'teach', facing: 1 }); } }
@@ -509,7 +517,7 @@ export class ActorSystem {
     this.plannedStaff = new Map(state.teachers.map((t) => [t.id, plan.get(t.id) ?? null]));
     if (beat !== null) this.drummer(state, minute, beat, kind, bells, plan);
     this.beatSeen = beat === null ? '' : `${beat}${minute >= beat - 1}`;
-    const keep = after || staying || coaching, late = !night && this.staying && phase === 'dismiss';
+    const keep = after || staying || coaching || (labour !== null && !visiting), late = !night && this.staying && phase === 'dismiss';
     this.staying = keep;
     // Các em ở lại về sau tự đi bộ hoặc đạp xe, xe đón đã đi hết từ trước.
     // Em đi muộn lỡ chuyến xe, phải tự chạy bộ tới trường.
@@ -518,14 +526,14 @@ export class ActorSystem {
     const came = (id: string): boolean => firstTime && this.schoolDay && phase === 'arrive' && !tardy.has(id) && hashId(id, 133) < (minute - bells.review + 43) / 25;
     const stay = this.stay;
     // Mỗi lượt đưa hoặc đón chỉ gọi xe một lần, trời đổi mưa nắng giữa chừng thì xe đang chạy cứ chạy tiếp.
-    const run = `${state.date}|${night ?? ''}|${national ?? ''}|${trip ? trip.trip.id + trip.stage : ''}|${alone}|${phase}|${late}|${phase === 'dismiss' && keep}`, sent = run === this.sent && !firstTime;
+    const run = `${state.date}|${night ?? ''}|${national ?? ''}|${trip ? trip.trip.id + trip.stage : ''}|${visiting?.stage ?? ''}|${alone}|${phase}|${late}|${phase === 'dismiss' && keep}`, sent = run === this.sent && !firstTime;
     this.sent = run;
-    if (sent && phase !== 'lunch') { /* xe đã lên đường */ } else if (trip || night || alone) {
+    if (sent && phase !== 'lunch') { /* xe đã lên đường */ } else if (trip || night || alone || visiting) {
       const inside = (id: string) => { const a = this.byId.get(id); return a !== undefined && a.zone !== 'away'; };
       if (firstTime) this.fleet = [];
       else if (phase === 'arrive') this.fleet = dispatch(state.students.filter((s) => plan.has(s.id)), 'tha', worldWidth(state.grounds), state.date, gateOf);
       else if (far) this.fleet = charter(crew.map((s) => s.id).filter(inside), worldWidth(state.grounds));
-      else if (night === 've') this.fleet = dispatch(state.students.filter((s) => inside(s.id)), 'don', worldWidth(state.grounds), state.date, gateOf);
+      else if (night === 've' || visiting?.stage === 've') this.fleet = dispatch(state.students.filter((s) => inside(s.id)), 'don', worldWidth(state.grounds), state.date, gateOf);
     } else if ((phase === 'arrive' || phase === 'dismiss') && !late) this.fleet = firstTime && phase === 'dismiss' ? [] : dispatch(state.students.filter((s) => !isAbsent(state, s) && !tardy.has(s.id) && !came(s.id) && !(keep && plan.has(s.id)) && !(stay && phase === 'dismiss' && !stay.has(s.id))), phase === 'arrive' ? 'tha' : 'don', worldWidth(state.grounds), state.date).map((v) => ({ ...v, delay: v.delay + this.opening }));
     else if (phase === 'lunch' && stay && !firstTime && this.noonRide !== state.date) {
       // Lớp không có phụ đạo thì trưa đã được đón về.
@@ -567,7 +575,8 @@ export class ActorSystem {
       }
       const person = byId.get(actor.personId);
       if (actor.aboard || !person) continue;
-      actor.costume = place.costume ?? null;
+      // Đi lao động về thì vẫn mặc bộ đồ đang mặc, không thay ngay giữa sân.
+      if (!(place.zone === 'away' && this.chores && actor.costume === 'the_duc')) actor.costume = place.costume ?? null;
       const outside = actor.zone === 'away' && actor.route.length === 0;
       if (phase === 'arrive' && outside && place.zone !== 'away') { this.comeToSchool(actor, person, place, shed, wheels, aboard.get(actor.personId), tardy.has(actor.personId)); if (place.task && place.task !== 'chay_muon') actor.delay *= place.task === 'truc_cong' || place.task === 'xung_kich' ? 0 : 0.2; actor.delay += tardy.has(actor.personId) ? 0 : this.opening; }
       else if (place.zone === 'away') { if (!outside) this.goHome(actor, person, shed, wheels && !far, phase === 'dismiss' || (phase === 'lunch' && stay) ? aboard.get(actor.personId) : undefined, this.homePath(actor, place)); }
@@ -1385,33 +1394,32 @@ export class ActorSystem {
   }
 
   /** Hoạt động ngày nghỉ: tập trung ở sân, rồi lên xe, vào lớp, ra sân chơi hoặc dọn dẹp. */
-  private tripPlan(state: SchoolState, { trip, stage }: { trip: TripDef; stage: TripStage }, crew: readonly Student[]): Map<string, Placement> {
+  private tripPlan(state: SchoolState, { trip, stage }: { trip: TripDef; stage: TripStage }, crew: readonly Student[], wet: boolean): Map<string, Placement> {
     const plan = new Map<string, Placement>(), leaders = state.teachers.slice(0, trip.place === 'lop' ? 0 : 4);
     if (trip.place === 'lop') {
       const rooms = state.rooms.filter((r) => r.classId !== null), groups = rooms.flatMap((room, i) => { const students = crew.slice(i * CLASS_SEATS, (i + 1) * CLASS_SEATS); return students.length ? [{ room, teacher: state.teachers[i] ?? null, students }] : []; });
       return this.classPlan(groups, stage === 'dien_ra');
     }
-    if (stage === 'tap_trung') {
-      const lists = classLists(crew), w = Math.min(730, Math.max(160, lists.length * 90));
-      for (const { sign, ...at } of lineUp(state, lists, { x: Math.max(60, 446 - w / 2), y: 518, w, gapX: 20, gapY: 14, depth: 8 })) plan.set(at.id, { ...at, zone: 'yard', pose: !sign && hashId(at.id, 131) < 0.4 ? 'talk' : 'idle', facing: hashId(at.id, 146) < 0.5 ? 1 : -1, keepBag: trip.id === 'da_ngoai', ...(sign ? { sign } : {}) });
-      leaders.forEach((t, i) => plan.set(t.id, { x: 386 + i * 40, y: 500, zone: 'yard', pose: 'idle', facing: 1 }));
-      return plan;
-    }
+    if (stage === 'tap_trung') return this.muster(state, crew, leaders, trip.id === 'da_ngoai');
     if (trip.place === 'di_xa') return plan;
     if (trip.place === 'san') {
       for (const [id, place] of this.plan(state, 'break', null, isRaining(weatherToday(state), this.minute), false)) plan.set(id, place);
       return plan;
     }
-    // Dọn dẹp: quét sân, đổ rác ngoài sân; mỗi lớp vài em quét lớp, lau bảng, kê bàn.
-    const rest = [...crew];
-    for (const room of state.rooms) {
-      const board = BOARD_SPOTS[0], rect = roomRect(room);
-      if (!room.classId || !board) continue;
-      for (const spot of [DUTY_SPOTS.quet_lop, DUTY_SPOTS.ke_ban, { ...board, task: 'lau_bang' as const }]) { const s = rest.pop(); if (s) plan.set(s.id, { ...spot, x: rect.x + spot.x, y: rect.y + spot.y, zone: `room:${room.id}` }); }
-    }
-    rest.forEach((s, i) => plan.set(s.id, { x: 200 + (i % 12) * 38 + (Math.floor(i / 12) % 2) * 14, y: 508 + Math.floor(i / 12) * 24, zone: 'yard', ...(i % 5 === 4 ? { pose: 'push' as const, task: 'do_rac' as const, still: 0 } : { pose: 'sweep' as const, task: 'quet_lop' as const }), facing: i % 2 ? 1 : -1 }));
-    leaders.forEach((t, i) => plan.set(t.id, { x: 340 + i * 60, y: 496, zone: 'yard', pose: 'hands_back', facing: 1 }));
+    return labourPlan(state, crew, { classId: null, wet, costume: 'the_duc' });
+  }
+  /** Xếp hàng theo lớp dưới sân nghe dặn dò, thầy cô đứng phía trên. */
+  private muster(state: SchoolState, crew: readonly Student[], leaders: readonly Teacher[], keepBag: boolean, costume?: Costume): Map<string, Placement> {
+    const plan = new Map<string, Placement>(), lists = classLists(crew), w = Math.min(730, Math.max(160, lists.length * 90));
+    for (const { sign, ...at } of lineUp(state, lists, { x: Math.max(60, 446 - w / 2), y: 518, w, gapX: 20, gapY: 14, depth: 8 })) plan.set(at.id, { ...at, zone: 'yard', pose: !sign && hashId(at.id, 131) < 0.4 ? 'talk' : 'idle', facing: hashId(at.id, 146) < 0.5 ? 1 : -1, keepBag, ...(sign ? { sign } : {}), ...(costume ? { costume } : {}) });
+    leaders.forEach((t, i) => plan.set(t.id, { x: 386 + i * 40, y: 500, zone: 'yard', pose: 'idle', facing: 1 }));
     return plan;
+  }
+  /** Lớp trực tập trung nghe chia tổ rồi tản ra làm; mưa thì vào nhà làm luôn. */
+  private labourTurn(state: SchoolState, { shift, stage }: { shift: LabourShift; stage: LabourStage }, crew: readonly Student[], wet: boolean): Map<string, Placement> {
+    if (stage === 've') return new Map();
+    const costume = shift.come ? 'the_duc' as const : undefined, chief = state.teachers.find((t) => t.homeroomClass === shift.classId);
+    return stage === 'tap_trung' && !wet ? this.muster(state, crew, chief ? [chief] : [], false, costume) : labourPlan(state, crew, { classId: shift.classId, wet, ...(costume ? { costume } : {}) });
   }
 
   /** Xếp hàng tập thể dục giữa giờ: thầy cô đứng trước làm mẫu, các lớp giãn cách một sải tay. */
@@ -1752,7 +1760,7 @@ export class ActorSystem {
         }
       }
       else if (actor.route.length > 0) this.walk(actor, dt);
-      else if (actor.destination?.patrol) this.stroll(actor, actor.destination.patrol, dt * this.animRate * (actor.pose === 'run' ? 3.2 : actor.pose.startsWith('bike') ? 2.4 : 1));
+      else if (actor.destination?.patrol) this.stroll(actor, actor.destination.patrol, dt * this.animRate * (actor.pose === 'run' ? 3.2 : actor.pose.startsWith('bike') ? 2.4 : actor.pose === 'sweep' ? 0.3 : 1));
       // Tập theo nhịp chung nên cả hàng giơ tay cùng lúc.
       if (actor.destination?.still !== undefined || actor.task === 'the_duc_giua_gio' || actor.task === 'khoi_dong' || actor.task === 'gian_co') actor.frame = actor.route.length > 0 ? null : actor.destination?.still ?? Math.floor(this.clock * 2) % 4;
       // Đi đều: cả hàng cùng bước chân, tới cuối bãi thì cùng quay đằng sau.

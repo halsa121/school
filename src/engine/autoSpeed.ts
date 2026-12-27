@@ -1,32 +1,58 @@
 import type { SchoolState } from '../types';
 import { bellsOf } from './bells';
 import { GATHER, bigDay, tripToday } from './dayOff';
-import { hasNight, nightsToday, NIGHT_EARLY } from './night';
-import { isFestivalDay } from './festive';
+import { isFestivalDay, showSpan } from './festive';
+import { labourShift } from './labour';
+import { NIGHT_EARLY, NIGHT_END, hasNight, nightsToday } from './night';
 import { parentsHour } from './occasions';
-import { teamDay } from './teamCore';
-import { NATIONAL_FROM, NATIONAL_TO } from './teamTable';
-import { dayKindFor, nationalExamOn } from './timetable';
+import { NATIONAL_FROM, NATIONAL_TO, sessionsOf } from './teamTable';
+import { dayKindFor, nationalExamOn, type DayKind } from './timetable';
 
-/** Buổi tối tính từ lúc này; các nhóm và ngày hội đã về hết. */
-const EVENING = 18 * 60 + 5;
-export interface AutoSpeed { /** Đổi khi sang quãng khác, để biết người chơi đã tự chỉnh quãng nào. */ key: string; speed: 1 | 16 | 100; label: string }
+/** Trưa và chiều tối: mốc chia ba buổi trong ngày. */
+const NOON = 12 * 60, EVENING = 18 * 60;
+/** Tan học, xong việc thì chờ chừng này phút cho mọi người ra về rồi mới lướt đi. */
+const HOMEWARD = 60, LEAVING = 15;
 
-/** Ngày nghỉ trống thì lướt qua x100, buổi tối trống x16, tối có lớp học thì tự về x1; `null` = theo tốc độ người chơi chọn. */
+/** `key` nhận ra từng quãng, để người chơi tự chỉnh lại tốc độ thì giữ tới hết quãng đó. */
+export interface AutoSpeed { key: string; speed: 1 | 100; label: string }
+type Busy = readonly [from: number, to: number];
+
+/** Những quãng hôm nay trường có tiết hoặc có việc, tính cả lúc tới và lúc về. Lớp học tối tính riêng. */
+export function busySpans(state: SchoolState): Busy[] {
+  const kind = dayKindFor(state, state.date), out: Busy[] = [], bells = bellsOf(state);
+  // Hạn xây phòng, ngày mở và chốt tuyển sinh: để người chơi tự lo cho kịp.
+  if ((kind === 'off' || kind === 'summer') && bigDay(state.date)) return [[0, 24 * 60]];
+  if (kind === 'school' || kind === 'half' || kind === 'ceremony') out.push([0, (kind === 'school' ? bells.leave : bells.noon) + HOMEWARD]);
+  const show = showSpan(state), labour = labourShift(state), hour = parentsHour(state), trip = tripToday(state);
+  if (kind === 'school' && isFestivalDay(state.date)) out.push([0, bells.leave + 80 + LEAVING]);
+  if (show) out.push([show[0], show[1] + LEAVING]);
+  if (labour) out.push([labour.gather, labour.to + LEAVING]);
+  if (hour) out.push([hour[0] - 25, hour[1] + 12]);
+  if (trip) out.push([trip.from - GATHER, trip.to + LEAVING]);
+  if (nationalExamOn(state, state.date)) out.push([NATIONAL_FROM - 45, NATIONAL_TO + LEAVING]);
+  if (sessionsOf(state, 'chieu').length > 0) out.push([bells.team.chieu[0] - 25, bells.team.chieu[1] + LEAVING]);
+  return out;
+}
+
+const spansOf = new WeakMap<SchoolState, Busy[]>();
+const known = (state: SchoolState): Busy[] => { let spans = spansOf.get(state); if (!spans) spansOf.set(state, (spans = busySpans(state))); return spans; };
+const partOf = (minute: number): 'sang' | 'chieu' | 'toi' => (minute < NOON ? 'sang' : minute < EVENING ? 'chieu' : 'toi');
+const NAME: Readonly<Record<ReturnType<typeof partOf>, string>> = { sang: 'Buổi sáng trống', chieu: 'Buổi chiều trống', toi: 'Buổi tối trống' };
+const isOff = (kind: DayKind): boolean => kind === 'off' || kind === 'summer';
+
+/** Buổi nào không có tiết, không có hoạt động gì thì lướt qua x100, tối có lớp học thì tự về x1; `null` = theo tốc độ người chơi chọn. */
 export function autoSpeed(state: SchoolState, minute: number): AutoSpeed | null {
-  const kind = dayKindFor(state, state.date), free = kind === 'off' || kind === 'summer', trip = tripToday(state);
-  if (minute >= bellsOf(state).night - NIGHT_EARLY && hasNight(state)) return { key: `${state.date}|hoc_toi`, speed: 1, label: nightsToday(state).every((n) => n.team) ? 'Đội tuyển học tối' : 'Học thêm buổi tối' };
-  // Phụ huynh đang tới họp thì để đồng hồ chạy bình thường.
-  const hour = parentsHour(state);
-  if (hour && minute >= hour[0] - 25 && minute < hour[1] + 12) return null;
-  if (free) {
-    // Ngày thi Quốc gia: đợi các em làm bài xong rồi mới lướt.
-    if (minute >= NATIONAL_FROM - 45 && minute < NATIONAL_TO && nationalExamOn(state, state.date)) return null;
-    if (bigDay(state.date) || (trip && minute >= trip.from - GATHER && minute < trip.to)) return null;
-    return { key: `${state.date}|nghi`, speed: 100, label: 'Ngày nghỉ — Tự động x100' };
-  }
-  // Trường không có phụ đạo hay đội tuyển thì buổi chiều cũng vắng như buổi tối.
-  const bells = bellsOf(state), home = kind === 'half' ? bells.noon : bells.leave, training = teamDay(state).train.size > 0, quiet = Math.max(home + 60, training ? bells.team.chieu[1] + 15 : 0);
-  if ((kind === 'school' || kind === 'half') && minute >= quiet && minute < EVENING && !isFestivalDay(state.date)) return { key: `${state.date}|chieu`, speed: 16, label: 'Buổi chiều nghỉ — Tự động x16' };
-  return minute >= EVENING ? { key: `${state.date}|toi`, speed: 16, label: 'Buổi tối — Tự động x16' } : null;
+  const night = bellsOf(state).night - NIGHT_EARLY;
+  if (minute >= night && minute < NIGHT_END + NIGHT_EARLY && hasNight(state)) return { key: `${state.date}|hoc_toi`, speed: 1, label: nightsToday(state).every((n) => n.team) ? 'Đội tuyển học tối' : 'Học thêm buổi tối' };
+  const spans = known(state);
+  if (spans.some(([from, to]) => minute >= from && minute < to)) return null;
+  const part = partOf(minute), whole = spans.length === 0 && isOff(dayKindFor(state, state.date));
+  return { key: `${state.date}|${whole ? 'nghi' : part}`, speed: 100, label: `${whole ? 'Ngày nghỉ' : NAME[part]} — Tự động x100` };
+}
+
+/** Còn bao nhiêu phút thì tới việc kế tiếp trong ngày; để quãng x100 dừng đúng lúc, không lỡ mất đoạn đầu. */
+export function untilBusy(state: SchoolState, minute: number): number {
+  const starts = known(state).map(([from]) => from);
+  if (hasNight(state)) starts.push(bellsOf(state).night - NIGHT_EARLY);
+  return Math.min(Infinity, ...starts.filter((from) => from > minute).map((from) => from - minute));
 }

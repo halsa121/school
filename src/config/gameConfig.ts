@@ -182,6 +182,8 @@ export const GAME_CONFIG = {
   classBook: { weeks: 5, offence: 0.0022, lateAfternoon: 0.006, strikes: 3, strikeConduct: 4, strikeWait: 21, cleanMin: 12, signConduct: 0.35, cleanJoy: 0.4, cleanBond: 0.5 },
   /** Đoàn và lao động. */
   union: { patrol: 6, untidy: 0.004, memberConduct: 1.5, labourConduct: 0.8, saving: 0.012, savingMax: 0.1 },
+  /** Lịch lao động, tính bằng phút: ngày nghỉ làm từ `from`, tới sớm `early`; sau giờ học thì tập trung `gather` phút rồi làm; `leaving` là lúc ra về. */
+  labour: { from: 450, early: 25, dayOff: 90, gather: 10, afterClass: 50, cleaning: 50, leaving: 15 },
   rules: { minLevel: 2, hardshipShare: 0.4, teacherAllowance: 400_000 },
   /** `max` nhóm lúc đầu, thêm một nhóm ở mỗi cấp trong `more`. */
   clubs: { minLevel: 3, max: 2, more: [7, 12] },

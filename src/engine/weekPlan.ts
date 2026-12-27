@@ -10,6 +10,7 @@ import { FLAG_SLOT, PERIODS_PER_DAY, classHourSlot, commonTestOn, dayKindFor, en
 import { teamDay } from './teamCore';
 import { nationalStage } from './teamTable';
 import { bellsOf } from './bells';
+import { labourNow, labourTitle } from './labour';
 import { labourClass, unionPlan } from './union';
 import { fairDay } from './societies';
 
@@ -42,7 +43,7 @@ export function notesOn(state: SchoolState, date: ISODate): DayNote[] {
     if (union.cleaning) add('Tổng vệ sinh', 'viec');
     if (union.youth) add(union.youth === 'bao_tuong' ? 'Chấm báo tường' : 'Trò chơi dân gian', 'le');
     if (union.admit) add('Kết nạp Đoàn viên', 'viec');
-    if (union.labour) { const who = date < addDays(state.date, 7) && date >= state.date ? labourClass(state) : null; add(who ? `Lao động: lớp ${who}` : 'Lao động cuối tuần', 'viec'); }
+    if (union.labour && !state.trips.some((t) => t.date === date && dayKindFor(state, date) === 'off')) { const who = date < addDays(state.date, 7) && date >= state.date ? labourClass(state) : null; add(who ? `Lao động: lớp ${who}` : 'Lao động cuối tuần', 'viec'); }
     if (dayKindFor(state, date) === 'school' && date === fairDay(Number(date.slice(0, 4))) && Object.keys(state.societies).length > 0) add('Ngày hội câu lạc bộ', 'le');
   }
   if (state.accreditation.status === 'hen' && state.accreditation.on === date) add('Đón Đoàn Thẩm định', 'viec');
@@ -86,6 +87,8 @@ export const WEEKS_AHEAD = 8;
 export function hourName(state: SchoolState, minute: number): string | null {
   const national = nationalStage(state, minute);
   if (national) return national === 'tap_trung' ? 'TẬP TRUNG ĐI THI' : 'THI HSG QUỐC GIA';
+  const labour = labourNow(state, minute);
+  if (labour && labour.stage !== 've') return labourTitle(labour.shift).toLocaleUpperCase('vi');
   const kind = dayKindFor(state, state.date), period = kind === 'school' || kind === 'half' ? periodAt(minute, kind, bellsOf(state)) : null;
   if (period === null || papersOn(state.date)) return null;
   if (testsAt(state, state.date, period).length > 0) return 'KIỂM TRA 45 PHÚT';
