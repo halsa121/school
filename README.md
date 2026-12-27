@@ -116,6 +116,24 @@ Bản lưu cũ tự nâng cấp khi mở: em ở xa chuyển sang ở trọ, cá
 
 Ảnh kỷ yếu không nằm trong bản lưu: kiểu ảnh suy ra từ khóa và tên lớp, người trong ảnh lấy từ Sổ Cựu học sinh, cả tấm được vẽ khi mở album.
 
+## Bản 9: Cấp 16 đến 20
+
+Mọi việc của giai đoạn này gọi từ `engine/summit.ts` vào đầu ngày, phần nặng chỉ chạy sáng Thứ 2, đầu tháng hoặc ngày cố định. Số liệu cân bằng ở `config/summitConfig.ts`.
+
+| Phần | Tệp trong `src/engine` |
+| --- | --- |
+| Lớp Chuyên, áp lực, Học bổng Chuyên, chuyển lớp | `chuyen.ts`, `strain.ts` |
+| Phân hiệu, xe trung chuyển, cân bằng hai cơ sở | `branch.ts`, `branchCore.ts` |
+| Vòng 2, Olympic khu vực và Quốc tế, KHKT Quốc tế | `olympiad.ts`, `research.ts` |
+| Bản sắc, THCS và Tiểu học mô phỏng theo khối, bán trú, xe tuyến | `identity.ts`, `juniors.ts` |
+| Trường kết nghĩa, du học, đăng cai | `abroad.ts`, `hosting.ts` |
+| Truyền nghề, Tuyển tập Tài liệu, Nhà giáo Ưu tú, săn chất xám | `mentoring.ts`, `mentorCore.ts` |
+| Khủng hoảng dư luận, Đại lễ 5 năm | `storm.ts`, `jubilee.ts` |
+| Kiểm định cấp Quốc gia, Tổng kết Di sản | `nationalInspection.ts`, `legacy.ts` |
+| Nâng cấp bản lưu cũ | `summitState.ts` |
+
+Thẻ **Cấp 16–20** trong bảng Thử nghiệm dựng nhanh các tình huống trên một bản tạm (`trial.ts`); trong lúc thử, trường thật không bị ghi đè.
+
 ## Bản 7: Cấp 11 đến 15
 
 | Phần | Tệp |
