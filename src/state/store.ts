@@ -1,5 +1,5 @@
 import type { SightId } from '../data/sights';
-import { autoSpeed } from '../engine/autoSpeed';
+import { autoSpeed, untilBusy } from '../engine/autoSpeed';
 import { useSyncExternalStore } from 'react';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { DEFAULT_LOGO, type LogoId } from '../data/logos';
@@ -265,7 +265,7 @@ export const game = {
     else set({ speed });
   },
   togglePause: () => set({ speed: store.speed === 0 ? resumeSpeed : 0 }),
-  /** Tốc độ đang chạy thật: quãng trống thì x16, tối có lớp thì x1, còn lại theo nút người chơi chọn. */
+  /** Tốc độ đang chạy thật: buổi trống thì x100, tối có lớp thì x1, còn lại theo nút người chơi chọn. */
   pace(): number {
     if (!store.school || store.speed === 0) return 0;
     const auto = autoSpeed(store.school, store.minute);
@@ -278,7 +278,9 @@ export const game = {
     if (!school || store.speed === 0 || game.isHeld()) return;
     // Giải lao đổi tiết chỉ có 5 phút nên đồng hồ đi chậm lại, đủ để nhìn các em nghỉ rồi vào tiết sau.
     const slow = changeover(school.minuteOfDay, todayKind(school), bellsOf(school)) ? GAME_CONFIG.changeoverPace : 1;
-    apply(advanceTime(school, seconds * slow));
+    // Đang lướt x100 thì dừng đúng lúc việc kế tiếp bắt đầu, từ đó chạy lại tốc độ thường.
+    const gap = game.pace() === 100 ? untilBusy(school, school.minuteOfDay) / GAME_CONFIG.minutesPerSecondAtX1 : Infinity;
+    apply(advanceTime(school, Math.min(seconds * slow, gap)));
   },
   skipSummer(): void {
     const school = liveSchool();

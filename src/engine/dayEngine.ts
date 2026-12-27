@@ -47,7 +47,8 @@ import { finishTalk, parentsHour, parentsTalk, veteranTalk } from './occasions';
 import { competitionOf, placeInfo } from './place';
 import { hasFeature } from './progression';
 import { expectedSalary } from './recruitment';
-import { admitMembers, bigCleaning, branchMeeting, labourDay, labourSaving, morningPatrol, unionPlan, youthMonth } from './union';
+import { labourShift } from './labour';
+import { admitMembers, bigCleaning, branchMeeting, cleaningDay, labourDay, labourSaving, morningPatrol, unionPlan, youthMonth } from './union';
 import { careerLift, postsJoy, postsPay, upkeepDiscount } from './posts';
 import { publishRanking } from './region';
 import { needsJoy } from './needs';
@@ -471,8 +472,9 @@ function daySteps(state: SchoolState, kind: DayKind): Step[] {
     if (kind === 'school' && state.date === fairDay(Number(state.date.slice(0, 4)))) at(bells.leave + 8, societyFair);
     if (youth) at(bells.leave + 5, (s) => youthMonth(s, youth));
     if (plan.branch) at(bells.leave + 10, branchMeeting);
-    if (plan.cleaning || (state.accreditation.status === 'hen' && state.accreditation.on === addDays(state.date, 1)) || (state.inspection.status === 'hen' && state.inspection.on === addDays(state.date, 1))) at(bells.leave + 15, bigCleaning);
-    if (plan.labour) at(kind === 'half' ? bells.noon + 15 : 540, labourDay);
+    const shift = labourShift(state);
+    if (cleaningDay(state)) { if (shift) bell(shift.from, 'Cả trường tổng vệ sinh'); at(shift?.to ?? bells.leave + 15, bigCleaning); }
+    else if (shift) { bell(shift.from, `Lớp ${shift.classId ?? ''} bắt đầu lao động`); at(shift.to, labourDay); }
   }
   // Lớp mũi nhọn không cần việc riêng mỗi ngày; đề tài KHKT và lớp ôn chứng chỉ làm sau tiết chiều.
   if (state.date.endsWith('-01') && !SUMMER_MONTHS.has(state.date.slice(5, 7))) at(390, (s) => ({ state: courseMonth(s) }));

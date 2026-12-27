@@ -17,6 +17,7 @@ import { PAL } from '../art/palette';
 import { pace } from './pace';
 import { Layers, type SceneCanvases } from './layers';
 import { layoutDecor, type Placed } from './decorLayout';
+import { LEAF_PILES, LITTER, SACK_ROW, yardTidy } from '../engine/labourPlan';
 import { STORE_ZONE, storePlan, storeSlot } from '../engine/storehouse';
 import { crisp } from '../art/crisp';
 import * as Ride from '../art/vehicles';
@@ -52,7 +53,7 @@ import { crewLook, crewOf, type CrewPost } from '../engine/crew';
 import type { GuestPost } from '../engine/guests';
 import { CHAIR_STACK, stowed as putAway, type YardItem } from '../engine/yardSet';
 import { paintSandpit } from '../art/props';
-import { CLASS_SIGN, STACK_MAX, STOOL, STOOL_COLORS, UNDER, paintClassSign, paintStool, paintStoolStack, paintWoodChair, paintBasketball, paintHandSign, paintHoop, paintNoticeBoard, paintSchoolDrum, paintWashTrough } from '../art/tools';
+import { CLASS_SIGN, STACK_MAX, STOOL, STOOL_COLORS, UNDER, paintClassSign, paintStool, paintStoolStack, paintWoodChair, paintBasketball, paintHandSign, paintHoop, paintLeafLitter, paintLeafPile, paintNoticeBoard, paintSchoolDrum, paintTiedSack, paintWashTrough } from '../art/tools';
 import { CARRIED, paintToolRack } from '../art/toolRack';
 import { RACK_TOOLS, type KeptId } from '../engine/toolHome';
 import type { ToolId } from '../data/activities';
@@ -640,7 +641,7 @@ export class SchoolRenderer {
     this.outsideHall(ctx, () => drawGroundAir(ctx, air));
     this.litter(beat.dt, air.month, raining);
     stage.particles.draw(ctx, air.view, 'san');
-    layered(this.yard, inZone((z) => z === 'yard'), [...scene.games.filter((g) => g.zone === 'yard').map((g) => this.toy(ctx, g)), ...dress('san'), ...(fest?.items ?? []).filter(isBunting).map((d): Layered => ({ baseline: 447, draw: () => slantBunting(ctx, state, d, time, wind.at(d.x + 100)) })), ...sights('san'), ...this.visitors(ctx, state, minute, time), ...decor((d) => d.def.at === 'san'), ...this.shared(ctx, scene.items, 'yard', visible), ...leafWhirl(ctx, now.get('loc_la') ?? 0, time), ...(scene.show?.kind === 'mua_lan' ? [this.lion(ctx, time)] : [])]);
+    layered(this.yard, inZone((z) => z === 'yard'), [...scene.games.filter((g) => g.zone === 'yard').map((g) => this.toy(ctx, g)), ...this.leaves(ctx, scene, minute, raining), ...dress('san'), ...(fest?.items ?? []).filter(isBunting).map((d): Layered => ({ baseline: 447, draw: () => slantBunting(ctx, state, d, time, wind.at(d.x + 100)) })), ...sights('san'), ...this.visitors(ctx, state, minute, time), ...decor((d) => d.def.at === 'san'), ...this.shared(ctx, scene.items, 'yard', visible), ...leafWhirl(ctx, now.get('loc_la') ?? 0, time), ...(scene.show?.kind === 'mua_lan' ? [this.lion(ctx, time)] : [])]);
     if (scene.show?.kind === 'chup_anh') for (const [x, y, lag] of [[520, 420, 0], [270, 400, 0.5]] as const) stamp(ctx, festSprite('may_bay_giay', time + lag), x, y);
     // Cờ phần phật nhanh chậm theo gió ngay tại cột cờ.
     this.flap += beat.dt * (5 + Math.min(1.3, wind.at(BACK_LEFT + 330)) * 12);
@@ -930,6 +931,16 @@ export class SchoolRenderer {
     const [hx, up] = prop === 'bang_dap_an' && boardsUp(time) ? [12, -28] : hand, hy = up + handDrop(a.pose, up, grown), sway = prop === 'den_cam_tay' ? Math.sin(time * 2 + x) : 0;
     if (isTool(prop)) { this.flipped(ctx, toolSprite(prop, a.animTime), x + hx * a.facing, y + hy, grip[0], grip[1], a.facing < 0); return; }
     stamp(ctx, festSprite(prop, time), Math.round(x + hx * a.facing - grip[0] + sway), y + hy - grip[1]);
+  }
+  /** Ngày lao động: lá rụng khắp sân được gom thành đống rồi buộc vào bao xếp cạnh cổng. */
+  private leaves(ctx: CanvasRenderingContext2D, scene: ActorSystem, minute: number, raining: boolean): Layered[] {
+    if (!scene.chores) return [];
+    const { litter, piles, sacks } = yardTidy(scene.chores, minute);
+    LITTER.forEach((l, i) => { if (l.order < litter) stamp(ctx, asset(`lao_dong/la_${i % 4}`, () => paintLeafLitter(i % 4)), l.x - 11, l.y - 6); });
+    return [
+      ...(raining ? [] : LEAF_PILES.flatMap((p, i): Layered[] => { const size = piles[i] ?? 0; return size > 0 ? [{ baseline: p.y, draw: () => stamp(ctx, asset(`lao_dong/dong_${size}`, () => paintLeafPile(size)), p.x - 29, p.y - 30) }] : []; })),
+      ...Array.from({ length: sacks }, (_, i): Layered => ({ baseline: SACK_ROW.y, draw: () => stamp(ctx, asset('lao_dong/bao', paintTiedSack), SACK_ROW.x + i * SACK_ROW.gap - 12, SACK_ROW.y - 27) })),
+    ];
   }
   /** Đồ xách trên đường đi lấy hoặc đi cất. */
   private carried(ctx: CanvasRenderingContext2D, a: Actor, tool: KeptId, x: number, y: number, time: number, grown: boolean): void {

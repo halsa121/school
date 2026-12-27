@@ -11,7 +11,7 @@ export interface ToolHome { x: number; y: number; zone: 'yard' | `room:${string}
 /** Những món treo trên giá trong nhà kho: có người cầm đi thì móc để trống. */
 export const RACK_TOOLS = ['choi_tre', 'cay_lau', 'choi', 'binh_tuoi', 'hop_do_nghe'] as const satisfies readonly ToolId[];
 export type RackTool = (typeof RACK_TOOLS)[number];
-const SHARED: ReadonlySet<string> = new Set([...RACK_TOOLS, 'sot_rac']);
+const SHARED: ReadonlySet<string> = new Set([...RACK_TOOLS, 'sot_rac', 'ky_hot', 'bao_la', 'keo_tia']);
 
 /** Chỗ cất của `tool` khi dùng ở `zone`; `null` là đồ có sẵn tại chỗ hoặc mang trong túi. */
 export function toolHome(tool: ToolId | string, zone: string, rooms: readonly Room[], store: Store): ToolHome | null {

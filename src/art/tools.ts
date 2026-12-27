@@ -8,6 +8,10 @@ import { hash2, type Hex, type Px } from './px';
 /** Đồ dùng sinh hoạt vẽ rời: cầm trên tay, đặt cạnh người, hoặc dựng cố định ngoài sân. */
 const moving = (id: string, label: string, w: number, h: number, frames: number, fps: number, draw: (p: Px, f: number) => void): LibraryItem => clip(id, label, frames, fps, (f) => object(w, h, (p) => draw(p, f)));
 
+const FALLEN: readonly Hex[] = [0xe8b04c, 0xd98a3a, 0xc0653a, 0xb8a24a, 0x8fae4a];
+/** Một chiếc lá khô nhỏ. */
+const leaf = (p: Px, x: number, y: number, n: number): void => { const c = FALLEN[n % FALLEN.length] as Hex; p.poly(n % 2 ? [[x, y + 1], [x + 1.5, y - 0.5], [x + 3, y + 0.5], [x + 1.5, y + 2]] : [[x, y], [x + 2, y - 1], [x + 2.5, y + 1], [x + 0.5, y + 1.5]], c); };
+
 export const TOOLS: Readonly<Record<ToolId, LibraryItem>> = {
   ...PROPS,
   // Nhịp chổi trùng với nhịp tay của dáng quét.
@@ -108,12 +112,65 @@ export const TOOLS: Readonly<Record<ToolId, LibraryItem>> = {
     shadow(p, 36, 41, 13, 2);
     p.path([[30, 27], [32, 22], [41, 22], [43, 27]], 0x3a3a42, 1.6); p.box(24, 27, 25, 14, down([0xf07a5a, 0xe0553f, 0xc8402f, 0xa03024], 27, 14), INK); p.rect(24.5, 32, 24, 1, 0x7a2320); p.box(34, 31, 5, 4, 0xe9c46a, INK_SOFT);
   }),
+  // --- Buổi lao động ---
+  bao_la: moving('bao_la', 'Bao đựng lá khô', 34, 34, 4, 3, (p, f) => {
+    const jute = dyeRamp(0xd9b678), w = f % 2;
+    shadow(p, 17, 31, 13, 2);
+    p.part(INK, (q) => { q.poly([[5, 6], [27, 6], [30 + w, 20], [27, 31], [6, 31], [3 - w, 20]], (x, y) => (x < 9 ? jute[1] : x > 24 ? jute[4] : (Math.floor(x) + Math.floor(y / 2)) % 5 ? jute[2] : jute[3]) as Hex); });
+    p.ellipse(16, 6, 11, 3, 0x7a5a34, INK_SOFT); p.rect(9, 18, 14, 0.8, jute[4] as Hex); p.rect(8, 24, 16, 0.8, jute[4] as Hex);
+    for (let i = 0; i < 7; i++) leaf(p, 8 + i * 2.6, 4 + hash2(i, 1) * 3, i);
+  }),
+  ky_hot: moving('ky_hot', 'Kỳ hốt lá', 44, 46, 4, 4, (p, f) => {
+    const s = [0, 2, 4, 2][f] ?? 0, x = 16 + s * 1.7;
+    p.line(6 + s, 1, x, 28, 0x5f7f9c, 2.2); p.line(6.4 + s, 1, x + 0.4, 28, 0xa9c4d8, 0.8);
+    p.part(INK, (q) => q.poly([[x - 5, 27], [x + 8, 27], [x + 15, 40], [x - 3, 40]], (_, y) => (y < 29 ? 0x8fc99a : y < 36 ? 0x5fa873 : 0x458a5c)));
+    for (let i = 0; i < 6; i++) leaf(p, x + hash2(i, 1) * 10, 33 + hash2(i, 2) * 5, i);
+    for (let i = 0; i < 4; i++) leaf(p, x + 14 + ((i * 3 + f * 2) % 9), 26 - ((i * 4 + f * 3) % 11), i + 2);
+  }),
+  keo_tia: moving('keo_tia', 'Kéo tỉa cây', 26, 24, 4, 5, (p, f) => {
+    const open = [4, 2, 0, 2][f] ?? 0;
+    p.line(3, 13 - open, 13, 12, 0xd9574a, 2.4); p.line(3, 13 + open, 13, 12, 0xa83a34, 2.4);
+    p.poly([[12, 11], [24, 9 - open], [24, 11 - open], [13, 13]], 0xe6edf1, INK_SOFT); p.poly([[12, 13], [24, 13 + open], [24, 15 + open], [13, 11]], 0xb9c6d0, INK_SOFT); p.ellipse(13, 12, 1.4, 1.4, 0x5a626c);
+    for (let i = 0; i < 3; i++) p.rect(18 + i * 2.4, 14 + ((i * 3 + f * 2) % 9), 1.5, 1, i % 2 ? 0x8fc86a : 0x5f9f4a);
+  }),
+  khan_lau: moving('khan_lau', 'Khăn lau và bọt xà phòng', 24, 14, 4, 4, (p, f) => {
+    const x = 5 + ([0, 2, 5, 3][f] ?? 0), blue = dyeRamp(0x5f9fd8);
+    p.part(INK_SOFT, (q) => q.poly([[x - 3, 6], [x + 5, 4], [x + 9, 7], [x + 6, 10], [x - 2, 10]], (_, y) => (y < 6 ? blue[0] : y < 8 ? blue[2] : blue[3]) as Hex));
+    for (let i = 0; i < 5; i++) p.speck(2 + hash2(i, 6) * 19, 9 + hash2(i, 7) * 3, (i + f) % 3 ? 0xeaf6fc : 0xbfe2f2);
+    if (f % 2) { p.rect(21, 3, 1, 3, 0xfffbe6); p.rect(20, 4, 3, 1, 0xfffbe6); }
+  }),
+  // Cán dài: bông lau ở trên cùng, tay cầm gần cuối cán.
+  cay_lau_kinh: moving('cay_lau_kinh', 'Cây lau kính cán dài', 26, 78, 4, 3, (p, f) => {
+    const s = [-3, 0, 3, 0][f] ?? 0, x = 11 + s;
+    p.line(10, 77, x, 9, 0x5a6f84, 2.2); p.line(10.4, 77, x + 0.4, 9, 0xc6d6e2, 0.8);
+    p.part(INK, (q) => { q.rect(x - 8, 5, 17, 4, 0x3f7cb0); q.rect(x - 8, 2, 17, 3.5, 0xf4efe2); }); p.rect(x - 8, 3.5, 17, 1, 0xd9d2c0);
+    for (let i = 0; i < 6; i++) p.speck(x - 9 + hash2(i, 3) * 19, 10 + ((hash2(i, 4) * 16 + f * 4) % 16), i % 2 ? 0xeaf6fc : 0xa9d6ec);
+  }),
   coc_nuoc: still('coc_nuoc', 'Cốc nước', () => object(9, 11, (p) => { p.poly([[1, 1], [7, 1], [6, 9], [2, 9]], 0xd8f0f8, INK_SOFT); p.rect(2, 4, 4, 4, 0x8fd0ea); p.rect(2.5, 2, 1, 6, 0xffffff); })),
   ong_nghiem: moving('ong_nghiem', 'Ống nghiệm đổi màu', 12, 22, 4, 3, (p, f) => {
     p.poly([[3, 3], [8, 3], [8, 16], [5.5, 19], [3, 16]], (_, y) => (y < 9 ? 0xeaf6fa : ([0x8fd070, 0x9ad478, 0xa8d880, 0x9ad478][f] ?? 0x8fd070)) as Hex, INK_SOFT);
     for (let i = 0; i < 3; i++) p.speck(4 + i * 1.4, 15 - ((f * 1.6 + i * 2) % 6), 0xffffff);
   }),
 };
+/** Đống lá quét dồn, cao dần theo `size` 1–4. */
+export const paintLeafPile = (size: number): Px => object(58, 34, (p) => {
+  const w = 9 + size * 4.6, h = 4 + size * 5, hill = (t: number): number => h * Math.pow(Math.max(0, 1 - t * t), 0.8);
+  shadow(p, 29, 30, w + 2, 3);
+  // Gò lá tròn, mép lô nhô vì từng cụm lá đè lên nhau.
+  p.part(INK_SOFT, (q) => { for (let t = -1; t <= 1.001; t += 1.6 / w) { const x = 29 + t * w, top = hill(t) + hash2(Math.round(t * 40) + 60, 9) * 2; q.ellipse(x, 29 - top / 2, 2.6, Math.max(1.6, top / 2 + 0.8), (_, y) => (y < 30 - hill((x - 26) / w) * 0.72 && x < 33 ? 0xe9b257 : y > 26.5 ? 0x9a5a2c : x > 29 + w * 0.42 ? 0xb56a30 : 0xd08a3c) as Hex); } });
+  for (let i = 0; i < size * 16; i++) { const t = (hash2(i, 11) * 2 - 1) * 0.92; leaf(p, 28 + t * w, 28 - hash2(i, 12) * hill(t) * 0.94, i); }
+  for (let i = 0; i < 4; i++) leaf(p, 29 + (i % 2 ? 1 : -1) * (w + 1 + hash2(i, 13) * 3) - 1, 29 + hash2(i, 14) * 2, i);
+});
+/** Vài chiếc lá rụng rải rác, chưa ai quét tới. */
+export const paintLeafLitter = (kind: number): Px => object(22, 10, (p) => { for (let i = 0; i < 4; i++) leaf(p, 3 + hash2(i, kind + 20) * 15, 3 + hash2(i, kind + 30) * 5, i + kind); }, { outline: false });
+/** Bao lá đã buộc miệng, xếp cạnh cổng chờ xe rác. */
+export const paintTiedSack = (): Px => object(24, 30, (p) => {
+  const jute = dyeRamp(0xd9b678);
+  shadow(p, 12, 27, 10, 2);
+  p.part(INK, (q) => { q.poly([[9, 8], [15, 8], [21, 16], [20, 27], [4, 27], [3, 16]], (x, y) => (x < 7 ? jute[1] : x > 17 ? jute[4] : (Math.floor(x) + Math.floor(y / 2)) % 5 ? jute[2] : jute[3]) as Hex); q.poly([[8, 2], [16, 2], [14, 7], [10, 7]], jute[1] as Hex); });
+  p.rect(9, 7, 6, 1.5, 0xb8463c); p.rect(6, 20, 12, 0.8, jute[4] as Hex);
+});
+
 /** Phần chìm xuống dưới người: ghế vẽ trước, người ngồi lên trên. */
 export const UNDER: ReadonlySet<ToolId> = new Set(['ghe_nhua', 'bai_cham', 'sap_truyen', 'xe_di', 'hinh_bang', 'xe_khoa']);
 

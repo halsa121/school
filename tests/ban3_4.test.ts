@@ -9,7 +9,8 @@ import { isAbsent } from '../src/engine/learning';
 import { policyMood, policyProblem, policyTotal, setPolicy } from '../src/engine/policies';
 import { newRng } from '../src/engine/rng';
 import { parseSave, serialize } from '../src/engine/storage';
-import { admitMembers, assignLabour, labourDay, labourSaving, patrolTeam, unionPlan, unionReady } from '../src/engine/union';
+import { assignLabour } from '../src/engine/labour';
+import { admitMembers, labourDay, labourSaving, patrolTeam, unionPlan, unionReady } from '../src/engine/union';
 import type { BookLine, ClassId, SchoolState } from '../src/types';
 import { makeSchool, playUntil } from './helpers';
 

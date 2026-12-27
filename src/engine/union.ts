@@ -4,7 +4,6 @@ import type { ClassId, FeedItem, SchoolState, Student } from '../types';
 import { scaled } from '../data/rooms';
 import { addDays } from '../utils/date';
 import { clamp } from '../utils/format';
-import type { ActionResult } from './actions';
 import { groupByClass, officerPower, slipOf } from './classLife';
 import { postNotice } from './eventsEngine';
 import { conductOf, mean, standingOf } from './grades';
@@ -16,12 +15,13 @@ import { postPower } from './posts';
 import { didDeed, societyPower } from './societyCore';
 import { newRng } from './rng';
 import { compareClass } from './scheduler';
-import { calendarOf, dayKindFor, nationalExamOn, weekdayIndex } from './timetable';
+import { calendarOf, dayKindFor, nationalExamOn, papersOn, weekdayIndex } from './timetable';
 import { service } from './workers';
 
 const U = GAME_CONFIG.union;
 type Out = { state: SchoolState; feed: FeedItem[] };
-const classList = (state: Pick<SchoolState, 'students'>): ClassId[] => [...groupByClass(state.students).keys()].sort(compareClass);
+/** Các lớp đang có học sinh, xếp theo khối. */
+export const classList = (state: Pick<SchoolState, 'students'>): ClassId[] => [...groupByClass(state.students).keys()].sort(compareClass);
 
 // ---------------------------------------------------------------------------
 // Đội Xung kích
@@ -99,23 +99,22 @@ export function labourClass(state: Pick<SchoolState, 'labour' | 'students'>): Cl
   if (state.labour.next && classes.includes(state.labour.next)) return state.labour.next;
   return [...classes].sort((a, b) => (state.labour.turns[a] ?? '').localeCompare(state.labour.turns[b] ?? '') || compareClass(a, b))[0] ?? null;
 }
-export function assignLabour(state: SchoolState, classId: ClassId): ActionResult {
-  if (!classList(state).includes(classId)) return { state, ok: false, message: 'Lớp này không còn.' };
-  return { state: { ...state, labour: { ...state.labour, next: classId } }, ok: true, message: `Lớp ${classId} lao động cuối tuần này.` };
-}
-const TASKS = ['quét sân, lau kính', 'tỉa cây, tưới bồn hoa', 'lau bàn ghế, dọn hành lang', 'chăm vườn cây, nhổ cỏ'];
+const DONE = ['sân sạch lá, kính sáng bóng', 'bồn hoa tưới đẫm, cây cảnh tỉa gọn', 'bàn ghế thẳng hàng, hành lang lau sạch', 'cỏ dại nhổ hết, rác đã đổ gọn'];
 export function labourDay(state: SchoolState): Out {
   const id = labourClass(state);
   if (!id) return { state, feed: [] };
   const students = warm(state, (c) => (c === id ? { bond: GAME_CONFIG.relations.labour, conduct: U.labourConduct } : { bond: 0, conduct: 0 }));
-  return { state: { ...state, students, deeds: didDeed(state, 'lao_dong'), labour: { turns: { ...state.labour.turns, [id]: state.date }, next: null, sessions: state.labour.sessions + 1 } }, feed: [{ icon: 'xay', text: `Lớp ${id} lao động: ${newRng(state, 32).pick(TASKS)}.`, tone: 'trung_tinh' }] };
+  return { state: { ...state, students, deeds: didDeed(state, 'lao_dong'), labour: { turns: { ...state.labour.turns, [id]: state.date }, next: null, sessions: state.labour.sessions + 1 } }, feed: [{ icon: 'xay', text: `Lớp ${id} lao động xong: ${newRng(state, 32).pick(DONE)}.`, tone: 'trung_tinh' }] };
 }
 /** Tổng vệ sinh toàn trường trước ngày lễ lớn hoặc trước khi đón khách. */
 export function bigCleaning(state: SchoolState): Out {
-  return { state: { ...state, deeds: didDeed(state, 'lao_dong'), students: warm(state, () => ({ bond: 0.2, conduct: 0.4 })), labour: { ...state.labour, sessions: state.labour.sessions + 2 } }, feed: [{ icon: 'xay', text: 'Tổng vệ sinh toàn trường.', tone: 'trung_tinh' }] };
+  return { state: { ...state, deeds: didDeed(state, 'lao_dong'), students: warm(state, () => ({ bond: 0.2, conduct: 0.4 })), labour: { ...state.labour, sessions: state.labour.sessions + 2 } }, feed: [{ icon: 'xay', text: 'Tổng vệ sinh xong, cả trường sạch bong.', tone: 'trung_tinh' }] };
 }
 /** Phần tiền bảo trì đỡ được nhờ các buổi lao động trong tháng. */
 export const labourSaving = (state: Pick<SchoolState, 'labour' | 'posts' | 'teachers' | 'level'>): number => Math.min(U.savingMax, state.labour.sessions * U.saving * (1 + postPower(state, 'doan') * 0.5));
+
+/** Hôm nay cả trường tổng vệ sinh: trước ngày lễ lớn, hoặc mai có đoàn thẩm định, kiểm định tới. */
+export const cleaningDay = (state: SchoolState): boolean => unionPlan(state).cleaning || [state.accreditation, state.inspection].some((visit) => visit.status === 'hen' && visit.on === addDays(state.date, 1));
 
 /** Việc của Đoàn trong một ngày, xếp theo giờ. */
 export function unionPlan(state: Pick<SchoolState, 'date' | 'saturdayMorningClasses'> & Partial<Pick<SchoolState, 'teams'>>): { branch: boolean; labour: boolean; cleaning: boolean; youth: 'bao_tuong' | 'dan_gian' | null; admit: boolean } {
@@ -123,7 +122,7 @@ export function unionPlan(state: Pick<SchoolState, 'date' | 'saturdayMorningClas
   const nextLeaves = (id: string, before: number) => calendarOf(date).some((e) => e.id === id && e.start === addDays(date, before));
   return {
     branch: school && weekday === 4 && day <= 7,
-    labour: weekday === 5 && !nationalExamOn(state, date) && (kind === 'half' || kind === 'off') && !calendarOf(date).some((e) => ['nghi', 'le', 'he'].includes(e.kind) && date >= e.start && date <= e.end),
+    labour: weekday === 5 && !papersOn(date) && !nationalExamOn(state, date) && (kind === 'half' || kind === 'off') && !calendarOf(date).some((e) => ['nghi', 'le', 'he'].includes(e.kind) && date >= e.start && date <= e.end),
     cleaning: school && (nextLeaves('nha_giao', 1) || nextLeaves('nha_giao', 3) || nextLeaves('tet_nguyen_dan', 1) || md === '04-28'),
     youth: school && md.startsWith('03') && weekday === 4 ? (day >= 8 && day <= 14 ? 'bao_tuong' : day >= 15 && day <= 21 ? 'dan_gian' : null) : null,
     admit: md === '03-26' || md === '05-19',
