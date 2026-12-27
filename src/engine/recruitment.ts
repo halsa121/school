@@ -78,10 +78,14 @@ export interface CohortOptions {
   place?: Place;
   /** Số hồ sơ; bỏ trống thì 30–35 như đợt đầu. */
   count?: number;
+  /** Số thứ tự hồ sơ đầu tiên, để mã số không trùng với đợt trước. */
+  from?: number;
+  /** Chỉ gồm học sinh ở huyện xa và tỉnh bạn. */
+  afar?: boolean;
 }
 /** Sinh một đợt hồ sơ thí sinh. Cùng mã đợt luôn cho cùng kết quả. */
 export function generateStudentApplicants(seed: number, options: CohortOptions = {}): Student[] {
-  const { year: cohortYear = 2026, quality = FIRST_COHORT, place = DEFAULT_PLACE } = options;
+  const { year: cohortYear = 2026, quality = FIRST_COHORT, place = DEFAULT_PLACE, from = 0, afar = false } = options;
   const rng = new Rng(seed);
   const count = options.count ?? rng.int(GAME_CONFIG.applicantCount.min, GAME_CONFIG.applicantCount.max);
   const usedNames = new Set<string>();
@@ -97,7 +101,7 @@ export function generateStudentApplicants(seed: number, options: CohortOptions =
     // Bước 2: năng lực ẩn, điểm hồ sơ và nề nếp.
     const potential = rollPotential(rng, quality.fame);
     const entryAverage = round1(clamp(rng.range(min, max) + quality.boost + GAME_CONFIG.natureEntry[nature.order] + (potential.tier - 2) * 0.12, min + quality.boost * 0.8, Math.min(9.9, max + quality.boost)));
-    const code = `HS${pad(cohortYear % 100, 2)}-${pad(index + 1, 3)}`, id = `${code}-${seed}`;
+    const code = `HS${pad(cohortYear % 100, 2)}-${pad(from + index + 1, 3)}`, id = `${code}-${seed}`;
     const mastery = rollMastery(rng, entryAverage, potential, strongSubjects({ id, traits: rng.chance(0.07) ? ['hoc_lech'] : [], potential })), top = mastery.indexOf(Math.max(...mastery));
     const poise = rng.range(54, 72) + GAME_CONFIG.conduct.order[nature.order];
     // Bước 3: một, hai cá tính khớp với cả hai bước trên.
@@ -107,7 +111,7 @@ export function generateStudentApplicants(seed: number, options: CohortOptions =
       kind: 'student',
       id,
       code,
-      ...createName(rng, gender, usedNames, place),
+      ...createName(rng, gender, usedNames, place, false, afar),
       gender,
       birthDate: randomBirthDate(rng, birthYear, birthYear),
       classId: null,

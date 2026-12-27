@@ -1,3 +1,4 @@
+import type { ChuyenId, Summit, SummitAct } from './summit';
 import type { SightId } from '../data/sights';
 import type { AdultHairColor } from '../data/looksAdult';
 import type { TripId } from '../data/dayOff';
@@ -643,7 +644,9 @@ export type EventEffect =
   | MarkEffect
   | StudentEffect
   /** Thầy cô nghỉ ốm, có người dạy thay. */
-  | { kind: 'restTeacher'; days: number };
+  | { kind: 'restTeacher'; days: number }
+  /** Việc riêng của Giai đoạn IV, xem `summitActs`. */
+  | { kind: 'summit'; act: SummitAct };
 
 /** Sửa điểm thật trong sổ điểm. */
 export interface MarkEffect {
@@ -1173,8 +1176,8 @@ export interface Teams {
   picks: Partial<Record<TeamKind, ScoredSubjectId[]>>;
 }
 
-/** Bốn hướng lớp chọn mũi nhọn. */
-export type StreamId = 'toan_tin' | 'ngoai_ngu' | 'tu_nhien' | 'xa_hoi';
+/** Bốn hướng lớp chọn mũi nhọn, rồi chín lớp Chuyên từ Cấp 16. */
+export type StreamId = 'toan_tin' | 'ngoai_ngu' | 'tu_nhien' | 'xa_hoi' | ChuyenId;
 /** Đề tài dự Cuộc thi Khoa học Kỹ thuật. */
 export interface Project {
   topicId: string;
@@ -1361,6 +1364,8 @@ export interface SchoolState {
   alumniFund: AlumniFund;
   /** Kỳ Kiểm định Chất lượng Toàn diện cấp Tỉnh. */
   inspection: Inspection;
+  /** Giai đoạn IV: lớp Chuyên, Phân hiệu, Olympic, Liên cấp, di sản… */
+  summit: Summit;
   lastReport: DailyReport | null;
   /** Mốc đầu ngày để tính chênh lệch cho báo cáo. */
   dayStart: { happiness: number; knowledge: number; conduct: number; reputation: number; wordOfMouth: number };
@@ -1386,3 +1391,5 @@ export interface SaveData {
   savedAt: string;
   school: SchoolState;
 }
+
+export * from './summit';

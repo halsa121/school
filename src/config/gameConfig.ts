@@ -1,3 +1,4 @@
+import { SUMMIT_CONFIG } from './summitConfig';
 /**
  * Mọi hằng số cân bằng của game nằm ở đây.
  * Không viết số cân bằng trực tiếp trong engine / render / ui.
@@ -224,6 +225,8 @@ export const GAME_CONFIG = {
   alumniNet: { minLevel: 14, share: 0.35, gift: 3, award: { thu_khoa: 8_000_000, vuot_kho: 5_000_000 }, termDays: 140, driveDays: 45, returnFrom: 4, returnTo: 9, returnChance: 0.035 },
   /** Kiểm định cấp Tỉnh; `topRate` theo bốn nhóm quy mô tỉnh, tính bằng phần trăm. */
   inspection: { minLevel: 14, clubs: 4, steadyDays: 30, roomLevel: 6, roomShare: 0.7, medals: 2, topRate: [15, 12, 10, 7], happiness: 83, noticeDays: 14, retryDays: 90, joy: 5, fame: 3 },
+  /** Giai đoạn IV, Cấp 16 đến 20. */
+  summit: SUMMIT_CONFIG,
   /** Giao hữu với trường đối thủ. */
   friendly: { winJoy: 3, loseJoy: 0.8, winFame: 4, loseFame: 0.5, bond: 0.8 },
   /** Đoàn Thẩm định Trường Đạt Chuẩn. */

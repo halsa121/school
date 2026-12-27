@@ -6,10 +6,10 @@ import { CONDUCT_COMMENTS, RANK_COMMENTS, TRAIT_COMMENTS } from '../data/comment
 import { getSchoolLevel } from '../data/schoolLevels';
 import type { Admission, Alumni, CampaignId, ClassId, FeedItem, Grade, OpenDayScale, SchoolState, StreamId, Student, YearRecord } from '../types';
 import { clamp, formatVND } from '../utils/format';
-import { STREAMS, getStream } from '../data/elite';
+import { STREAMS, getStream, isChuyen } from '../data/elite';
 import { spend, type ActionResult } from './actions';
 import { bonusOf } from './advantage';
-import { openStreams, placeStreams, streamPaper, type Placement } from './elite';
+import { chuyenScore, openStreams, placeStreams, streamPaper, type Placement } from './elite';
 import { driveDays, ensureSeating } from './classLife';
 import { monthlyTuitionIncome } from './economy';
 import { reputationChange, withReputation } from './fame';
@@ -28,6 +28,7 @@ import { ensureHomerooms } from './staff';
 import { admissionCapacity, classrooms, roomNeed } from './summer';
 import { WAITING_JOB, ensureWishes, examMarks, seniorsOf } from './wishes';
 
+const CH = GAME_CONFIG.summit.chuyen;
 const gradeOf = (classId: ClassId): Grade => Number(classId.slice(0, 2)) as Grade;
 const addNote = (s: Student, date: string, text: string, tone: 'tot' | 'xau' | 'trung_tinh') => [{ date, text, tone }, ...s.notes].slice(0, 40);
 
@@ -151,10 +152,13 @@ export function admissionApplicants(state: SchoolState): Student[] {
   const count = Math.max(14, Math.round(admissionCapacity(state).seats * (1.2 + basis.wordOfMouth * 0.0085) * crowd * (usesEntranceExam({ level: basis.level }) ? E.crowd : 1) * (1 + (day ? day.count * talk : 0) + (admission.campaigns?.includes('tu_van') ? E.talkCount : 0))));
   // Ngày hội mở cửa kéo thêm em khá; lời truyền miệng tốt thì hiệu quả nhân lên.
   const quality = day ? { ...base, boost: round1(base.boost + day.boost * talk), fame: Math.min(1, base.fame + Math.round(day.boost * talk * 25) / 50) } : base;
-  const key = `${admission.seed}-${quality.boost}-${quality.fame}-${quality.tuition.min}-${count}-${state.place.provinceId}-${state.place.ward}`;
+  const sharp = openStreams(state).filter(isChuyen).length, afar = Math.min(CH.crowdMax, Math.round(sharp * CH.crowd * (0.5 + basis.reputation / 130)));
+  const key = `${admission.seed}-${afar}-${quality.boost}-${quality.fame}-${quality.tuition.min}-${count}-${state.place.provinceId}-${state.place.ward}`;
   let list = applicantCache.get(key);
   if (!list) {
     list = generateStudentApplicants(admission.seed, { year: admission.year, quality, place: state.place, count });
+    // Trường Chuyên mở lớp thì học sinh giỏi ở huyện xa, tỉnh bạn cũng khăn gói tới thi.
+    if (afar > 0) list = [...list, ...generateStudentApplicants(admission.seed + 777, { year: admission.year, quality: { ...quality, boost: round1(quality.boost + CH.afarBoost) }, place: state.place, count: afar, from: count, afar: true })];
     applicantCache.clear();
     applicantCache.set(key, list);
   }
@@ -214,20 +218,22 @@ export function runCampaign(state: SchoolState, id: CampaignId): ActionResult {
 /** Trường bạn mà một em đủ điểm sẽ chọn thay vì trường mình; `null` = em chọn trường mình. */
 export function chosenRival(state: SchoolState, rivals: readonly Rival[], student: Student, total: number): string | null {
   // Trường có lớp mũi nhọn hợp sức thì giữ chân được em giỏi môn ấy, dù trường bạn tiếng tăm hơn.
-  const done = state.admission?.campaigns ?? [], sharp = openStreams(state).some((id) => streamPaper(student, id) >= GAME_CONFIG.elite.holdFrom);
-  const fame = pullOf(state) + done.reduce((sum, id) => sum + E.pull[id], 0) + (sharp ? GAME_CONFIG.elite.pull : 0);
+  const done = state.admission?.campaigns ?? [], open0 = openStreams(state), sharp = open0.some((id) => streamPaper(student, id) >= GAME_CONFIG.elite.holdFrom), special = open0.some((id) => isChuyen(id) && streamPaper(student, id) >= CH.holdFrom);
+  const fame = pullOf(state) + done.reduce((sum, id) => sum + E.pull[id], 0) + (special ? CH.pull : sharp ? GAME_CONFIG.elite.pull : 0);
   const open = rivals.filter((r) => total >= r.cutoff && r.reputation > fame), best = [...open].sort((a, b) => b.reputation - a.reputation)[0];
   if (!best) return null;
   // Càng nhiều trường tốt để chọn thì càng dễ đổi ý.
   const chance = Math.min(0.8, clamp((best.reputation - fame) / E.stealSpan, 0, E.stealMax[scaleOf(state.place.provinceId).group - 1] ?? 0.6) * (0.75 + 0.05 * Math.min(open.length, 9))) * (done.includes('hoc_bong') && total >= E.scholarFrom ? E.scholarKeep : 1);
   return hashId(student.id + best.name, state.admission?.seed ?? 0) < chance ? best.name : null;
 }
-export interface EntranceResult { student: Student; scores: EntranceScores; passed: boolean; /** Đủ điểm nhưng nhập học trường bạn. */ rival: string | null }
+export interface EntranceResult { student: Student; scores: EntranceScores; /** Điểm xét cao nhất: tổng ba môn, hoặc điểm vào Lớp Chuyên quy về thang 30. */ key: number; passed: boolean; /** Đủ điểm nhưng nhập học trường bạn. */ rival: string | null }
 /** Bảng kết quả: em được tuyển thẳng đứng trước, rồi tới điểm thi từ cao xuống; chỉ lấy đủ chỉ tiêu trong số em đạt điểm sàn. */
 export function entranceResults(state: SchoolState): { list: EntranceResult[]; accepted: Student[]; above: number; direct: number } {
   const cutoff = state.admission?.cutoff ?? 0, seats = Math.min(state.admission?.quota ?? 999, admissionCapacity(state).seats), year = state.admission?.year ?? 0, rivals = [...rivalsOf(state, year), ...magnetsOf(state, year)];
-  const straight = (r: { scores: EntranceScores }) => r.scores.claims.direct !== null, enough = (r: { scores: EntranceScores }) => straight(r) || r.scores.total >= cutoff;
-  const ranked = admissionApplicants(state).map((student) => ({ student, scores: entranceScores(student, state.place.provinceId) })).sort((a, b) => Number(straight(b)) - Number(straight(a)) || b.scores.total - a.scores.total || (a.student.code < b.student.code ? -1 : 1));
+  const streams = openStreams(state);
+  type Row = { scores: EntranceScores; key: number };
+  const straight = (r: Row) => r.scores.claims.direct !== null, enough = (r: Row) => straight(r) || r.key >= cutoff;
+  const ranked = admissionApplicants(state).map((student) => { const scores = entranceScores(student, state.place.provinceId); return { student, scores, key: Math.max(scores.total, chuyenScore(student, scores.total, streams)) }; }).sort((a, b) => Number(straight(b)) - Number(straight(a)) || b.key - a.key || (a.student.code < b.student.code ? -1 : 1));
   let taken = 0;
   const list = ranked.map((r) => {
     const rival = enough(r) && taken < seats ? chosenRival(state, rivals, r.student, r.scores.total) : null;
@@ -356,7 +362,11 @@ export function startNewYear(state: SchoolState, rng: Rng): { state: SchoolState
       rooms: next.rooms.map((r) => { const at = free.findIndex((f) => f.id === r.id); return at >= 0 && at < count ? { ...r, classId: fresh[at] as ClassId } : r; }),
       teachers: next.teachers.map((t) => ({ ...t, assignedClasses: [...new Set([...t.assignedClasses, ...fresh])] })),
     };
-    if (streams.length > 0) feed.push({ icon: 'lop', text: `Mở lớp chọn mũi nhọn: ${streams.map((id, i) => `10A${i + 1} ${getStream(id).name}`).join(', ')}.`, tone: 'tot' });
+    if (streams.length > 0) {
+      const list = (want: boolean) => streams.flatMap((id, i) => (isChuyen(id) === want ? [`10A${i + 1} ${getStream(id).name}`] : [])).join(', '), far = groups.slice(0, streams.length).flatMap((g, i) => (isChuyen(streams[i]) ? g : [])).filter((s) => s.lodging?.kind === 'o_tro').length;
+      if (list(true)) feed.push({ icon: 'lop', text: `Mở Lớp Chuyên: ${list(true)}.${far > 0 ? ` Có ${far} em từ huyện xa, tỉnh bạn, đang ở trọ hoặc chờ xét Ký túc xá.` : ''}`, tone: 'tot' });
+      if (list(false)) feed.push({ icon: 'lop', text: `Mở lớp chọn mũi nhọn: ${list(false)}.`, tone: 'tot' });
+    }
     feed.push({ icon: 'nguoi', text: count === 1 ? `Chào đón ${accepted.length} học sinh lớp 10A1!` : `Chào đón ${accepted.length} học sinh vào ${count} lớp 10!`, tone: 'tot' });
   } else feed.push({ icon: 'nguoi', text: admissionReminder(state), tone: 'xau' });
   next = defaultCombos(ensureSeating(ensureHomerooms({ ...next, admission: null })));

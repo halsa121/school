@@ -21,6 +21,7 @@ import { modernize } from './appearance';
 import { ensureSeating } from './classLife';
 import { snapshot } from './dayEngine';
 import { freshV3 } from './v3State';
+import { upgradeSummit } from './summitState';
 import { upgradeV4 } from './v4State';
 import { refreshWorkerMarket, staffOldSchool } from './workers';
 import { isKnownEvent } from './eventsEngine';
@@ -277,6 +278,7 @@ function upgrade(data: SaveData): SaveData {
   const place = isObject(school.place) && PROVINCES_34.some((p) => p.id === school.place.provinceId) && isNumber(school.place.ward) ? { provinceId: school.place.provinceId, ward: getWard(school.place).index } : DEFAULT_PLACE;
   const counters = school.counters;
   const fame = school.termAverage === undefined ? modernFame(school) : { reputation: school.reputation, wordOfMouth: school.wordOfMouth, termAverage: school.termAverage };
+  const v4 = upgradeV4(school);
   const next: SchoolState = {
     ...freshV3(),
     ...school,
@@ -292,7 +294,8 @@ function upgrade(data: SaveData): SaveData {
     ...fame,
     ...building,
     layout: 2,
-    ...upgradeV4(school),
+    ...v4,
+    summit: upgradeSummit({ name: school.name, date: school.date, counters, campus: v4.campus, summit: school.summit }),
     students: school.students.map((s) => repairTraits(settleHome(friendly(upgradeStudent(s, school.date, true)), place, school.date), school.date)),
     teachers: school.teachers.map(teacher),
     alumni: school.alumni.map(upgradeAlumni),

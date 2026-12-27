@@ -23,7 +23,9 @@ import type { ClassId, FeedItem, Gender, Place, RoomTypeId, SchoolState, Student
 export type Phase = 'title' | 'name' | 'place' | 'uniform' | 'uniform_sport' | 'uniform_winter' | 'students' | 'teachers' | 'review' | 'school';
 export type PanelId =
   | 'xay_dung' | 'nhan_su' | 'tuyen_sinh' | 'hoc_ba' | 'lop_hoc' | 'thoi_khoa_bieu' | 'nang_cap' | 'tai_chinh'
-  | 'lich' | 'goc_tam_su' | 'cuu_hs' | 'tu_cup' | 'ngay_nghi' | 'quan_ly' | 'cai_dat' | 'ky_tuc';
+  | 'lich' | 'goc_tam_su' | 'cuu_hs' | 'tu_cup' | 'ngay_nghi' | 'quan_ly' | 'cai_dat' | 'ky_tuc' | 'dinh_cao';
+/** Các thẻ của bảng Trường Chuyên & Hội nhập, mở dần từ Cấp 16. */
+export type SummitTab = 'chuyen' | 'phan_hieu' | 'ban_sac' | 'lien_cap' | 'hop_tac' | 'di_san';
 
 export type StaffTab = 'gv' | 'chuc_vu' | 'ho_so' | 'nv';
 export type CampusTab = 'dat' | 'nha' | 'duyet' | 'xe';
@@ -60,6 +62,7 @@ export interface GameStore {
   /** Quãng tự đổi tốc độ mà người chơi đã tự chỉnh lại, xem `autoSpeed`. */
   ownPace: string | null;
   panel: PanelId | null;
+  summitTab: SummitTab;
   /** Ô đang chọn khi mở bảng Xây dựng từ một ô trống. */
   buildSlot: string | null;
   placing: RoomTypeId | null;
@@ -127,6 +130,7 @@ function initialStore(): GameStore {
     speed: 1,
     ownPace: null,
     panel: null,
+    summitTab: 'chuyen',
     buildSlot: null,
     placing: null,
     openPersonId: null,
@@ -256,6 +260,7 @@ export const game = {
   openClassTab: (classTab: ClassTab) => set({ openSightId: null, classTab, panel: 'lop_hoc', placing: null, buildSlot: null }),
   openStaffTab: (staffTab: StaffTab) => set({ openSightId: null, staffTab, panel: 'nhan_su', placing: null, buildSlot: null }),
   openRoom: (openRoomId: string | null) => set({ openSightId: null, openRoomId, openPersonId: null, openBookId: null, panel: null }),
+  openSummit: (summitTab: SummitTab) => set({ openSightId: null, panel: 'dinh_cao', summitTab, placing: null, buildSlot: null, openRoomId: null, openPersonId: null }),
   openPanel: (panel: PanelId | null) => set({ openSightId: null, panel, placing: null, buildSlot: null, buildTab: 'xay' }),
 
   // --- Thời gian ------------------------------------------------------------

@@ -1,0 +1,31 @@
+import type { FeedItem, SchoolState, SummitAct } from '../types';
+import { chuyenJoy, chuyenReport, chuyenWeek, settleAll } from './chuyen';
+import { calendarOf, dayKindFor, weekdayIndex } from './timetable';
+
+type Out = { state: SchoolState; feed: FeedItem[] };
+const resting = (state: SchoolState): boolean => dayKindFor(state, state.date) === 'summer' || calendarOf(state.date).some((e) => ['nghi', 'he'].includes(e.kind) && state.date >= e.start && state.date <= e.end);
+/** Cấp mở Giai đoạn IV; trước đó mọi việc dưới đây đều bỏ qua. */
+export const SUMMIT_LEVEL = 16;
+
+/** Mỗi sáng: gọi đúng những việc đến hẹn hôm nay của Giai đoạn IV. Phần nặng chỉ chạy sáng Thứ 2, đầu tháng hoặc ngày cố định. */
+export function summitMorning(state: SchoolState): Out {
+  if (state.level < SUMMIT_LEVEL) return { state, feed: [] };
+  const feed: FeedItem[] = [], day = state.date.slice(5);
+  let next = state;
+  const run = (out: Out): void => { next = out.state; feed.push(...out.feed); };
+  if (weekdayIndex(state.date) === 0) next = chuyenWeek(next, resting(state));
+  if (day === '12-29') run(chuyenReport(next, 1));
+  if (day === '05-31') run(chuyenReport(next, 2));
+  return { state: next, feed };
+}
+/** Cộng, trừ vào mức Hạnh phúc trường hướng tới. */
+export const summitJoy = (state: SchoolState): number => (state.level < SUMMIT_LEVEL ? 0 : chuyenJoy(state));
+
+/** Những lựa chọn trong hộp thoại Giai đoạn IV. */
+export function summitAct(state: SchoolState, act: SummitAct): SchoolState {
+  switch (act) {
+    case 'kem_ca_nhom': return settleAll(state, 'kem');
+    case 'chuyen_ca_nhom': return settleAll(state, 'chuyen');
+    default: return state;
+  }
+}

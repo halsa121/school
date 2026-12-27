@@ -1,0 +1,27 @@
+import type { ReactNode } from 'react';
+import { reportPending } from '../engine/chuyen';
+import { SUMMIT_LEVEL } from '../engine/summit';
+import { game, useGame, type SummitTab } from '../state/store';
+import type { SchoolState } from '../types';
+import { ChuyenTab } from './summit/ChuyenTab';
+
+interface TabDef { id: SummitTab; label: string; level: number; Body: (props: { school: SchoolState }) => ReactNode; alert: (school: SchoolState) => boolean }
+const TABS: readonly TabDef[] = [
+  { id: 'chuyen', label: 'Lớp Chuyên', level: SUMMIT_LEVEL, Body: ChuyenTab, alert: reportPending },
+];
+const openTabs = (school: SchoolState): TabDef[] => TABS.filter((t) => school.level >= t.level);
+/** Có việc chờ Hiệu trưởng trong bảng này. */
+export const summitBadge = (school: SchoolState): boolean => openTabs(school).some((t) => t.alert(school));
+
+export function SummitPanel({ school }: { school: SchoolState }) {
+  const wanted = useGame((s) => s.summitTab), tabs = openTabs(school), current = tabs.find((t) => t.id === wanted) ?? tabs[0];
+  if (!current) return <p className="panel-intro">Mở khóa ở Cấp {SUMMIT_LEVEL}.</p>;
+  return (
+    <>
+      <div className="segmented subtabs" role="tablist" aria-label="Trường Chuyên và Hội nhập">
+        {tabs.map((t) => <button key={t.id} type="button" role="tab" aria-selected={t === current} aria-pressed={t === current} onClick={() => game.openSummit(t.id)}>{t.label}{t.alert(school) && <span className="badge num">!</span>}</button>)}
+      </div>
+      <current.Body key={current.id} school={school} />
+    </>
+  );
+}

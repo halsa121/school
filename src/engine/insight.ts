@@ -1,4 +1,4 @@
-import { getStream } from '../data/elite';
+import { getStream, isChuyen } from '../data/elite';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { comboOf } from '../data/combos';
 import { STAGE_LABEL, SUBJECT_INSIGHT } from '../data/insight';
@@ -29,7 +29,7 @@ export const eyeOf = (teacher: Pick<Teacher, 'stats'> | null | undefined): numbe
 export function setting(state: Pick<SchoolState, 'rooms' | 'combos' | 'streams'>, classId: ClassId, index: number): number {
   const subject = getSubject(SCORED_SUBJECTS[index] ?? 'toan'), has = (type: string) => state.rooms.some((r) => r.type === type);
   const stream = state.streams[classId], sharp = stream !== undefined && getStream(stream).subjects.some((x) => x === subject.id);
-  return (sharp ? GAME_CONFIG.elite.insight : 1) * (comboOf(state, classId)?.field === subject.field ? I.combo : 1) * ((subject.group === 'tin_cn' && has('xuong_cong_nghe')) || (subject.id === 'sinh' && has('vuon_sinh_hoc')) ? I.workshop : 1);
+  return (sharp ? (isChuyen(stream) ? GAME_CONFIG.summit.chuyen.insight : GAME_CONFIG.elite.insight) : 1) * (comboOf(state, classId)?.field === subject.field ? I.combo : 1) * ((subject.group === 'tin_cn' && has('xuong_cong_nghe')) || (subject.id === 'sinh' && has('vuon_sinh_hoc')) ? I.workshop : 1);
 }
 
 /** Một đầu điểm mới: điểm cao hoặc cao bất ngờ so với sức chung thì để lại dấu hiệu. */

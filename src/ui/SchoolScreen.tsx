@@ -1,3 +1,5 @@
+import { SummitPanel, summitBadge } from './SummitPanel';
+import { SUMMIT_LEVEL } from '../engine/summit';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { IconName } from '../art/icons';
 import { GAME_CONFIG } from '../config/gameConfig';
@@ -28,7 +30,7 @@ import { weatherToday } from '../engine/weather';
 import { openPosts } from '../engine/posts';
 import { allRoles } from '../engine/workers';
 import type { HitTarget } from '../render/schoolRenderer';
-import { actorSystem, game, getStore, toast, useGame, type PanelId } from '../state/store';
+import { actorSystem, game, getStore, toast, useGame, type PanelId, type SummitTab } from '../state/store';
 import type { SchoolState } from '../types';
 import { formatDate, formatMinute, weekdayName } from '../utils/date';
 import { formatSignedVND, formatVND, shortMoney } from '../utils/format';
@@ -189,6 +191,7 @@ const MAIN: readonly { id: PanelId; label: string }[] = [
 /** Những mục ít mở hơn, gom trong nút "Thêm". */
 const MORE: readonly { id: PanelId; label: string }[] = [
   { id: 'ky_tuc', label: 'Đất đai & Ký túc xá' },
+  { id: 'dinh_cao', label: 'Trường Chuyên & Hội nhập' },
   { id: 'tai_chinh', label: 'Tài chính' },
   { id: 'lich', label: 'Lịch và thời tiết' },
   { id: 'ngay_nghi', label: 'Ngày nghỉ & Học thêm tối' },
@@ -200,6 +203,8 @@ const MORE: readonly { id: PanelId; label: string }[] = [
 /** Tên đầy đủ trên đầu cửa sổ, khi nút phải viết ngắn. */
 const LONG_TITLE: Partial<Record<PanelId, string>> = { hoc_ba: 'Học bạ học sinh', thoi_khoa_bieu: 'Thời khóa biểu' };
 
+/** Bảng Giai đoạn IV dùng chung biểu tượng ngôi sao của bảng Nâng cấp. */
+const iconOf = (id: PanelId): Exclude<PanelId, 'dinh_cao'> => (id === 'dinh_cao' ? 'nang_cap' : id);
 function badgesOf(school: SchoolState): ReadonlySet<PanelId> {
   const on = new Set<PanelId>();
   if (levelUpStatus(school).ready) on.add('nang_cap');
@@ -209,6 +214,7 @@ function badgesOf(school: SchoolState): ReadonlySet<PanelId> {
   if (speechPending(school) || rulesPending(school)) on.add('lop_hoc');
   if (school.fund < 0) on.add('tai_chinh');
   if (campusBadge(school)) on.add('ky_tuc');
+  if (summitBadge(school)) on.add('dinh_cao');
   return on;
 }
 const Badge = () => <span className="badge num">!</span>;
@@ -223,7 +229,7 @@ function Toolbar({ school }: { school: SchoolState }) {
     <nav className="toolbar" aria-label="Quản lý trường" ref={ref}>
       {MAIN.map((item) => (
         <button key={item.id} type="button" className="tool" aria-pressed={shown(item.id)} onClick={() => toggle(item.id)}>
-          <Icon name={item.id} />
+          <Icon name={iconOf(item.id)} />
           <span>{item.label}</span>
           {flagged(item.id) && <Badge />}
         </button>
@@ -235,9 +241,9 @@ function Toolbar({ school }: { school: SchoolState }) {
       </button>
       {open && (
         <div className="more-menu">
-          {MORE.filter((item) => item.id !== 'ky_tuc' || school.level >= CAMPUS_LEVEL).map((item) => (
+          {MORE.filter((item) => school.level >= (item.id === 'ky_tuc' ? CAMPUS_LEVEL : item.id === 'dinh_cao' ? SUMMIT_LEVEL : 0)).map((item) => (
             <button key={item.id} type="button" aria-pressed={panel === item.id} onClick={() => toggle(item.id)}>
-              <Icon name={item.id} />
+              <Icon name={iconOf(item.id)} />
               <span>{item.label}</span>
               {badges.has(item.id) && <Badge />}
             </button>
@@ -251,7 +257,7 @@ function Toolbar({ school }: { school: SchoolState }) {
 
 const PANELS: Record<PanelId, (props: { school: SchoolState }) => ReactNode> = {
   xay_dung: BuildPanel, nhan_su: StaffPanel, tuyen_sinh: AdmissionPanel, hoc_ba: BookPanel, lop_hoc: ClassPanel, thoi_khoa_bieu: TimetablePanel, nang_cap: LevelPanel, tai_chinh: FinancePanel,
-  lich: CalendarPanel, goc_tam_su: WhisperPanel, cuu_hs: AlumniPanel, tu_cup: TrophyPanel, ngay_nghi: DayOffPanel, quan_ly: ManagePanel, cai_dat: SettingsPanel, ky_tuc: CampusPanel,
+  lich: CalendarPanel, goc_tam_su: WhisperPanel, cuu_hs: AlumniPanel, tu_cup: TrophyPanel, ngay_nghi: DayOffPanel, quan_ly: ManagePanel, cai_dat: SettingsPanel, ky_tuc: CampusPanel, dinh_cao: SummitPanel,
 };
 
 /** Đóng cửa sổ thì bản sao của nó trượt xuống 5px và mờ đi trong 0,15 giây, thay vì biến mất đột ngột. */
@@ -274,18 +280,19 @@ function useLeaving(ref: { readonly current: HTMLElement | null }, open: boolean
   }, [open, ref]);
 }
 
+const SUMMIT_GUIDE: Record<SummitTab, GuideId> = { chuyen: 'summit_chuyen', phan_hieu: 'summit_chuyen', ban_sac: 'summit_chuyen', lien_cap: 'summit_chuyen', hop_tac: 'summit_chuyen', di_san: 'summit_chuyen' };
 function PanelWindow({ school }: { school: SchoolState }) {
-  const panel = useGame((s) => s.panel), classTab = useGame((s) => s.classTab), staffTab = useGame((s) => s.staffTab);
+  const summitTab = useGame((s) => s.summitTab), panel = useGame((s) => s.panel), classTab = useGame((s) => s.classTab), staffTab = useGame((s) => s.staffTab);
   const ref = useRef<HTMLElement>(null), grouped = inSchool(panel), opened = panel !== null;
   useEffect(() => { if (opened) ref.current?.focus(); }, [opened]);
   useLeaving(ref, opened);
   if (!panel) return null;
   const title = grouped ? 'Quản lý trường' : LONG_TITLE[panel] ?? [...MAIN, ...MORE].find((i) => i.id === panel)?.label ?? '';
   const Body = PANELS[panel], badges = badgesOf(school);
-  const guide: GuideId = panel === 'nhan_su' && staffTab === 'nv' ? 'nhan_vien' : panel === 'nhan_su' && staffTab === 'chuc_vu' ? 'chuc_vu' : panel === 'lop_hoc' ? `lop_${classTab}` : panel;
+  const guide: GuideId = panel === 'nhan_su' && staffTab === 'nv' ? 'nhan_vien' : panel === 'nhan_su' && staffTab === 'chuc_vu' ? 'chuc_vu' : panel === 'lop_hoc' ? `lop_${classTab}` : panel === 'dinh_cao' ? SUMMIT_GUIDE[summitTab] : panel;
   return (
     <section ref={ref} className={`window ${grouped ? 'has-tabs' : ''}`} tabIndex={-1} aria-label={title}>
-      <header className="window-head"><Icon name={grouped ? 'quan_ly' : panel} /><h2>{title}</h2><InfoButton key={guide} page={guide} className="hud-btn">{panel === 'nang_cap' && <Roadmap school={school} />}</InfoButton><button type="button" className="hud-btn" onClick={() => game.openPanel(null)}>Đóng</button></header>
+      <header className="window-head"><Icon name={grouped ? 'quan_ly' : iconOf(panel)} /><h2>{title}</h2><InfoButton key={guide} page={guide} className="hud-btn">{panel === 'nang_cap' && <Roadmap school={school} />}</InfoButton><button type="button" className="hud-btn" onClick={() => game.openPanel(null)}>Đóng</button></header>
       {grouped && (
         <div className="window-tabs" role="tablist" aria-label="Quản lý trường">
           {SCHOOL_TABS.map((t) => <button key={t.id} type="button" role="tab" aria-selected={panel === t.id} onClick={() => game.openPanel(t.id)}>{t.label}{badges.has(t.id) && <Badge />}</button>)}

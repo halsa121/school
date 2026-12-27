@@ -1,3 +1,4 @@
+import { summitJoy, summitMorning } from './summit';
 import { campusJoy, campusLevel } from './campusCore';
 import { campusCosts, campusIncome, campusMorning, campusNight, campusRush } from './campusLife';
 import { GAME_CONFIG } from '../config/gameConfig';
@@ -153,7 +154,7 @@ export function happinessTarget(state: SchoolState): number {
     + mean(state.teachers.map((t) => t.stats.haiLong)) * H.teachers + averageAffinity(state.students) * H.friends
     + (isExamDay(state.date) ? H.exam * (societyOn(state, 'sach') ? CLB.examCalm : 1) : 0) + (isHot(weatherToday(state)) ? H.hot * lowRooms : 0)
     + ruleTotal(state, 'happiness') + policyMood(state) + (activeSpeech(state) === 'phong_trao' ? 3 : 0) + (state.clubs.includes('van_nghe') ? 1.5 : 0) + (state.clubs.includes('the_thao') ? 1 : 0)
-    + workersJoy(state) + postsJoy(state) + sightJoy(state) + societyJoy(state) + campusJoy(state) + needsJoy(state);
+    + workersJoy(state) + postsJoy(state) + sightJoy(state) + societyJoy(state) + campusJoy(state) + needsJoy(state) + summitJoy(state);
 }
 
 function settleTeachers(state: SchoolState, kind: DayKind): Teacher[] {
@@ -254,6 +255,9 @@ function openDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed:
   if (next.date.slice(5) === '08-02' && roomNeed(next).missing > 0) {
     next = { ...next, eventQueue: [...next.eventQueue, { eventId: 'sap_het_han_xay_phong', studentIds: [], teacherIds: [], vars: { so: String(roomNeed(next).missing) } }] };
   }
+  const summit = summitMorning(next);
+  next = summit.state;
+  feed.push(...summit.feed);
   if (month === '07' || month === '08') {
     const before = next.admission;
     next = openAdmissionIfReady(next);

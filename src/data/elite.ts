@@ -1,15 +1,30 @@
-import type { ComboId, ScoredSubjectId, StreamId } from '../types';
+import { GAME_CONFIG } from '../config/gameConfig';
+import type { ChuyenId, ComboId, ScoredSubjectId, StreamId } from '../types';
+import { getSubject } from './subjects';
 
 /** Lớp mũi nhọn, KHKT và chứng chỉ cùng mở từ cấp này. */
 export const ELITE_LEVEL = 13;
 
-export interface StreamDef { id: StreamId; name: string; subjects: readonly ScoredSubjectId[]; combo: ComboId }
-export const STREAMS: readonly StreamDef[] = [
+export interface StreamDef { id: StreamId; name: string; subjects: readonly ScoredSubjectId[]; combo: ComboId; /** Lớp Chuyên một môn, từ Cấp 16. */ chuyen?: true }
+/** Từ cấp này trường mang tên Trường THPT Chuyên, mở Lớp Chuyên theo môn. */
+export const CHUYEN_LEVEL = GAME_CONFIG.summit.chuyen.level;
+const chuyen = (id: ChuyenId, subject: ScoredSubjectId, combo: ComboId): StreamDef & { id: ChuyenId } => ({ id, name: `Chuyên ${getSubject(subject).name}`, subjects: [subject], combo, chuyen: true });
+export const CHUYEN: readonly (StreamDef & { id: ChuyenId })[] = [
+  chuyen('c_toan', 'toan', 'sang_tao'), chuyen('c_tin', 'tin', 'sang_tao'), chuyen('c_ly', 'ly', 'tu_nhien'), chuyen('c_hoa', 'hoa', 'tu_nhien'), chuyen('c_sinh', 'sinh', 'tu_nhien'),
+  chuyen('c_van', 'van', 'xa_hoi'), chuyen('c_su', 'su', 'xa_hoi'), chuyen('c_dia', 'dia', 'xa_hoi'), chuyen('c_anh', 'anh', 'xa_hoi'),
+];
+export const isChuyen = (id: unknown): id is ChuyenId => CHUYEN.some((c) => c.id === id);
+/** Bốn hướng lớp chọn mũi nhọn của Cấp 13. */
+export const SHARP: readonly StreamDef[] = [
   { id: 'toan_tin', name: 'Toán – Tin', subjects: ['toan', 'tin'], combo: 'sang_tao' },
   { id: 'ngoai_ngu', name: 'Ngoại ngữ', subjects: ['anh'], combo: 'xa_hoi' },
   { id: 'tu_nhien', name: 'Khoa học Tự nhiên', subjects: ['ly', 'hoa', 'sinh'], combo: 'tu_nhien' },
   { id: 'xa_hoi', name: 'Văn – Xã hội', subjects: ['van', 'su', 'dia'], combo: 'xa_hoi' },
 ];
+/** Lớp Chuyên xếp trước để nhận A1, A2… */
+export const STREAMS: readonly StreamDef[] = [...CHUYEN, ...SHARP];
+/** Lớp chọn cùng nhóm với một lớp Chuyên: dùng chung cách trang trí phòng, và là nơi em có thể chuyển sang. */
+export const nearStream = (id: StreamId): StreamId => (isChuyen(id) ? SHARP.find((s) => s.subjects.some((x) => getStream(id).subjects.includes(x)))?.id ?? 'toan_tin' : id);
 export const isStream = (id: unknown): id is StreamId => STREAMS.some((s) => s.id === id);
 export function getStream(id: StreamId): StreamDef {
   const found = STREAMS.find((s) => s.id === id);

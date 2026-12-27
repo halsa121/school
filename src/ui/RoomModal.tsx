@@ -1,6 +1,6 @@
 import { admitToDorm, dormKeeper, dormOf } from '../engine/lodging';
 import { HeritageRoom } from './HeritageRoom';
-import { streamName } from '../engine/elite';
+import { inChuyen, streamName } from '../engine/elite';
 import { useEffect, useRef, useState } from 'react';
 import { roomGuide } from '../data/guide';
 import { ROOM_DEFS, getRoomTitle } from '../data/rooms';
@@ -90,7 +90,7 @@ function ClassroomHome({ school, room }: { school: SchoolState; room: Room }) {
       {duty && classId && <DutyRoster school={school} classId={classId} />}
       <dl className="facts facts-wide">
         <div><dt>Sĩ số</dt><dd>{classId ? `${students.length}/${capacity} học sinh` : 'Trống, sẵn sàng đón lớp mới'}</dd></div>
-        {streamName(school, classId) && <div><dt>Lớp chọn</dt><dd>Mũi nhọn {streamName(school, classId)}</dd></div>}
+        {streamName(school, classId) && <div><dt>{inChuyen(school, classId) ? 'Lớp Chuyên' : 'Lớp chọn'}</dt><dd>{inChuyen(school, classId) ? streamName(school, classId).replace('Chuyên ', '') : `Mũi nhọn ${streamName(school, classId)}`}</dd></div>}
         {homeroom && <div><dt>Chủ nhiệm</dt><dd><button type="button" className="link" onClick={() => game.openPerson(homeroom.id)}>{homeroom.fullName}</button></dd></div>}
         {best && <div><dt>Dẫn đầu lớp</dt><dd><button type="button" className="link" onClick={() => game.openPerson(best.id)}>{best.fullName}</button>, {RANK_LABEL[standingOf(best).rank]} {formatMark(standingOf(best).average)}</dd></div>}
       </dl>

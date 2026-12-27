@@ -145,9 +145,9 @@ export function TraitTag({ id }: { id: string }) {
 }
 
 /** Thanh chỉ số giáo viên 0–100. */
-export function StatBar({ label, value, compact = false }: { label: string; value: number; compact?: boolean }) {
+export function StatBar({ label, value, compact = false, inverted = false }: { label: string; value: number; compact?: boolean; /** Chỉ số càng cao càng đáng lo. */ inverted?: boolean }) {
   const rounded = Math.round(value);
-  const level = rounded >= 65 ? 'high' : rounded >= 40 ? 'mid' : 'low';
+  const good = inverted ? 100 - rounded : rounded, level = good >= 65 ? 'high' : good >= 40 ? 'mid' : 'low';
   return (
     <div className={`stat ${compact ? 'stat-compact' : ''}`}>
       <span className="stat-label">{label}</span>

@@ -92,7 +92,7 @@ function minorityWords(rng: Rng, gender: Gender, formal: boolean, ethnicity: Eth
 }
 
 /** Sinh tên, dân tộc và quê quán theo địa bàn của trường. `used` giữ các cặp đệm + tên đã có trong đợt. */
-export function createName(rng: Rng, gender: Gender, used: Set<string>, place: Place, formal = false): PersonName {
+export function createName(rng: Rng, gender: Gender, used: Set<string>, place: Place, formal = false, afar = false): PersonName {
   const province = getProvince(place.provinceId);
   const ethnicity = rng.chance(province.minority / 100) ? rng.weighted(minoritiesOf(province.name)).value : KINH;
   let words: string[] = [];
@@ -101,14 +101,15 @@ export function createName(rng: Rng, gender: Gender, used: Set<string>, place: P
     if (soundsRight(words) && !used.has(words.slice(-2).join(' '))) break;
   }
   used.add(words.slice(-2).join(' '));
-  return { fullName: words.join(' '), ethnicity: ethnicity.id, hometown: createHometown(rng, place) };
+  return { fullName: words.join(' '), ethnicity: ethnicity.id, hometown: createHometown(rng, place, afar) };
 }
 
 /** Tỉ lệ người từ xã xa trong tỉnh và từ tỉnh khác, theo bốn nhóm quy mô. Miền núi ít trường nên nhiều em phải đi học xa. */
 const FROM_AFAR: Record<ScaleGroup, { far: number; other: number }> = { 1: { far: 0.03, other: 0.15 }, 2: { far: 0.05, other: 0.1 }, 3: { far: 0.08, other: 0.1 }, 4: { far: 0.2, other: 0.12 } };
 /** Quê quán: phần lớn ở phường, xã có trường và quanh đó, một ít ở xã xa hoặc tỉnh bạn. */
-function createHometown(rng: Rng, place: Place): string {
-  const province = getProvince(place.provinceId), wards = wardsOf(place.provinceId).filter((w) => !w.closed), { far, other } = FROM_AFAR[scaleOf(place.provinceId).group];
+function createHometown(rng: Rng, place: Place, afar = false): string {
+  const province = getProvince(place.provinceId), wards = wardsOf(place.provinceId).filter((w) => !w.closed), remote = (w: Ward) => wardKm(province.id, place.ward, w.index) > DAILY_KM;
+  const { far, other } = afar ? (wards.some(remote) ? { far: 0.4, other: 0.6 } : { far: 0, other: 1 }) : FROM_AFAR[scaleOf(place.provinceId).group];
   const roll = rng.next(), pick = rng.next(), name = (w: Ward) => `${w.name}, ${province.name}`;
   if (roll > 1 - other) {
     // Tỉnh cùng miền thì gần hơn, đông người sang học hơn.
@@ -118,8 +119,8 @@ function createHometown(rng: Rng, place: Place): string {
   }
   const own = wards.find((w) => w.index === place.ward) ?? wards[0];
   if (!own) return province.name;
-  if (roll < 0.34) return name(own);
-  const distant = roll > 1 - other - far, pool = wards.filter((w) => (wardKm(province.id, place.ward, w.index) > DAILY_KM) === distant);
+  if (roll < 0.34 && !afar) return name(own);
+  const distant = roll > 1 - other - far, pool = wards.filter((w) => remote(w) === distant);
   // Càng gần trường càng nhiều em.
   const around = distant ? pool : [...pool].sort((a, b) => wardKm(province.id, place.ward, a.index) - wardKm(province.id, place.ward, b.index));
   return name(around[Math.floor((distant ? pick : pick * pick) * around.length)] ?? own);

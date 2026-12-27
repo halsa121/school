@@ -13,7 +13,8 @@ import { FRONT_SEATS, activeSpeech, classmates, driveDays, groupByClass, inConfl
 import { formatMark, round1, schoolTermAverage, strongSubjects } from './grades';
 import { hashId } from './hash';
 import { eyeOf, noticeMark, setting } from './insight';
-import { inStream } from './elite';
+import { inChuyen, inStream } from './elite';
+import { strainDrag, strainMark, streamLesson } from './strain';
 import { sweethearts } from './relations';
 import { newRng, type Rng } from './rng';
 import { calendarOf, commonTestOn, lessonsAt, testsAt, subjectOfLesson, type Lesson, finalExamNear, papersOn } from './timetable';
@@ -201,7 +202,7 @@ export function runPeriod(state: SchoolState, period: number, power: number): Pe
     if (index < 0) continue;
     const combo = comboOf(state, classId), level = rooms.get(classId) ?? 1, hot = heat && level < C.from;
     const helpers = list.reduce((sum, s) => sum + sumTraitPercent(s.traits, 'mateLearn'), 0);
-    const extra = schoolwide + (inStream(state, classId, subject.id) ? GAME_CONFIG.elite.lesson : 0) + functionRoomPercent(state, subject, afternoon) + Math.min(6, helpers) + officerPower(state, classId, 'lop_pho_hoc_tap', list) * 2 + teachingLift(state, subject.group) + (combo && combo.field === subject.field ? GAME_CONFIG.combos.lift : 0) + (state.policies.dien_thoai === 'tra_cuu' && LOOKUP.includes(subject.id) ? 8 : 0);
+    const extra = schoolwide + (inStream(state, classId, subject.id) ? streamLesson(state, classId) : 0) + functionRoomPercent(state, subject, afternoon) + Math.min(6, helpers) + officerPower(state, classId, 'lop_pho_hoc_tap', list) * 2 + teachingLift(state, subject.group) + (combo && combo.field === subject.field ? GAME_CONFIG.combos.lift : 0) + (state.policies.dien_thoai === 'tra_cuu' && LOOKUP.includes(subject.id) ? 8 : 0);
     // Đi ôn đội tuyển thì ghi riêng một nhãn, không tính là vắng.
     const away = new Map(list.flatMap((s) => { const why = excused(state, s.id, period, subject.id); return why && !isAbsent(state, s) ? [[s.id, why] as const] : []; }));
     const present = list.filter((s) => !away.has(s.id) && !isAbsent(state, s)), strict = lesson.teacher ? sumEffect(lesson.teacher.traits, 'marks', (e) => e.value) : 0, calm = officerPower(state, classId, 'lop_truong', list);
@@ -211,18 +212,18 @@ export function runPeriod(state: SchoolState, period: number, power: number): Pe
     const weekly = Math.max(1, subject.weekly[0]);
     const quota = quiz ? 0 : Math.min(4, Math.max(1, Math.ceil(list.length / (weekly * 11))));
     const called = new Set(present.filter((s) => s.books[semester].marks[index]?.[0] === null).sort((a, b) => hashId(a.id + subject.id, 3) - hashId(b.id + subject.id, 3)).slice(0, quota).map((s) => s.id));
-    const eye = eyeOf(lesson.teacher) * setting(state, classId, index);
+    const eye = eyeOf(lesson.teacher) * setting(state, classId, index), heavy = inChuyen(state, classId);
     const rough = isHot(weather) || isCold(weather);
     for (const s of present) {
       const seat = seats.get(s.id), mate = seat?.mateId ? people.get(seat.mateId) : undefined;
       const driving = Math.sign(driveDays(s, state.date));
       const pair = mate && (mate.mastery[index] ?? 0) - (s.mastery[index] ?? 0) >= 1 ? M.strongPair * 100 : 0;
       const conflict = mate !== undefined && inConflict(s, mate);
-      const gain = lessonGain(s, subject, lesson.teacher, level, extra + pair + (rough ? sumEffect(s.traits, 'weather', (e) => e.percent) : 0) + (conflict ? -8 : 0) + (combo && combo.field === subject.field && s.potential.lean === combo.field ? GAME_CONFIG.combos.leanLift : 0), driving) * (subject.group === 'the_chat' ? outside : 1) * power * (afternoon ? tutorShare(s.mastery[index] ?? 0) : 1);
+      const gain = lessonGain(s, subject, lesson.teacher, level, extra + pair + (rough ? sumEffect(s.traits, 'weather', (e) => e.percent) : 0) + (conflict ? -8 : 0) - (heavy ? strainDrag(state, s.id) : 0) + (combo && combo.field === subject.field && s.potential.lean === combo.field ? GAME_CONFIG.combos.leanLift : 0), driving) * (subject.group === 'the_chat' ? outside : 1) * power * (afternoon ? tutorShare(s.mastery[index] ?? 0) : 1);
       let next: Student = { ...s, mastery: s.mastery.map((m, i) => (i === index ? Math.min(10, m + gain) : m)) };
       const kind: MarkKind | null = quiz ? 'p15' : called.has(s.id) ? 'mieng' : null;
       if (kind) {
-        const mark = rollMark(next, index, kind, { rng, hot, driving, front: (seat?.seat ?? 99) < FRONT_SEATS, conflict, extra: strict + drilled + (sweet.has(s.id) ? M.together : 0) });
+        const mark = rollMark(next, index, kind, { rng, hot, driving, front: (seat?.seat ?? 99) < FRONT_SEATS, conflict, extra: strict + drilled - (heavy ? strainMark(state, s.id) : 0) + (sweet.has(s.id) ? M.together : 0) });
         next = noticeMark(recordMark(next, semester, index, kind, mark), index, kind, mark, eye);
         if (mark >= 9) points[classId] = (points[classId] ?? 0) + 2;
         else if (mark < 4) points[classId] = (points[classId] ?? 0) - 1;

@@ -1164,3 +1164,8 @@ body:has(.countdown) .toasts { top: 102px; }
 @media (max-width: 720px) { .motion-lab { left: 6px; right: 6px; bottom: 70px; width: auto; max-height: 54dvh; } .motion-lab .lab-stage { justify-self: center; align-self: center; width: auto; height: 138px; } }
 
 .needs-head { margin-top: 18px; }
+
+/* Giai đoạn IV: Trường Chuyên & Hội nhập */
+.learners.grants li { grid-template-columns: auto minmax(0, 1fr) auto; }
+.strain-list { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+.strain-list li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; }

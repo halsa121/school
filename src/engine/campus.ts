@@ -1,4 +1,5 @@
 import { BATH, BUSES, CAMPUS_LEVEL, DORM_RANKS, MAX_LANDS, PLOT_NAMES, ROOMS_PER_FLOOR, STEP_COST, STEP_LEVEL, hallDef, landDef, rankDef } from '../data/campus';
+import { GAME_CONFIG } from '../config/gameConfig';
 import { LODGING } from '../data/lodging';
 import { scaleOf } from '../data/provinceScale';
 import type { Campus, DormAid, DormRank, DormSite, HallId, Land, LandKind, SchoolState, Student } from '../types';
@@ -159,8 +160,8 @@ export function sellBus(state: SchoolState, id: string): ActionResult {
 // Xét duyệt hồ sơ
 // ---------------------------------------------------------------------------
 
-export type Case = 'thu_khoa' | 'xuat_chung' | 'doi_tuyen' | 'kho_khan' | 'khoi_12' | 'xa_nha';
-export const CASE_LABEL: Record<Case, string> = { thu_khoa: 'Thủ khoa đầu vào', xuat_chung: 'Tiềm năng nổi bật', doi_tuyen: 'Đội tuyển', kho_khan: 'Hoàn cảnh khó khăn', khoi_12: 'Khối 12', xa_nha: 'Ở trọ, xa nhà' };
+export type Case = 'thu_khoa' | 'xuat_chung' | 'vinh_du' | 'doi_tuyen' | 'kho_khan' | 'khoi_12' | 'xa_nha';
+export const CASE_LABEL: Record<Case, string> = { thu_khoa: 'Thủ khoa đầu vào', xuat_chung: 'Tiềm năng nổi bật', vinh_du: 'Quốc gia, Quốc tế', doi_tuyen: 'Đội tuyển', kho_khan: 'Hoàn cảnh khó khăn', khoi_12: 'Khối 12', xa_nha: 'Ở trọ, xa nhà' };
 export interface Applicant { student: Student; cases: Case[]; /** Hạng em đăng ký. */ rank: DormRank; /** Được đề nghị suất miễn phí làm học bổng. */ scholar: boolean; ok: boolean; reason: string | null; score: number }
 /** Em đang có tên trong một đội tuyển, hoặc vừa có giải từ cấp Tỉnh trở lên. */
 export const inTeam = (state: SchoolState, s: Student): boolean => inSquad(state, s.id) || prizesOf(s).some((p) => p.contest !== 'truong' && p.contest !== 'quan' && p.year >= academicStartYear(state.date) - 1);
@@ -181,6 +182,9 @@ export function roomFor(state: SchoolState, s: Student, rank: DormRank): { site:
   return best;
 }
 const topOfEntry = (s: Student): boolean => s.notes.some((n) => n.text.startsWith('Thủ khoa đầu vào'));
+/** Em mang giải Quốc gia về, đang trong đội tuyển Quốc gia, Olympic hay đề tài vào vòng Quốc gia: phòng đơn miễn phí từ khi có hạng Đặc biệt. */
+const honoured = (state: SchoolState, s: Student): boolean => state.level >= GAME_CONFIG.summit.chuyen.level && (state.teams.squads.some((q) => q.kind === 'quoc_gia' && !q.done && q.entries.some((e) => e.id === s.id && e.status === 'dau')) || state.summit.olympic.seats.some((x) => x.id === s.id)
+  || s.awards.some((a) => /Quốc gia|Quốc tế|châu Á/.test(a.title) && /^(Giải|Huy chương)/.test(a.title)) || state.research.projects.some((p) => p.stage === 'quoc_gia' && p.members.includes(s.id)));
 /** Hồ sơ xin ở Ký túc xá, xếp theo thứ tự ưu tiên. */
 export function applicants(state: SchoolState): Applicant[] {
   const sites = sitesOf(state);
@@ -189,15 +193,15 @@ export function applicants(state: SchoolState): Applicant[] {
   const out: Applicant[] = [];
   for (const s of state.students) {
     if (s.classId === null || onCampus(s)) continue;
-    const star = s.insight.stage === 2 && s.potential.tier === 5, first = topOfEntry(s), team = inTeam(state, s), talent = first || star;
+    const star = s.insight.stage === 2 && s.potential.tier === 5, first = topOfEntry(s), team = inTeam(state, s), honour = honoured(state, s), talent = first || star || honour;
     // Em ở gần nhà chỉ nộp đơn khi thuộc diện học bổng; em đang ở trọ thì hầu hết đều muốn vào.
     if (!rents(s) && !talent) continue;
     if (rents(s) && !talent && hashId(s.id, 167) < LODGING.stayOut[s.family.backgroundId]) continue;
-    const cases: Case[] = [...(first ? ['thu_khoa' as const] : []), ...(star ? ['xuat_chung' as const] : []), ...(team ? ['doi_tuyen' as const] : []), ...(strapped(s) ? ['kho_khan' as const] : []), ...(s.classId.startsWith('12') ? ['khoi_12' as const] : []), ...(rents(s) ? ['xa_nha' as const] : [])];
+    const cases: Case[] = [...(first ? ['thu_khoa' as const] : []), ...(star ? ['xuat_chung' as const] : []), ...(honour ? ['vinh_du' as const] : []), ...(team ? ['doi_tuyen' as const] : []), ...(strapped(s) ? ['kho_khan' as const] : []), ...(s.classId.startsWith('12') ? ['khoi_12' as const] : []), ...(rents(s) ? ['xa_nha' as const] : [])];
     const wants: readonly DormRank[] = talent ? ['dac_biet', 'cao_cap', 'tieu_chuan', 'kha', 'pho_thong'] : strapped(s) ? WANTS.vuot_kho : team || s.classId.startsWith('12') ? [...new Set<DormRank>(['tieu_chuan', ...WANTS[s.family.backgroundId]])] : WANTS[s.family.backgroundId];
     const rank = wants.find((r) => built.has(r) && roomFor(state, s, r)) ?? wants.find((r) => built.has(r)) ?? wants[wants.length - 1] ?? 'pho_thong', def = rankDef(rank);
     const reason = !built.has(rank) ? `Chưa có phòng hạng ${def.name}` : s.conduct < def.conduct ? `Rèn luyện dưới ${def.conduct}` : roomFor(state, s, rank) ? null : 'Hết giường phù hợp';
-    const score = (rents(s) ? 40 : 0) + (strapped(s) ? 30 : 0) + (first ? 35 : 0) + (star ? 28 : 0) + (team ? 14 : 0) + (s.classId.startsWith('12') ? 8 : 0) + s.conduct * 0.1 + standingOf(s).average * 0.6;
+    const score = (rents(s) ? 40 : 0) + (strapped(s) ? 30 : 0) + (first ? 35 : 0) + (star ? 28 : 0) + (honour ? 30 : 0) + (team ? 14 : 0) + (s.classId.startsWith('12') ? 8 : 0) + s.conduct * 0.1 + standingOf(s).average * 0.6;
     out.push({ student: s, cases, rank, scholar: talent, ok: reason === null, reason, score });
   }
   return out.sort((a, b) => Number(b.ok) - Number(a.ok) || b.score - a.score || (a.student.id < b.student.id ? -1 : 1));

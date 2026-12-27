@@ -6,6 +6,9 @@ import { EVENTS, FOLLOW_UP_EVENTS, MAIN_EVENTS } from '../data/events';
 import { DEADLINE_EVENTS, TET_BONUS_EVENT } from '../data/eventsSide';
 import { DISCIPLINE_FOLLOW_UPS } from '../data/discipline';
 import { STAFF_FOLLOW_UPS } from '../data/eventsStaff';
+import { SUMMIT_EVENTS } from '../data/eventsSummit';
+import { ACT_TEXT } from '../data/summit';
+import { summitAct } from './summit';
 import { MAX_ROOM_LEVEL, ROOM_DEFS, countsAs, scaled } from '../data/rooms';
 import { fillText, politeName } from '../utils/names';
 import { S as CLB, didDeed, fairIncome, societyOn } from './societyCore';
@@ -38,7 +41,7 @@ import { keepYearbook } from './wishes';
 import { cheatRisk } from './exams';
 import { calendarOf, isExamDay } from './timetable';
 
-const ALL_EVENTS = new Map([...EVENTS, ...FOLLOW_UP_EVENTS, ...DEADLINE_EVENTS, ...STAFF_FOLLOW_UPS, ...DISCIPLINE_FOLLOW_UPS, TET_BONUS_EVENT].map((e) => [e.id, e]));
+const ALL_EVENTS = new Map([...EVENTS, ...FOLLOW_UP_EVENTS, ...DEADLINE_EVENTS, ...STAFF_FOLLOW_UPS, ...DISCIPLINE_FOLLOW_UPS, ...SUMMIT_EVENTS, TET_BONUS_EVENT].map((e) => [e.id, e]));
 export function getEvent(id: string): GameEvent {
   const event = ALL_EVENTS.get(id);
   if (!event) throw new Error(`Không có sự kiện ${id}`);
@@ -241,6 +244,8 @@ function applyEffect(state: SchoolState, active: ActiveEvent, effect: EventEffec
       return active.teacherIds.reduce((s, id) => suspendTeacher(s, id, effect.days), state);
     case 'restTeacher':
       return active.teacherIds.reduce((s, id) => suspendTeacher(s, id, effect.days, true), state);
+    case 'summit':
+      return summitAct(state, effect.act);
     case 'mark':
       return changeMarks(state, active, effect, rng);
     case 'hair': case 'fringe': case 'seat': case 'duty': case 'restStudent': case 'lasting':
@@ -326,7 +331,7 @@ const WHO = { all: 'Toàn trường: ', class: 'Cả lớp: ', involved: '' } as
 
 /** Tóm tắt hệ quả nhìn thấy trước của một lựa chọn. */
 export function describeEffects(effects: readonly EventEffect[]): { text: string; good: boolean }[] {
-  return effects.map((e) => {
+  return effects.flatMap((e) => {
     switch (e.kind) {
       case 'fund': return { text: `Quỹ ${e.amount > 0 ? '+' : ''}${formatVND(e.amount)}`, good: e.amount > 0 };
       case 'reputation': return { text: `Uy tín ${signed(reputationChange(e.value))}`, good: e.value > 0 };
@@ -357,6 +362,7 @@ export function describeEffects(effects: readonly EventEffect[]): { text: string
       case 'romance': return { text: e.step > 0 ? 'Hai em thân nhau hơn' : 'Hai em xa nhau hơn', good: e.step > 0 };
       case 'classroomUp': return { text: 'Phòng học của lớp lên một bậc', good: true };
       case 'restTeacher': return { text: `Nghỉ ốm ${e.days} ngày, có người dạy thay`, good: true };
+      case 'summit': return [...ACT_TEXT[e.act]];
       case 'mark': return describeMark(e);
       case 'hair': return { text: e.color === 'den' ? 'Nhuộm đen trở lại' : 'Đổi màu tóc', good: e.color === 'den' };
       case 'fringe': return { text: 'Cắt gọn tóc mái', good: true };
