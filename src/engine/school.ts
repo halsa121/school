@@ -5,6 +5,8 @@ import { DEFAULT_UNIFORMS } from '../data/uniforms';
 import type { Gender, Place, Room, SchoolState, Student, Teacher, UniformConfig } from '../types';
 import { ensureSeating } from './classLife';
 import { freshV3 } from './v3State';
+import { freshLife } from './lifeState';
+import { freshSummit } from './summitState';
 import { freshV4 } from './v4State';
 import { DEFAULT_PLACE } from './place';
 import { enrollStudents } from './recruitment';
@@ -82,6 +84,7 @@ export function createSchool(input: NewSchoolInput): SchoolState {
     meeting: null,
     romances: [],
     eventLog: [],
+    life: freshLife(),
     principal: input.principal ?? 'nam',
     saturdayMorningClasses: true,
     weekCells: {},
@@ -114,6 +117,7 @@ export function createSchool(input: NewSchoolInput): SchoolState {
     teacherMarket: { month: '', candidates: [] },
     ...freshV3(),
     ...freshV4(),
+    summit: freshSummit(input.name.trim(), date),
     layout: 2,
     lastReport: null,
     dayStart: { happiness: GAME_CONFIG.startingHappiness, knowledge: 0, conduct: 0, reputation: GAME_CONFIG.startingReputation, wordOfMouth: GAME_CONFIG.startingWordOfMouth },

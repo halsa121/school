@@ -16,6 +16,7 @@ import { clamp, formatVND } from '../utils/format';
 import { reputationChange, withReputation } from './fame';
 import { addDrive } from './classLife';
 import { bestRoom } from './learning';
+import { easeSlump } from './slump';
 import { repairTimetables } from './scheduler';
 
 /** Kết quả một hành động: trạng thái mới + lời nhắn cho người chơi. */
@@ -82,7 +83,7 @@ export function encourageStudent(state: SchoolState, studentId: string): ActionR
   const days = encourageDays(student, bestRoom(state, 'phong_hieu_truong'));
   return {
     state: updateStudent(state, studentId, (s) => ({
-      ...addDrive(s, days, state.date),
+      ...addDrive(easeSlump(s), days, state.date),
       lastEncouragedOn: state.date,
       fondness: clamp(s.fondness + 1, 0, 100),
       notes: addNote(s.notes, { date: state.date, text: 'Hiệu trưởng trò chuyện, động viên.', tone: 'tot' }),
@@ -159,7 +160,7 @@ export function assignHomeroom(state: SchoolState, teacherId: string, classId: C
   const teacher = state.teachers.find((t) => t.id === teacherId);
   if (!teacher) return fail(state, 'Không tìm thấy giáo viên.');
   if (teacher.contract.kind !== 'co_huu') return fail(state, 'Chỉ giáo viên cơ hữu mới làm chủ nhiệm.');
-  if (teacher.suspended) return fail(state, `${teacher.fullName} ${teacher.suspended.ill ? 'đang nghỉ ốm' : 'đang bị tạm đình chỉ'}.`);
+  if (teacher.suspended) return fail(state, `${teacher.fullName} ${teacher.suspended.baby ? 'đang nghỉ thai sản' : teacher.suspended.ill ? 'đang nghỉ ốm' : 'đang bị tạm đình chỉ'}.`);
   if (teacher.homeroomClass === classId) return fail(state, `${teacher.fullName} đang là chủ nhiệm ${classId}.`);
   if (teacher.homeroomClass) return fail(state, `${teacher.fullName} đang chủ nhiệm ${teacher.homeroomClass}, cần bàn giao lớp đó trước.`);
   const previous = state.teachers.find((t) => t.homeroomClass === classId);
@@ -191,7 +192,7 @@ export function assignHomeroom(state: SchoolState, teacherId: string, classId: C
 export function toggleAssignedClass(state: SchoolState, teacherId: string, classId: ClassId): ActionResult {
   const teacher = state.teachers.find((t) => t.id === teacherId);
   if (!teacher) return fail(state, 'Không tìm thấy giáo viên.');
-  if (teacher.suspended) return fail(state, `${teacher.fullName} ${teacher.suspended.ill ? 'đang nghỉ ốm' : 'đang bị tạm đình chỉ'}.`);
+  if (teacher.suspended) return fail(state, `${teacher.fullName} ${teacher.suspended.baby ? 'đang nghỉ thai sản' : teacher.suspended.ill ? 'đang nghỉ ốm' : 'đang bị tạm đình chỉ'}.`);
   const assigned = teacher.assignedClasses.includes(classId);
   if (assigned && teacher.homeroomClass === classId)
     return fail(state, `${teacher.fullName} đang chủ nhiệm ${classId}, không thể rút khỏi lớp.`);

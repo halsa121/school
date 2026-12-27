@@ -1,17 +1,20 @@
+import { DAILY_TOPIC } from './confessionsDaily';
+
 /** Chủ đề của một bài đăng; bình luận chỉ lấy trong đúng chủ đề đó. */
-export type Topic = 'co_so' | 'thoi_tiet' | 'noi_quy' | 'so_dau_bai' | 'ky_luat' | 'nhan_vien' | 'cong_truong' | 'tinh_ban' | 'tinh_cam' | 'le_hoi' | 'hoc_tap' | 'thay_co' | 'o_tro' | 'chung';
+export type Topic = 'co_so' | 'thoi_tiet' | 'noi_quy' | 'so_dau_bai' | 'ky_luat' | 'nhan_vien' | 'cong_truong' | 'tinh_ban' | 'tinh_cam' | 'le_hoi' | 'hoc_tap' | 'thay_co' | 'o_tro' | 'du_luan' | 'chung';
 
 export const TOPIC_OF: Readonly<Record<string, Topic>> = {
   doi_gio_dong: 'thoi_tiet', doi_gio_he: 'thoi_tiet', tri_an_nghi_huu: 'thay_co', cam_ao_khoac: 'noi_quy', toc_nghiem: 'noi_quy', o_lai_trua: 'noi_quy', tra_cuu: 'noi_quy', thu_dien_thoai: 'noi_quy', hoc_thu_bay: 'hoc_tap',
-  ket_nap_doan: 'le_hoi', bao_tuong: 'le_hoi', tro_choi_dan_gian: 'le_hoi', ky_yeu: 'le_hoi', sap_20_11: 'le_hoi', sap_tet: 'le_hoi', sap_trai: 'le_hoi', dat_chuan: 'le_hoi', phat_qua_tay: 'ky_luat', nghi_bao_che: 'ky_luat', bao_che: 'ky_luat',
+  ket_nap_doan: 'le_hoi', bao_tuong: 'le_hoi', tro_choi_dan_gian: 'le_hoi', ky_yeu: 'le_hoi', sap_20_11: 'le_hoi', sap_tet: 'le_hoi', sap_trai: 'le_hoi', dat_chuan: 'le_hoi', tl_lot_xac: 'hoc_tap', tl_dau_lai: 'hoc_tap', tl_lo_diem: 'du_luan', ts_chuc: 'thay_co', ts_tro_lai: 'thay_co', phat_qua_tay: 'ky_luat', nghi_bao_che: 'ky_luat', bao_che: 'ky_luat',
   so_dau_bai: 'so_dau_bai', xung_kich: 'so_dau_bai', nong_nuc: 'thoi_tiet', ret_run: 'thoi_tiet', mua_to: 'thoi_tiet', gian_nhau: 'tinh_ban', ban_than: 'tinh_ban', sap_kiem_tra: 'hoc_tap', vui_ve: 'chung', xuong_tinh_than: 'chung', thieu_can_tin: 'co_so', co_can_tin: 'co_so', thieu_wc: 'co_so', thieu_san: 'co_so',
   gv_tam_ly: 'thay_co', gv_hai_huoc: 'thay_co', gv_nghiem: 'thay_co', gv_ca_phe: 'thay_co', gv_met: 'thay_co', sap_thi_gk1: 'hoc_tap', sap_thi_ck1: 'hoc_tap', sap_thi_ck2: 'hoc_tap', diem_tut: 'hoc_tap', diem_cao: 'hoc_tap', lich_day: 'hoc_tap', cam_nang: 'tinh_cam', doi_ban: 'tinh_cam', tri_an: 'thay_co', nhom_chieu: 'le_hoi', quy_am: 'co_so',
   o_tro: 'o_tro', o_tro_tien_dien: 'o_tro', o_tro_mong_ky_tuc: 'o_tro', vao_ky_tuc: 'o_tro', ktx_don_vao: 'o_tro', ktx_thieu_xe: 'o_tro', ktx_xep_hang: 'o_tro', ktx_nho_nha: 'o_tro', ktx_tu_hoc: 'o_tro', ktx_dem: 'o_tro', o_ky_tuc: 'o_tro',
   don_cong: 'cong_truong', cong_phu: 'cong_truong', phong_doan: 'co_so', phat_thanh: 'co_so', tham_van: 'co_so', doi_tuyen: 'hoc_tap', dt_chon: 'hoc_tap', dt_vuot_cap: 'hoc_tap', dt_dac_cach: 'hoc_tap', dt_bu: 'hoc_tap', khkt_giai: 'hoc_tap', cuu_hs_day: 'hoc_tap', co_thi_dua: 'le_hoi', tuyen_thang: 'hoc_tap', lo_nang_khieu: 'hoc_tap', xuong: 'co_so', vuon: 'co_so', truyen_thong: 'co_so', nha_the_chat: 'co_so', hoc_toi: 'hoc_tap',
 };
-export const topicOf = (templateId: string): Topic => TOPIC_OF[templateId] ?? (templateId.startsWith('clb_') ? 'le_hoi' : null) ?? (templateId.startsWith('nv_') ? 'nhan_vien' : 'chung');
+const SUMMIT_TOPIC: Readonly<Record<string, Topic>> = { v5h: 'hoc_tap', v5l: 'le_hoi', v5c: 'co_so', v5t: 'thay_co', v5d: 'du_luan' };
+export const topicOf = (templateId: string): Topic => TOPIC_OF[templateId] ?? DAILY_TOPIC[templateId as keyof typeof DAILY_TOPIC] ?? SUMMIT_TOPIC[templateId.slice(0, 3)] ?? (templateId.startsWith('clb_') ? 'le_hoi' : templateId.startsWith('dp_') ? 'noi_quy' : null) ?? (templateId.startsWith('nv_') ? 'nhan_vien' : 'chung');
 /** Chủ đề tế nhị: người bình luận hay giấu tên. */
-export const SENSITIVE: ReadonlySet<Topic> = new Set(['tinh_cam', 'ky_luat']);
+export const SENSITIVE: ReadonlySet<Topic> = new Set(['tinh_cam', 'ky_luat', 'du_luan']);
 
 /** `{b}` là tên người được nhắc trong bài, `{lop}` là lớp của người bình luận. */
 export const COMMENTS: Record<Topic, readonly string[]> = {
@@ -28,6 +31,7 @@ export const COMMENTS: Record<Topic, readonly string[]> = {
   le_hoi: ['Lớp {lop} có mặt!', 'Ai giữ băng dính hai mặt của lớp mình trả lại giùm.', 'Năm nay vui hơn năm ngoái cho coi.', 'Mình đăng ký chụp ảnh nha.', 'Tập tới khản giọng mà vẫn vui.', 'Cho mình xin ảnh hôm đó với.', 'Mong năm nào cũng có.'],
   hoc_tap: ['Có ai học nhóm chiều nay không, mình mang bánh.', 'Cho mình xin đề cương với, mình đổi bằng trà sữa.', 'Bình tĩnh, làm câu dễ trước.', 'Lớp {lop} cũng y chang, cả lớp đang ôm nhau khóc.', 'Mình làm lại đề cũ ba lần, thấy đỡ run hẳn.', 'Cố lên, qua tuần này là nhẹ.', 'Ngủ đủ đi, thức khuya hôm sau quên sạch.'],
   thay_co: ['Thầy cô mà đọc được chắc cười cả buổi.', 'Tiết đó lớp {lop} cũng mê.', 'Mình ra trường rồi chắc vẫn nhớ.', 'Nhắn thầy cô uống thêm nước, dạo này khản giọng.', 'Đồng ý hai tay hai chân.', 'Lúc đầu mình sợ, giờ mình quý nhất.', 'Có ai ghi âm câu đó lại không?'],
+  du_luan: ['Chưa biết đầu đuôi thì đừng chia sẻ thêm nha mọi người.', 'Mong trường nói rõ một lần cho yên lòng.', 'Mẹ mình cũng đang hỏi chuyện này.', 'Có gì sai thì sửa, nói thật là được mà.', 'Lớp {lop} vẫn đi học bình thường, tụi mình ổn.', 'Đọc bình luận ngoài kia mà mệt giùm thầy cô.', 'Mình tin trường, nhưng mình cũng muốn nghe câu trả lời.'],
   chung: ['Đọc mà cười một mình giữa lớp.', 'Bài này phải ghim lên đầu.', 'Lớp {lop} điểm danh.', 'Nói đúng tim đen luôn.', 'Mình nghi người viết ngồi cùng bàn với mình.', 'Trường mình dễ thương thiệt.', 'Kể tiếp đi, đang hay.'],
 };
 

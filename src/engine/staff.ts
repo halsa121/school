@@ -1,6 +1,10 @@
 import { GAME_CONFIG } from '../config/gameConfig';
 import { POSTS } from '../data/posts';
 import { postProblem } from './posts';
+import { roomForStaff, setActing, settleMaternity } from './maternity';
+import { replaceNight } from './night';
+import { dropFromQueue } from './eventQueue';
+import { postRole } from './maternityCore';
 import { ageOf, askAboutCareers, careerDue, careerFeed, contractEnd, contractName, growthOf, isStaff, isTeaching, yearsHere } from './careers';
 import { getSchoolLevel } from '../data/schoolLevels';
 import type { ClassId, ContractKind, FeedItem, ISODate, PostId, SchoolState, Teacher } from '../types';
@@ -28,7 +32,10 @@ export function ensureHomerooms(state: SchoolState): SchoolState {
 export function removeTeacher(state: SchoolState, teacherId: string, reason: 'nghi_viec' | 'cho_thoi_viec'): SchoolState {
   const teacher = state.teachers.find((t) => t.id === teacherId);
   if (!teacher || state.teachers.length <= 1) return state;
-  let next: SchoolState = { ...state, teachers: state.teachers.filter((t) => t.id !== teacherId) };
+  // Chức vụ và ghế cố vấn để trống, lớp tối giao ngay cho người cùng môn.
+  const posts = Object.fromEntries(Object.entries(state.posts).filter(([, id]) => id !== teacherId)) as SchoolState['posts'];
+  const societies = Object.fromEntries(Object.entries(state.societies).map(([id, s]) => [id, s.advisorId === teacherId ? { ...s, advisorId: null } : s])) as SchoolState['societies'];
+  let next: SchoolState = replaceNight({ ...state, posts, societies, eventQueue: dropFromQueue(state.eventQueue, new Set([teacherId])), teachers: state.teachers.filter((t) => t.id !== teacherId) }, teacherId);
   if (reason === 'nghi_viec') next = { ...next, counters: { ...next.counters, teacherQuitDates: [...next.counters.teacherQuitDates, state.date].slice(-30) } };
   // Lớp nào không còn ai dạy thì giao cho toàn bộ giáo viên còn lại.
   for (const classId of activeClasses(next)) {
@@ -50,7 +57,7 @@ export function hireTeacher(state: SchoolState, candidateId: string, kind: Contr
   const candidate = state.teacherMarket.candidates.find((t) => t.id === candidateId);
   if (!candidate) return { state, ok: false, message: 'Hồ sơ này không còn.' };
   const { maxTeachers } = getSchoolLevel(state.level).caps;
-  if (state.teachers.length >= maxTeachers) return { state, ok: false, message: `Trường Cấp ${state.level} chỉ ký được tối đa ${maxTeachers} giáo viên.` };
+  if (!roomForStaff(state)) return { state, ok: false, message: `Trường Cấp ${state.level} chỉ ký được tối đa ${maxTeachers} giáo viên.` };
   const classes: ClassId[] = activeClasses(state);
   const contract = { kind, until: contractEnd(kind, state.date) };
   const hired: Teacher = { ...candidate, contract, joinedOn: state.date, assignedClasses: classes, notes: [{ date: state.date, text: kind === 'co_huu' ? 'Về trường làm giáo viên cơ hữu.' : `Ký ${contractName(contract).toLocaleLowerCase('vi')}.`, tone: 'tot' }] };
@@ -64,6 +71,7 @@ export function hireTeacher(state: SchoolState, candidateId: string, kind: Contr
 export function dismissTeacher(state: SchoolState, teacherId: string): ActionResult {
   const teacher = state.teachers.find((t) => t.id === teacherId);
   if (!teacher) return { state, ok: false, message: 'Không tìm thấy giáo viên.' };
+  if (teacher.suspended?.baby) return { state, ok: false, message: `${teacher.fullName} đang nghỉ thai sản, trường không được cho thôi việc.` };
   if (state.teachers.length <= 3) return { state, ok: false, message: 'Trường cần tối thiểu 3 giáo viên để đứng lớp.' };
   const severance = isStaff(teacher) ? teacher.monthlySalary * GAME_CONFIG.teacher.severanceMonths : 0;
   const paid = severance > 0 ? spend(state, 'luong', `Trợ cấp thôi việc ${teacher.fullName}`, severance) : state;
@@ -104,7 +112,7 @@ export function suspendTeacher(state: SchoolState, id: string, days: number, ill
   const teacher = state.teachers.find((t) => t.id === id);
   if (!teacher || teacher.suspended) return state;
   const until = addDays(state.date, days);
-  const cover = generateTeacherCandidates(state.seed + Number(state.date.replaceAll('-', '')), teacherTierBonus(state.level) * 0.5, state.place).find((t) => t.subjectGroup === teacher.subjectGroup);
+  const cover = generateTeacherCandidates(state.seed + Number(state.date.replaceAll('-', '')), teacherTierBonus(state.level) * 0.5, state.place).find((t) => t.subjectGroup === teacher.subjectGroup && !state.teachers.some((x) => x.id.startsWith(t.id)));
   const temp: Teacher[] = cover ? [{ ...cover, id: `${cover.id}-thay`, assignedClasses: teacher.assignedClasses, contract: { kind: 'hoc_ky', until, coverFor: id }, joinedOn: state.date, notes: [{ date: state.date, text: `Dạy thay ${teacher.fullName} tới ${formatDate(until)}.`, tone: 'trung_tinh' }] }] : [];
   const next = edit(state, id, (t) => ({ ...t, suspended: { until, classes: t.assignedClasses, homeroom: t.homeroomClass, ...(ill ? { ill: true as const } : {}) }, assignedClasses: [], homeroomClass: null, notes: noted(t, state.date, ill ? `Nghỉ ốm tới ${formatDate(until)}.` : `Bị cảnh cáo, tạm đình chỉ tới ${formatDate(until)}.`, ill ? 'trung_tinh' : 'xau') }));
   return repairTimetables(ensureHomerooms({ ...next, teachers: [...next.teachers, ...temp] }));
@@ -137,14 +145,15 @@ export function settleCareers(state: SchoolState): { state: SchoolState; feed: F
   let next = state;
   if (due.back.length > 0 || due.cover.length > 0) {
     for (const t of due.back) next = reinstate(next, t.id);
-    for (const t of due.cover) next = { ...next, teachers: next.teachers.filter((x) => x.id !== t.id) };
+    for (const t of due.cover) next = replaceNight({ ...next, teachers: next.teachers.filter((x) => x.id !== t.id) }, t.id);
     next = repairTimetables(ensureHomerooms(next));
   }
   for (const t of due.leave) next = removeTeacher(next, t.id, 'nghi_viec');
   next = askAboutCareers(next, due);
+  const babies = settleMaternity(next), led = ensureHomerooms(babies.state);
   return {
-    state: next,
-    feed: [...careerFeed(due.leave.map((t) => t.fullName), 'rời trường hôm nay.', 'xau'), ...careerFeed(due.back.map((t) => t.fullName), 'hết hạn đình chỉ, đi dạy lại.', 'trung_tinh')],
+    state: led === babies.state ? led : repairTimetables(led),
+    feed: [...babies.feed, ...careerFeed(due.leave.map((t) => t.fullName), 'rời trường hôm nay.', 'xau'), ...careerFeed(due.back.map((t) => t.fullName), 'hết hạn đình chỉ, đi dạy lại.', 'trung_tinh')],
   };
 }
 
@@ -162,6 +171,9 @@ export function appointPost(state: SchoolState, id: PostId, teacherId: string | 
   if (!teacher) return { state, ok: false, message: 'Không tìm thấy giáo viên.' };
   const problem = postProblem(state, post, teacher);
   if (problem) return { state, ok: false, message: problem };
+  // Người giữ chức đang nghỉ thai sản thì chỉ đổi người tạm quyền, chức vụ gốc vẫn được giữ chỗ.
+  const owner = state.teachers.find((t) => t.id === posts[id] && t.suspended?.baby);
+  if (owner) return setActing(state, owner.id, postRole(id), teacherId);
   for (const key of Object.keys(posts) as PostId[]) if (posts[key] === teacherId) delete posts[key];
   posts[id] = teacherId;
   const title = post.groups ? `Tổ trưởng ${post.name}` : post.name;
@@ -176,6 +188,7 @@ export function trainingProblem(state: SchoolState, teacher: Teacher): string | 
   if (state.level < minLevel) return `Mở khóa ở Cấp ${minLevel}.`;
   if (!(months as readonly number[]).includes(Number(state.date.slice(5, 7)))) return 'Lớp tập huấn chỉ mở trong mùa hè.';
   if (!isStaff(teacher)) return 'Chỉ cử giáo viên cơ hữu.';
+  if (teacher.suspended) return teacher.suspended.baby ? 'Đang nghỉ thai sản.' : 'Đang tạm nghỉ.';
   if (teacher.trainedIn === year) return 'Hè này đã đi rồi.';
   if (state.teachers.filter((t) => t.trainedIn === year).length >= trainingSlots(state.level)) return `Hè này đã đủ ${trainingSlots(state.level)} người đi tập huấn.`;
   return state.fund < cost ? 'Ngân quỹ không đủ.' : null;

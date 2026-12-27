@@ -1,3 +1,6 @@
+import { SummitPanel, summitBadge } from './SummitPanel';
+import { choicesOf } from '../engine/lifeActs';
+import { SUMMIT_LEVEL } from '../engine/summit';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { IconName } from '../art/icons';
 import { GAME_CONFIG } from '../config/gameConfig';
@@ -28,16 +31,19 @@ import { weatherToday } from '../engine/weather';
 import { openPosts } from '../engine/posts';
 import { allRoles } from '../engine/workers';
 import type { HitTarget } from '../render/schoolRenderer';
-import { actorSystem, game, getStore, toast, useGame, type PanelId } from '../state/store';
+import { actorSystem, game, getStore, toast, useGame, type PanelId, type SummitTab } from '../state/store';
 import type { SchoolState } from '../types';
 import { formatDate, formatMinute, weekdayName } from '../utils/date';
 import { formatSignedVND, formatVND, shortMoney } from '../utils/format';
 import { Icon, Modal, Portrait } from './common';
 import { InfoButton } from './Info';
 import { AdmissionPanel } from './AdmissionPanel';
+import { BRANCH_AREA, branchView, mainView } from '../engine/branchScene';
 import { AreaSwitch, CampusPanel, campusBadge } from './CampusPanel';
 import { ClassPanel } from './ClassPanel';
 import { BookPanel } from './HocBa';
+import { retakeOpen } from '../engine/retake';
+import { ActingPicker, maternityBadge } from './MaternityDesk';
 import { Logo } from './LogoPicker';
 import { ManagePanel } from './ManagePanel';
 import { MeetingDialog } from './MeetingDialog';
@@ -49,6 +55,7 @@ import { tripNow } from '../engine/dayOff';
 import { StaffPanel } from './StaffPanel';
 import { TrophyPanel } from './TrophyPanel';
 import { AlumniPanel } from './AlumniPanel';
+import { TrialChip } from './TrialLab';
 import { MotionLab, toggleLab } from './MotionLab';
 import { SceneCanvas } from './SceneCanvas';
 import { TimetablePanel } from './TimetablePanel';
@@ -189,6 +196,7 @@ const MAIN: readonly { id: PanelId; label: string }[] = [
 /** Những mục ít mở hơn, gom trong nút "Thêm". */
 const MORE: readonly { id: PanelId; label: string }[] = [
   { id: 'ky_tuc', label: 'Đất đai & Ký túc xá' },
+  { id: 'dinh_cao', label: 'Trường Chuyên & Hội nhập' },
   { id: 'tai_chinh', label: 'Tài chính' },
   { id: 'lich', label: 'Lịch và thời tiết' },
   { id: 'ngay_nghi', label: 'Ngày nghỉ & Học thêm tối' },
@@ -200,15 +208,19 @@ const MORE: readonly { id: PanelId; label: string }[] = [
 /** Tên đầy đủ trên đầu cửa sổ, khi nút phải viết ngắn. */
 const LONG_TITLE: Partial<Record<PanelId, string>> = { hoc_ba: 'Học bạ học sinh', thoi_khoa_bieu: 'Thời khóa biểu' };
 
+/** Bảng Giai đoạn IV dùng chung biểu tượng ngôi sao của bảng Nâng cấp. */
+const iconOf = (id: PanelId): Exclude<PanelId, 'dinh_cao'> => (id === 'dinh_cao' ? 'nang_cap' : id);
 function badgesOf(school: SchoolState): ReadonlySet<PanelId> {
   const on = new Set<PanelId>();
   if (levelUpStatus(school).ready) on.add('nang_cap');
   if (school.admission?.status === 'open') on.add('tuyen_sinh');
   if (deadlineCountdown(school)) on.add('xay_dung');
-  if (allRoles(school).some((r) => r.mood === 'thieu') || openPosts(school).length > 0) on.add('nhan_su');
+  if (allRoles(school).some((r) => r.mood === 'thieu') || openPosts(school).length > 0 || maternityBadge(school)) on.add('nhan_su');
   if (speechPending(school) || rulesPending(school)) on.add('lop_hoc');
+  if (retakeOpen(school)) on.add('hoc_ba');
   if (school.fund < 0) on.add('tai_chinh');
   if (campusBadge(school)) on.add('ky_tuc');
+  if (summitBadge(school)) on.add('dinh_cao');
   return on;
 }
 const Badge = () => <span className="badge num">!</span>;
@@ -223,7 +235,7 @@ function Toolbar({ school }: { school: SchoolState }) {
     <nav className="toolbar" aria-label="Quản lý trường" ref={ref}>
       {MAIN.map((item) => (
         <button key={item.id} type="button" className="tool" aria-pressed={shown(item.id)} onClick={() => toggle(item.id)}>
-          <Icon name={item.id} />
+          <Icon name={iconOf(item.id)} />
           <span>{item.label}</span>
           {flagged(item.id) && <Badge />}
         </button>
@@ -235,9 +247,9 @@ function Toolbar({ school }: { school: SchoolState }) {
       </button>
       {open && (
         <div className="more-menu">
-          {MORE.filter((item) => item.id !== 'ky_tuc' || school.level >= CAMPUS_LEVEL).map((item) => (
+          {MORE.filter((item) => school.level >= (item.id === 'ky_tuc' ? CAMPUS_LEVEL : item.id === 'dinh_cao' ? SUMMIT_LEVEL : 0)).map((item) => (
             <button key={item.id} type="button" aria-pressed={panel === item.id} onClick={() => toggle(item.id)}>
-              <Icon name={item.id} />
+              <Icon name={iconOf(item.id)} />
               <span>{item.label}</span>
               {badges.has(item.id) && <Badge />}
             </button>
@@ -251,7 +263,7 @@ function Toolbar({ school }: { school: SchoolState }) {
 
 const PANELS: Record<PanelId, (props: { school: SchoolState }) => ReactNode> = {
   xay_dung: BuildPanel, nhan_su: StaffPanel, tuyen_sinh: AdmissionPanel, hoc_ba: BookPanel, lop_hoc: ClassPanel, thoi_khoa_bieu: TimetablePanel, nang_cap: LevelPanel, tai_chinh: FinancePanel,
-  lich: CalendarPanel, goc_tam_su: WhisperPanel, cuu_hs: AlumniPanel, tu_cup: TrophyPanel, ngay_nghi: DayOffPanel, quan_ly: ManagePanel, cai_dat: SettingsPanel, ky_tuc: CampusPanel,
+  lich: CalendarPanel, goc_tam_su: WhisperPanel, cuu_hs: AlumniPanel, tu_cup: TrophyPanel, ngay_nghi: DayOffPanel, quan_ly: ManagePanel, cai_dat: SettingsPanel, ky_tuc: CampusPanel, dinh_cao: SummitPanel,
 };
 
 /** Đóng cửa sổ thì bản sao của nó trượt xuống 5px và mờ đi trong 0,15 giây, thay vì biến mất đột ngột. */
@@ -274,18 +286,19 @@ function useLeaving(ref: { readonly current: HTMLElement | null }, open: boolean
   }, [open, ref]);
 }
 
+const SUMMIT_GUIDE: Record<SummitTab, GuideId> = { chuyen: 'summit_chuyen', phan_hieu: 'summit_phan_hieu', ban_sac: 'summit_ban_sac', lien_cap: 'summit_lien_cap', hop_tac: 'summit_hop_tac', di_san: 'summit_di_san' };
 function PanelWindow({ school }: { school: SchoolState }) {
-  const panel = useGame((s) => s.panel), classTab = useGame((s) => s.classTab), staffTab = useGame((s) => s.staffTab);
+  const summitTab = useGame((s) => s.summitTab), panel = useGame((s) => s.panel), classTab = useGame((s) => s.classTab), staffTab = useGame((s) => s.staffTab);
   const ref = useRef<HTMLElement>(null), grouped = inSchool(panel), opened = panel !== null;
   useEffect(() => { if (opened) ref.current?.focus(); }, [opened]);
   useLeaving(ref, opened);
   if (!panel) return null;
   const title = grouped ? 'Quản lý trường' : LONG_TITLE[panel] ?? [...MAIN, ...MORE].find((i) => i.id === panel)?.label ?? '';
   const Body = PANELS[panel], badges = badgesOf(school);
-  const guide: GuideId = panel === 'nhan_su' && staffTab === 'nv' ? 'nhan_vien' : panel === 'nhan_su' && staffTab === 'chuc_vu' ? 'chuc_vu' : panel === 'lop_hoc' ? `lop_${classTab}` : panel;
+  const guide: GuideId = panel === 'nhan_su' && staffTab === 'nv' ? 'nhan_vien' : panel === 'nhan_su' && staffTab === 'chuc_vu' ? 'chuc_vu' : panel === 'lop_hoc' ? `lop_${classTab}` : panel === 'dinh_cao' ? SUMMIT_GUIDE[summitTab] : panel;
   return (
     <section ref={ref} className={`window ${grouped ? 'has-tabs' : ''}`} tabIndex={-1} aria-label={title}>
-      <header className="window-head"><Icon name={grouped ? 'quan_ly' : panel} /><h2>{title}</h2><InfoButton key={guide} page={guide} className="hud-btn">{panel === 'nang_cap' && <Roadmap school={school} />}</InfoButton><button type="button" className="hud-btn" onClick={() => game.openPanel(null)}>Đóng</button></header>
+      <header className="window-head"><Icon name={grouped ? 'quan_ly' : iconOf(panel)} /><h2>{title}</h2><InfoButton key={guide} page={guide} className="hud-btn">{panel === 'nang_cap' && <Roadmap school={school} />}</InfoButton><button type="button" className="hud-btn" onClick={() => game.openPanel(null)}>Đóng</button></header>
       {grouped && (
         <div className="window-tabs" role="tablist" aria-label="Quản lý trường">
           {SCHOOL_TABS.map((t) => <button key={t.id} type="button" role="tab" aria-selected={panel === t.id} onClick={() => game.openPanel(t.id)}>{t.label}{badges.has(t.id) && <Badge />}</button>)}
@@ -384,13 +397,14 @@ function EventDialog({ school }: { school: SchoolState }) {
   const event = getEvent(active.eventId);
   const people = [...school.students.filter((s) => active.studentIds.includes(s.id)), ...school.teachers.filter((t) => active.teacherIds.includes(t.id))];
   return (
-    <Modal key={`${active.eventId}${active.teacherIds.join()}${active.studentIds.join()}`} label={event.title} className="event-modal">
+    <Modal key={`${active.eventId}${active.teacherIds.join()}${active.studentIds.join()}`} label={fillEventText(school, active, event.title)} className="event-modal">
       <header className="event-head">
         {people.length > 0 && <div className="event-people">{people.map((p) => <figure key={p.id}><Portrait look={p.appearance} scale={2} anim="idle" expression={p.kind === 'student' ? 'buon' : 'binh_thuong'} /><figcaption>{p.fullName}</figcaption></figure>)}</div>}
         <div><h2>{fillEventText(school, active, event.title)}</h2><p className="event-text">{fillEventText(school, active, event.description)}</p></div>
       </header>
+      {active.eventId === 'ts_ban_giao' && school.teachers.filter((t) => t.id === active.teacherIds[0]).map((t) => <ActingPicker key={t.id} school={school} teacher={t} />)}
       <div className="choices">
-        {event.choices.map((c) => (
+        {choicesOf(school, event, active).map((c) => (
           <button key={c.id} type="button" className="btn choice" onClick={() => game.chooseEvent(c.id)}>
             <b>{fillEventText(school, active, c.label)}</b>
             <span className="choice-effects">{describeEffects(c.effects).map((e, i) => <span key={i} className={e.good ? 'good' : 'bad'}>{e.text}</span>)}</span>
@@ -458,8 +472,8 @@ function useShortcuts(): void {
 }
 
 const readLive = () => {
-  const { school, minute } = getStore();
-  return school ? { state: school, minute } : null;
+  const { school, minute, areaId } = getStore();
+  return school ? { state: areaId === BRANCH_AREA && school.summit.branch ? branchView(school) : mainView(school), minute } : null;
 };
 const liveSpeed = () => (game.isHeld() ? 0 : game.pace());
 
@@ -471,7 +485,7 @@ export function SchoolScreen({ school }: { school: SchoolState }) {
   const placing = useGame((s) => s.placing);
   const showReport = useGame((s) => s.showReport);
   const areaId = useGame((s) => s.areaId), cellKey = useGame((s) => s.cellKey);
-  const area = areaId !== null && siteById(school, areaId) ? areaId : null;
+  const area = areaId !== null && siteById(school, areaId) ? areaId : null, away = areaId === BRANCH_AREA && school.summit.branch !== null;
   useShortcuts();
   const blocked = blockReason(school), countdown = deadlineCountdown(school);
   useEffect(() => { if (blocked === 'admission') game.openPanel('tuyen_sinh'); }, [blocked]);
@@ -484,14 +498,15 @@ export function SchoolScreen({ school }: { school: SchoolState }) {
     else if (target.type === 'room') game.openRoom(target.id);
     else if (target.type === 'sight') game.openSight(target.id);
     else if (target.type === 'stall') game.openDialogue({ kind: 'hang_quan', vendorId: target.id });
+    else if (away) game.openSummit('phan_hieu');
     else if (placing) game.build(placing, target.id);
     else game.selectSlot(target.id);
   };
   return (
     <main className="school">
-      <SceneCanvas interactive campus={area} actors={actorSystem} read={readLive} speed={liveSpeed} onTick={game.tick} selected={selected} placing={placing} onPick={onPick} label={`Khuôn viên ${school.name}, ${school.rooms.map(getRoomTitle).join(', ')}`} />
+      <SceneCanvas interactive campus={area} zone={away ? BRANCH_AREA : ''} actors={actorSystem} read={readLive} speed={liveSpeed} onTick={game.tick} selected={selected} placing={placing} onPick={onPick} label={`Khuôn viên ${school.name}, ${school.rooms.map(getRoomTitle).join(', ')}`} />
       <Hud school={school} />
-      <AreaSwitch school={school} area={area} />
+      <AreaSwitch school={school} area={away ? BRANCH_AREA : area} />
       {placing && <div className="hud-box placing-bar"><span>Đặt <b>{ROOM_DEFS[placing].name}</b></span><button type="button" className="hud-btn" onClick={game.cancelPlacing}>Hủy đặt</button></div>}
       {school.fund < 0 && <button type="button" className="alert-bar" onClick={() => game.openPanel('tai_chinh')}>Quỹ âm {Math.max(1, school.counters.consecutiveNegativeDays)}/{GAME_CONFIG.bankruptcyDays} ngày. Trường có thể phải đóng cửa.</button>}
       {blocked === 'admission' && <div className="alert-bar">Ngày cuối hè: hãy chốt danh sách lớp 10 trước khi vào năm học mới.</div>}
@@ -500,6 +515,7 @@ export function SchoolScreen({ school }: { school: SchoolState }) {
       {speechPending(school) ? <SpeechCard school={school} /> : <FestivalCard school={school} />}
       <MomentButton school={school} />
       <MotionLab school={school} area={area} />
+      <TrialChip />
       <Toolbar school={school} />
       <PanelWindow school={school} />
       {blocked === 'game_over' ? <GameOverDialog school={school} /> : showReport ? <ReportDialog school={school} /> : blocked === 'meeting' ? <MeetingDialog school={school} /> : blocked === 'exam_rooms' ? <ExamRoomsDialog school={school} /> : <EventDialog school={school} />}

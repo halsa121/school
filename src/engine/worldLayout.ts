@@ -1,3 +1,4 @@
+import { ROOM_DEFS, artType } from '../data/rooms';
 import type { TaskId } from '../data/activities';
 import type { Room, RoomTypeId, SlotSize, SocietyId } from '../types';
 
@@ -156,7 +157,7 @@ const CLUSTERS: Partial<Record<RoomTypeId, readonly Cluster[]>> = {
 };
 /** Dời một điểm từ khung cũ sang phòng thật: phần cộng thêm theo chiều ngang và chiều dọc. */
 export function shiftOf(type: RoomTypeId, x: number, y: number): readonly [number, number] {
-  const group = y > 112 ? CLUSTERS[type]?.find(([a, b, , from = 0, to = 999]) => x >= a && x <= b && y >= from && y < to) : undefined;
+  const group = y > 112 ? CLUSTERS[artType(type)]?.find(([a, b, , from = 0, to = 999]) => x >= a && x <= b && y >= from && y < to) : undefined;
   const [middle, base] = group ? [(group[0] + group[1]) / 2, group[2]] : [x, y];
   return [Math.round(middle * SPREAD), Math.round(y <= 24 ? 0 : WALL_LIFT + Math.max(0, base - 112) * DEEPER)];
 }
@@ -206,7 +207,7 @@ export const TEACHING_SPOTS: readonly Spot[] = [
 ];
 
 /** Chỗ sinh hoạt trong từng loại phòng khi học sinh, giáo viên ghé vào. */
-const OLD_SPOTS: Record<RoomTypeId, readonly Spot[]> = {
+const OLD_SPOTS: Record<Exclude<RoomTypeId, 'phong_nghien_cuu' | 'nha_hat' | 'nha_khach'>, readonly Spot[]> = {
   phong_hoc: [],
   phong_giao_vien: [
     { x: 58, y: 118, pose: 'sit_side', facing: 1 },
@@ -274,7 +275,7 @@ const OLD_SPOTS: Record<RoomTypeId, readonly Spot[]> = {
   cong_phu: [],
   phong_clb: [],
 };
-export const ROOM_SPOTS = Object.fromEntries(Object.entries(OLD_SPOTS).map(([type, spots]) => [type, type === 'san_the_duc' ? spots : spots.map((s) => moved(type as RoomTypeId, s))])) as unknown as Record<RoomTypeId, readonly Spot[]>;
+export const ROOM_SPOTS = Object.fromEntries((Object.keys(ROOM_DEFS) as RoomTypeId[]).map((type) => { const spots = OLD_SPOTS[artType(type) as keyof typeof OLD_SPOTS]; return [type, type === 'san_the_duc' ? spots : spots.map((s) => moved(type, s))]; })) as unknown as Record<RoomTypeId, readonly Spot[]>;
 
 const at = (x: number, y: number, pose: SpotPose, facing: 1 | -1 = 1): Spot => ({ x, y, pose, facing });
 /** Chỗ của từng người trong phòng câu lạc bộ, theo kích thước thật của phòng; chỗ đầu là của giáo viên cố vấn. */

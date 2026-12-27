@@ -37,7 +37,7 @@ export function slotActive(slot: number, mode: AfternoonMode, saturday: boolean)
 export const TUTOR_DAYS: Record<AfternoonMode, number> = { tu_do: 0, chinh_khoa: 3, tang_cuong: 5 };
 
 /** Thỉnh giảng và Hiệu phó chỉ dạy ít tiết mỗi tuần. */
-export const periodCap = (t: Pick<Teacher, 'id' | 'contract'>, posts: SchoolState['posts'] = {}): number => (t.contract.kind === 'thinh_giang' ? GAME_CONFIG.career.guestPeriods : posts.hieu_pho_cm === t.id || posts.hieu_pho_pt === t.id ? GAME_CONFIG.posts.deputyPeriods : CELLS);
+export const periodCap = (t: Pick<Teacher, 'id' | 'contract' | 'maternity'>, posts: SchoolState['posts'] = {}): number => (t.maternity?.light && t.maternity.stage === 'con_nho' ? GAME_CONFIG.maternity.nursing.periods : t.contract.kind === 'thinh_giang' ? GAME_CONFIG.career.guestPeriods : posts.hieu_pho_cm === t.id || posts.hieu_pho_pt === t.id ? GAME_CONFIG.posts.deputyPeriods : CELLS);
 export type Needs = Partial<Record<ClassId, readonly ScoredSubjectId[]>>;
 interface Lesson { classId: ClassId; subject: SubjectId; teacherId: string | null }
 
@@ -268,6 +268,7 @@ export function setCell(state: SchoolState, classId: ClassId, slot: number, cell
   if (slot === FLAG_SLOT) return { state, ok: false, message: 'Tiết 1 Thứ 2 dành cho chào cờ, không xếp môn khác được.' };
   if (slot === classHourSlot(state)) return { state, ok: false, message: 'Tiết cuối tuần dành cho Sinh hoạt lớp với chủ nhiệm.' };
   if (cell.teacherId) {
+    if (state.teachers.find((t) => t.id === cell.teacherId)?.suspended) return { state, ok: false, message: `${teacherName(state, cell.teacherId)} đang nghỉ, chưa đứng lớp được.` };
     const clash = clashAt(inWeek(state, monday), cell.teacherId, slot, classId);
     if (clash) return { state, ok: false, message: `${teacherName(state, cell.teacherId)} đang dạy lớp ${clash} vào ${slotLabel(slot)}.` };
     if (coachSlots(state).has(`${cell.teacherId}|${slot}`)) return { state, ok: false, message: `${teacherName(state, cell.teacherId)} đang ôn đội tuyển vào ${slotLabel(slot)}.` };

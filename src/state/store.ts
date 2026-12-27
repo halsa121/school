@@ -15,7 +15,7 @@ import { DEFAULT_PLACE } from '../engine/place';
 import { newRng, randomSeed } from '../engine/rng';
 import { createSchool, validateNewSchool } from '../engine/school';
 import { changeover } from '../engine/timetable';
-import { clearSave, parseSave, readSave, writeSave } from '../engine/storage';
+import { clearSave, parseSave, readSave, serialize, writeSave } from '../engine/storage';
 import type { ClassId, FeedItem, Gender, Place, RoomTypeId, SchoolState, Student, Teacher, UniformConfig } from '../types';
 
 /** Năm bước mở đầu rồi vào trường. */
@@ -23,8 +23,11 @@ import type { ClassId, FeedItem, Gender, Place, RoomTypeId, SchoolState, Student
 export type Phase = 'title' | 'name' | 'place' | 'uniform' | 'uniform_sport' | 'uniform_winter' | 'students' | 'teachers' | 'review' | 'school';
 export type PanelId =
   | 'xay_dung' | 'nhan_su' | 'tuyen_sinh' | 'hoc_ba' | 'lop_hoc' | 'thoi_khoa_bieu' | 'nang_cap' | 'tai_chinh'
-  | 'lich' | 'goc_tam_su' | 'cuu_hs' | 'tu_cup' | 'ngay_nghi' | 'quan_ly' | 'cai_dat' | 'ky_tuc';
+  | 'lich' | 'goc_tam_su' | 'cuu_hs' | 'tu_cup' | 'ngay_nghi' | 'quan_ly' | 'cai_dat' | 'ky_tuc' | 'dinh_cao';
+/** Các thẻ của bảng Trường Chuyên & Hội nhập, mở dần từ Cấp 16. */
+export type SummitTab = 'chuyen' | 'phan_hieu' | 'ban_sac' | 'lien_cap' | 'hop_tac' | 'di_san';
 
+export type AlumniView = 'album' | 'ho_so' | 'bang_vang' | 'du_hoc' | 'quy';
 export type StaffTab = 'gv' | 'chuc_vu' | 'ho_so' | 'nv';
 export type CampusTab = 'dat' | 'nha' | 'duyet' | 'xe';
 export type BuildTab = 'xay' | 'nang' | 'canh';
@@ -60,6 +63,9 @@ export interface GameStore {
   /** Quãng tự đổi tốc độ mà người chơi đã tự chỉnh lại, xem `autoSpeed`. */
   ownPace: string | null;
   panel: PanelId | null;
+  summitTab: SummitTab;
+  /** Trường thật, cất lại trong lúc bảng thử nghiệm chạy bản tạm; bản tạm không bao giờ được ghi. */
+  trialBase: SchoolState | null;
   /** Ô đang chọn khi mở bảng Xây dựng từ một ô trống. */
   buildSlot: string | null;
   placing: RoomTypeId | null;
@@ -70,6 +76,7 @@ export interface GameStore {
   classId: ClassId | null;
   classTab: ClassTab;
   staffTab: StaffTab;
+  alumniView: AlumniView;
   openRoomId: string | null;
   /** Phòng đang chọn trong thẻ Nâng cấp phòng của bảng Xây dựng, và thẻ đang mở. */
   upgradeRoomId: string | null;
@@ -127,6 +134,8 @@ function initialStore(): GameStore {
     speed: 1,
     ownPace: null,
     panel: null,
+    summitTab: 'chuyen',
+    trialBase: null,
     buildSlot: null,
     placing: null,
     openPersonId: null,
@@ -134,6 +143,7 @@ function initialStore(): GameStore {
     classId: null,
     classTab: 'thi_dua',
     staffTab: 'gv',
+    alumniView: 'album',
     openRoomId: null,
     upgradeRoomId: null,
     buildTab: 'xay',
@@ -197,7 +207,7 @@ const withIds = (items: readonly FeedItem[]) => items.map((f) => ({ ...f, id: ++
 
 function save(): boolean {
   const school = liveSchool();
-  if (!school) return false;
+  if (!school || store.trialBase) return false;
   const start = performance.now(), ok = writeSave(school);
   saveCost = performance.now() - start;
   lastAutoSave = Date.now();
@@ -215,6 +225,7 @@ function apply(result: AdvanceResult): void {
     minute: state.minuteOfDay,
     ...(changed ? { school: state, feed: [...store.feed, ...withIds(feed)].slice(-5) } : {}),
     ...(daysClosed > 0 && store.settings.pauseOnReport ? { showReport: true } : {}),
+    ...(state.summit.national.status === 'dat' && before.summit.national.status !== 'dat' ? { panel: 'dinh_cao' as const, summitTab: 'di_san' as const, placing: null, buildSlot: null, openPersonId: null, openRoomId: null } : {}),
   });
   if (daysClosed > 0 && Date.now() - lastAutoSave > Math.max(1500, saveCost * 60)) save();
 }
@@ -254,8 +265,10 @@ export const game = {
   closeClassBook: () => set({ openRoomId: store.classBook?.roomId ?? null, classBook: null }),
   selectClass: (classId: ClassId) => set({ classId }),
   openClassTab: (classTab: ClassTab) => set({ openSightId: null, classTab, panel: 'lop_hoc', placing: null, buildSlot: null }),
+  openAlumni: (alumniView: AlumniView) => set({ openSightId: null, alumniView, panel: 'cuu_hs', placing: null, buildSlot: null, openPersonId: null }),
   openStaffTab: (staffTab: StaffTab) => set({ openSightId: null, staffTab, panel: 'nhan_su', placing: null, buildSlot: null }),
   openRoom: (openRoomId: string | null) => set({ openSightId: null, openRoomId, openPersonId: null, openBookId: null, panel: null }),
+  openSummit: (summitTab: SummitTab) => set({ openSightId: null, panel: 'dinh_cao', summitTab, placing: null, buildSlot: null, openRoomId: null, openPersonId: null }),
   openPanel: (panel: PanelId | null) => set({ openSightId: null, panel, placing: null, buildSlot: null, buildTab: 'xay' }),
 
   // --- Thời gian ------------------------------------------------------------
@@ -347,7 +360,7 @@ export const game = {
   },
 
   // --- Lưu trữ --------------------------------------------------------------
-  saveNow: () => (save() ? toast('Đã lưu trường.') : toast('Trình duyệt chặn lưu trữ. Hãy dùng nút Xuất tệp bản lưu.', false)),
+  saveNow: () => (store.trialBase ? toast('Đang chạy bản thử, không ghi vào bản lưu.', false) : save() ? toast('Đã lưu trường.') : toast('Trình duyệt chặn lưu trữ. Hãy dùng nút Xuất tệp bản lưu.', false)),
   autoSave: () => { if (store.school && !store.school.gameOver) save(); },
   exportState: () => liveSchool(),
   load(): void {
@@ -355,9 +368,26 @@ export const game = {
     if (result?.ok) enter(result.data.school);
     else toast(result ? result.errors[0] ?? 'Bản lưu bị hỏng.' : 'Chưa có bản lưu nào.', false);
   },
+  /** Chạy một tình huống thử trên bản tạm của trường. */
+  startTrial(make: (state: SchoolState) => SchoolState): void {
+    const school = liveSchool();
+    if (!school) return;
+    const base = store.trialBase ?? school, made = parseSave(serialize(make(school)));
+    if (!made.ok) { toast(made.errors[0] ?? 'Không dựng được bản thử.', false); return; }
+    enter(made.data.school);
+    set({ trialBase: base });
+  },
+  endTrial(): void {
+    const base = store.trialBase;
+    if (!base) return;
+    set({ trialBase: null });
+    enter(base);
+    toast('Đã trả lại trường như trước khi thử.');
+  },
   importText(text: string): string[] {
     const result = parseSave(text);
     if (!result.ok) return result.errors;
+    set({ trialBase: null });
     enter(result.data.school);
     save();
     toast(`Đã mở ${result.data.school.name}.`);
@@ -368,7 +398,7 @@ export const game = {
     store = { ...initialStore(), toasts: [] };
     listeners.forEach((listener) => listener());
   },
-  toTitle: () => set({ openSightId: null, phase: 'title', school: null, panel: null, hasSave: readSave()?.ok ?? false }),
+  toTitle: () => set({ trialBase: null, openSightId: null, phase: 'title', school: null, panel: null, hasSave: readSave()?.ok ?? false }),
 
   // --- Tuyển sinh đầu game --------------------------------------------------
   toggleStudent(id: string): void {

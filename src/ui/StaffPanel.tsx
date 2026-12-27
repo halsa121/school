@@ -1,6 +1,10 @@
+import { roomForStaff } from '../engine/maternity';
+import { anyStage } from '../engine/juniors';
+import { LeadDesk } from './summit/JuniorTab';
+import { ExpertDesk } from './summit/OlympicPanel';
 import { useState } from 'react';
 import { GAME_CONFIG } from '../config/gameConfig';
-import { DEPARTMENTS, DEPUTY_POSTS, KEEPER_POST, UNION_POST, type PostDef } from '../data/posts';
+import { BRANCH_POST, DEPARTMENTS, DEPUTY_POSTS, KEEPER_POST, UNION_POST, type PostDef } from '../data/posts';
 import { getSchoolLevel } from '../data/schoolLevels';
 import { getSubjectGroup } from '../data/subjects';
 import { ATTITUDES, workerDef } from '../data/workers';
@@ -15,6 +19,8 @@ import type { ContractKind, SchoolState, Teacher, Worker } from '../types';
 import { formatDate } from '../utils/date';
 import { formatMillions } from '../utils/format';
 import { Portrait, TraitTag } from './common';
+import { maternityLabel } from '../engine/maternityCore';
+import { MaternityDesk } from './MaternityDesk';
 
 const TABS: readonly { id: StaffTab; label: string }[] = [{ id: 'gv', label: 'Đội ngũ giáo viên' }, { id: 'nv', label: 'Nhân viên trường học' }];
 const TEACHER_TABS: readonly { id: StaffTab; label: string }[] = [{ id: 'gv', label: 'Danh sách' }, { id: 'chuc_vu', label: 'Chức vụ, tổ chuyên môn' }, { id: 'ho_so', label: 'Tuyển người' }];
@@ -22,6 +28,9 @@ const TEACHER_TABS: readonly { id: StaffTab; label: string }[] = [{ id: 'gv', la
 /** Nhãn cần để ý nhất của một thầy cô: sắp rời trường, đình chỉ, sắp nghỉ hưu, sắp hết hạn. */
 function statusOf(t: Teacher, school: SchoolState): { text: string; bad: boolean } | null {
   if (t.leaving) return { text: `Nghỉ từ ${formatDate(t.leaving.on)}`, bad: true };
+  const baby = t.maternity && maternityLabel(t, school.date);
+  if (baby) return { text: baby, bad: t.maternity?.stage === 'dang_nghi' && t.maternity.cover === null };
+  if (t.contract.coverFor) return { text: `Dạy thay ${school.teachers.find((x) => x.id === t.contract.coverFor)?.fullName ?? ''} tới ${formatDate(t.contract.until ?? school.date)}`, bad: false };
   if (t.suspended) return { text: `${t.suspended.ill ? 'Nghỉ ốm' : 'Đình chỉ'} tới ${formatDate(t.suspended.until)}`, bad: true };
   if (retiringSoon(t, school.date)) return { text: 'Sắp nghỉ hưu cuối năm nay', bad: false };
   return t.contract.until ? { text: `Tới ${formatDate(t.contract.until)}`, bad: false } : null;
@@ -57,8 +66,10 @@ function Posts({ school }: { school: SchoolState }) {
   const sent = school.teachers.filter((t) => t.trainedIn === year).length, able = school.teachers.filter((t) => trainingProblem(school, t) === null).sort((a, b) => a.stats.chuyenMon - b.stats.chuyenMon);
   return (
     <>
-      <section><h2>Ban Giám hiệu, Đoàn trường</h2><div className="officers">{[...DEPUTY_POSTS, UNION_POST, KEEPER_POST].map((p) => <PostCard key={p.id} school={school} post={p} />)}</div></section>
+      <section><h2>Ban Giám hiệu, Đoàn trường</h2><div className="officers">{[...DEPUTY_POSTS, ...(school.summit.branch ? [BRANCH_POST] : []), UNION_POST, KEEPER_POST].map((p) => <PostCard key={p.id} school={school} post={p} />)}</div></section>
       <section><h2>Bốn tổ chuyên môn</h2><div className="officers">{DEPARTMENTS.map((p) => <PostCard key={p.id} school={school} post={p} />)}</div></section>
+      {anyStage(school) && <LeadDesk school={school} />}
+      {school.level >= GAME_CONFIG.summit.olympic.level && <ExpertDesk school={school} />}
       {slots > 0 && summer && (
         <section>
           <h2>Tập huấn mùa hè: {sent}/{slots}</h2>
@@ -85,12 +96,13 @@ function HireButton({ teacher, full }: { teacher: Teacher; full: boolean }) {
 }
 
 function Teachers({ school, view }: { school: SchoolState; view: StaffTab }) {
-  const load = weeklyPeriods(school), { maxTeachers } = getSchoolLevel(school.level).caps, full = school.teachers.length >= maxTeachers;
+  const load = weeklyPeriods(school), { maxTeachers } = getSchoolLevel(school.level).caps, temps = school.teachers.filter((t) => t.contract.coverFor).length, full = !roomForStaff(school);
   const contracts = school.teachers.filter((t) => t.contract.kind !== 'co_huu').length;
   return (
     <>
+      {view === 'gv' && <MaternityDesk school={school} />}
       {view === 'gv' && <section>
-        <h2>Giáo viên: {school.teachers.length}/{maxTeachers}{contracts > 0 && <span className="muted"> gồm {contracts} người hợp đồng</span>}</h2>
+        <h2>Giáo viên: {school.teachers.length - temps}/{maxTeachers}{(contracts > temps || temps > 0) && <span className="muted"> {[contracts > temps && `gồm ${contracts - temps} người hợp đồng`, temps > 0 && `thêm ${temps} người dạy thay`].filter(Boolean).join(', ')}</span>}</h2>
         <div className="table-scroll">
           <table>
             <thead><tr><th>Giáo viên</th><th>Tổ chuyên môn</th><th>Hợp đồng</th><th>Tuổi</th><th>Chuyên môn</th><th>Độ bền</th><th>Hài lòng</th><th>Tiết/tuần</th><th>Lương/tháng</th></tr></thead>

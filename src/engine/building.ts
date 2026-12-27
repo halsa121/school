@@ -34,6 +34,8 @@ const EXTRA: Partial<Record<RoomTypeId, (state: BuildState) => string | null>> =
   phong_doi_tuyen: (s) => (hasProvinceAward(s) ? null : 'Cần từng có giải Học sinh Giỏi cấp tỉnh trở lên.'),
   xuong_cong_nghe: (s) => (levelOf(s, 'lab_tin') >= 5 ? null : 'Cần Phòng Tin học từ bậc 5.'),
   phong_truyen_thong: (s) => (s.counters.cohorts.length > 0 ? null : 'Cần có ít nhất một khóa cựu học sinh.'),
+  phong_nghien_cuu: (s) => (levelOf(s, 'lab_ly_hoa_sinh') >= 6 ? null : 'Cần Phòng thí nghiệm từ bậc 6.'),
+  nha_hat: (s) => (levelOf(s, 'hoi_truong') >= 5 || levelOf(s, 'nha_hat') > 0 ? null : 'Cần Hội trường từ bậc 5.'),
   nha_the_chat: (s) => (levelOf(s, 'san_the_duc') >= GYM_FROM ? null : `Cần Sân thể dục từ bậc ${GYM_FROM}.`),
 };
 /** Sân thể dục phải tới bậc này mới lên được Nhà Thể chất. */
@@ -183,6 +185,7 @@ export function upgradeAll(state: SchoolState, type: RoomTypeId): ActionResult {
 export function roomClassProblem(state: SchoolState, roomId: string, classId: ClassId): string | null {
   const room = state.rooms.find((r) => r.id === roomId), other = state.rooms.find((r) => r.classId === classId);
   if (!room || room.type !== 'phong_hoc') return 'Đây không phải phòng học.';
+  if (state.summit.branch?.classes.includes(classId)) return `Lớp ${classId} đang học ở Phân hiệu.`;
   if (papersOn(state.date)) return 'Đang có kỳ thi, thi xong mới đổi phòng.';
   const seats = (r: Room) => ROOM_DEFS.phong_hoc.levels[r.level - 1]?.capacity ?? 0, size = (id: ClassId | null) => (id ? state.students.filter((s) => s.classId === id).length : 0);
   if (size(classId) > seats(room)) return `Phòng chỉ có ${seats(room)} chỗ, lớp ${classId} có ${size(classId)} em.`;

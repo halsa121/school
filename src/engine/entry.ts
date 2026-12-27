@@ -15,6 +15,9 @@ export interface EntryClaims {
   prize: { rank: PrizeRank; label: string } | null;
 }
 type Applicant = Pick<Student, 'id' | 'ethnicity' | 'hometown' | 'potential' | 'traits'>;
+const FEEDER = GAME_CONFIG.summit.juniors.feeder;
+/** Điểm khuyến khích chuyển tiếp cho học trò Lớp 9 của trường. */
+export const feederBonus = (s: Pick<Student, 'feeder'>): number => (s.feeder === 'sao' ? FEEDER.starBonus : s.feeder ? FEEDER.bonus : 0);
 const C = GAME_CONFIG.entrance.claims;
 
 const contestOf = (s: Applicant): string => {
@@ -56,7 +59,7 @@ export interface EntranceScores { toan: number; van: number; anh: number; /** Đ
 export function entranceScores(student: Student, provinceId: string): EntranceScores {
   const score = (index: number, salt: number) => clamp(Math.round(((student.mastery[index] ?? 5) + 0.2 + (hashId(student.id, salt) - 0.5) * 1.7) * 4) / 4, 0, 10);
   const toan = score(0, 41), van = score(1, 42), anh = score(2, 43), claims = claimsOf(student);
-  const priority = claims.priority?.points ?? 0, bonus = claims.prize ? prizeScale(provinceId)[(['Nhất', 'Nhì', 'Ba'] as const).indexOf(claims.prize.rank)] ?? 0 : 0;
+  const priority = claims.priority?.points ?? 0, bonus = (claims.prize ? prizeScale(provinceId)[(['Nhất', 'Nhì', 'Ba'] as const).indexOf(claims.prize.rank)] ?? 0 : 0) + feederBonus(student);
   return { toan, van, anh, priority, bonus, total: toan + van + anh + priority + bonus, claims };
 }
 /** Dòng ghi vào sổ ngày nhập học. */

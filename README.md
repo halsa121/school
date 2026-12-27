@@ -116,6 +116,38 @@ Bản lưu cũ tự nâng cấp khi mở: em ở xa chuyển sang ở trọ, cá
 
 Ảnh kỷ yếu không nằm trong bản lưu: kiểu ảnh suy ra từ khóa và tên lớp, người trong ảnh lấy từ Sổ Cựu học sinh, cả tấm được vẽ khi mở album.
 
+## Bản 9: Cấp 16 đến 20
+
+Mọi việc của giai đoạn này gọi từ `engine/summit.ts` vào đầu ngày, phần nặng chỉ chạy sáng Thứ 2, đầu tháng hoặc ngày cố định. Số liệu cân bằng ở `config/summitConfig.ts`.
+
+| Phần | Tệp trong `src/engine` |
+| --- | --- |
+| Lớp Chuyên, áp lực, Học bổng Chuyên, chuyển lớp | `chuyen.ts`, `strain.ts` |
+| Phân hiệu, xe trung chuyển, cân bằng hai cơ sở | `branch.ts`, `branchCore.ts` |
+| Vòng 2, Olympic khu vực và Quốc tế, KHKT Quốc tế | `olympiad.ts`, `research.ts` |
+| Bản sắc, THCS và Tiểu học mô phỏng theo khối, bán trú, xe tuyến | `identity.ts`, `juniors.ts` |
+| Trường kết nghĩa, du học, đăng cai | `abroad.ts`, `hosting.ts` |
+| Truyền nghề, Tuyển tập Tài liệu, Nhà giáo Ưu tú, săn chất xám | `mentoring.ts`, `mentorCore.ts` |
+| Khủng hoảng dư luận, Đại lễ 5 năm | `storm.ts`, `jubilee.ts` |
+| Kiểm định cấp Quốc gia, Tổng kết Di sản | `nationalInspection.ts`, `legacy.ts` |
+| Nâng cấp bản lưu cũ | `summitState.ts` |
+
+Thẻ **Cấp 16–20** trong bảng Thử nghiệm dựng nhanh các tình huống trên một bản tạm (`trial.ts`); trong lúc thử, trường thật không bị ghi đè.
+
+## Gói chuyện đời thường, đồng phục, thi lại, thai sản
+
+Việc nặng chỉ chạy ở mốc ngày hoặc tiết nên tốc độ x16 vẫn mượt. Số liệu cân bằng ở `config/gameConfig.ts` (`events.daily`, `policies.dress`, `retake`, `maternity`).
+
+| Phần | Tệp trong `src/engine` | Dữ liệu trong `src/data` |
+| --- | --- | --- |
+| 66 chuyện đời thường, gợn ảnh hưởng nhiều ngày | `dailyLife.ts`, `dailyCast.ts`, `ripples.ts`, `lifeActs.ts` | `dailyEvents.ts`, `dailyQuick.ts` |
+| Quy định mặc đồng phục | `policies.ts` | `confessionsDress.ts` |
+| Xét lên lớp, thi lại hè, ở lại lớp, sa sút | `verdict.ts`, `retake.ts`, `slump.ts` | `retakeEvents.ts` |
+| Nghỉ thai sản, người tạm quyền, nuôi con nhỏ | `maternity.ts`, `maternityCore.ts` | `maternityEvents.ts` |
+| Nâng cấp bản lưu cũ | `lifeState.ts` | |
+
+Lịch thi lại: 27/05 hỏi về em mấp mé điểm, bế giảng xét ba ngưỡng, 01/07 chọn cách kèm, 28/07 có kết quả. Bảng Thử nghiệm, thẻ **Cấp 16–20**, có nút dựng nhanh từng tình huống.
+
 ## Bản 7: Cấp 11 đến 15
 
 | Phần | Tệp |

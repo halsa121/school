@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { GRADES, OFFENCES, lessonNote } from '../data/classBook';
 import { getSubject } from '../data/subjects';
-import { LEAVE_SIGN, TRAIN_SIGN } from '../data/teams';
+import { TRAIN_SIGN, leaveSign } from '../data/teams';
 import { isCleanWeek, mondayOf, signBooks, signProblem, weekPoints } from '../engine/classBook';
 import { WEEKDAY_NAMES } from '../engine/scheduler';
 import { game, useGame } from '../state/store';
@@ -14,7 +14,7 @@ import { InfoButton } from './Info';
 const GRADE_NAME = new Map(GRADES.map((g) => [g.id, g.name]));
 const shortName = (name: string) => name.split(' ').slice(-2).join(' ');
 
-function Line({ school, line, first }: { school: SchoolState; line: BookLine; first: number }) {
+function Line({ school, line, first, monday }: { school: SchoolState; line: BookLine; first: number; monday: string }) {
   const period = line.o % 8, teacher = school.teachers.find((t) => t.id === line.gv);
   const named = (line.ten ?? []).flatMap(([id, what]) => { const s = school.students.find((x) => x.id === id); return s ? [{ s, what }] : []; });
   const oral = (line.mieng ?? []).flatMap(([id, mark]) => { const s = school.students.find((x) => x.id === id); return s ? [{ s, mark }] : []; });
@@ -23,7 +23,7 @@ function Line({ school, line, first }: { school: SchoolState; line: BookLine; fi
       {first > 0 && <th scope="row" rowSpan={first}>{WEEKDAY_NAMES[Math.floor(line.o / 8)]}</th>}
       <td className="num">{period < 5 ? period + 1 : `C${period - 4}`}</td>
       <td><b>{getSubject(line.mon).short}</b><small className="cell-note">{teacher ? shortName(teacher.fullName) : line.gv ? 'Đã nghỉ dạy' : 'Tự học'}</small></td>
-      <td>{line.cp + line.kp === 0 ? 'Đủ' : [line.cp ? `${line.cp} có phép` : '', line.kp ? `${line.kp} không phép` : ''].filter(Boolean).join(', ')}{line.dt && <small className="dt-note">{line.dt[1] > 0 && `${line.dt[1]} ${LEAVE_SIGN}`}{line.dt[1] > 0 && line.dt[0] > line.dt[1] && '; '}{line.dt[0] > line.dt[1] && `${line.dt[0] - line.dt[1]} ${TRAIN_SIGN}`}</small>}</td>
+      <td>{line.cp + line.kp === 0 ? 'Đủ' : [line.cp ? `${line.cp} có phép` : '', line.kp ? `${line.kp} không phép` : ''].filter(Boolean).join(', ')}{line.dt && <small className="dt-note">{line.dt[1] > 0 && `${line.dt[1]} ${leaveSign(monday)}`}{line.dt[1] > 0 && line.dt[0] > line.dt[1] && '; '}{line.dt[0] > line.dt[1] && `${line.dt[0] - line.dt[1]} ${TRAIN_SIGN}`}</small>}</td>
       <td><span className={`lesson-grade is-${line.xl}`}>{line.xl}</span> <span className="grade-name">{GRADE_NAME.get(line.xl)}</span></td>
       <td>{lessonNote(line)}{line.p45 && <small className="cell-note">Kiểm tra 45 phút</small>}{line.p15 && <small className="cell-note">Kiểm tra 15 phút</small>}{named.map(({ s, what }) => <button key={s.id} type="button" className="link book-name-tag" onClick={() => game.openPerson(s.id)}>{shortName(s.fullName)} {OFFENCES[what]}</button>)}</td>
       <td>{oral.map(({ s, mark }) => <button key={s.id} type="button" className="link oral-mark" onClick={() => game.openPerson(s.id)}>{shortName(s.fullName)} <b className={mark >= 8 ? 'good-text' : mark < 5 ? 'bad-text' : ''}>{formatMark(mark)}</b></button>)}</td>
@@ -70,7 +70,7 @@ function ClassBook({ school, classId }: { school: SchoolState; classId: ClassId 
           <div className="table-scroll">
             <table className="class-book">
               <thead><tr><th>Thứ</th><th>Tiết</th><th>Môn</th><th>Vắng</th><th>Xếp loại</th><th>Nhận xét</th><th>Điểm miệng</th></tr></thead>
-              <tbody>{week.lines.map((l) => { const day = Math.floor(l.o / 8), first = seen.has(day) ? 0 : days.get(day) ?? 0; seen.add(day); return <Line key={l.o} school={school} line={l} first={first} />; })}</tbody>
+              <tbody>{week.lines.map((l) => { const day = Math.floor(l.o / 8), first = seen.has(day) ? 0 : days.get(day) ?? 0; seen.add(day); return <Line monday={week.monday} key={l.o} school={school} line={l} first={first} />; })}</tbody>
             </table>
           </div>
         </>

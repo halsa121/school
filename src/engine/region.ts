@@ -7,6 +7,7 @@ import { clamp } from '../utils/format';
 import { reputationChange, withReputation } from './fame';
 import { mean } from './grades';
 import { hashId } from './hash';
+import { heldRate } from './verdict';
 import { activeSocieties } from './societyCore';
 import { directRivals, leaders, schoolsIn, type LocalSchool } from './localSchools';
 import { getProvince } from './place';
@@ -43,10 +44,10 @@ export function ownYear(state: SchoolState, year: number): Omit<RankingRow, 'nam
   const records = [...state.students, ...seniors].flatMap((s) => s.records.filter((r) => r.year === year - 1));
   if (records.length === 0) return null;
   const cohort = state.counters.cohorts.find((c) => c.graduationYear === year);
-  return { average: Math.round(mean(records.map((r) => r.average)) * 10) / 10, prizes: records.reduce((sum, r) => sum + r.awards.filter((a) => /^(Giải|Huy chương)/.test(a)).length, 0), graduation: cohort ? Math.round(cohort.passRate) : null };
+  return { average: Math.round(mean(records.map((r) => r.average)) * 10) / 10, prizes: records.reduce((sum, r) => sum + r.awards.filter((a) => /^(Giải|Huy chương)/.test(a)).length, 0), graduation: cohort ? Math.round(cohort.passRate) : null, held: Math.round(heldRate(records) * 10) / 10 };
 }
-/** Điểm xếp hạng: điểm trung bình 50, giải Học sinh Giỏi 20, tỉ lệ tốt nghiệp 30 (tính từ mốc 60%). Chưa có khối 12 thì tạm tính tỉ lệ theo điểm trung bình. */
-export const rankScore = (r: Pick<RankingRow, 'average' | 'prizes' | 'graduation'>): number => Math.round((r.average * 5 + Math.min(r.prizes, 10) * 2 + Math.max(0, (r.graduation ?? clamp(56 + r.average * 5, 0, 96)) - 60) * 0.75) * 10) / 10;
+/** Điểm xếp hạng: điểm trung bình 50, giải Học sinh Giỏi 20, tỉ lệ tốt nghiệp 30 (tính từ mốc 60%), trừ bớt khi nhiều em ở lại lớp. Chưa có khối 12 thì tạm tính tỉ lệ theo điểm trung bình. */
+export const rankScore = (r: Pick<RankingRow, 'average' | 'prizes' | 'graduation' | 'held'>): number => Math.round((r.average * 5 + Math.min(r.prizes, 10) * 2 + Math.max(0, (r.graduation ?? clamp(56 + r.average * 5, 0, 96)) - 60) * 0.75 - Math.min(GAME_CONFIG.retake.rankMax, (r.held ?? 0) * GAME_CONFIG.retake.rankCost)) * 10) / 10;
 
 /** Các trường còn lại trong tỉnh chỉ cần một con số tổng mỗi cuối năm. */
 const quickScore = (state: Here, s: LocalSchool, year: number): number => { const strength = strengthOf(state, s, year); return rankScore({ average: averageOf(strength), prizes: prizesOf(strength, `${s.name}${year}`), graduation: Math.round(80 + strength * 19) }); };

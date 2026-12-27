@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { aidLabel, aidList, amountOf, fundYear, grantAid } from '../engine/alumniNet';
+import { galaProblem, holdGala } from '../engine/hosting';
 import { game } from '../state/store';
 import type { SchoolState } from '../types';
 import { formatDate } from '../utils/date';
@@ -13,6 +14,7 @@ export function FundPage({ school }: { school: SchoolState }) {
   const [all, setAll] = useState(false), { balance, log } = school.alumniFund, list = aidList(school), shown = all ? list : list.slice(0, SHOWN);
   if (school.level < GAME_CONFIG.alumniNet.minLevel) return <p className="panel-intro">Mở khóa ở Cấp {GAME_CONFIG.alumniNet.minLevel}.</p>;
   let left = balance;
+  const gala = galaProblem(school);
   const quick = list.filter((x) => { const n = amountOf(x.reason); if (left < n) return false; left -= n; return true; });
   return (
     <div className="stack">
@@ -20,6 +22,7 @@ export function FundPage({ school }: { school: SchoolState }) {
         <div><dt>Quỹ còn</dt><dd className="num">{formatVND(balance)}</dd></div>
         <div><dt>Góp năm học này</dt><dd className="num">{formatMillions(fundYear(school))}</dd></div>
       </dl>
+      {school.level >= GAME_CONFIG.summit.juniors.level.thcs && <section><h2>Đêm nhạc Gây quỹ</h2>{gala && <p>{gala}</p>}<div className="button-row"><button type="button" className="btn" disabled={gala !== null} onClick={() => game.run(holdGala)}>Tổ chức · {formatMillions(GAME_CONFIG.summit.hosting.gala)}</button></div></section>}
       <section>
         <div className="class-bar"><h2>Xét học bổng</h2>{list.length > 1 && <button type="button" className="btn btn-small btn-primary" disabled={quick.length === 0} onClick={() => game.run((s) => grantAid(s, quick.map((x) => x.student.id)))}>Trao {quick.length} suất</button>}</div>
         {list.length === 0 ? <p>Học kỳ này không còn em nào chờ xét.</p> : (

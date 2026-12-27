@@ -43,6 +43,9 @@ import { insightText } from '../engine/insight';
 import { NEED_NAMES, needsOf, type Needs } from '../engine/needs';
 import { Modal, Portrait, StatBar, TraitTag } from './common';
 import { InfoButton } from './Info';
+import { maternityLabel } from '../engine/maternityCore';
+import { repeating } from '../engine/verdict';
+import { warningOf } from './RetakeDesk';
 
 const TEACHER_KEYS = Object.keys(TEACHER_STAT_LABELS) as TeacherStatKey[];
 const genderLabel = { nam: 'Nam', nu: 'Nữ' } as const;
@@ -179,6 +182,8 @@ function StudentProfile({ student, school }: { student: Student; school: SchoolS
             <li>{now.fromMarks ? 'Điểm tạm tính từ sổ điểm năm nay.' : 'Năm nay chưa có bài kiểm tra nào, đang lấy điểm cũ.'}</li>
             <li>Tiềm năng: <b>{talent.label}</b>{talent.best && <>, giỏi nhất môn <b>{talent.best}</b></>}.{talent.line && ` ${talent.line}`}</li>
             {drive !== 0 && <li className={drive > 0 ? 'good-text' : 'note-xau'}>{drive > 0 ? `Đang hăng hái, còn ${drive} ngày.` : `Đang chán nản, còn ${-drive} ngày.`}</li>}
+            {warningOf(student) && <li className="note-xau">{warningOf(student)}.</li>}
+            {repeating(student) && <li>Đang học lại, vào bài nhanh hơn các bạn.</li>}
             {student.absences > 0 && <li>Nghỉ học {student.absences} ngày trong năm nay.</li>}
             {student.awards.map((a) => <li key={a.date + a.title} className="good-text">{a.title}</li>)}
           </ul>
@@ -236,7 +241,7 @@ function TeacherProfile({ teacher, school }: { teacher: Teacher; school: SchoolS
             ['Ngày sinh', `${formatDate(teacher.birthDate)}, ${ageOf(teacher, school?.date ?? GAME_CONFIG.startDate)} tuổi`],
             ['Dân tộc', ethnicityLabel(teacher.ethnicity)],
             ['Quê quán', teacher.hometown],
-            ...(school ? [['Hợp đồng', contractText(teacher)] as [string, ReactNode]] : []),
+            ...(school ? [['Hợp đồng', contractText(teacher, school.date)] as [string, ReactNode]] : []),
             ['Dạy môn', subjectsOf(teacher.subjectGroup).map((s) => s.name).join(', ')],
             ['Lương', `${formatVND(teacher.monthlySalary)}/tháng`],
             ...(load ? [['Số tiết', `${load.own + load.substitute} tiết/tuần${load.substitute > 0 ? `, gồm ${load.substitute} tiết ngoài tổ` : ''}`] as [string, ReactNode]] : []),
@@ -300,7 +305,7 @@ function TeacherProfile({ teacher, school }: { teacher: Teacher; school: SchoolS
 }
 
 /** Loại hợp đồng, hạn và những điều đáng để ý. */
-const contractText = (t: Teacher): string => [contractName(t.contract), t.contract.until ? `tới ${formatDate(t.contract.until)}` : '', t.leaving ? `nghỉ từ ${formatDate(t.leaving.on)}` : '', t.suspended ? `đình chỉ tới ${formatDate(t.suspended.until)}` : ''].filter(Boolean).join(', ');
+const contractText = (t: Teacher, date: string): string => [contractName(t.contract), t.contract.until ? `tới ${formatDate(t.contract.until)}` : '', t.leaving ? `nghỉ từ ${formatDate(t.leaving.on)}` : '', t.maternity ? (maternityLabel(t, date) ?? '').toLocaleLowerCase('vi') : t.suspended ? `${t.suspended.ill ? 'nghỉ ốm' : 'đình chỉ'} tới ${formatDate(t.suspended.until)}` : ''].filter(Boolean).join(', ');
 
 /** Giao chủ nhiệm một lớp; mỗi giáo viên chỉ chủ nhiệm một lớp. */
 function HomeroomPicker({ teacher, classes, school }: { teacher: Teacher; classes: readonly ClassId[]; school: SchoolState }) {

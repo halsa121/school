@@ -61,6 +61,8 @@ const STEP_SHARE = [0, 0.03, 0.045, 0.06, 0.08, 0.1, 0.125, 0.155, 0.185, 0.22];
 /** Mỗi bậc phòng chức năng mở sau khi có phòng bao nhiêu cấp trường. */
 const STEP_LEVELS = [0, 1, 2, 3, 4, 5, 6, 8, 10, 12];
 
+/** Ba phòng của Giai đoạn IV: lên bậc 8 được khi trường tới Cấp 19, bậc 9 và 10 ở Cấp 20. */
+const SUMMIT_STEPS = { 17: [17, 17, 17, 18, 18, 18, 19, 19, 20, 20], 18: [18, 18, 18, 18, 19, 19, 19, 19, 20, 20], 19: [19, 19, 19, 19, 19, 19, 19, 19, 20, 20] } as const;
 function define(id: RoomTypeId, plan: Plan): RoomDef {
   const levels = ROOM_LEVELS.map((level, i): RoomLevelDef => {
     const capacity = Math.round(scaled(plan.capacity, level));
@@ -209,6 +211,21 @@ export const ROOM_DEFS: Record<RoomTypeId, RoomDef> = {
     description: 'Ảnh khóa đầu tiên treo giữa tường. Ai về thăm cũng đứng tìm mặt mình.',
     effect: (lv) => `Uy tín hướng tới mức cao hơn ${plus(E.heritage, lv)}, cựu học sinh về tặng trường nhiều hơn ${percent(E.heritageGift, lv)}`,
   }),
+  phong_nghien_cuu: define('phong_nghien_cuu', {
+    name: 'Phòng Thí nghiệm & Nghiên cứu Chuẩn Quốc tế', sign: 'NGHIÊN CỨU', size: 'L', functional: true, opens: 17, build: 1200, upgrades: 4200, upkeep: [9, 17, 30], capacity: [12, 24, 40], stages: ['Bàn đá, tủ hút khí', 'Thiết bị đo chuẩn', 'Phòng nghiên cứu liên trường'],
+    description: 'Nơi các em nhận ra làm lại lần thứ hai mươi cũng là làm khoa học.', requires: SUMMIT_STEPS[17],
+    effect: (lv) => `Đủ điều kiện dự Hội thi Khoa học Kỹ thuật Quốc tế, đề tài hoàn thiện nhanh hơn ${percent(E.world.lab, lv)}`,
+  }),
+  nha_hat: define('nha_hat', {
+    name: 'Hội trường Lớn, Nhà hát Học đường', sign: 'NHÀ HÁT', size: 'L', functional: true, opens: 18, build: 1500, upgrades: 4800, upkeep: [11, 20, 36], capacity: [300, 800, 1500], stages: ['Sân khấu gỗ', 'Âm thanh, ánh sáng', 'Nhà hát nghìn chỗ'],
+    description: 'Rèm nhung kéo ra, cả nghìn cặp mắt chờ câu đầu tiên.', requires: SUMMIT_STEPS[18],
+    effect: (lv) => `Đủ chỗ đăng cai sự kiện lớn và Đại lễ, Hạnh phúc +${plus(E.world.stage, lv)}`,
+  }),
+  nha_khach: define('nha_khach', {
+    name: 'Khu Nhà khách Chuyên gia & Đoàn Giao lưu', sign: 'NHÀ KHÁCH', size: 'L', functional: true, opens: 19, build: 1300, upgrades: 4500, upkeep: [10, 18, 32], capacity: [8, 20, 48], stages: ['Phòng nghỉ gọn gàng', 'Khu nghỉ có bếp chung', 'Nhà khách quốc tế'],
+    description: 'Khách ở xa tới, sáng mở cửa sổ là nghe tiếng trống vào học.', requires: SUMMIT_STEPS[19],
+    effect: (lv) => `Đón đoàn trường kết nghĩa và chuyên gia, mời chuyên gia rẻ hơn ${percent(E.world.guest, lv)}`,
+  }),
   nha_the_chat: define('nha_the_chat', {
     name: 'Nhà Thể chất Đa năng', sign: 'NHÀ THỂ CHẤT', size: 'L', functional: true, opens: 16, build: 850, upgrades: 1600, upkeep: [6, 10, 18], capacity: [200, 500, 1200], stages: ['Nhà tập mái cao', 'Sân trong nhà', 'Nhà thi đấu'],
     steps: GYM_STEPS, description: 'Mưa bão hay nắng cháy, bóng vẫn nảy đều trong nhà.', requires: [16, 16, 16, 16, 16, 16, 16, 17, 18, 19],
@@ -240,6 +257,9 @@ export const STARTING_ROOMS: readonly Room[] = (
   [['phong_hieu_truong', 't2-1'], ['phong_giao_vien', 't2-2'], ['lan_xe', 't1-2'], ['nha_ve_sinh', 't2-3'], ['phong_hoc', 't3-1'], ['lan_xe_gv', 't1-3']] as const
 ).map(([type, slot], i): Room => ({ id: `phong-${i + 1}`, type, level: 1, slot, classId: type === 'phong_hoc' ? GAME_CONFIG.firstClassId : null, builtOn: GAME_CONFIG.startDate }));
 
+/** Phòng mượn hình vẽ và chỗ đứng của phòng khác, chờ có hình riêng. */
+const BORROWED: Partial<Record<RoomTypeId, RoomTypeId>> = { phong_nghien_cuu: 'xuong_cong_nghe', nha_hat: 'hoi_truong', nha_khach: 'ky_tuc_xa' };
+export const artType = (type: RoomTypeId): RoomTypeId => BORROWED[type] ?? type;
 /** Chữ trên biển phòng trong khuôn viên. */
 export function getRoomSign(room: Room): string {
   return room.type === 'phong_hoc' ? (room.classId ? `LỚP ${room.classId}` : 'PHÒNG HỌC TRỐNG') : room.club ? getSociety(room.club).sign : ROOM_DEFS[room.type].sign;

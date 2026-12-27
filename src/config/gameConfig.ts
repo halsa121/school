@@ -1,3 +1,4 @@
+import { SUMMIT_CONFIG } from './summitConfig';
 /**
  * Mọi hằng số cân bằng của game nằm ở đây.
  * Không viết số cân bằng trực tiếp trong engine / render / ui.
@@ -70,6 +71,8 @@ export const GAME_CONFIG = {
   absence: { daily: 0.006, sickSeason: 2.2, clinicMinimum: 0.35 },
   /** Tác dụng của phòng ở bậc 1, 5 và 10. */
   roomEffects: {
+    /** Ba phòng của Giai đoạn IV: đề tài nhanh hơn, vui hơn, mời chuyên gia rẻ hơn. */
+    world: { lab: [15, 30, 50], stage: [0.6, 1.4, 2.6], guest: [5, 15, 30] },
     classroom: [0, 14, 34], classroomStamina: [0, 10, 25], staffRecover: [8, 12, 17], staffCalm: [0, 22, 45], shadeCalm: [0, 8, 18], canteenJoy: [1.5, 3, 5], courtJoy: [1.5, 3, 5], courtHealth: [8, 18, 30],
     library: [10, 20, 32], libraryJoy: [0.5, 1.2, 2.2], clinic: [35, 55, 80], lab: [15, 25, 42], science: [10, 20, 32], artJoy: [0.4, 1, 1.8], dormFame: [2, 3, 5], hall: [20, 35, 50], officeTalk: [1, 2, 4], officeMeeting: [0, 15, 35],
     unionLift: [12, 25, 45], unionJoy: [0.3, 0.7, 1.3], examMarks: [0.03, 0.07, 0.14], paperEase: [6, 12, 20], defence: [12, 22, 36], defenceConduct: [0.6, 1.4, 2.6], radioJoy: [0.6, 1.4, 2.4],
@@ -129,6 +132,18 @@ export const GAME_CONFIG = {
     /** Bất mãn chừng này ngày thì bắt đầu tính chuyện ra đi, báo trước 7 đến 14 ngày. */
     unhappyDays: 8, quitChance: 0.12, personalChance: 0.00012, poachChance: 0.0015, notice: [7, 14], suspendDays: 30,
   },
+  /**
+   * Nghỉ thai sản: cô giáo 24–40 tuổi, báo trước 30–60 ngày, nghỉ sáu tháng không tính lương dạy, rồi sáu tháng đầu nuôi con nhỏ.
+   * Mỗi tổ một người, cả trường cứ mười thầy cô mới có một người nghỉ cùng lúc.
+   */
+  maternity: {
+    age: [24, 40], yearly: 0.1, after: 45, minStaff: 5, perStaff: 10, gapYears: 3, notice: [30, 60], days: 182, remind: 21, sadBelow: 40,
+    gift: { cost: 3_000_000, own: 22, all: 4, joy: 1.5 }, back: { joy: 1, fondness: 5 },
+    end: { more: 0.15, quit: 0.07, quitSad: 0.35, moreJoy: 26, noMore: 6 },
+    /** Dạy tăng tiết: hai người chia nhau, phụ cấp tháng mỗi người, hao sức mỗi ngày; kiệt sức thì bớt hài lòng. */
+    overtime: { people: 2, pay: 1_800_000, tire: 1.6, wornBelow: 42, sour: 0.35 },
+    nursing: { days: 182, cap: 0.87, periods: 16, thanks: 9, strain: 6, ask: 0.35, askHard: 0.7, tire: 0.8, sour: 0.15, quit: 40 },
+  },
   /** Hiệu phó chỉ đứng lớp từng này tiết mỗi tuần. Tập huấn hè từ Cấp 8. */
   posts: { deputyPeriods: 10 },
   training: { minLevel: 8, months: [6, 7, 8], cost: 6_000_000, chuyenMon: 4, truyenCamHung: 3 },
@@ -173,7 +188,16 @@ export const GAME_CONFIG = {
   },
   openDay: { minLevel: 5, scales: { nho: { cost: 5_000_000, count: 0.12, boost: 0.1 }, vua: { cost: 15_000_000, count: 0.3, boost: 0.22 }, lon: { cost: 35_000_000, count: 0.55, boost: 0.38 } } },
   /** Nội quy: chờ bao nhiêu ngày mới đổi lại, dưới bao nhiêu độ thì rét đậm. */
-  policies: { waitDays: 14, coatBelow: 15, coatFrail: 17, coatSporty: 12, coldJoy: -5, coldAbsence: 1.7, hotJoy: -2.5, stuckJoy: -5 },
+  policies: { waitDays: 14, coatBelow: 15, coatFrail: 17, coatSporty: 12, coldJoy: -5, coldAbsence: 1.7, stuckJoy: -5,
+    /** Đồng phục. `joy` cộng trừ Hạnh phúc đúng hôm đó; `chance` là xác suất mỗi em phạm mỗi lỗi trong một sáng; `again` nhân lên với em đã phạm trong tuần. */
+    dress: {
+      joy: { hotMonday: -2, freeDay: 3, sandals: 2.5, wetShoes: -0.6, wrongSeason: -2.5 }, bond: 0.12, chill: 1.3,
+      winter: [12, 1, 2], warm: 25, chilly: 18,
+      chance: { ao_dai: 0.012, do_the_duc: 0.03, ao_quan: 0.005, dep_le: 0.003, dep_le_mua: 0.05, phu_hieu: 0.006, ao_mua_dong: 0.012 },
+      again: 2.5, forgetful: 2.2, soft: 1.3, hard: 0.4, hardAgain: 0.05, repeat: 2, sent: 0.4, sentFond: 1.5, chore: 0.15,
+      posts: 0.4, postWait: 9, visit: { monday: 0.05, gate: 0.1 },
+    },
+  },
   /** Sổ đầu bài: giữ mấy tuần, xác suất phạm lỗi mỗi tiết, bao nhiêu lần ghi tên trong tháng thì trừ Hạnh kiểm. */
   /** Buổi nói chuyện 22/12: cộng sức học Lịch sử, hạnh kiểm và hạnh phúc. */
   veteranTalk: { mastery: 0.04, conduct: 0.5, joy: 0.8 },
@@ -181,7 +205,7 @@ export const GAME_CONFIG = {
   privateVisit: 0.3,
   classBook: { weeks: 5, offence: 0.0022, lateAfternoon: 0.006, strikes: 3, strikeConduct: 4, strikeWait: 21, cleanMin: 12, signConduct: 0.35, cleanJoy: 0.4, cleanBond: 0.5 },
   /** Đoàn và lao động. */
-  union: { patrol: 6, untidy: 0.004, memberConduct: 1.5, labourConduct: 0.8, saving: 0.012, savingMax: 0.1 },
+  union: { patrol: 6, untidy: 0.002, memberConduct: 1.5, labourConduct: 0.8, saving: 0.012, savingMax: 0.1 },
   /** Lịch lao động, tính bằng phút: ngày nghỉ làm từ `from`, tới sớm `early`; sau giờ học thì tập trung `gather` phút rồi làm; `leaving` là lúc ra về. */
   labour: { from: 450, early: 25, dayOff: 90, gather: 10, afterClass: 50, cleaning: 50, leaving: 15 },
   rules: { minLevel: 2, hardshipShare: 0.4, teacherAllowance: 400_000 },
@@ -224,14 +248,37 @@ export const GAME_CONFIG = {
   alumniNet: { minLevel: 14, share: 0.35, gift: 3, award: { thu_khoa: 8_000_000, vuot_kho: 5_000_000 }, termDays: 140, driveDays: 45, returnFrom: 4, returnTo: 9, returnChance: 0.035 },
   /** Kiểm định cấp Tỉnh; `topRate` theo bốn nhóm quy mô tỉnh, tính bằng phần trăm. */
   inspection: { minLevel: 14, clubs: 4, steadyDays: 30, roomLevel: 6, roomShare: 0.7, medals: 2, topRate: [15, 12, 10, 7], happiness: 83, noticeDays: 14, retryDays: 90, joy: 5, fame: 3 },
+  /** Giai đoạn IV, Cấp 16 đến 20. */
+  summit: SUMMIT_CONFIG,
   /** Giao hữu với trường đối thủ. */
   friendly: { winJoy: 3, loseJoy: 0.8, winFame: 4, loseFame: 0.5, bond: 0.8 },
   /** Đoàn Thẩm định Trường Đạt Chuẩn. */
   accreditation: { minLevel: 10, roomLevel: 5, roomShare: 0.8, signing: 0.7, passRate: 90, cohorts: 2, noticeDays: 14, retryDays: 90, joy: 5, fame: 3, yearly: 350_000_000 },
   summer: { warnFrom: '06-01', deadline: '08-05', lostReputation: 4, lostWordOfMouth: 10 },
   grounds: { floorCost: 9_000_000, columnCost: 14_000_000, stairsCost: 10_000_000 },
-  events: { dailyChance: 0.26, perWeek: 2, checks: 3 },
+  events: { dailyChance: 0.26, perWeek: 2, checks: 3, daily: { quickChance: 0.24, askChance: 0.12, perMonth: 2, minStudents: 4 } },
   secondConfession: 0.35,
+
+  // --- Xét lên lớp, thi lại hè, ở lại lớp ---
+  retake: {
+    /** Lên lớp thẳng: trung bình năm từ `pass`, không môn nào dưới `floor`, nghỉ không quá `absences` buổi. Dưới `poor` là Kém. */
+    pass: 5, floor: 3.5, poor: 3.5, absences: 45,
+    askOn: '07-01', lockOn: '07-25', settleOn: '07-28',
+    /** Tiền mở lớp phụ đạo và tiền mỗi em; kèm riêng thì trả thêm cho chủ nhiệm. */
+    cost: { open: 4_000_000, each: 1_200_000, tutor: 600_000, union: 400_000 },
+    odds: { phu_dao: 0.95, kem: 0.68, kemSkill: 0.28, tu_on: 0.3, cung_doan: 0.76, doanPower: 0.2, o_nha: 0.35, perSubject: 0.035, perGap: 0.16 },
+    /** Thi đạt rồi thì những môn thi lại vững lên tới mức này. */
+    lifted: 5,
+    /** Học lại một năm: học vào nhanh hơn, vào lớp mới bỡ ngỡ. */
+    again: { study: 30, fondness: 18, gloom: 26, joy: -0.6, joyMin: -3, sad: 0.75, sadMax: 3, shine: 6.5, fame: 0.9, fameMax: 2 },
+    /** Tỉ lệ ở lại lớp trừ vào điểm xếp hạng khu vực. */
+    rankCost: 0.8, rankMax: 14,
+    /** Mấp mé ngưỡng thì có thể nâng vớt; lên lớp mà hổng kiến thức. */
+    near: { average: 0.35, subject: 0.5 }, hollow: 0.6, examHole: 1, leak: { base: 0.18, again: 0.22, each: 0.03, years: 3 },
+    askOnMarks: '05-27',
+    /** Quãng sa sút: tỉ lệ mỗi năm học, số ngày học kéo dài, điểm hụt. */
+    slump: { yearly: 0.04, days: [90, 230], fade: 0.005, depth: { bo_be: [2.4, 4.8], quay_pha: [0.6, 1.4], bo_buoi: [1, 2.4] }, conduct: -34, skip: 0.42, study: -55, talk: 10, talkDepth: 0.35, mate: 0.5, counsel: 0.07, warm: 0.5 },
+  },
 
   // --- Kinh tế ---
   salaryDay: 25,

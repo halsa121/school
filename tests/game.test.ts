@@ -56,7 +56,7 @@ describe('dữ liệu', () => {
         if (c.metric === 'functionalRoomsAtLevel') expect(ROOM_TYPE_IDS.filter((id) => ROOM_DEFS[id].functional && ROOM_DEFS[id].levels[c.level - 1]!.requiredSchoolLevel <= reachable).length, def.name).toBeGreaterThanOrEqual(c.min);
         if (c.metric === 'roomBuilt') need(c.room);
         if (c.metric === 'roomsAtLevel') c.rooms.forEach((room) => need(room, c.level));
-        if (c.metric === 'allFunctionalRoomsBuilt') ROOM_TYPE_IDS.filter((id) => ROOM_DEFS[id].functional).forEach((id) => need(id));
+        if (c.metric === 'allFunctionalRoomsBuilt') ROOM_TYPE_IDS.filter((id) => ROOM_DEFS[id].functional && ROOM_DEFS[id].levels[0]!.requiredSchoolLevel < 17).forEach((id) => need(id));
         if (c.metric === 'distinctRoomTypes')
           expect(ROOM_TYPE_IDS.filter((id) => ROOM_DEFS[id].levels[0]!.requiredSchoolLevel <= reachable).length).toBeGreaterThanOrEqual(c.min);
       }

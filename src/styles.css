@@ -1164,3 +1164,39 @@ body:has(.countdown) .toasts { top: 102px; }
 @media (max-width: 720px) { .motion-lab { left: 6px; right: 6px; bottom: 70px; width: auto; max-height: 54dvh; } .motion-lab .lab-stage { justify-self: center; align-self: center; width: auto; height: 138px; } }
 
 .needs-head { margin-top: 18px; }
+
+/* Giai đoạn IV: Trường Chuyên & Hội nhập */
+.learners.grants li { grid-template-columns: auto minmax(0, 1fr) auto; }
+.strain-list { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+.strain-list li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; }
+/* Hàng thẻ cuộn ngang nên chừa chỗ cho dấu nhắc nhô lên khỏi nút. */
+.window-body > .subtabs { padding-top: 10px; margin-top: -10px; }
+.summit-body h3 { margin-top: 16px; }
+.summit-body .subtabs + h3, .summit-body section > h3:first-child { margin-top: 0; }
+.summit-body .facts, .summit-body .plots, .summit-body .button-row { margin-top: 6px; }
+/* Danh sách tên và nút của các thẻ Giai đoạn IV: tên giữ một cột, nút giữ một cột. */
+.branch-list li { grid-template-columns: minmax(0, 1fr) auto; }
+.branch-list li > div:first-child { grid-column: 1; }
+@media (max-width: 640px) { .branch-list.is-stack li { grid-template-columns: minmax(0, 1fr); } }
+.plots .choice[aria-pressed='true'] { border-image: var(--fr-card-on); }
+.plots .choice b { font-size: 16px; }
+.exchange-weeks { display: flex; margin-top: 8px; }
+.pick-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin-top: 8px; }
+.pick { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: center; text-align: left; font: 14px/1.35 var(--text); }
+.pick small { display: block; }
+.abroad-files { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; margin-top: 8px; font-size: 14px; }
+.abroad-files li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+.abroad-files li > div > b, .abroad-files li > div > span, .abroad-files small { display: block; }
+.plots .choice small { color: var(--ink-soft); font-size: 13px; line-height: 1.4; }
+@media (min-width: 900px) { .branch-list { grid-template-columns: 1fr 1fr; column-gap: 18px; } }
+.trial-chip { position: absolute; z-index: 4; left: 50%; top: 58px; transform: translateX(-50%); white-space: nowrap; }
+.medal-table td:first-child, .medal-table th:first-child { text-align: left; }
+.medal-table th, .medal-table td { text-align: center; white-space: nowrap; }
+@media (max-width: 640px) { .trial-chip { top: 82px; } .medal-table th { white-space: normal; } .medal-table th, .medal-table td { padding-inline: 4px; } }
+.retake-list { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+.retake-row { display: grid; gap: 6px; padding-bottom: 8px; border-bottom: 1px solid #e6cfa9; font-size: 14px; }
+.retake-row .btn small { display: block; font-size: 12px; }
+.maternity { align-items: start; }
+.acting-list { display: grid; gap: 6px; margin: 8px 0; font-size: 14px; }
+.acting-list .officer-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.acting-list select { min-width: 0; max-width: 100%; }

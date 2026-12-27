@@ -5,6 +5,7 @@ import { diffDays } from '../utils/date';
 import { clamp } from '../utils/format';
 import type { ActionResult } from './actions';
 import { bellsOf } from './bells';
+import { branchStudents } from './branchCore';
 import { slipOf } from './classLife';
 import { postNotice } from './eventsEngine';
 import { hashId } from './hash';
@@ -12,6 +13,7 @@ import { isAbsent } from './learning';
 import { newRng } from './rng';
 import { weekdayIndex } from './timetable';
 import { isRaining, weatherToday } from './weather';
+import { rippleOf } from './ripples';
 import { STREET_GATE_X, roomRect, type Rect } from './worldLayout';
 
 const G = GAME_CONFIG.gates;
@@ -69,13 +71,13 @@ export function gateLoad(state: SchoolState): GateLoad {
   const gates = gatesOf(state), capacity = gates.reduce((sum, g) => sum + g.capacity, 0), causes: string[] = [];
   const w = weatherToday(state), b = bellsOf(state), wet = isRaining(w, b.review - 25) || isRaining(w, b.review), storm = wet && w.heavy;
   const factor = (yes: boolean, by: number, why: string) => { if (yes) causes.push(why); return yes ? by : 1; };
-  const wide = Math.max(0, state.grounds.columns / gates.length - G.wideFrom) * G.wide, crowd = state.students.length / capacity;
+  const wide = Math.max(0, state.grounds.columns / gates.length - G.wideFrom) * G.wide, crowd = (state.students.length - branchStudents(state).length) / capacity;
   if (crowd > 1) causes.push('quá đông cho số cổng');
   if (wide > 0) causes.push('dãy nhà quá dài');
   const slow = factor(storm, G.storm, 'mưa lớn') * factor(wet && !storm, G.rain, 'trời mưa') * factor(state.policies.cong_truong === 'bat_buoc', G.walkBikes, 'dắt xe qua cổng')
     * factor(state.policies.hang_rong === 'thoai_mai' && state.level >= GAME_CONFIG.vendors.thirdSpotLevel, G.stalls, 'hàng rong đông');
   if (gates.some((g) => !g.guarded)) causes.push('có cổng chưa ai trực');
-  const pressure = (crowd + wide) * slow;
+  const pressure = (crowd + wide) * slow * (1 - rippleOf(state, 'phan_luong') / 100);
   return { gates, capacity, pressure, jam: clamp(pressure - 1, 0, 1), causes };
 }
 

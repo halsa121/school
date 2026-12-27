@@ -28,7 +28,7 @@ function UniformSection({ school }: { school: SchoolState }) {
   );
 }
 
-function RenameForm({ school }: { school: SchoolState }) {
+export function RenameForm({ school }: { school: SchoolState }) {
   const [name, setName] = useState(school.name), empty = !name.trim();
   return (
     <form className="title-row" onSubmit={(e) => { e.preventDefault(); game.run((s) => renameSchool(s, name)); }}>

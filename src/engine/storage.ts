@@ -5,7 +5,7 @@ import { repairTraits } from './nature';
 import { compressToUTF16, decompressFromUTF16 } from 'lz-string';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { CLUBS, OFFICER_ROLES, RULES } from '../data/classLife';
-import { DEFAULT_POLICIES } from '../data/policies';
+import { upgradePolicies } from './policies';
 import { LEGACY_FAMILY } from '../data/families';
 import { CONCERNS } from '../data/meeting';
 import { DEFAULT_LOGO, isLogo } from '../data/logos';
@@ -21,6 +21,8 @@ import { modernize } from './appearance';
 import { ensureSeating } from './classLife';
 import { snapshot } from './dayEngine';
 import { freshV3 } from './v3State';
+import { upgradeLife } from './lifeState';
+import { upgradeSummit } from './summitState';
 import { upgradeV4 } from './v4State';
 import { refreshWorkerMarket, staffOldSchool } from './workers';
 import { isKnownEvent } from './eventsEngine';
@@ -277,10 +279,11 @@ function upgrade(data: SaveData): SaveData {
   const place = isObject(school.place) && PROVINCES_34.some((p) => p.id === school.place.provinceId) && isNumber(school.place.ward) ? { provinceId: school.place.provinceId, ward: getWard(school.place).index } : DEFAULT_PLACE;
   const counters = school.counters;
   const fame = school.termAverage === undefined ? modernFame(school) : { reputation: school.reputation, wordOfMouth: school.wordOfMouth, termAverage: school.termAverage };
+  const v4 = upgradeV4(school);
   const next: SchoolState = {
     ...freshV3(),
     ...school,
-    policies: { ...DEFAULT_POLICIES, ...(Array.isArray(school.rules) && ['thu_dien_thoai', 'khoa_dien_thoai'].some((id) => (school.rules as string[]).includes(id)) ? { dien_thoai: 'thu' as const } : {}), ...record(school.policies, {}) },
+    policies: { ...upgradePolicies(school.policies, cleanUniforms(school.uniforms)), ...(Array.isArray(school.rules) && record(school.policies, {} as Record<string, unknown>).dien_thoai === undefined && ['thu_dien_thoai', 'khoa_dien_thoai'].some((id) => (school.rules as string[]).includes(id)) ? { dien_thoai: 'thu' as const } : {}) },
     logo: isLogo(school.logo) ? school.logo : DEFAULT_LOGO,
     place,
     // Bảng cũ chỉ vài trường: xếp lại trên quy mô thật của tỉnh.
@@ -292,7 +295,8 @@ function upgrade(data: SaveData): SaveData {
     ...fame,
     ...building,
     layout: 2,
-    ...upgradeV4(school),
+    ...v4,
+    summit: upgradeSummit({ name: school.name, date: school.date, counters, campus: v4.campus, summit: school.summit }),
     students: school.students.map((s) => repairTraits(settleHome(friendly(upgradeStudent(s, school.date, true)), place, school.date), school.date)),
     teachers: school.teachers.map(teacher),
     alumni: school.alumni.map(upgradeAlumni),
@@ -301,6 +305,7 @@ function upgrade(data: SaveData): SaveData {
     counters: { ...counters, cohorts: counters.cohorts.map((c) => (c.averageScore > 10 ? { ...c, averageScore: toTen(c.averageScore) } : c)) },
     timetables: record(school.timetables, {}), seating: record(school.seating, {}), officers: officersOf(record(school.officers, {})), clubs: Array.isArray(school.clubs) ? school.clubs.filter((id) => CLUBS.some((c) => c.id === id)) : [],
     meeting: validMeeting(school.meeting) ? school.meeting : null, romances: Array.isArray(school.romances) ? school.romances.filter((r) => isObject(r) && isText(r.a) && isText(r.b) && [1, 2, 3, 4].includes(r.stage)) : [],
+    life: upgradeLife(school.life),
     eventLog: Array.isArray(school.eventLog) ? school.eventLog : [], principal: school.principal === 'nu' ? 'nu' : 'nam', rulesTerm: isText(school.rulesTerm) ? school.rulesTerm : null,
     // Khung lịch cũ chưa có Sinh hoạt lớp sáng Thứ 7: cả trường chuyển sang khung mới một lần.
     saturdayMorningClasses: school.schedule === 2 ? school.saturdayMorningClasses : true, weekCells: record(school.weekCells, {}), schedule: 2,

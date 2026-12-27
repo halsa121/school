@@ -2,6 +2,8 @@ import { campusSick } from './campusCore';
 import { LODGING } from '../data/lodging';
 import { rents } from './lodging';
 import { GAME_CONFIG } from '../config/gameConfig';
+import { repeating } from './verdict';
+import { slumpDrop } from './slumpCore';
 import { academicStartYear, semesterIndex } from '../data/calendarVN';
 import { countsAs, scaled } from '../data/rooms';
 import { SCORED_SUBJECTS, getSubject, isNearGroup, scoredIndex, type SubjectDef } from '../data/subjects';
@@ -13,7 +15,10 @@ import { FRONT_SEATS, activeSpeech, classmates, driveDays, groupByClass, inConfl
 import { formatMark, round1, schoolTermAverage, strongSubjects } from './grades';
 import { hashId } from './hash';
 import { eyeOf, noticeMark, setting } from './insight';
-import { inStream } from './elite';
+import { inChuyen, inStream } from './elite';
+import { branchClasses, branchLesson, classroomLevel } from './branchCore';
+import { bookLesson } from './mentorCore';
+import { strainDrag, strainMark, streamLesson } from './strain';
 import { sweethearts } from './relations';
 import { newRng, type Rng } from './rng';
 import { calendarOf, commonTestOn, lessonsAt, testsAt, subjectOfLesson, type Lesson, finalExamNear, papersOn } from './timetable';
@@ -27,8 +32,10 @@ import { excused, onLeave, teamDay } from './teamCore';
 import { service } from './workers';
 import { fileLines, testLine, writeLine } from './classBook';
 import { coldSick, policyTotal } from './policies';
+import { rippleOf, rippleStudy, ripplesByStudent } from './ripples';
 import { comboOf } from '../data/combos';
 
+const RT = GAME_CONFIG.retake;
 const L = GAME_CONFIG.learning;
 const M = GAME_CONFIG.marks;
 const E = GAME_CONFIG.roomEffects;
@@ -42,12 +49,16 @@ const roomEffect = (state: Pick<SchoolState, 'rooms'>, type: RoomTypeId, values:
 // ---------------------------------------------------------------------------
 
 /** Hôm nay em có nghỉ học không. Trời rét, mưa dễ ốm hơn; tủ thuốc trong lớp, Phòng Y tế và sân thể dục giúp đỡ ốm. */
+/** Em đang đi trao đổi ở Trường Kết nghĩa: vắng có phép, không tính vào số buổi nghỉ. */
+export const onExchange = (state: Pick<SchoolState, 'summit' | 'date'>, id: string): boolean => { const e = state.summit.exchange; return e !== null && e.from <= state.date && state.date < e.until && e.ids.includes(id); };
 export function isAbsent(state: SchoolState, student: Student): boolean {
+  if (onExchange(state, student.id)) return true;
   if ((student.suspendedUntil && student.suspendedUntil > state.date) || (student.restUntil && student.restUntil > state.date)) return true;
+  if (student.slump?.kind === 'bo_buoi' && hashId(student.id + state.date, 773) < GAME_CONFIG.retake.slump.skip) return true;
   const roll = hashId(student.id + state.date, 91);
   if (roll > 0.12) return false;
   const w = weatherToday(state);
-  const classroom = state.rooms.find((r) => r.classId !== null && r.classId === student.classId)?.level ?? 1;
+  const classroom = classroomLevel(state, student.classId) ?? 1;
   const cupboard = classroom >= 3 ? 0.7 : 1;
   const care = 1 - Math.max(roomEffect(state, 'phong_y_te', E.clinic) / 100, 0) * (0.5 + 0.6 * service(state, 'y_te'));
   const season = coldSick(state, w.temp) * (isCold(w) || w.rain !== null ? GAME_CONFIG.absence.sickSeason : 1);
@@ -124,7 +135,7 @@ export function rollMark(student: Student, index: number, kind: MarkKind, ctx: M
   const traits = sumEffect(student.traits, 'test', (e) => (e.when === kind || e.when === 'tat_ca' ? e.value : 0));
   const quick = quick0(kind);
   const steady = quick0(kind) ? 0 : sumEffect(student.traits, 'steady', (e) => e.value);
-  const raw = (student.mastery[index] ?? 0) + (steady > 0 ? Math.max(0, noise) : noise) * M.spread[kind] + steady + (ctx.extra ?? 0) + traits + ctx.driving * M.drive
+  const raw = (student.mastery[index] ?? 0) + (steady > 0 ? Math.max(0, noise) : noise) * M.spread[kind] + steady + (ctx.extra ?? 0) - slumpDrop(student, index) + traits + ctx.driving * M.drive
     + (quick && ctx.front ? M.frontRow : 0) + (ctx.conflict ? M.conflictPair : 0) + (ctx.hot ? M.hotAfternoon : 0);
   return quick ? clamp(Math.round(raw * 2) / 2, 0, 10) : round1(clamp(raw, 0, 10));
 }
@@ -184,11 +195,12 @@ export function runPeriod(state: SchoolState, period: number, power: number): Pe
   const rng = newRng(state, 40 + period);
   const byClass = new Map(lessons.map((l) => [l.classId, l])), weather = weatherToday(state);
   const mates = groupByClass(state.students);
-  const rooms = new Map(state.rooms.flatMap((r) => (r.classId ? [[r.classId, r.level] as const] : [])));
+  const rooms = new Map<ClassId, number>([...state.rooms.flatMap((r) => (r.classId ? [[r.classId, r.level] as const] : [])), ...branchClasses(state).map((c) => [c, state.summit.branch?.wings.phong_hoc ?? 1] as const)]);
   const seats = seatMap(state.seating), sweet = sweethearts(state), drilled = ruleTotal(state, 'test') + policyTotal(state, 'test'), lines: [ClassId, BookLine][] = [];
   const people = new Map(state.students.map((s) => [s.id, s]));
   const semester = semesterIndex(state.date), afternoon = period >= 5;
   const schoolwide = activeSpeech(state) === 'on_thi' ? 6 : 0;
+  const climbing = ripplesByStudent(state, 'hoc_vao');
   const heat = afternoon && isHot(weatherToday(state));
   const changed = new Map<string, Student>(), bells = bellsOf(state), outside = sportPower(state, (afternoon ? bells.afternoon[period - 5] : bells.morning[period])?.[0] ?? 0);
   const points: Partial<Record<ClassId, number>> = { ...state.emulation.points };
@@ -201,28 +213,30 @@ export function runPeriod(state: SchoolState, period: number, power: number): Pe
     if (index < 0) continue;
     const combo = comboOf(state, classId), level = rooms.get(classId) ?? 1, hot = heat && level < C.from;
     const helpers = list.reduce((sum, s) => sum + sumTraitPercent(s.traits, 'mateLearn'), 0);
-    const extra = schoolwide + (inStream(state, classId, subject.id) ? GAME_CONFIG.elite.lesson : 0) + functionRoomPercent(state, subject, afternoon) + Math.min(6, helpers) + officerPower(state, classId, 'lop_pho_hoc_tap', list) * 2 + teachingLift(state, subject.group) + (combo && combo.field === subject.field ? GAME_CONFIG.combos.lift : 0) + (state.policies.dien_thoai === 'tra_cuu' && LOOKUP.includes(subject.id) ? 8 : 0);
+    const extra = schoolwide + rippleStudy(state, classId, subject) + branchLesson(state, classId) + (inStream(state, classId, subject.id) ? streamLesson(state, classId) + bookLesson(state, subject.id) : 0) + functionRoomPercent(state, subject, afternoon) + Math.min(6, helpers) + officerPower(state, classId, 'lop_pho_hoc_tap', list) * 2 + teachingLift(state, subject.group) + (combo && combo.field === subject.field ? GAME_CONFIG.combos.lift : 0) + (state.policies.dien_thoai === 'tra_cuu' && LOOKUP.includes(subject.id) ? 8 : 0);
     // Đi ôn đội tuyển thì ghi riêng một nhãn, không tính là vắng.
     const away = new Map(list.flatMap((s) => { const why = excused(state, s.id, period, subject.id); return why && !isAbsent(state, s) ? [[s.id, why] as const] : []; }));
-    const present = list.filter((s) => !away.has(s.id) && !isAbsent(state, s)), strict = lesson.teacher ? sumEffect(lesson.teacher.traits, 'marks', (e) => e.value) : 0, calm = officerPower(state, classId, 'lop_truong', list);
+    // Em phải về thay đồng phục thì lỡ tiết 1.
+    const changing = period === 0 && state.life.dress.day === state.date ? state.life.dress.home : [];
+    const present = list.filter((s) => !away.has(s.id) && !isAbsent(state, s) && !changing.includes(s.id)), strict = lesson.teacher ? sumEffect(lesson.teacher.traits, 'marks', (e) => e.value) : 0, calm = officerPower(state, classId, 'lop_truong', list);
     const line = writeLine(state, { classId, subject: subject.id, teacher: lesson.teacher, period, mates: away.size > 0 ? list.filter((s) => !away.has(s.id)) : list, present, calm, hot, sleepy: (s) => slipOf(state, s) === 'ngu_gat' }), oral: [string, number][] = [];
-    const quiz = quizDue(state, classId, subject) && !list.some((s) => s.books[semester].marks[index]?.[1] !== null);
+    const notebooks = rippleOf(state, 'bai_15', classId), quiz = quizDue(state, classId, subject) && !list.some((s) => s.books[semester].marks[index]?.[1] !== null);
     // Mỗi tiết gọi vài em chưa có điểm miệng lên bảng.
     const weekly = Math.max(1, subject.weekly[0]);
     const quota = quiz ? 0 : Math.min(4, Math.max(1, Math.ceil(list.length / (weekly * 11))));
     const called = new Set(present.filter((s) => s.books[semester].marks[index]?.[0] === null).sort((a, b) => hashId(a.id + subject.id, 3) - hashId(b.id + subject.id, 3)).slice(0, quota).map((s) => s.id));
-    const eye = eyeOf(lesson.teacher) * setting(state, classId, index);
+    const eye = eyeOf(lesson.teacher) * setting(state, classId, index), heavy = inChuyen(state, classId);
     const rough = isHot(weather) || isCold(weather);
     for (const s of present) {
       const seat = seats.get(s.id), mate = seat?.mateId ? people.get(seat.mateId) : undefined;
       const driving = Math.sign(driveDays(s, state.date));
       const pair = mate && (mate.mastery[index] ?? 0) - (s.mastery[index] ?? 0) >= 1 ? M.strongPair * 100 : 0;
       const conflict = mate !== undefined && inConflict(s, mate);
-      const gain = lessonGain(s, subject, lesson.teacher, level, extra + pair + (rough ? sumEffect(s.traits, 'weather', (e) => e.percent) : 0) + (conflict ? -8 : 0) + (combo && combo.field === subject.field && s.potential.lean === combo.field ? GAME_CONFIG.combos.leanLift : 0), driving) * (subject.group === 'the_chat' ? outside : 1) * power * (afternoon ? tutorShare(s.mastery[index] ?? 0) : 1);
+      const gain = lessonGain(s, subject, lesson.teacher, level, extra + (climbing.get(s.id) ?? 0) + (s.slump ? RT.slump.study : 0) + (repeating(s) ? RT.again.study : 0) + pair + (rough ? sumEffect(s.traits, 'weather', (e) => e.percent) : 0) + (conflict ? -8 : 0) - (heavy ? strainDrag(state, s.id) : 0) + (combo && combo.field === subject.field && s.potential.lean === combo.field ? GAME_CONFIG.combos.leanLift : 0), driving) * (subject.group === 'the_chat' ? outside : 1) * power * (afternoon ? tutorShare(s.mastery[index] ?? 0) : 1);
       let next: Student = { ...s, mastery: s.mastery.map((m, i) => (i === index ? Math.min(10, m + gain) : m)) };
       const kind: MarkKind | null = quiz ? 'p15' : called.has(s.id) ? 'mieng' : null;
       if (kind) {
-        const mark = rollMark(next, index, kind, { rng, hot, driving, front: (seat?.seat ?? 99) < FRONT_SEATS, conflict, extra: strict + drilled + (sweet.has(s.id) ? M.together : 0) });
+        const mark = rollMark(next, index, kind, { rng, hot, driving, front: (seat?.seat ?? 99) < FRONT_SEATS, conflict, extra: strict + drilled + (kind === 'p15' ? notebooks : 0) - (heavy ? strainMark(state, s.id) : 0) + (sweet.has(s.id) ? M.together : 0) });
         next = noticeMark(recordMark(next, semester, index, kind, mark), index, kind, mark, eye);
         if (mark >= 9) points[classId] = (points[classId] ?? 0) + 2;
         else if (mark < 4) points[classId] = (points[classId] ?? 0) - 1;
@@ -294,11 +308,11 @@ export function runCommonTest(state: SchoolState, paper?: number, period?: numbe
     sight.set(key, found);
     return found;
   };
-  const fullLeave = teamDay(state).full;
+  const fullLeave = teamDay(state).full, paired = test.kind === 'p45' ? ripplesByStudent(state, 'bai_45') : null;
   const students = state.students.map((s) => {
     // Đang nghỉ ôn đặc cách toàn phần thì hoãn bài, thi Quốc gia xong mới làm bù.
     if (!s.classId || fullLeave.has(s.id)) return s;
-    const ctx = markContext(state, s, rng, people, (review.get(s.classId) ?? 0) + drilled + (sweet.has(s.id) ? M.together : 0) + (room?.(s) ?? 0));
+    const ctx = markContext(state, s, rng, people, (review.get(s.classId) ?? 0) + drilled + (sweet.has(s.id) ? M.together : 0) + (paired?.get(s.id) ?? 0) + (room?.(s) ?? 0));
     const marks = s.books[test.semester].marks.map((row, i): SubjectMarks => {
       if (!test.subjects.includes(i)) return row;
       const next: SubjectMarks = [...row];

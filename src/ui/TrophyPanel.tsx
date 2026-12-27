@@ -10,6 +10,7 @@ import type { SchoolState } from '../types';
 import { formatDate } from '../utils/date';
 import { Icon } from './common';
 import { ElitePanel } from './ElitePanel';
+import { OlympicPanel } from './summit/OlympicPanel';
 import { TeamsPanel } from './TeamsPanel';
 
 const LIMIT = 80;
@@ -41,11 +42,11 @@ function ProvinceInspection({ school }: { school: SchoolState }) {
 }
 
 export function TrophyPanel({ school }: { school: SchoolState }) {
-  const [tab, setTab] = useState<'doi' | 'khkt' | 'cup'>(school.level >= TEAM_DEFS.tinh.level ? 'doi' : 'cup');
+  const [tab, setTab] = useState<'doi' | 'khkt' | 'olympic' | 'cup'>(school.level >= TEAM_DEFS.tinh.level ? 'doi' : 'cup');
   return (
     <>
-      <div className="segmented subtabs" role="tablist" aria-label="Giải HSG và Tủ Cúp">{([['doi', 'Đội tuyển'], ['khkt', 'KHKT, chứng chỉ'], ['cup', 'Tủ cúp']] as const).map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} aria-pressed={tab === id} onClick={() => setTab(id)}>{label}</button>)}</div>
-      {tab === 'doi' ? <TeamsPanel school={school} /> : tab === 'khkt' ? <ElitePanel school={school} /> : <Cabinet school={school} />}
+      <div className="segmented subtabs" role="tablist" aria-label="Giải HSG và Tủ Cúp">{([['doi', 'Đội tuyển'], ['khkt', 'KHKT, chứng chỉ'], ...(school.level >= GAME_CONFIG.summit.olympic.level ? [['olympic', 'Olympic'] as const] : []), ['cup', 'Tủ cúp']] as const).map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} aria-pressed={tab === id} onClick={() => setTab(id)}>{label}</button>)}</div>
+      {tab === 'doi' ? <TeamsPanel school={school} /> : tab === 'khkt' ? <ElitePanel school={school} /> : tab === 'olympic' ? <OlympicPanel school={school} /> : <Cabinet school={school} />}
     </>
   );
 }

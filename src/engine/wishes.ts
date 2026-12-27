@@ -9,6 +9,7 @@ import { addDrive } from './classLife';
 import { spreadWord, universityWord } from './fame';
 import { mean, round1 } from './grades';
 import { hashId } from './hash';
+import { FREE_JOB } from './verdict';
 import { placeInfo } from './place';
 import type { Rng } from './rng';
 
@@ -155,8 +156,9 @@ export function admitOne(a: Alumni, year: number, rng: Rng): Alumni {
   return { ...rest, universityAdmitted: group !== 'cao_dang', ...(group === 'top' ? { topUniversity: school?.name ?? '' } : {}), admitted: { wish: (at + 1) as 1 | 2 | 3, school: wish.school, major: wish.major, total, ...via }, ...grant, successful, career: successful ? major.star : major.job };
 }
 export function admitSeniors(state: SchoolState, rng: Rng): { state: SchoolState; feed: FeedItem[] } {
-  if (!state.alumni.some((a) => a.pending)) return { state, feed: [] };
-  const year = Number(state.date.slice(0, 4)), alumni = state.alumni.map((a) => (a.pending ? admitOne(a, a.graduationYear, rng) : a));
+  const year = Number(state.date.slice(0, 4)), settled = (a: Alumni): Alumni => (a.career === FREE_JOB && a.graduationYear < year ? { ...a, career: rng.pick(PLAIN_JOBS) } : a);
+  if (!state.alumni.some((a) => a.pending)) return { state: state.alumni.some((a) => settled(a) !== a) ? { ...state, alumni: state.alumni.map(settled) } : state, feed: [] };
+  const alumni = state.alumni.map((a) => (a.pending ? admitOne(a, a.graduationYear, rng) : settled(a)));
   const cohort = alumni.filter((a) => a.graduationYear === year), rate = (test: (a: Alumni) => boolean) => (cohort.filter(test).length / Math.max(1, cohort.length)) * 100;
   const universityRate = rate((a) => a.universityAdmitted), topCount = cohort.filter((a) => a.topUniversity).length, straight = cohort.filter((a) => a.admitted?.via === 'tuyen_thang').length, first = Math.round(rate((a) => a.admitted?.wish === 1));
   return {

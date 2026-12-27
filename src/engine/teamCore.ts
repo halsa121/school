@@ -2,12 +2,14 @@ import { academicStartYear } from '../data/calendarVN';
 import { CONTESTS, type ContestDef } from '../data/contests';
 import { CORE, HUNG_VUONG, SPRINT_DAYS, TEAM_DEFS } from '../data/teams';
 import { SCORED_SUBJECTS, getSubject } from '../data/subjects';
-import type { Award, ContestId, SchoolState, ScoredSubjectId, Squad, Student, SubjectId, TeamKind, TeamSlot, Teams } from '../types';
+import { GAME_CONFIG } from '../config/gameConfig';
+import type { Award, ContestId, OlympicSeason, OlympicTier, SchoolState, ScoredSubjectId, Squad, Student, SubjectId, TeamKind, TeamSlot, Teams } from '../types';
 import { addDays } from '../utils/date';
 import { bellZone } from './bells';
 import { placeInfo } from './place';
 import { TUTOR_PERIODS, calendarOf, dayKindFor, entriesOn, papersOn, slotOf, weekdayIndex } from './timetable';
 
+const O = GAME_CONFIG.summit.olympic;
 export const freshTeams = (): Teams => ({ squads: [], held: {}, makeup: {}, tutor: false, home: null, picks: {} });
 export const gradeOf = (s: Pick<Student, 'classId'>): number => Number(s.classId?.slice(0, 2) ?? 0);
 
@@ -33,7 +35,7 @@ export function seasonOf(state: Pick<SchoolState, 'place'>, kind: TeamKind, year
 // ---------------------------------------------------------------------------
 
 export interface Prize { contest: ContestId; subject: ScoredSubjectId | null; place: number; year: number }
-const PLACES: readonly (readonly [string, number])[] = [['Giải Nhất', 0], ['Giải Nhì', 1], ['Giải Ba', 2], ['Giải Khuyến khích', 3], ['Huy chương Vàng', 0], ['Huy chương Bạc', 1], ['Huy chương Đồng', 2], ['Nhất', 0], ['Nhì', 1], ['Ba', 2]];
+const PLACES: readonly (readonly [string, number])[] = [['Giải Nhất', 0], ['Giải Nhì', 1], ['Giải Ba', 2], ['Giải Khuyến khích', 3], ['Huy chương Vàng', 0], ['Huy chương Bạc', 1], ['Huy chương Đồng', 2], ['Bằng khen', 3], ['Nhất', 0], ['Nhì', 1], ['Ba', 2]];
 const NAMES = new Map(SCORED_SUBJECTS.map((id) => [getSubject(id).name, id]));
 /** Đọc tên giải trong Học bạ thành kỳ thi, môn và hạng; giải khác thì `null`. */
 export function prizeOf(award: Pick<Award, 'date' | 'title'>): Prize | null {
@@ -43,8 +45,8 @@ export function prizeOf(award: Pick<Award, 'date' | 'title'>): Prize | null {
   if (!contest) return null;
   return { contest, subject: NAMES.get(/ môn (.+?),/.exec(title)?.[1] ?? '') ?? null, place, year: academicStartYear(award.date) };
 }
-const read = new WeakMap<Student, Prize[]>();
-export function prizesOf(s: Student): Prize[] {
+const read = new WeakMap<object, Prize[]>();
+export function prizesOf(s: Pick<Student, 'awards'>): Prize[] {
   let found = read.get(s);
   if (!found) { found = s.awards.flatMap((a) => { const p = prizeOf(a); return p ? [p] : []; }); read.set(s, found); }
   return found;
@@ -59,7 +61,15 @@ export const membersOf = (squad: Squad): string[] => squad.entries.filter((e) =>
 export const isActive = (squad: Squad): boolean => !squad.done && (squad.kind !== 'quoc_gia' || squad.round === 2);
 export const inSprint = (state: Pick<SchoolState, 'place' | 'date'>, squad: Squad): boolean => { const s = seasonOf(state, squad.kind, squad.year); return squad.kind === 'quoc_gia' && isActive(squad) && state.date >= s.sprint && state.date < s.exam; };
 
-type Dated = Pick<SchoolState, 'place' | 'date' | 'teams' | 'saturdayMorningClasses'>;
+type Dated = Pick<SchoolState, 'place' | 'date' | 'teams' | 'saturdayMorningClasses' | 'summit'>;
+/** Ngày thi của từng đội tuyển Olympic trong mùa này. */
+export const olympicDay = (year: number, tier: OlympicTier): string => `${year + 1}-${tier === 'khu_vuc' ? O.regional : O.world}`;
+/** Các em đang nghỉ tập huấn cùng Đội tuyển Quốc gia: từ ngày tập trung tới hết ngày thi. */
+export function campers(state: Pick<SchoolState, 'date' | 'summit'>): string[] {
+  const { year, seats } = state.summit.olympic;
+  if (seats.length === 0 || year !== academicStartYear(state.date) || state.date < `${year + 1}-${O.train}`) return [];
+  return seats.filter((s) => state.date <= olympicDay(year, s.tier)).map((s) => s.id);
+}
 /** Các buổi học của đội trong ngày hôm nay theo thời khóa biểu riêng. */
 export function slotsOn(state: Dated, squad: Squad): TeamSlot[] {
   if (!isActive(squad)) return [];
@@ -79,17 +89,17 @@ export function coachSlots(state: Pick<SchoolState, 'teams'>): ReadonlySet<strin
 }
 /** `train` là các em học ca chiều, `evening` là các em học ca tối. */
 export interface TeamDay { train: ReadonlySet<string>; evening: ReadonlySet<string>; squads: readonly Squad[]; part: ReadonlySet<string>; full: ReadonlySet<string>; named: ReadonlySet<string> }
-let kept: { teams: Teams; date: string; place: SchoolState['place']; saturday: boolean; day: TeamDay } | null = null;
+let kept: { olympic: OlympicSeason; teams: Teams; date: string; place: SchoolState['place']; saturday: boolean; day: TeamDay } | null = null;
 /** Danh sách hôm nay; tính một lần cho mỗi ngày. */
 export function teamDay(state: Dated): TeamDay {
-  if (kept && kept.teams === state.teams && kept.date === state.date && kept.place === state.place && kept.saturday === state.saturdayMorningClasses) return kept.day;
+  if (kept && kept.olympic === state.summit.olympic && kept.teams === state.teams && kept.date === state.date && kept.place === state.place && kept.saturday === state.saturdayMorningClasses) return kept.day;
   const slots = state.teams.squads.map((q) => ({ q, on: slotsOn(state, q) })).filter((x) => x.on.length > 0), at = (half: TeamSlot['half']) => new Set(slots.filter((x) => x.on.some((s) => s.half === half)).flatMap((x) => membersOf(x.q)));
-  const sprint = state.teams.squads.filter((q) => inSprint(state, q));
+  const sprint = state.teams.squads.filter((q) => inSprint(state, q)), away = campers(state);
   const day: TeamDay = {
-    squads: slots.map((x) => x.q), train: at('chieu'), evening: at('toi'), part: new Set(sprint.filter((q) => q.leave === 2).flatMap(membersOf)), full: new Set(sprint.filter((q) => q.leave === 3).flatMap(membersOf)),
-    named: new Set(state.teams.squads.filter((q) => !q.done).flatMap(membersOf)),
+    squads: slots.map((x) => x.q), train: at('chieu'), evening: at('toi'), part: new Set(sprint.filter((q) => q.leave === 2).flatMap(membersOf)), full: new Set([...sprint.filter((q) => q.leave === 3).flatMap(membersOf), ...away]),
+    named: new Set([...state.teams.squads.filter((q) => !q.done).flatMap(membersOf), ...away]),
   };
-  kept = { teams: state.teams, date: state.date, place: state.place, saturday: state.saturdayMorningClasses, day };
+  kept = { olympic: state.summit.olympic, teams: state.teams, date: state.date, place: state.place, saturday: state.saturdayMorningClasses, day };
   return day;
 }
 /** Em vắng tiết này vì đi ôn: ôn chiều thường, hay nghỉ theo diện đặc cách. */

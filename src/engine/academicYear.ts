@@ -1,21 +1,28 @@
+import { ID, identityFactor } from './identity';
+import { asFeeders, feederCount } from './juniors';
+import { examExempt } from './olympiad';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { ENTRY_TOTAL } from '../data/entry';
 import { academicStartYear } from '../data/calendarVN';
 import { OPEN_DAY_SCALES } from '../data/classLife';
 import { CONDUCT_COMMENTS, RANK_COMMENTS, TRAIT_COMMENTS } from '../data/comments';
 import { getSchoolLevel } from '../data/schoolLevels';
-import type { Admission, Alumni, CampaignId, ClassId, FeedItem, Grade, OpenDayScale, SchoolState, StreamId, Student, YearRecord } from '../types';
+import type { Admission, Alumni, CampaignId, ClassId, FeedItem, Grade, OpenDayScale, SchoolState, StayEntry, StreamId, Student, YearRecord } from '../types';
 import { clamp, formatVND } from '../utils/format';
-import { STREAMS, getStream } from '../data/elite';
+import { STREAMS, getStream, isChuyen } from '../data/elite';
 import { spend, type ActionResult } from './actions';
-import { bonusOf } from './advantage';
-import { openStreams, placeStreams, streamPaper, type Placement } from './elite';
+import { alumnusOf } from './alumnus';
+import { chuyenScore, openStreams, placeStreams, streamPaper, type Placement } from './elite';
 import { driveDays, ensureSeating } from './classLife';
 import { monthlyTuitionIncome } from './economy';
 import { reputationChange, withReputation } from './fame';
 import { conductOf, emptyBooks, mean, overallAverage, rankOf, round1, schoolTermAverage, subjectResults, titleOf } from './grades';
 import { hashId } from './hash';
+import { postNotice } from './eventsEngine';
 import { completeBook } from './learning';
+import { askSeniors, canStay, openRetake, pickRepeaters, placeRepeaters, praiseShiners, shiners } from './retake';
+import { endSlump } from './slump';
+import { FREE_JOB, VERDICT_LABEL, judge } from './verdict';
 import { competitionOf, placeInfo } from './place';
 import { hasFeature } from './progression';
 import { entranceScores, type EntranceScores } from './entry';
@@ -24,10 +31,14 @@ import type { Rng } from './rng';
 import { appealOf, magnetsOf, pullOf, rivalsOf, type Rival } from './region';
 import { scaleOf } from '../data/provinceScale';
 import { defaultCombos, freshTimetables } from './scheduler';
+import { strikeOff } from './leaving';
 import { ensureHomerooms } from './staff';
-import { admissionCapacity, classrooms, roomNeed } from './summer';
-import { WAITING_JOB, ensureWishes, examMarks, seniorsOf } from './wishes';
+import { admissionCapacity, classrooms, continuingClasses, roomNeed } from './summer';
+import { branchNewYear } from './branch';
+import { branchClasses, branchHalls, branchOf } from './branchCore';
+import { ensureWishes, examMarks, seniorsOf } from './wishes';
 
+const CH = GAME_CONFIG.summit.chuyen, R = GAME_CONFIG.retake;
 const gradeOf = (classId: ClassId): Grade => Number(classId.slice(0, 2)) as Grade;
 const addNote = (s: Student, date: string, text: string, tone: 'tot' | 'xau' | 'trung_tinh') => [{ date, text, tone }, ...s.notes].slice(0, 40);
 
@@ -48,37 +59,40 @@ export function makeRecord(student: Student, classId: ClassId, year: number, hom
   return {
     grade: gradeOf(classId), classId, year, homeroom, books: student.books, average: overallAverage(averages) ?? 0, rank, conduct,
     title: titleOf(averages, rank, conduct), awards: student.awards.filter((a) => academicStartYear(a.date) === year).map((a) => a.title), absences: student.absences,
-    comment: homeroomComment(student, rank, conduct, year),
+    comment: homeroomComment(student, rank, conduct, year), verdict: judge(averages, conduct, student.absences, gradeOf(classId)).verdict,
   };
 }
 
-/** Bế giảng 30/05: chốt cứng bảng điểm năm học vào học bạ, tính tỉ lệ lên lớp. Em Yếu phải phụ đạo hè rồi vẫn lên lớp. */
+/** Bế giảng 30/05: chốt cứng bảng điểm năm học vào học bạ, xét ba ngưỡng lên lớp, lập danh sách thi lại hè. */
 export function closeAcademicYear(state: SchoolState, rng: Rng): { state: SchoolState; feed: FeedItem[] } {
   const year = academicStartYear(state.date);
   const homeroom = new Map(state.teachers.flatMap((t) => (t.homeroomClass ? [[t.homeroomClass, t.fullName] as const] : [])));
   const excellent = new Set(state.counters.excellentStudentIds);
-  let passed = 0, titled = 0;
+  let passed = 0, titled = 0, held = 0;
   const ctx = { rng, hot: false, driving: 0, front: false, conflict: false };
   const students = state.students.map((raw): Student => {
     if (!raw.classId) return raw;
     // Em nào còn thiếu đầu điểm vì mở lại từ bản lưu cũ thì được kiểm tra bù.
     const s = completeBook(completeBook(raw, 0, ctx), 1, ctx);
     const record = makeRecord(s, raw.classId, year, homeroom.get(raw.classId) ?? 'Chưa phân công');
-    if (record.rank !== 'yeu') passed++;
+    const free = record.verdict === 'len_lop' || record.verdict === 'du_thi';
+    if (free) passed++; else if (record.verdict === 'o_lai') held++;
     if (record.rank === 'gioi') excellent.add(s.id);
     if (record.title) titled++;
     return {
-      ...s, records: [...s.records.filter((r) => r.year !== year), record],
-      notes: addNote(s, state.date, record.rank === 'yeu' ? 'Phải phụ đạo hè trước khi lên lớp.' : record.title ? `Đạt danh hiệu ${record.title}.` : 'Đủ điều kiện lên lớp.', record.rank === 'yeu' ? 'xau' : 'tot'),
+      ...endSlump(s), records: [...s.records.filter((r) => r.year !== year), record],
+      notes: addNote(s, state.date, !free && record.verdict ? `${VERDICT_LABEL[record.verdict]}.` : record.title ? `Đạt danh hiệu ${record.title}.` : 'Đủ điều kiện lên lớp.', free ? 'tot' : 'xau'),
     };
   });
-  const rate = state.students.length ? (passed / state.students.length) * 100 : 0;
+  const rate = state.students.length ? (passed / state.students.length) * 100 : 0, stars = shiners(students, year);
+  const retake = openRetake({ ...state, students }, year), summer = retake?.entries.length ?? 0;
+  const praised = praiseShiners(state, stars.length), cheered = stars[0] ? postNotice({ ...praised, students }, 'tl_lot_xac', rng, { studentId: stars[0] }) : praised;
   return {
     state: {
-      ...state, students, termAverage: schoolTermAverage(students, 1) ?? state.termAverage,
+      ...cheered, students, life: { ...state.life, retake }, termAverage: schoolTermAverage(students, 1) ?? state.termAverage,
       counters: { ...state.counters, excellentStudentIds: [...excellent], latestPromotionRate: state.students.length ? rate : state.counters.latestPromotionRate, semestersCompleted: state.counters.semestersCompleted + 1, academicYearsCompleted: state.counters.academicYearsCompleted + 1 },
     },
-    feed: state.students.length === 0 ? [] : [{ icon: 'le', text: `Bế giảng! ${Math.round(rate)}% đủ điều kiện lên lớp, ${titled} em có danh hiệu. Học bạ đã chốt.`, tone: rate >= 85 ? 'tot' : 'xau' }],
+    feed: state.students.length === 0 ? [] : [{ icon: 'le', text: `Bế giảng! ${Math.round(rate)}% đủ điều kiện lên lớp, ${titled} em có danh hiệu${summer > 0 ? `, ${summer} em phải thi lại hoặc rèn luyện trong hè` : ''}${held > 0 ? `, ${held} em ở lại lớp` : ''}. Học bạ đã chốt.`, tone: rate >= 85 ? 'tot' : 'xau' }],
   };
 }
 
@@ -92,34 +106,44 @@ export function graduateSeniors(input: SchoolState, rng: Rng): { state: SchoolSt
   if (seniors.length === 0) return { state, feed: [] };
   const { graduatePass, luck } = GAME_CONFIG.exam;
   const year = Number(state.date.slice(0, 4));
-  const alumni = seniors.map((s): Alumni => {
-    const marks = examMarks(s, rng, luck, Math.sign(driveDays(s, state.date)) * 0.2), score = round1(mean(marks));
-    return {
-      studentId: s.id, code: s.code, fullName: s.fullName, gender: s.gender, birthDate: s.birthDate, ethnicity: s.ethnicity, hometown: s.hometown, family: s.family, potential: s.potential, ...(s.insight.stage === 2 ? {} : { unseen: true as const }), appearance: s.appearance, records: s.records,
-      graduationYear: year, graduationScore: score, passed: score >= graduatePass, universityAdmitted: false, examMarks: marks, wishes: s.wishes?.picks ?? [], ...(s.mocks ? { mocks: s.mocks } : {}), ...(s.direct ? { direct: s.direct } : {}), ...(s.certs ? { certs: s.certs } : {}), ...bonusFor(state, s), pending: true, career: WAITING_JOB, successful: false, donatedTotal: 0, lastVisitOn: null,
-    };
+  // Em đang tập huấn cùng Đội tuyển Quốc gia được đặc cách: lấy điểm học lớp 12 thay bài thi, ghi rõ trong Học bạ.
+  const exempt = examExempt(state);
+  const sat = seniors.map((s) => {
+    const free = exempt.has(s.id), last = s.records.at(-1), barred = !free && last?.verdict === 'khong_du';
+    // Lên lớp nhờ điểm vớt thì hổng kiến thức, tới bài thi thật mới lộ.
+    const marks = examMarks(s, rng, free ? 0 : luck, free ? 0 : Math.sign(driveDays(s, state.date)) * 0.2 - (s.lifted ?? 0) * R.examHole), score = barred ? 0 : round1(mean(marks));
+    const student = free ? { ...s, records: s.records.map((r, i) => (i === s.records.length - 1 ? { ...r, comment: `${r.comment} Đặc cách tốt nghiệp do tập huấn Đội tuyển Quốc gia, điểm được bảo lưu theo Học bạ lớp 12.`.trim() } : r)) } : s;
+    return { student, barred, score, marks: barred ? [] : marks, passed: free || (!barred && score >= graduatePass) };
   });
-  const passRate = (alumni.filter((a) => a.passed).length / alumni.length) * 100;
-  const gone = new Set(seniors.map((s) => s.id));
+  // Em chưa tốt nghiệp thì chờ quyết định học lại hay về ôn thi; trường không có khóa dưới thì chỉ còn cách ra trường.
+  const room = canStay(state), staying = room ? sat.filter((e) => !e.passed).map((e): StayEntry => ({ id: e.student.id, why: e.barred ? 'khong_du' : 'truot', score: e.score, marks: e.marks, kept: false })) : [];
+  const alumni = sat.filter((e) => e.passed || !room).map((e): Alumni => ({ ...alumnusOf(state, e.student, { year, marks: e.marks, score: e.score, passed: e.passed }), ...(e.passed ? { pending: true as const } : { career: FREE_JOB }) }));
+  // Tỉ lệ đỗ tính trên số em được dự thi, như cách công bố ngoài đời.
+  const wrote = sat.filter((e) => !e.barred), passRate = wrote.length > 0 ? (wrote.filter((e) => e.passed).length / wrote.length) * 100 : 0, waiting = new Set(staying.map((e) => e.id)), scores = sat.filter((e) => !e.barred).map((e) => e.score);
+  const gone = new Set(seniors.flatMap((s) => (waiting.has(s.id) ? [] : [s.id])));
   const goneClasses = new Set(seniors.map((s) => s.classId));
   const keep = <T>(record: Partial<Record<ClassId, T>>): Partial<Record<ClassId, T>> => Object.fromEntries(Object.entries(record).filter(([c]) => !goneClasses.has(c as ClassId)));
-  return {
-    state: {
+  const next: SchoolState = {
       ...state,
       counters: {
         ...state.counters,
-        cohorts: [...state.counters.cohorts, { graduationYear: year, studentCount: alumni.length, passRate, universityRate: 0, topCount: 0, pending: true, averageScore: mean(alumni.map((a) => a.graduationScore)) }],
+        cohorts: [...state.counters.cohorts, { graduationYear: year, studentCount: sat.length, passRate, universityRate: 0, topCount: 0, pending: true, averageScore: mean(scores) }],
         perfectCohortStreak: passRate >= 100 ? state.counters.perfectCohortStreak + 1 : 0,
       },
       alumni: [...alumni, ...state.alumni],
-      students: state.students.filter((s) => !gone.has(s.id)).map((s) => (s.friends.some((f) => gone.has(f.studentId)) ? { ...s, friends: s.friends.filter((f) => !gone.has(f.studentId)) } : s)),
-      teachers: state.teachers.map((t) => ({ ...t, homeroomClass: goneClasses.has(t.homeroomClass) ? null : t.homeroomClass, assignedClasses: t.assignedClasses.filter((c) => !goneClasses.has(c)) })),
+      life: { ...state.life, staying },
+      students: state.students.filter((s) => !gone.has(s.id)).map((s) => ({ ...s, ...(waiting.has(s.id) ? { classId: null } : {}), ...(s.friends.some((f) => gone.has(f.studentId)) ? { friends: s.friends.filter((f) => !gone.has(f.studentId)) } : {}) })),
+      teachers: state.teachers.map((t) => ({ ...t, homeroomClass: goneClasses.has(t.homeroomClass) ? null : t.homeroomClass, assignedClasses: t.assignedClasses.filter((c) => !goneClasses.has(c)), suspended: t.suspended && { ...t.suspended, homeroom: goneClasses.has(t.suspended.homeroom) ? null : t.suspended.homeroom, classes: t.suspended.classes.filter((c) => !goneClasses.has(c)) } })),
+      nightClasses: state.nightClasses.map((n) => (n.students.some((id) => gone.has(id)) ? { ...n, students: n.students.filter((id) => !gone.has(id)) } : n)),
       rooms: state.rooms.map((r) => (goneClasses.has(r.classId) ? { ...r, classId: null } : r)),
       timetables: keep(state.timetables), seating: keep(state.seating), officers: keep(state.officers), combos: keep(state.combos), streams: keep(state.streams), romances: state.romances.filter((r) => !gone.has(r.a) && !gone.has(r.b)),
       emulation: { ...state.emulation, points: keep(state.emulation.points), flagClass: goneClasses.has(state.emulation.flagClass) ? null : state.emulation.flagClass },
       reputation: withReputation(state, (passRate - 80) / 20),
-    },
-    feed: [{ icon: 'thi', text: `Khối 12 tốt nghiệp: ${Math.round(passRate)}% đỗ. Ngày 20/07 có kết quả đại học.`, tone: passRate >= 85 ? 'tot' : 'xau' }],
+  };
+  const barred = sat.filter((e) => e.barred).length, missed = sat.length - barred - sat.filter((e) => e.passed).length;
+  return {
+    state: askSeniors(strikeOff(next, gone)),
+    feed: [{ icon: 'thi', text: `Khối 12 tốt nghiệp: ${Math.round(passRate)}% đỗ${missed > 0 ? `, ${missed} em trượt` : ''}${barred > 0 ? `, ${barred} em không đủ điều kiện dự thi` : ''}. Ngày 20/07 có kết quả đại học.`, tone: passRate >= 85 ? 'tot' : 'xau' }],
   };
 }
 
@@ -133,7 +157,6 @@ export function admissionReminder(state: SchoolState): string {
   return missing > 0 ? `Cần xây thêm ${missing} phòng học trước 05/08 để mở tuyển sinh khối 10.` : 'Trường chưa tuyển khối 10 năm nay.';
 }
 
-const bonusFor = (state: SchoolState, s: Student): Pick<Alumni, 'bonus'> => { const bonus = bonusOf(state, s); return bonus.points > 0 || bonus.band ? { bonus } : {}; };
 
 const E = GAME_CONFIG.entrance;
 const applicantCache = new Map<string, Student[]>();
@@ -151,10 +174,15 @@ export function admissionApplicants(state: SchoolState): Student[] {
   const count = Math.max(14, Math.round(admissionCapacity(state).seats * (1.2 + basis.wordOfMouth * 0.0085) * crowd * (usesEntranceExam({ level: basis.level }) ? E.crowd : 1) * (1 + (day ? day.count * talk : 0) + (admission.campaigns?.includes('tu_van') ? E.talkCount : 0))));
   // Ngày hội mở cửa kéo thêm em khá; lời truyền miệng tốt thì hiệu quả nhân lên.
   const quality = day ? { ...base, boost: round1(base.boost + day.boost * talk), fame: Math.min(1, base.fame + Math.round(day.boost * talk * 25) / 50) } : base;
-  const key = `${admission.seed}-${quality.boost}-${quality.fame}-${quality.tuition.min}-${count}-${state.place.provinceId}-${state.place.ward}`;
+  const sharp = openStreams(state).filter(isChuyen).length, pull = identityFactor(state, 'han_lam', ID.crowd), afar = Math.round(Math.min(CH.crowdMax, sharp * CH.crowd * (0.5 + basis.reputation / 130)) * pull), own = feederCount(state, admission.year);
+  const key = `${admission.seed}-${afar}-${pull}-${own}-${quality.boost}-${quality.fame}-${quality.tuition.min}-${count}-${state.place.provinceId}-${state.place.ward}`;
   let list = applicantCache.get(key);
   if (!list) {
     list = generateStudentApplicants(admission.seed, { year: admission.year, quality, place: state.place, count });
+    // Trường Chuyên mở lớp thì học sinh giỏi ở huyện xa, tỉnh bạn cũng khăn gói tới thi.
+    if (afar > 0) list = [...list, ...generateStudentApplicants(admission.seed + 777, { year: admission.year, quality: { ...quality, boost: round1(quality.boost + CH.afarBoost + (pull > 1 ? ID.crowdBoost : 0)) }, place: state.place, count: afar, from: count, afar: true })];
+    // Học trò Lớp 9 của trường nộp hồ sơ chuyển tiếp.
+    if (own > 0) list = [...asFeeders(state, generateStudentApplicants(admission.seed + 555, { year: admission.year, quality: { ...quality, boost: round1(quality.boost + GAME_CONFIG.summit.juniors.feeder.boost) }, place: state.place, count: own, from: count + afar })), ...list];
     applicantCache.clear();
     applicantCache.set(key, list);
   }
@@ -214,23 +242,33 @@ export function runCampaign(state: SchoolState, id: CampaignId): ActionResult {
 /** Trường bạn mà một em đủ điểm sẽ chọn thay vì trường mình; `null` = em chọn trường mình. */
 export function chosenRival(state: SchoolState, rivals: readonly Rival[], student: Student, total: number): string | null {
   // Trường có lớp mũi nhọn hợp sức thì giữ chân được em giỏi môn ấy, dù trường bạn tiếng tăm hơn.
-  const done = state.admission?.campaigns ?? [], sharp = openStreams(state).some((id) => streamPaper(student, id) >= GAME_CONFIG.elite.holdFrom);
-  const fame = pullOf(state) + done.reduce((sum, id) => sum + E.pull[id], 0) + (sharp ? GAME_CONFIG.elite.pull : 0);
+  const done = state.admission?.campaigns ?? [], open0 = openStreams(state), sharp = open0.some((id) => streamPaper(student, id) >= GAME_CONFIG.elite.holdFrom), special = open0.some((id) => isChuyen(id) && streamPaper(student, id) >= CH.holdFrom);
+  const fame = pullOf(state) + done.reduce((sum, id) => sum + E.pull[id], 0) + (special ? CH.pull : sharp ? GAME_CONFIG.elite.pull : 0);
   const open = rivals.filter((r) => total >= r.cutoff && r.reputation > fame), best = [...open].sort((a, b) => b.reputation - a.reputation)[0];
   if (!best) return null;
   // Càng nhiều trường tốt để chọn thì càng dễ đổi ý.
   const chance = Math.min(0.8, clamp((best.reputation - fame) / E.stealSpan, 0, E.stealMax[scaleOf(state.place.provinceId).group - 1] ?? 0.6) * (0.75 + 0.05 * Math.min(open.length, 9))) * (done.includes('hoc_bong') && total >= E.scholarFrom ? E.scholarKeep : 1);
-  return hashId(student.id + best.name, state.admission?.seed ?? 0) < chance ? best.name : null;
+  return hashId(student.id + best.name, state.admission?.seed ?? 0) < chance * (student.feeder ? GAME_CONFIG.summit.juniors.feeder.stay : 1) ? best.name : null;
 }
-export interface EntranceResult { student: Student; scores: EntranceScores; passed: boolean; /** Đủ điểm nhưng nhập học trường bạn. */ rival: string | null }
+/** Số chỗ khối 10 mở ở trường chính; phần còn lại học ở Phân hiệu. */
+export function mainSeats(state: SchoolState): number {
+  const { maxClassesPerGrade, maxStudentsPerClass } = getSchoolLevel(state.level).caps, staying = continuingClasses(state).filter((c) => !branchClasses(state).includes(c)).length;
+  return clamp(classrooms(state).length - staying, 0, maxClassesPerGrade) * maxStudentsPerClass;
+}
+export interface EntranceResult { student: Student; scores: EntranceScores; /** Điểm xét cao nhất: tổng ba môn, hoặc điểm vào Lớp Chuyên quy về thang 30. */ key: number; passed: boolean; /** Đủ điểm nhưng nhập học trường bạn. */ rival: string | null }
 /** Bảng kết quả: em được tuyển thẳng đứng trước, rồi tới điểm thi từ cao xuống; chỉ lấy đủ chỉ tiêu trong số em đạt điểm sàn. */
 export function entranceResults(state: SchoolState): { list: EntranceResult[]; accepted: Student[]; above: number; direct: number } {
   const cutoff = state.admission?.cutoff ?? 0, seats = Math.min(state.admission?.quota ?? 999, admissionCapacity(state).seats), year = state.admission?.year ?? 0, rivals = [...rivalsOf(state, year), ...magnetsOf(state, year)];
-  const straight = (r: { scores: EntranceScores }) => r.scores.claims.direct !== null, enough = (r: { scores: EntranceScores }) => straight(r) || r.scores.total >= cutoff;
-  const ranked = admissionApplicants(state).map((student) => ({ student, scores: entranceScores(student, state.place.provinceId) })).sort((a, b) => Number(straight(b)) - Number(straight(a)) || b.scores.total - a.scores.total || (a.student.code < b.student.code ? -1 : 1));
+  const streams = openStreams(state);
+  type Row = { scores: EntranceScores; key: number };
+  const straight = (r: Row) => r.scores.claims.direct !== null, enough = (r: Row) => straight(r) || r.key >= cutoff;
+  const ranked = admissionApplicants(state).map((student) => { const scores = entranceScores(student, state.place.provinceId); return { student, scores, key: Math.max(scores.total, chuyenScore(student, scores.total, streams)) }; }).sort((a, b) => Number(straight(b)) - Number(straight(a)) || b.key - a.key || (a.student.code < b.student.code ? -1 : 1));
   let taken = 0;
+  const home = mainSeats(state), shy = branchOf(state)?.aim === 'giam_tai' ? Math.max(0, 100 - (branchOf(state)?.balance ?? 100)) * GAME_CONFIG.summit.branch.refuse : 0;
   const list = ranked.map((r) => {
-    const rival = enough(r) && taken < seats ? chosenRival(state, rivals, r.student, r.scores.total) : null;
+    // Chỉ còn chỗ ở Phân hiệu: cơ sở càng bị bỏ bê càng nhiều em ngại, điểm chuẩn riêng tụt theo.
+    const wary = shy > 0 && taken >= home && hashId(r.student.id, 603) < shy;
+    const rival = enough(r) && taken < seats ? chosenRival(state, rivals, r.student, r.scores.total) ?? (wary ? 'trường khác, ngại học Phân hiệu' : null) : null;
     const passed = enough(r) && rival === null && taken < seats;
     if (passed) taken++;
     return { ...r, rival, passed };
@@ -286,7 +324,9 @@ export function acceptEntrance(state: SchoolState): ActionResult {
   const scholar: Student = campaigns?.includes('hoc_bong') ? { ...first, topEntry: true, monthlyTuition: 0, notes: addNote(first, state.date, 'Thủ khoa đầu vào, nhận học bổng toàn phần.', 'tot') } : { ...first, topEntry: true };
   const placed = Object.fromEntries([...streamPlaces(state, list)].map(([id, p]) => [id, p.stream]));
   const next: SchoolState = { ...state, admission: state.admission && { ...state.admission, placed }, lastCutoff: { year, value: cutoff ?? 0, outOf: ENTRY_TOTAL }, ...(proud ? { reputation: withReputation(state, reputationChange(E.prestige)) } : {}) };
-  const done = finishAdmission(next, [scholar, ...others]);
+  const scores = list.filter((r) => r.passed && !r.scores.claims.direct).map((r) => r.key), home = mainSeats(state), branch = state.summit.branch;
+  const split = branch?.aim === 'giam_tai' && scores.length > home && home > 0 ? { ...next, summit: { ...next.summit, branch: { ...branch, cutoff: { year, main: scores[home - 1] ?? 0, own: scores[scores.length - 1] ?? 0 } } } } : next;
+  const done = finishAdmission(split, [scholar, ...others]);
   return proud ? { ...done, message: `${done.message} Điểm sàn thuộc nhóm cao nhất vùng, Uy tín tăng.` } : done;
 }
 
@@ -317,20 +357,31 @@ function streamClasses(state: SchoolState, accepted: readonly Student[], rooms: 
 }
 
 /** 01/09: 10 → 11 → 12, mở sổ điểm mới, rồi đón khóa mới vào phòng trống. */
-export function startNewYear(state: SchoolState, rng: Rng): { state: SchoolState; feed: FeedItem[] } {
+const tutored = (s: Student): boolean => { const last = s.records.at(-1); return last !== undefined && (last.verdict === undefined ? last.rank === 'yeu' : last.summer?.passed === true && last.summer.help !== 'tu_on'); };
+/** Lớp không còn em nào thì thầy cô thôi chủ nhiệm và thôi phụ trách. */
+const releaseEmpty = (state: SchoolState): SchoolState => {
+  const used = new Set(state.students.map((s) => s.classId)), there = (c: ClassId | null): ClassId | null => (c && used.has(c) ? c : null);
+  return { ...state, teachers: state.teachers.map((t) => ({ ...t, homeroomClass: there(t.homeroomClass), assignedClasses: t.assignedClasses.filter((c) => used.has(c)), suspended: t.suspended && { ...t.suspended, homeroom: there(t.suspended.homeroom), classes: t.suspended.classes.filter((c) => used.has(c)) } })) };
+};
+/** Lớp không còn em nào thì trả phòng. */
+const emptyRooms = (state: SchoolState): SchoolState => { const used = new Set(state.students.map((s) => s.classId)); return state.rooms.some((r) => r.classId && !used.has(r.classId)) ? { ...state, rooms: state.rooms.map((r) => (r.classId && !used.has(r.classId) ? { ...r, classId: null } : r)), teachers: state.teachers.map((t) => (t.homeroomClass && !used.has(t.homeroomClass) ? { ...t, homeroomClass: null } : t)) } : state; };
+export function startNewYear(before: SchoolState, rng: Rng): { state: SchoolState; feed: FeedItem[] } {
+  // Dọn lớp đã trống trước khi lên khối, kẻo lớp 12 cũ trùng tên với lớp 11 vừa lên.
+  const state = releaseEmpty(emptyRooms(before));
   const up = (classId: ClassId): ClassId => (gradeOf(classId) >= 12 ? classId : (`${gradeOf(classId) + 1}${classId.slice(2)}` as ClassId));
   const splitBest = state.classSplit === 'lop_chon' && state.level >= GAME_CONFIG.combos.minLevel;
   const rename = <T>(record: Partial<Record<ClassId, T>>): Partial<Record<ClassId, T>> => Object.fromEntries(Object.entries(record).map(([c, v]) => [up(c as ClassId), v]));
-  const feed: FeedItem[] = [];
+  const feed: FeedItem[] = [], held = pickRepeaters(state);
   let next: SchoolState = {
     ...state,
-    students: state.students.map((s): Student => ({
+    life: { ...state.life, retake: null, staying: [] },
+    students: state.students.map((s): Student => (held.has(s.id) ? { ...s, classId: null } : {
       ...s, classId: s.classId && up(s.classId), books: emptyBooks(), absences: 0,
-      // Kiến thức lớp trên khó hơn; em Yếu đã phụ đạo hè nên hụt ít hơn.
-      mastery: s.mastery.map((m) => Math.max(1.5, m - GAME_CONFIG.learning.newGradeDrop * (s.records[s.records.length - 1]?.rank === 'yeu' ? 0.4 : 1))),
+      // Kiến thức lớp trên khó hơn; em có thầy cô kèm trong hè nên hụt ít hơn.
+      mastery: s.mastery.map((m) => Math.max(1.5, m - GAME_CONFIG.learning.newGradeDrop * (tutored(s) ? 0.4 : 1))),
       notes: s.classId ? addNote(s, state.date, `Lên lớp ${up(s.classId)}.`, 'tot') : s.notes,
     })),
-    teachers: state.teachers.map((t) => ({ ...t, homeroomClass: t.homeroomClass && up(t.homeroomClass), assignedClasses: t.assignedClasses.map(up) })),
+    teachers: state.teachers.map((t) => ({ ...t, homeroomClass: t.homeroomClass && up(t.homeroomClass), assignedClasses: t.assignedClasses.map(up), suspended: t.suspended && { ...t.suspended, homeroom: t.suspended.homeroom && up(t.suspended.homeroom), classes: t.suspended.classes.map(up) } })),
     rooms: state.rooms.map((r) => ({ ...r, classId: r.classId && up(r.classId) })),
     seating: rename(state.seating), officers: rename(state.officers), combos: rename(state.combos), streams: rename(state.streams),
     emulation: { points: {}, flagClass: state.emulation.flagClass && up(state.emulation.flagClass), lastSummary: null },
@@ -338,28 +389,41 @@ export function startNewYear(state: SchoolState, rng: Rng): { state: SchoolState
     classBooks: {}, labour: { turns: {}, next: null, sessions: 0 },
     wordOfMouth: state.wordOfMouth * (1 - GAME_CONFIG.wordOfMouth.yearlyFade),
   };
-  if (state.students.length > 0) feed.push({ icon: 'lop', text: `Năm học mới! ${state.students.length} học sinh cũ lên lớp.`, tone: 'tot' });
+  if (state.students.length > held.size) feed.push({ icon: 'lop', text: `Năm học mới! ${state.students.length - held.size} học sinh cũ lên lớp.`, tone: 'tot' });
 
   const accepted = state.admission?.status === 'done' ? state.admission.accepted : [];
   const { maxClassesPerGrade, maxStudentsPerClass } = getSchoolLevel(state.level).caps;
-  const free = classrooms(next).filter((r) => r.classId === null).slice(0, maxClassesPerGrade);
-  if (accepted.length > 0 && free.length > 0) {
-    const { streams, sharp, rest } = streamClasses(state, accepted, free.length, maxStudentsPerClass);
-    const plain = Math.min(free.length - streams.length, Math.ceil(rest.length / maxStudentsPerClass)), count = streams.length + plain;
-    const ranked = [...rest].sort((a, b) => b.entryAverage - a.entryAverage), size = Math.ceil(ranked.length / Math.max(1, plain));
-    const groups = [...sharp, ...(splitBest ? Array.from({ length: plain }, (_, i) => ranked.slice(i * size, (i + 1) * size)) : splitClasses(rest, plain))];
+  // Phòng trống ở trường chính trước, rồi tới Phân hiệu; cơ sở chuyên sâu thì nhận các lớp mũi nhọn trước.
+  const free = classrooms(next).filter((r) => r.classId === null).slice(0, maxClassesPerGrade), there = Math.max(0, branchHalls(state) - branchClasses(state).filter((c) => !c.startsWith('12')).length), total = Math.min(maxClassesPerGrade, free.length + there);
+  let away: ClassId[] = [];
+  if (accepted.length > 0 && total > 0) {
+    const { streams, sharp, rest } = streamClasses(state, accepted, total, maxStudentsPerClass);
+    const plain = Math.min(total - streams.length, Math.ceil(rest.length / maxStudentsPerClass)), count = streams.length + plain;
+    const ranked = [...rest].sort((a, b) => b.entryAverage - a.entryAverage), size = Math.ceil(ranked.length / Math.max(1, plain)), over = state.summit.branch?.aim === 'mui_nhon' ? 0 : Math.max(0, count - free.length);
+    const groups = [...sharp, ...(splitBest ? Array.from({ length: plain }, (_, i) => ranked.slice(i * size, (i + 1) * size)) : over > 0 && over < plain ? [...splitClasses(ranked.slice(0, (plain - over) * size), plain - over), ...splitClasses(ranked.slice((plain - over) * size), over)] : splitClasses(rest, plain))];
     const fresh = groups.map((_, i): ClassId => `10A${i + 1}`);
+    away = state.summit.branch?.aim === 'mui_nhon' ? fresh.slice(0, Math.max(Math.min(there, streams.length), count - free.length)) : fresh.slice(Math.min(free.length, count));
+    const home = fresh.filter((c) => !away.includes(c));
     const opened = <T,>(value: (id: StreamId) => T) => Object.fromEntries(streams.map((id, i) => [`10A${i + 1}`, value(id)])) as Partial<Record<ClassId, T>>;
     next = {
       ...next, streams: { ...next.streams, ...opened((id) => id) }, combos: { ...next.combos, ...opened((id) => getStream(id).combo) },
       students: [...next.students, ...groups.flatMap((group, i) => enrollStudents(group.slice(0, maxStudentsPerClass), fresh[i] as ClassId, state.date, rng))],
-      rooms: next.rooms.map((r) => { const at = free.findIndex((f) => f.id === r.id); return at >= 0 && at < count ? { ...r, classId: fresh[at] as ClassId } : r; }),
-      teachers: next.teachers.map((t) => ({ ...t, assignedClasses: [...new Set([...t.assignedClasses, ...fresh])] })),
+      rooms: next.rooms.map((r) => { const at = free.findIndex((f) => f.id === r.id); return at >= 0 && at < home.length ? { ...r, classId: home[at] as ClassId } : r; }),
+      teachers: next.teachers.map((t) => (t.suspended ? t : { ...t, assignedClasses: [...new Set([...t.assignedClasses, ...fresh])] })),
     };
-    if (streams.length > 0) feed.push({ icon: 'lop', text: `Mở lớp chọn mũi nhọn: ${streams.map((id, i) => `10A${i + 1} ${getStream(id).name}`).join(', ')}.`, tone: 'tot' });
+    if (streams.length > 0) {
+      const list = (want: boolean) => streams.flatMap((id, i) => (isChuyen(id) === want ? [`10A${i + 1} ${getStream(id).name}`] : [])).join(', '), far = groups.slice(0, streams.length).flatMap((g, i) => (isChuyen(streams[i]) ? g : [])).filter((s) => s.lodging?.kind === 'o_tro').length;
+      if (list(true)) feed.push({ icon: 'lop', text: `Mở Lớp Chuyên: ${list(true)}.${far > 0 ? ` Có ${far} em từ huyện xa, tỉnh bạn, đang ở trọ hoặc chờ xét Ký túc xá.` : ''}`, tone: 'tot' });
+      if (list(false)) feed.push({ icon: 'lop', text: `Mở lớp chọn mũi nhọn: ${list(false)}.`, tone: 'tot' });
+    }
+    if (away.length > 0) feed.push({ icon: 'lop', text: `${away.map((c) => `Lớp ${c}`).join(', ')} học ở Phân hiệu.`, tone: 'trung_tinh' });
     feed.push({ icon: 'nguoi', text: count === 1 ? `Chào đón ${accepted.length} học sinh lớp 10A1!` : `Chào đón ${accepted.length} học sinh vào ${count} lớp 10!`, tone: 'tot' });
   } else feed.push({ icon: 'nguoi', text: admissionReminder(state), tone: 'xau' });
+  const back = placeRepeaters(next, held);
+  next = releaseEmpty(emptyRooms(back.state));
+  feed.push(...back.feed);
   next = defaultCombos(ensureSeating(ensureHomerooms({ ...next, admission: null })));
-  return { state: ensureWishes({ ...next, timetables: freshTimetables(next, state.seed ^ (Number(state.date.slice(0, 4)) * 7919)), weekCells: {} }), feed };
+  next = { ...next, timetables: freshTimetables(next, state.seed ^ (Number(state.date.slice(0, 4)) * 7919)), weekCells: {} };
+  return { state: ensureWishes(branchNewYear(next, state, away)), feed };
 }
 

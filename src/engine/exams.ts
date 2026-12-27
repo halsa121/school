@@ -41,7 +41,7 @@ export function examRooms(state: ExamState): ExamRoom[] {
   const classes = [...groupByClass(state.students)].sort((a, b) => compareClass(a[0], b[0])), home = new Map(state.rooms.flatMap((r) => (r.classId ? [[r.classId, r] as const] : []))), seats = seatMap(state.seating);
   const out: ExamRoom[] = [];
   for (const grade of [10, 11, 12] as const) {
-    const mine = classes.filter(([id]) => gradeOf(id) === grade), rooms = mine.flatMap(([id]) => home.get(id) ?? []);
+    const mine = classes.filter(([id]) => gradeOf(id) === grade && home.has(id)), rooms = mine.flatMap(([id]) => home.get(id) ?? []);
     if (rooms.length === 0) continue;
     const mode = rooms.length < 2 ? 'theo_lop' : modeOf(state, grade), lists = mine.map(([, mates]) => [...mates].sort(byName));
     const all = mode === 'theo_ten' ? lists.flat().sort(byName) : mode === 'xen_lop' ? Array.from({ length: Math.max(...lists.map((l) => l.length)) }, (_, i) => lists.flatMap((l) => l[i] ?? [])).flat() : lists.flat();

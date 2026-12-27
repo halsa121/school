@@ -1,9 +1,9 @@
-import { BONUS_MAX, NATION_FAIR, PRIZE_POINTS, bandText, certMark } from '../data/elite';
+import { BONUS_MAX, NATION_FAIR, WORLD_FAIR, PRIZE_POINTS, bandText, certMark } from '../data/elite';
 import { getSubject, scoredIndex } from '../data/subjects';
 import { UNIVERSITIES, getMajor } from '../data/universities';
 import type { AdmissionBonus, LearnField, ScoredSubjectId, SchoolState, Student, Wish } from '../types';
 import { societiesOfStudent } from './societyCore';
-import { prizesOf } from './teamCore';
+import { prizeOf, prizesOf } from './teamCore';
 import { getSociety } from '../data/societies';
 
 export const BLOCKS: Record<LearnField, readonly ScoredSubjectId[]> = { tu_nhien: ['toan', 'ly', 'hoa'], xa_hoi: ['van', 'su', 'dia'], sang_tao: ['toan', 'anh', 'tin'], toan_dien: ['toan', 'van', 'anh'], the_chat: ['toan', 'van', 'anh'] };
@@ -15,7 +15,12 @@ export const BLOCKS: Record<LearnField, readonly ScoredSubjectId[]> = { tu_nhien
 export interface DirectRight { reason: string; fields: readonly LearnField[] }
 const fieldsOf = (subject: ScoredSubjectId): LearnField[] => (Object.keys(BLOCKS) as LearnField[]).filter((f) => f !== 'the_chat' && (BLOCKS[f].includes(subject) || getSubject(subject).field === f));
 /** Giải Ba Quốc gia trở lên (kể cả thi vượt cấp năm lớp 11), hoặc giải Khoa học Kỹ thuật cấp Quốc gia. */
-export function directRight(s: Student): DirectRight | null {
+export function directRight(s: Pick<Student, 'awards'>): DirectRight | null {
+  // Huy chương Olympic và giải Khoa học Kỹ thuật Quốc tế giữ chắc suất nhất.
+  const world = prizesOf(s).find((p) => (p.contest === 'olympic' || p.contest === 'olympic_kv') && p.subject), medal = world && s.awards.find((a) => a.title.includes('Olympic') && prizeOf(a)?.subject === world.subject);
+  if (world?.subject && medal) return { reason: medal.title, fields: fieldsOf(world.subject) };
+  const lab = s.awards.find((a) => a.title.startsWith('Giải ') && a.title.endsWith(WORLD_FAIR));
+  if (lab) return { reason: lab.title, fields: ['tu_nhien', 'sang_tao'] };
   const best = prizesOf(s).filter((p) => p.contest === 'quoc_gia' && p.place <= 2 && p.subject).sort((a, b) => a.place - b.place)[0];
   if (best?.subject) return { reason: `Giải ${['Nhất', 'Nhì', 'Ba'][best.place]} môn ${getSubject(best.subject).name}, Học sinh Giỏi Quốc gia`, fields: fieldsOf(best.subject) };
   const fair = s.awards.find((a) => a.title.startsWith('Giải ') && a.title.endsWith(NATION_FAIR));

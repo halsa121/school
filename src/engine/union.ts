@@ -10,12 +10,14 @@ import { conductOf, mean, standingOf } from './grades';
 import { hashId } from './hash';
 import { stuckAtGate, gateLoad } from './gates';
 import { bestRoom, isAbsent } from './learning';
+import { checkDress, settleDress } from './dressPatrol';
 import { litter } from './policies';
 import { postPower } from './posts';
 import { didDeed, societyPower } from './societyCore';
 import { newRng } from './rng';
 import { compareClass } from './scheduler';
 import { calendarOf, dayKindFor, nationalExamOn, papersOn, weekdayIndex } from './timetable';
+import { rippleOf } from './ripples';
 import { service } from './workers';
 
 const U = GAME_CONFIG.union;
@@ -35,20 +37,21 @@ export function patrolTeam(state: Pick<SchoolState, 'students' | 'date'>): Stude
 /** Sáng nào cũng chấm ở cổng: đi muộn, đồng phục, và lớp đã quét sạch chưa. */
 export function morningPatrol(state: SchoolState): Out {
   const patrol = { ...state.emulation.patrol }, dirt = (1 - service(state, 'lao_cong')) * 0.3 * litter(state), power = postPower(state, 'doan');
-  const strict = state.policies.toc === 'nghiem' || state.policies.dong_phuc === 'nghiem' ? 1.5 : 1, { jam } = gateLoad(state);
+  const strict = state.policies.toc === 'nghiem' ? 1.5 : 1, { jam } = gateLoad(state);
+  const pardon = rippleOf(state, 'mien_muon') > 0, dress = checkDress(state);
   for (const [id, mates] of groupByClass(state.students)) {
     const calm = officerPower(state, id, 'lop_truong', mates);
-    let faults = 0;
+    let faults = dress.points[id] ?? 0;
     for (const s of mates) {
       if (isAbsent(state, s)) continue;
-      if (slipOf(state, s) === 'di_muon' && hashId(s.id + state.date, 23) > calm * 0.5) faults += 2;
-      else if (stuckAtGate(state, jam, s)) faults++;
+      if (!pardon && slipOf(state, s) === 'di_muon' && hashId(s.id + state.date, 23) > calm * 0.5) faults += 2;
+      else if (!pardon && stuckAtGate(state, jam, s)) faults++;
       if (hashId(s.id + state.date, 82) < U.untidy * strict * clamp((78 - s.conduct) / 14, 0.1, 3)) faults++;
     }
     if (hashId(id + state.date, 83) < dirt) faults++;
     patrol[id] = Math.round(((patrol[id] ?? 0) + (faults === 0 ? 1 + power * 0.5 : -Math.min(4, faults))) * 10) / 10;
   }
-  return { state: { ...state, emulation: { ...state.emulation, patrol } }, feed: [] };
+  return { state: settleDress({ ...state, emulation: { ...state.emulation, patrol } }, dress), feed: [] };
 }
 
 // ---------------------------------------------------------------------------

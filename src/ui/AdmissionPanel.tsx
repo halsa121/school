@@ -3,8 +3,8 @@ import { GAME_CONFIG } from '../config/gameConfig';
 import { OPEN_DAY_SCALES } from '../data/classLife';
 import { ENTRY_TOTAL } from '../data/entry';
 import { CAMPAIGNS, acceptEntrance, admissionApplicants, campaignProblem, runCampaign, admissionReminder, entranceResults, holdEntranceExam, holdOpenDay, lowerCutoff, streamPlaces, openDayProblem, skipAdmission, submitAdmission, usesEntranceExam } from '../engine/academicYear';
-import { ELITE_LEVEL, STREAMS, getStream } from '../data/elite';
-import { openStreams, streamPaper, toggleStream } from '../engine/elite';
+import { CHUYEN, CHUYEN_LEVEL, ELITE_LEVEL, SHARP, getStream, isChuyen, type StreamDef } from '../data/elite';
+import { chuyenLack, chuyenLimit, openStreams, streamPaper, toggleStream } from '../engine/elite';
 import { prizeScale } from '../engine/entry';
 import { formatMark, mean } from '../engine/grades';
 import { KIND_NAME } from '../engine/localSchools';
@@ -42,6 +42,15 @@ function FileReview({ school }: { school: SchoolState }) {
 
 const cutoffText = (n: number) => n.toFixed(2).replace('.', ',');
 const plus = (n: number) => (n > 0 ? `+${String(n).replace('.', ',')}` : '');
+function StreamPick({ school, title, list, classes }: { school: SchoolState; title: string; list: readonly StreamDef[]; classes: number }) {
+  const chosen = school.admission?.streams ?? [], full = chosen.length >= classes, most = chosen.filter(isChuyen).length >= chuyenLimit(school.level);
+  return (
+    <div className="stream-pick" role="group" aria-label={title}><b>{title}</b>
+      {list.map((d) => { const on = chosen.includes(d.id), lack = !on && d.chuyen ? chuyenLack(school, d.id, chosen) : null; return <button key={d.id} type="button" className="btn btn-small" aria-pressed={on} title={lack ?? undefined} disabled={!on && (full || (d.chuyen === true && most) || lack !== null)} onClick={() => game.run((s) => toggleStream(s, d.id))}>{d.name}</button>; })}
+    </div>
+  );
+}
+
 /** Từ Cấp 6: công bố điểm sàn, tổ chức thi, rồi chốt danh sách trúng tuyển. */
 function EntranceExam({ school }: { school: SchoolState }) {
   const { seats, classes } = admissionCapacity(school), applicants = admissionApplicants(school);
@@ -60,9 +69,10 @@ function EntranceExam({ school }: { school: SchoolState }) {
         {CAMPAIGNS.map((c) => <button key={c.id} type="button" className="btn btn-small" disabled={campaignProblem(school, c.id) !== null} onClick={() => game.run((s) => runCampaign(s, c.id))}>{c.name}<small>{school.admission?.campaigns?.includes(c.id) ? 'Đã làm' : formatVND(GAME_CONFIG.entrance.cost[c.id])}</small></button>)}
       </div>
       {school.level >= ELITE_LEVEL && (
-        <div className="stream-pick" role="group" aria-label="Lớp chọn Mũi nhọn"><b>Lớp chọn Mũi nhọn</b>
-          {STREAMS.map((d) => { const on = school.admission?.streams?.includes(d.id) ?? false; return <button key={d.id} type="button" className="btn btn-small" aria-pressed={on} disabled={!on && (school.admission?.streams?.length ?? 0) >= classes} onClick={() => game.run((s) => toggleStream(s, d.id))}>{d.name}</button>; })}
-        </div>
+        <>
+          {school.level >= CHUYEN_LEVEL && <StreamPick school={school} title={`Lớp Chuyên: ${(school.admission?.streams ?? []).filter(isChuyen).length}/${chuyenLimit(school.level)}`} list={CHUYEN} classes={classes} />}
+          <StreamPick school={school} title="Lớp chọn Mũi nhọn" list={SHARP} classes={classes} />
+        </>
       )}
       <div className="button-row"><button type="button" className="btn btn-primary" onClick={() => game.run((s) => holdEntranceExam(s, draft, quota))}>Công bố điểm sàn và tổ chức thi</button></div>
     </div>
@@ -83,10 +93,10 @@ function ExamResults({ school, cutoff, seats }: { school: SchoolState; cutoff: n
       </div>
       <div className="table-scroll exam-table">
         <table>
-          <thead><tr><th>Hạng</th><th>Thí sinh</th><th>Toán</th><th>Ngữ văn</th><th>Ngoại ngữ</th><th>Ưu tiên</th><th>Khuyến khích</th><th>Điểm thi</th>{streams.length > 0 && <th>Bài mũi nhọn</th>}<th>Kết quả</th></tr></thead>
+          <thead><tr><th>Hạng</th><th>Thí sinh</th><th>Toán</th><th>Ngữ văn</th><th>Ngoại ngữ</th><th>Ưu tiên</th><th>Khuyến khích</th><th>Điểm thi</th>{streams.length > 0 && <th>{streams.some(isChuyen) ? 'Bài Chuyên' : 'Bài mũi nhọn'}</th>}<th>Kết quả</th></tr></thead>
           <tbody>
             {list.slice(0, 400).map(({ student, scores, passed, rival }, i) => {
-              const { direct: straight, priority, prize } = scores.claims, why = straight ? [straight.label] : [priority?.label, prize?.label].filter(Boolean), mark = (n: number) => <td className="num">{straight ? '' : cutoffText(n)}</td>;
+              const { direct: straight, priority, prize } = scores.claims, why = straight ? [straight.label] : [priority?.label, prize?.label, student.feeder && 'Học sinh THCS của trường'].filter(Boolean), mark = (n: number) => <td className="num">{straight ? '' : cutoffText(n)}</td>;
               return (
                 <tr key={student.id} className={passed ? 'is-pass' : ''}>
                   <td className="num">{i + 1}</td>

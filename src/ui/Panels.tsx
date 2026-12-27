@@ -203,7 +203,7 @@ export function FinancePanel({ school }: { school: SchoolState }) {
 // Góc tâm sự, lịch, cựu học sinh, cài đặt
 // ---------------------------------------------------------------------------
 
-const LOG_KIND = { chinh: 'Sự kiện', ben_le: 'Chuyện bên lề', hoi_sau: 'Hồi sau' } as const;
+const LOG_KIND = { chinh: 'Sự kiện', ben_le: 'Chuyện bên lề', hoi_sau: 'Hồi sau', nhanh: 'Trong ngày' } as const;
 function EventLog({ school }: { school: SchoolState }) {
   if (school.eventLog.length === 0) return <p className="panel-intro">Nhật ký còn trống.</p>;
   return (
@@ -212,7 +212,7 @@ function EventLog({ school }: { school: SchoolState }) {
         <li key={`${e.date}-${e.eventId}-${i}`} className={`log-${e.kind}`}>
           <p className="muted"><span className="num">{formatDate(e.date)}</span> {LOG_KIND[e.kind]}</p>
           <p><b>{e.title}</b></p>
-          <p>Đã chọn: {e.choice}. <span className="muted">{e.outcome}</span></p>
+          <p>{e.choice && <>Đã chọn: {e.choice}. </>}<span className="muted">{e.outcome}</span></p>
         </li>
       ))}
     </ol>

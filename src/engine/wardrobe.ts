@@ -4,6 +4,7 @@ import type { Costume } from '../art/outfits';
 import { WINTER_OUTFITS, type Accessory, type WinterOutfit } from '../data/looks';
 import type { Appearance, ClassId, Person, SchoolState, Student, UniformConfig } from '../types';
 import { bellsOf } from './bells';
+import { isFreeDay, lastSchoolDay, wintry } from './dressRules';
 import { isFormalDay } from './festive';
 import { hashId } from './hash';
 import { dayKindFor, hasSportOn } from './timetable';
@@ -19,8 +20,6 @@ export function isUnionDay(date: string): boolean {
 }
 
 export type DressCode = 'chao_co' | 'ao_doan' | 'ao_lop' | 'chinh_khoa';
-export const DRESS_RULE = 'Ngày thường mặc đồng phục chính khóa, ngày có tiết Thể dục mặc đồ thể dục, Thứ 6 áo lớp, Thứ 6 đầu tháng và tuần 26/3 áo xanh thanh niên.';
-export const WINTER_RULE = 'Dưới 20°C cả trường tự chuyển sang đồng phục mùa đông, dưới 15°C khoác thêm áo ngoài nếu nội quy cho phép.';
 export function dressCode(date: string): DressCode {
   const day = weekday(date);
   if (day === 1 || date.endsWith('-09-05')) return 'chao_co';
@@ -28,15 +27,22 @@ export function dressCode(date: string): DressCode {
   return day === 5 || day === 6 ? 'ao_lop' : 'chinh_khoa';
 }
 
+/** Quy định của trường áp lên lịch mặc chung: ngày cuối tuần học mặc tự do, hoặc đồng phục cả tuần. */
+export function dressToday(state: WearState): DressCode | 'tu_do' {
+  const code = dressCode(state.date);
+  if (code !== 'ao_lop') return code === 'ao_doan' || code === 'chao_co' || !isFreeDay(state) ? code : 'tu_do';
+  return state.policies.tu_do === 'tat' ? 'chinh_khoa' : lastSchoolDay(state) ? 'tu_do' : 'ao_lop';
+}
 type WearState = Pick<SchoolState, 'seed' | 'place' | 'date' | 'uniforms' | 'timetables' | 'saturdayMorningClasses' | 'policies'>;
 /** Câu mô tả hôm nay cả trường mặc gì. */
 export function dressLabel(state: WearState): string {
-  if (isCold(weatherToday(state))) return 'đồng phục mùa đông vì trời dưới 20°C';
-  switch (dressCode(state.date)) {
+  if (wintry(state)) return state.policies.mua_dong === 'lich_thang' ? 'đồng phục mùa đông theo lịch tháng' : 'đồng phục mùa đông vì trời dưới 20°C';
+  switch (dressToday(state)) {
     case 'chao_co': return state.uniforms.main.aoDaiMonday ? `nữ áo dài ${UNIFORM_COLORS[state.uniforms.main.aoDai].label.toLowerCase()}, nam đồng phục chính khóa để chào cờ` : 'đồng phục chính khóa để chào cờ';
     case 'ao_doan': return 'áo xanh thanh niên';
     case 'ao_lop': return 'áo lớp';
-    case 'chinh_khoa': return 'đồng phục chính khóa; lớp có tiết Thể dục mặc đồ thể dục';
+    case 'tu_do': return 'áo lớp hoặc đồ lịch sự tự chọn';
+    case 'chinh_khoa': return state.policies.the_duc === 'ca_buoi' ? 'đồng phục chính khóa; lớp có tiết Thể dục mặc đồ thể dục' : 'đồng phục chính khóa; tới tiết Thể dục mới thay đồ';
   }
 }
 
@@ -108,7 +114,7 @@ export function wardrobeOf(state: WearState): Wardrobe {
   const p = last?.state;
   if (last && p && p.date === state.date && p.uniforms === state.uniforms && p.timetables === state.timetables && p.place === state.place && p.policies === state.policies && p.seed === state.seed) return last.wardrobe;
   const { date, uniforms } = state;
-  const { temp } = weatherToday(state), cold = isCold(weatherToday(state)), code = dressCode(date), kind = dayKindFor(state, date);
+  const { temp } = weatherToday(state), cold = isCold(weatherToday(state)), winter = wintry(state), code = dressToday(state), kind = dayKindFor(state, date);
   const resting = kind === 'off' || kind === 'summer', formal = !resting && isFormalDay(date);
   const sports = new Map<ClassId | null, boolean>();
   const sporty = (s: Student) => { let on = sports.get(s.classId); if (on === undefined) sports.set(s.classId, (on = hasSportOn(state, s.classId, date))); return on; };
@@ -119,12 +125,14 @@ export function wardrobeOf(state: WearState): Wardrobe {
       if (person.kind === 'teacher') return formal ? formalOutfitOf(person) : cold && person.appearance.outfit === 'gv_so_mi' ? 'gv_vest' : person.appearance.outfit;
       if (resting) return cold ? winterOutfitOf(person) : person.appearance.outfit;
       if (cold && wearsCoat(state, person, temp)) return hashId(person.id, 142) < 0.6 ? 'dong_phao' : 'dong_gio';
-      if (cold) return sporty(person) ? 'dp_the_duc_dong' : 'dp_mua_dong';
+      const sport = state.policies.the_duc === 'ca_buoi' && sporty(person);
+      if (winter) return sport ? 'dp_the_duc_dong' : 'dp_mua_dong';
       if (code === 'chao_co' && uniforms.main.aoDaiMonday && person.gender === 'nu' && minute < bellsOf(state).noon) return 'ao_dai_trang';
-      if (sporty(person)) return 'dp_the_duc';
+      if (sport) return 'dp_the_duc';
+      if (code === 'tu_do') return hashId(person.id, 143) < 0.55 ? 'ao_lop' : person.appearance.outfit;
       return code === 'ao_doan' ? 'ao_doan' : code === 'ao_lop' ? 'ao_lop' : 'dp_chinh_khoa';
     },
-    activity: (costume) => (costume === 'the_duc' ? (cold ? 'dp_the_duc_dong' : 'dp_the_duc') : costume === 'ao_clb' && cold ? 'dp_the_duc_dong' : costume),
+    activity: (costume) => (costume === 'the_duc' ? (winter ? 'dp_the_duc_dong' : 'dp_the_duc') : costume === 'ao_clb' && winter ? 'dp_the_duc_dong' : costume),
   };
   last = { state, wardrobe };
   return wardrobe;

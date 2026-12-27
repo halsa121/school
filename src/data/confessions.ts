@@ -1,3 +1,8 @@
+import { DAILY_POSTS } from './confessionsDaily';
+import { DRESS_POSTS } from './confessionsDress';
+import { MATERNITY_POSTS } from './confessionsMaternity';
+import { RETAKE_POSTS } from './confessionsRetake';
+import { SUMMIT_POSTS } from './confessionsSummit';
 import type { ConfessionTemplate } from '../types';
 
 /** Mẫu bài đăng; `condition` được kiểm tra với trạng thái thật của trường. */
@@ -118,4 +123,7 @@ export const CONFESSION_TEMPLATES: readonly ConfessionTemplate[] = [
   { id: 'quy_am', condition: { kind: 'fundNegative' }, texts: ['Nghe đồn trường đang tiết kiệm phấn, hôm nay thầy viết chữ nhỏ hẳn.'] },
   { id: 'doi_thuong_1', condition: { kind: 'always' }, texts: ['Gửi bạn ngồi bàn ba cửa sổ lớp {lop}: cây bút bạn làm rơi mình đang giữ, và mình không định trả sớm đâu.', 'Cô lao công {truong} hôm nay chào em trước. Một ngày trọn vẹn.'] },
   { id: 'doi_thuong_2', condition: { kind: 'always' }, texts: ['Có con mèo vàng cứ nằm trước cửa phòng giáo viên, chắc nó cũng muốn làm chủ nhiệm.', 'Ai nhặt được chiếc dép trái cho em xin lại, dép phải đang rất cô đơn.'] },
+  ...SUMMIT_POSTS,
+  ...DAILY_POSTS,
+  ...DRESS_POSTS, ...RETAKE_POSTS, ...MATERNITY_POSTS,
 ];
