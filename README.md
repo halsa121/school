@@ -134,6 +134,20 @@ Mọi việc của giai đoạn này gọi từ `engine/summit.ts` vào đầu n
 
 Thẻ **Cấp 16–20** trong bảng Thử nghiệm dựng nhanh các tình huống trên một bản tạm (`trial.ts`); trong lúc thử, trường thật không bị ghi đè.
 
+## Gói chuyện đời thường, đồng phục, thi lại, thai sản
+
+Việc nặng chỉ chạy ở mốc ngày hoặc tiết nên tốc độ x16 vẫn mượt. Số liệu cân bằng ở `config/gameConfig.ts` (`events.daily`, `policies.dress`, `retake`, `maternity`).
+
+| Phần | Tệp trong `src/engine` | Dữ liệu trong `src/data` |
+| --- | --- | --- |
+| 66 chuyện đời thường, gợn ảnh hưởng nhiều ngày | `dailyLife.ts`, `dailyCast.ts`, `ripples.ts`, `lifeActs.ts` | `dailyEvents.ts`, `dailyQuick.ts` |
+| Quy định mặc đồng phục | `policies.ts` | `confessionsDress.ts` |
+| Xét lên lớp, thi lại hè, ở lại lớp, sa sút | `verdict.ts`, `retake.ts`, `slump.ts` | `retakeEvents.ts` |
+| Nghỉ thai sản, người tạm quyền, nuôi con nhỏ | `maternity.ts`, `maternityCore.ts` | `maternityEvents.ts` |
+| Nâng cấp bản lưu cũ | `lifeState.ts` | |
+
+Lịch thi lại: 27/05 hỏi về em mấp mé điểm, bế giảng xét ba ngưỡng, 01/07 chọn cách kèm, 28/07 có kết quả. Bảng Thử nghiệm, thẻ **Cấp 16–20**, có nút dựng nhanh từng tình huống.
+
 ## Bản 7: Cấp 11 đến 15
 
 | Phần | Tệp |

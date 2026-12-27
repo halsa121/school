@@ -9,6 +9,7 @@ import { givenName, spend, type ActionResult } from './actions';
 import { NIGHT_END, bellsOf } from './bells';
 import { SEATS_PER_CLASS, driveDays } from './classLife';
 import { hashId } from './hash';
+import { nursing } from './maternityCore';
 import { eyeOf, noticeStudy } from './insight';
 import { isAbsent, lessonGain } from './learning';
 import { sessionsOf } from './teamTable';
@@ -74,11 +75,11 @@ export function enroll(state: SchoolState): SchoolState {
 }
 
 const clashes = (state: Pick<SchoolState, 'nightClasses'>, days: NightDays, test: (n: NightClass) => boolean, except?: string): boolean => state.nightClasses.some((n) => n.id !== except && overlaps(n.days, days) && test(n));
-/** Thầy cô đúng môn còn rảnh các buổi đó, người vững chuyên môn đứng trước. */
+/** Thầy cô đúng môn còn rảnh các buổi đó, người vững chuyên môn đứng trước, người đang nuôi con nhỏ đứng sau cùng. */
 export function nightTeachers(state: Pick<SchoolState, 'nightClasses' | 'teachers'> & Partial<Pick<SchoolState, 'teams'>>, subject: ScoredSubjectId, days: NightDays, except?: string): Teacher[] {
   const { group } = getSubject(subject);
   const coaching = new Set(state.teams?.squads.filter((q) => !q.done && q.slots.some((s) => s.half === 'toi' && NIGHT_DAYS[days].days.includes(s.day))).map((q) => q.coachId));
-  return state.teachers.filter((t) => t.subjectGroup === group && !t.suspended && !coaching.has(t.id) && !clashes(state, days, (n) => n.teacherId === t.id, except)).sort((a, b) => b.stats.chuyenMon - a.stats.chuyenMon);
+  return state.teachers.filter((t) => t.subjectGroup === group && !t.suspended && !coaching.has(t.id) && !clashes(state, days, (n) => n.teacherId === t.id, except)).sort((a, b) => Number(nursing(a)) - Number(nursing(b)) || b.stats.chuyenMon - a.stats.chuyenMon);
 }
 const freeRoom = (state: Pick<SchoolState, 'nightClasses' | 'rooms'>, grade: Grade, days: NightDays, except?: string) => state.rooms.filter((r) => r.classId !== null && !clashes(state, days, (n) => n.roomId === r.id, except)).sort((a, b) => Number(b.classId?.startsWith(String(grade))) - Number(a.classId?.startsWith(String(grade))) || b.level - a.level)[0];
 
@@ -104,6 +105,18 @@ export function closeNight(state: SchoolState, id: string): ActionResult {
   const gone = state.nightClasses.find((n) => n.id === id);
   if (!gone) return { state, ok: false, message: 'Lớp này đã đóng.' };
   return { state: { ...state, nightClasses: state.nightClasses.filter((n) => n !== gone) }, ok: true, message: `Đã đóng lớp ${nightTitle(gone)}.` };
+}
+/** Đổi người dạy một lớp tối. */
+export function setNightTeacher(state: SchoolState, id: string, teacherId: string): ActionResult {
+  const n = state.nightClasses.find((x) => x.id === id), t = n && nightTeachers(state, n.subject, n.days, id).find((x) => x.id === teacherId);
+  return n && t ? { state: { ...state, nightClasses: state.nightClasses.map((x) => (x.id === id ? { ...x, teacherId } : x)) }, ok: true, message: `${t.fullName} dạy ${nightTitle(n)}.` } : { state, ok: false, message: 'Thầy cô này bận các buổi đó.' };
+}
+/** Thầy cô nghỉ dài ngày: lớp tối của người ấy giao ngay cho người cùng môn, không có ai thì đóng. */
+export function replaceNight(state: SchoolState, gone: string): SchoolState {
+  return state.nightClasses.filter((n) => n.teacherId === gone).reduce((next, n) => {
+    const heir = nightTeachers(next, n.subject, n.days, n.id).find((t) => t.id !== gone);
+    return { ...next, nightClasses: heir ? next.nightClasses.map((x) => (x.id === n.id ? { ...x, teacherId: heir.id } : x)) : next.nightClasses.filter((x) => x.id !== n.id) };
+  }, state);
 }
 /** Đầu tháng đăng ký lại; thầy cô hoặc phòng không còn thì đổi, không đổi được hay quá vắng thì lớp nghỉ. */
 export function refreshNight(state: SchoolState): SchoolState {

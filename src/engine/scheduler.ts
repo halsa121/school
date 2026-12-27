@@ -37,7 +37,7 @@ export function slotActive(slot: number, mode: AfternoonMode, saturday: boolean)
 export const TUTOR_DAYS: Record<AfternoonMode, number> = { tu_do: 0, chinh_khoa: 3, tang_cuong: 5 };
 
 /** Thỉnh giảng và Hiệu phó chỉ dạy ít tiết mỗi tuần. */
-export const periodCap = (t: Pick<Teacher, 'id' | 'contract'>, posts: SchoolState['posts'] = {}): number => (t.contract.kind === 'thinh_giang' ? GAME_CONFIG.career.guestPeriods : posts.hieu_pho_cm === t.id || posts.hieu_pho_pt === t.id ? GAME_CONFIG.posts.deputyPeriods : CELLS);
+export const periodCap = (t: Pick<Teacher, 'id' | 'contract' | 'maternity'>, posts: SchoolState['posts'] = {}): number => (t.maternity?.light && t.maternity.stage === 'con_nho' ? GAME_CONFIG.maternity.nursing.periods : t.contract.kind === 'thinh_giang' ? GAME_CONFIG.career.guestPeriods : posts.hieu_pho_cm === t.id || posts.hieu_pho_pt === t.id ? GAME_CONFIG.posts.deputyPeriods : CELLS);
 export type Needs = Partial<Record<ClassId, readonly ScoredSubjectId[]>>;
 interface Lesson { classId: ClassId; subject: SubjectId; teacherId: string | null }
 

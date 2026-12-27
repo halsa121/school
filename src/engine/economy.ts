@@ -3,6 +3,7 @@ import { GAME_CONFIG } from '../config/gameConfig';
 import { ROOM_DEFS, cooled } from '../data/rooms';
 import type { Room, SchoolState, Student, Teacher } from '../types';
 import { monthlyPay } from './careers';
+import { overtimePay } from './maternityCore';
 import { weeklyPeriods } from './scheduler';
 import { workersPay } from './workers';
 import { postsPay } from './posts';
@@ -20,7 +21,7 @@ type PayState = Pick<SchoolState, 'teachers' | 'timetables' | 'afternoonMode' | 
 /** Tiền lương giáo viên phải trả trong một tháng, gồm cả hợp đồng và thỉnh giảng. */
 export function teachersPay(state: PayState, month: number): number {
   const load = weeklyPeriods(state);
-  return state.teachers.reduce((sum, t) => { const l = load.get(t.id); return sum + monthlyPay(t, month, l ? l.own + l.substitute : 0); }, 0);
+  return state.teachers.reduce((sum, t) => { const l = load.get(t.id); return sum + monthlyPay(t, month, l ? l.own + l.substitute : 0); }, overtimePay(state));
 }
 
 export function monthlyMaintenanceCost(rooms: readonly Room[]): number {

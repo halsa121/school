@@ -1196,3 +1196,7 @@ body:has(.countdown) .toasts { top: 102px; }
 .retake-list { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
 .retake-row { display: grid; gap: 6px; padding-bottom: 8px; border-bottom: 1px solid #e6cfa9; font-size: 14px; }
 .retake-row .btn small { display: block; font-size: 12px; }
+.maternity { align-items: start; }
+.acting-list { display: grid; gap: 6px; margin: 8px 0; font-size: 14px; }
+.acting-list .officer-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.acting-list select { min-width: 0; max-width: 100%; }

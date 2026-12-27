@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { stageDaily } from '../engine/dailyLife';
-import { TRIALS, TRIAL_LEVELS, TRIAL_RETAKE, TRIAL_STORMS, type Trial } from '../engine/trial';
+import { TRIALS, TRIAL_LEVELS, TRIAL_MATERNITY, TRIAL_RETAKE, TRIAL_STORMS, type Trial } from '../engine/trial';
 import { QUICK_EVENTS } from '../data/dailyQuick';
 import { game, useGame, type SummitTab } from '../state/store';
 
@@ -31,6 +31,7 @@ export function TrialTab() {
       <Row name="Giai đoạn IV" list={TRIALS} />
       <Row name="Dư luận" list={TRIAL_STORMS} />
       <Row name="Thi lại, ở lại lớp" list={TRIAL_RETAKE} />
+      <Row name="Nghỉ thai sản" list={TRIAL_MATERNITY} />
       <DailyRow />
     </>
   );

@@ -3,8 +3,9 @@ import { academicStartYear } from '../data/calendarVN';
 import { NATION_FAIR, TOPICS } from '../data/elite';
 import { STORM_NAME, STORMS_LIST } from '../data/summit';
 import { getSubject, scoredIndex } from '../data/subjects';
-import type { RoomLevel, RoomTypeId, SchoolState, Student, StormId, SubjectMarks, Teacher } from '../types';
+import type { Maternity, RoomLevel, RoomTypeId, SchoolState, Student, StormId, SubjectMarks, Teacher } from '../types';
 import { closeAcademicYear } from './academicYear';
+import { addDays } from '../utils/date';
 import { buildRoom, placesFor } from './building';
 import { groupByClass } from './classLife';
 import { branchOf, branchClasses } from './branchCore';
@@ -18,6 +19,7 @@ import { crown } from './nationalInspection';
 import { holdRoundTwo, olympicToday } from './olympiad';
 import { worldFairToday } from './research';
 import { askMarks } from './retake';
+import { announce, chooseCover, dutiesOf, settleMaternity } from './maternity';
 import { newRng } from './rng';
 import { stormEvent } from './storm';
 import { olympicDay } from './teamCore';
@@ -97,6 +99,24 @@ function weakClass(state: SchoolState): SchoolState {
 }
 const story = (id: string) => (state: SchoolState): SchoolState => { const s = state.students.find((x) => x.classId?.startsWith('10')) ?? state.students[0]; return s ? enqueueEvent(state, { eventId: id, studentIds: [s.id], teacherIds: [] }) : state; };
 export const TRIAL_RETAKE: readonly Trial[] = [{ id: 'hoc_yeu', name: 'Cuối năm có em yếu', make: weakClass }, { id: 'thi_lai_he', name: 'Danh sách thi lại hè', make: (s) => { const weak = weakClass(s); return { ...closeAcademicYear({ ...weak, date: `${weak.date.slice(0, 4)}-05-30`, eventQueue: [] }, newRng(weak, 12)).state, date: `${weak.date.slice(0, 4)}-06-20` }; } }, { id: 'mac_cam', name: 'Mặc cảm vì học lại', make: story('tl_mac_cam') }, { id: 'xin_thoi_hoc', name: 'Xin thôi học', make: story('tl_xin_thoi_hoc') }];
+/** Dựng một cô giáo cơ hữu cùng các việc kiêm nhiệm để thử trọn chuyện thai sản. */
+function mother(state: SchoolState): { state: SchoolState; id: string } {
+  const pool = state.teachers.filter((t) => t.gender === 'nu' && !t.suspended && !t.contract.coverFor), mates = (x: Teacher) => state.teachers.filter((o) => o.subjectGroup === x.subjectGroup && !o.suspended).length, t = [...pool].sort((x, y) => Number(mates(y) > 1) - Number(mates(x) > 1) || dutiesOf(state, y).length - dutiesOf(state, x).length)[0] ?? state.teachers[0], year = Number(state.date.slice(0, 4)), id = t?.id ?? '';
+  const clean = { ...state, eventQueue: [], teachers: state.teachers.map((x) => { const { maternity: _m, ...rest } = x; return x.id === id ? { ...rest, birthDate: `${year - 31}-03-08`, leaving: null, contract: { kind: 'co_huu' as const, until: null } } : rest; }) };
+  return { state: announce(clean, id, 45), id };
+}
+const dated = (state: SchoolState, id: string, change: Partial<Maternity>): SchoolState => ({ ...state, eventQueue: [], teachers: state.teachers.map((t) => (t.id === id && t.maternity ? { ...t, maternity: { ...t.maternity, ...change }, ...(t.suspended && change.until ? { suspended: { ...t.suspended, until: change.until } } : {}) } : t)) });
+const leaving = (state: SchoolState): { state: SchoolState; id: string } => { const m = mother(state); return { id: m.id, state: settleMaternity(dated(m.state, m.id, { from: state.date })).state }; };
+const ending = (end: Maternity['end'], today: boolean) => (state: SchoolState): SchoolState => {
+  const m = leaving(state), hired = chooseCover({ ...m.state, eventQueue: [] }, m.id, 'thue').state;
+  if (today) return settleMaternity(dated(hired, m.id, { until: state.date, end })).state;
+  const next = dated(hired, m.id, { until: addDays(state.date, 20), end });
+  return enqueueEvent(next, { eventId: end === 'xin_them' ? 'ts_xin_them' : 'ts_xin_thoi', studentIds: [], teacherIds: [m.id], vars: { thang: '2' } });
+};
+export const TRIAL_MATERNITY: readonly Trial[] = [
+  { id: 'ts_bao', name: 'Báo nghỉ thai sản', make: (s) => mother(s).state }, { id: 'ts_giao', name: 'Ngày bắt đầu nghỉ', make: (s) => leaving(s).state }, { id: 'ts_them', name: 'Xin nghỉ thêm', make: ending('xin_them', false) },
+  { id: 'ts_thoi', name: 'Xin thôi việc', make: ending('thoi_viec', false) }, { id: 'ts_ve', name: 'Cô trở lại trường', make: ending('dung_han', true) },
+];
 export const TRIAL_LEVELS: readonly Trial[] = [16, 17, 18, 19, 20].map((level) => ({ id: `cap_${level}`, name: `Cấp ${level}`, make: toLevel(level) }));
 export const TRIALS: readonly Trial[] = [
   { id: 'chuyen', name: 'Mở Lớp Chuyên', make: chuyen }, { id: 'phan_hieu', name: 'Có Phân hiệu', make: withBranch }, { id: 'lien_cap', name: 'Có Liên cấp', make: withJuniors },

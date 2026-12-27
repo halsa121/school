@@ -43,6 +43,7 @@ import { insightText } from '../engine/insight';
 import { NEED_NAMES, needsOf, type Needs } from '../engine/needs';
 import { Modal, Portrait, StatBar, TraitTag } from './common';
 import { InfoButton } from './Info';
+import { maternityLabel } from '../engine/maternityCore';
 import { repeating } from '../engine/verdict';
 import { warningOf } from './RetakeDesk';
 
@@ -240,7 +241,7 @@ function TeacherProfile({ teacher, school }: { teacher: Teacher; school: SchoolS
             ['Ngày sinh', `${formatDate(teacher.birthDate)}, ${ageOf(teacher, school?.date ?? GAME_CONFIG.startDate)} tuổi`],
             ['Dân tộc', ethnicityLabel(teacher.ethnicity)],
             ['Quê quán', teacher.hometown],
-            ...(school ? [['Hợp đồng', contractText(teacher)] as [string, ReactNode]] : []),
+            ...(school ? [['Hợp đồng', contractText(teacher, school.date)] as [string, ReactNode]] : []),
             ['Dạy môn', subjectsOf(teacher.subjectGroup).map((s) => s.name).join(', ')],
             ['Lương', `${formatVND(teacher.monthlySalary)}/tháng`],
             ...(load ? [['Số tiết', `${load.own + load.substitute} tiết/tuần${load.substitute > 0 ? `, gồm ${load.substitute} tiết ngoài tổ` : ''}`] as [string, ReactNode]] : []),
@@ -304,7 +305,7 @@ function TeacherProfile({ teacher, school }: { teacher: Teacher; school: SchoolS
 }
 
 /** Loại hợp đồng, hạn và những điều đáng để ý. */
-const contractText = (t: Teacher): string => [contractName(t.contract), t.contract.until ? `tới ${formatDate(t.contract.until)}` : '', t.leaving ? `nghỉ từ ${formatDate(t.leaving.on)}` : '', t.suspended ? `đình chỉ tới ${formatDate(t.suspended.until)}` : ''].filter(Boolean).join(', ');
+const contractText = (t: Teacher, date: string): string => [contractName(t.contract), t.contract.until ? `tới ${formatDate(t.contract.until)}` : '', t.leaving ? `nghỉ từ ${formatDate(t.leaving.on)}` : '', t.maternity ? (maternityLabel(t, date) ?? '').toLocaleLowerCase('vi') : t.suspended ? `${t.suspended.ill ? 'nghỉ ốm' : 'đình chỉ'} tới ${formatDate(t.suspended.until)}` : ''].filter(Boolean).join(', ');
 
 /** Giao chủ nhiệm một lớp; mỗi giáo viên chỉ chủ nhiệm một lớp. */
 function HomeroomPicker({ teacher, classes, school }: { teacher: Teacher; classes: readonly ClassId[]; school: SchoolState }) {

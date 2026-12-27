@@ -70,6 +70,7 @@ import { admitSeniors, mockDue, runMock, seniorsOf } from './wishes';
 import { dormDay, dormIncome, lodgerConduct, rentDay } from './lodging';
 import { askMarks, askSummer, settleRetake } from './retake';
 import { settleSlumps } from './slump';
+import { tireMaternity, watchMaternity } from './maternity';
 import { admissionCapacity, enforceDeadline, openAdmissionIfReady, roomNeed } from './summer';
 import { TUTOR_PERIODS, calendarOf, changeover, dayKindFor, entriesOn, isExamDay, isFlagPeriod, isTalkPeriod, TALK_PERIODS, mondayOf, nationalExamOn, papersOn, testsAt, weekdayIndex, type DayKind } from './timetable';
 import { dailyMoment } from './dailyLife';
@@ -226,7 +227,7 @@ function closeDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed
   }
   if (isLearningDay(kind)) { const grown = growTraits(next); next = grown.state; feed.push(...grown.feed); const slid = settleSlumps(next, newRng(next, 776)); next = slid.state; feed.push(...slid.feed); const seen = settleInsight(next); next = seen.star ? postNotice(seen.state, 'lo_nang_khieu', newRng(next, 51), { studentId: seen.star.id }, { mon: getSubject(bestOf(seen.star)).name }) : seen.state; feed.push(...seen.feed); }
   const night = campusNight(next, kind);
-  next = watchTeachers(night.state, isLearningDay(kind));
+  next = isLearningDay(kind) ? watchMaternity(tireMaternity(watchTeachers(night.state, true)), newRng(night.state, 777)) : watchTeachers(night.state, false);
   feed.push(...night.feed);
   if (next.fund < 0) {
     const days = next.counters.consecutiveNegativeDays + 1;

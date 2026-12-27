@@ -117,7 +117,8 @@ export function graduateSeniors(input: SchoolState, rng: Rng): { state: SchoolSt
   // Em chưa tốt nghiệp thì chờ quyết định học lại hay về ôn thi; trường không có khóa dưới thì chỉ còn cách ra trường.
   const room = canStay(state), staying = room ? sat.filter((e) => !e.passed).map((e): StayEntry => ({ id: e.student.id, why: e.barred ? 'khong_du' : 'truot', score: e.score, marks: e.marks, kept: false })) : [];
   const alumni = sat.filter((e) => e.passed || !room).map((e): Alumni => ({ ...alumnusOf(state, e.student, { year, marks: e.marks, score: e.score, passed: e.passed }), ...(e.passed ? { pending: true as const } : { career: FREE_JOB }) }));
-  const passRate = (sat.filter((e) => e.passed).length / sat.length) * 100, waiting = new Set(staying.map((e) => e.id)), scores = sat.filter((e) => !e.barred).map((e) => e.score);
+  // Tỉ lệ đỗ tính trên số em được dự thi, như cách công bố ngoài đời.
+  const wrote = sat.filter((e) => !e.barred), passRate = wrote.length > 0 ? (wrote.filter((e) => e.passed).length / wrote.length) * 100 : 0, waiting = new Set(staying.map((e) => e.id)), scores = sat.filter((e) => !e.barred).map((e) => e.score);
   const gone = new Set(seniors.flatMap((s) => (waiting.has(s.id) ? [] : [s.id])));
   const goneClasses = new Set(seniors.map((s) => s.classId));
   const keep = <T>(record: Partial<Record<ClassId, T>>): Partial<Record<ClassId, T>> => Object.fromEntries(Object.entries(record).filter(([c]) => !goneClasses.has(c as ClassId)));
@@ -131,7 +132,7 @@ export function graduateSeniors(input: SchoolState, rng: Rng): { state: SchoolSt
       alumni: [...alumni, ...state.alumni],
       life: { ...state.life, staying },
       students: state.students.filter((s) => !gone.has(s.id)).map((s) => ({ ...s, ...(waiting.has(s.id) ? { classId: null } : {}), ...(s.friends.some((f) => gone.has(f.studentId)) ? { friends: s.friends.filter((f) => !gone.has(f.studentId)) } : {}) })),
-      teachers: state.teachers.map((t) => ({ ...t, homeroomClass: goneClasses.has(t.homeroomClass) ? null : t.homeroomClass, assignedClasses: t.assignedClasses.filter((c) => !goneClasses.has(c)) })),
+      teachers: state.teachers.map((t) => ({ ...t, homeroomClass: goneClasses.has(t.homeroomClass) ? null : t.homeroomClass, assignedClasses: t.assignedClasses.filter((c) => !goneClasses.has(c)), suspended: t.suspended && { ...t.suspended, homeroom: goneClasses.has(t.suspended.homeroom) ? null : t.suspended.homeroom, classes: t.suspended.classes.filter((c) => !goneClasses.has(c)) } })),
       rooms: state.rooms.map((r) => (goneClasses.has(r.classId) ? { ...r, classId: null } : r)),
       timetables: keep(state.timetables), seating: keep(state.seating), officers: keep(state.officers), combos: keep(state.combos), streams: keep(state.streams), romances: state.romances.filter((r) => !gone.has(r.a) && !gone.has(r.b)),
       emulation: { ...state.emulation, points: keep(state.emulation.points), flagClass: goneClasses.has(state.emulation.flagClass) ? null : state.emulation.flagClass },
@@ -371,7 +372,7 @@ export function startNewYear(state: SchoolState, rng: Rng): { state: SchoolState
       mastery: s.mastery.map((m) => Math.max(1.5, m - GAME_CONFIG.learning.newGradeDrop * (tutored(s) ? 0.4 : 1))),
       notes: s.classId ? addNote(s, state.date, `Lên lớp ${up(s.classId)}.`, 'tot') : s.notes,
     })),
-    teachers: state.teachers.map((t) => ({ ...t, homeroomClass: t.homeroomClass && up(t.homeroomClass), assignedClasses: t.assignedClasses.map(up) })),
+    teachers: state.teachers.map((t) => ({ ...t, homeroomClass: t.homeroomClass && up(t.homeroomClass), assignedClasses: t.assignedClasses.map(up), suspended: t.suspended && { ...t.suspended, homeroom: t.suspended.homeroom && up(t.suspended.homeroom), classes: t.suspended.classes.map(up) } })),
     rooms: state.rooms.map((r) => ({ ...r, classId: r.classId && up(r.classId) })),
     seating: rename(state.seating), officers: rename(state.officers), combos: rename(state.combos), streams: rename(state.streams),
     emulation: { points: {}, flagClass: state.emulation.flagClass && up(state.emulation.flagClass), lastSummary: null },
@@ -399,7 +400,7 @@ export function startNewYear(state: SchoolState, rng: Rng): { state: SchoolState
       ...next, streams: { ...next.streams, ...opened((id) => id) }, combos: { ...next.combos, ...opened((id) => getStream(id).combo) },
       students: [...next.students, ...groups.flatMap((group, i) => enrollStudents(group.slice(0, maxStudentsPerClass), fresh[i] as ClassId, state.date, rng))],
       rooms: next.rooms.map((r) => { const at = free.findIndex((f) => f.id === r.id); return at >= 0 && at < home.length ? { ...r, classId: home[at] as ClassId } : r; }),
-      teachers: next.teachers.map((t) => ({ ...t, assignedClasses: [...new Set([...t.assignedClasses, ...fresh])] })),
+      teachers: next.teachers.map((t) => (t.suspended ? t : { ...t, assignedClasses: [...new Set([...t.assignedClasses, ...fresh])] })),
     };
     if (streams.length > 0) {
       const list = (want: boolean) => streams.flatMap((id, i) => (isChuyen(id) === want ? [`10A${i + 1} ${getStream(id).name}`] : [])).join(', '), far = groups.slice(0, streams.length).flatMap((g, i) => (isChuyen(streams[i]) ? g : [])).filter((s) => s.lodging?.kind === 'o_tro').length;

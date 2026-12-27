@@ -132,6 +132,18 @@ export const GAME_CONFIG = {
     /** Bất mãn chừng này ngày thì bắt đầu tính chuyện ra đi, báo trước 7 đến 14 ngày. */
     unhappyDays: 8, quitChance: 0.12, personalChance: 0.00012, poachChance: 0.0015, notice: [7, 14], suspendDays: 30,
   },
+  /**
+   * Nghỉ thai sản: cô giáo 24–40 tuổi, báo trước 30–60 ngày, nghỉ sáu tháng không tính lương dạy, rồi sáu tháng đầu nuôi con nhỏ.
+   * Mỗi tổ một người, cả trường cứ mười thầy cô mới có một người nghỉ cùng lúc.
+   */
+  maternity: {
+    age: [24, 40], yearly: 0.1, after: 45, minStaff: 5, perStaff: 10, gapYears: 3, notice: [30, 60], days: 182, remind: 21, sadBelow: 40,
+    gift: { cost: 3_000_000, own: 22, all: 4, joy: 1.5 }, back: { joy: 1, fondness: 5 },
+    end: { more: 0.15, quit: 0.07, quitSad: 0.35, moreJoy: 26, noMore: 6 },
+    /** Dạy tăng tiết: hai người chia nhau, phụ cấp tháng mỗi người, hao sức mỗi ngày; kiệt sức thì bớt hài lòng. */
+    overtime: { people: 2, pay: 1_800_000, tire: 1.6, wornBelow: 42, sour: 0.35 },
+    nursing: { days: 182, cap: 0.87, periods: 16, thanks: 9, strain: 6, ask: 0.35, askHard: 0.7, tire: 0.8, sour: 0.15, quit: 40 },
+  },
   /** Hiệu phó chỉ đứng lớp từng này tiết mỗi tuần. Tập huấn hè từ Cấp 8. */
   posts: { deputyPeriods: 10 },
   training: { minLevel: 8, months: [6, 7, 8], cost: 6_000_000, chuyenMon: 4, truyenCamHung: 3 },
@@ -265,7 +277,7 @@ export const GAME_CONFIG = {
     near: { average: 0.35, subject: 0.5 }, hollow: 0.6, examHole: 1, leak: { base: 0.18, again: 0.22, each: 0.03, years: 3 },
     askOnMarks: '05-27',
     /** Quãng sa sút: tỉ lệ mỗi năm học, số ngày học kéo dài, điểm hụt. */
-    slump: { yearly: 0.032, days: [90, 230], fade: 0.005, depth: { bo_be: [2.4, 4.8], quay_pha: [0.6, 1.4], bo_buoi: [1, 2.4] }, conduct: -34, skip: 0.42, study: -55, talk: 10, talkDepth: 0.35, mate: 0.5, counsel: 0.12, warm: 0.6 },
+    slump: { yearly: 0.04, days: [90, 230], fade: 0.005, depth: { bo_be: [2.4, 4.8], quay_pha: [0.6, 1.4], bo_buoi: [1, 2.4] }, conduct: -34, skip: 0.42, study: -55, talk: 10, talkDepth: 0.35, mate: 0.5, counsel: 0.07, warm: 0.5 },
   },
 
   // --- Kinh tế ---

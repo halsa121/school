@@ -1,9 +1,10 @@
+import { nursing } from '../engine/maternityCore';
 import { useState } from 'react';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { getSubject } from '../data/subjects';
 import { TEAM_DEFS } from '../data/teams';
 import { bellsOf } from '../engine/bells';
-import { NIGHT_DAYS, NIGHT_PATTERNS, NIGHT_SUBJECTS, closeNight, nightKeen, nightProblem, nightTeachers, nightTitle, openNight } from '../engine/night';
+import { NIGHT_DAYS, NIGHT_PATTERNS, NIGHT_SUBJECTS, closeNight, nightKeen, nightProblem, nightTeachers, nightTitle, setNightTeacher, openNight } from '../engine/night';
 import { WEEKDAY_NAMES } from '../engine/scheduler';
 import { isActive } from '../engine/teamCore';
 import { squadWeek } from '../engine/teamTable';
@@ -51,13 +52,13 @@ function NewNight({ school, grade, days, onDone }: { school: SchoolState; grade:
 
 /** Thông tin một lớp đang dạy. */
 function OpenNight({ school, night, onDone }: { school: SchoolState; night: NightClass; onDone: () => void }) {
-  const teacher = school.teachers.find((t) => t.id === night.teacherId), room = school.rooms.find((r) => r.id === night.roomId);
+  const teacher = school.teachers.find((t) => t.id === night.teacherId), room = school.rooms.find((r) => r.id === night.roomId), able = nightTeachers(school, night.subject, night.days, night.id);
   return (
     <div className="cell-editor">
       <header><h3>{nightTitle(night)}</h3><button type="button" className="btn btn-small" onClick={onDone}>Đóng</button></header>
       <dl className="facts">
         <div><dt>Buổi học</dt><dd>{NIGHT_DAYS[night.days].name}, {formatMinute(bellsOf(school).night)}–21:00</dd></div>
-        <div><dt>Thầy cô</dt><dd>{teacher ? <button type="button" className="link" onClick={() => game.openPerson(teacher.id)}>{teacher.fullName}</button> : 'Chưa có'}</dd></div>
+        <div><dt>Thầy cô</dt><dd><select aria-label="Người dạy lớp tối" value={teacher?.id ?? ''} onChange={(e) => game.run((s) => setNightTeacher(s, night.id, e.target.value))}>{!able.some((t) => t.id === teacher?.id) && <option value={teacher?.id ?? ''}>{teacher?.fullName ?? 'Chưa có'}</option>}{able.map((t) => <option key={t.id} value={t.id}>{t.fullName}{nursing(t) ? ' (đang nuôi con nhỏ)' : ''}</option>)}</select></dd></div>
         <div><dt>Phòng</dt><dd>{room?.classId ?? 'Chưa xếp'}</dd></div>
         <div><dt>Học sinh</dt><dd>{night.students.length} em, đã học {night.sessions} buổi</dd></div>
         <div><dt>Học phí</dt><dd>{night.paid ? `${formatVND(GAME_CONFIG.night.fee)} mỗi buổi` : 'Miễn phí'}</dd></div>

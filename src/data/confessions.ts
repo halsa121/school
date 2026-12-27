@@ -1,5 +1,6 @@
 import { DAILY_POSTS } from './confessionsDaily';
 import { DRESS_POSTS } from './confessionsDress';
+import { MATERNITY_POSTS } from './confessionsMaternity';
 import { RETAKE_POSTS } from './confessionsRetake';
 import { SUMMIT_POSTS } from './confessionsSummit';
 import type { ConfessionTemplate } from '../types';
@@ -124,5 +125,5 @@ export const CONFESSION_TEMPLATES: readonly ConfessionTemplate[] = [
   { id: 'doi_thuong_2', condition: { kind: 'always' }, texts: ['Có con mèo vàng cứ nằm trước cửa phòng giáo viên, chắc nó cũng muốn làm chủ nhiệm.', 'Ai nhặt được chiếc dép trái cho em xin lại, dép phải đang rất cô đơn.'] },
   ...SUMMIT_POSTS,
   ...DAILY_POSTS,
-  ...DRESS_POSTS, ...RETAKE_POSTS,
+  ...DRESS_POSTS, ...RETAKE_POSTS, ...MATERNITY_POSTS,
 ];

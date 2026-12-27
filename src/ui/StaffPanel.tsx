@@ -18,6 +18,8 @@ import type { ContractKind, SchoolState, Teacher, Worker } from '../types';
 import { formatDate } from '../utils/date';
 import { formatMillions } from '../utils/format';
 import { Portrait, TraitTag } from './common';
+import { maternityLabel } from '../engine/maternityCore';
+import { MaternityDesk } from './MaternityDesk';
 
 const TABS: readonly { id: StaffTab; label: string }[] = [{ id: 'gv', label: 'Đội ngũ giáo viên' }, { id: 'nv', label: 'Nhân viên trường học' }];
 const TEACHER_TABS: readonly { id: StaffTab; label: string }[] = [{ id: 'gv', label: 'Danh sách' }, { id: 'chuc_vu', label: 'Chức vụ, tổ chuyên môn' }, { id: 'ho_so', label: 'Tuyển người' }];
@@ -25,6 +27,9 @@ const TEACHER_TABS: readonly { id: StaffTab; label: string }[] = [{ id: 'gv', la
 /** Nhãn cần để ý nhất của một thầy cô: sắp rời trường, đình chỉ, sắp nghỉ hưu, sắp hết hạn. */
 function statusOf(t: Teacher, school: SchoolState): { text: string; bad: boolean } | null {
   if (t.leaving) return { text: `Nghỉ từ ${formatDate(t.leaving.on)}`, bad: true };
+  const baby = t.maternity && maternityLabel(t, school.date);
+  if (baby) return { text: baby, bad: t.maternity?.stage === 'dang_nghi' && t.maternity.cover === null };
+  if (t.contract.coverFor) return { text: `Dạy thay ${school.teachers.find((x) => x.id === t.contract.coverFor)?.fullName ?? ''} tới ${formatDate(t.contract.until ?? school.date)}`, bad: false };
   if (t.suspended) return { text: `${t.suspended.ill ? 'Nghỉ ốm' : 'Đình chỉ'} tới ${formatDate(t.suspended.until)}`, bad: true };
   if (retiringSoon(t, school.date)) return { text: 'Sắp nghỉ hưu cuối năm nay', bad: false };
   return t.contract.until ? { text: `Tới ${formatDate(t.contract.until)}`, bad: false } : null;
@@ -94,6 +99,7 @@ function Teachers({ school, view }: { school: SchoolState; view: StaffTab }) {
   const contracts = school.teachers.filter((t) => t.contract.kind !== 'co_huu').length;
   return (
     <>
+      {view === 'gv' && <MaternityDesk school={school} />}
       {view === 'gv' && <section>
         <h2>Giáo viên: {school.teachers.length}/{maxTeachers}{contracts > 0 && <span className="muted"> gồm {contracts} người hợp đồng</span>}</h2>
         <div className="table-scroll">

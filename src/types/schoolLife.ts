@@ -20,9 +20,9 @@ export interface Ripple {
 /** Chuyện thành hay không tùy vào ai: bản lĩnh thầy cô trẻ, năng lực Tổ trưởng, người tư vấn... */
 export type LuckId = 'ban_linh' | 'to_truong' | 'tham_van' | 'lop_truong' | 'tu_hoa' | 'phu_huynh' | 'o_lai' | 'xung_kich' | 'phat_thanh' | 'cam_lanh' | 'thoi_hoc' | 'giau_kin' | 'nhan_loi';
 /** Việc riêng của kho chuyện đời thường, xem `engine/lifeActs.ts`. */
-export type LifeAct = RetakeAct | 'kiem_tra_15' | 'tang_tiem_nang' | 'ghi_an_vat' | 'ghi_noi_chuyen' | 'ghi_ngu_gat' | 'lech_tu' | 'sua_den' | 'mo_nguyen_vong' | 'sua_nguyen_vong' | 'khoe_som' | 'xin_hoc_bong' | 'vao_ktx' | 'chuyen_truong' | 'cho_hoa_dong' | 'huong_nghiep';
+export type LifeAct = RetakeAct | 'kiem_tra_15' | 'tang_tiem_nang' | 'ghi_an_vat' | 'ghi_noi_chuyen' | 'ghi_ngu_gat' | 'lech_tu' | 'sua_den' | 'mo_nguyen_vong' | 'sua_nguyen_vong' | 'khoe_som' | 'xin_hoc_bong' | 'vao_ktx' | 'chuyen_truong' | 'cho_hoa_dong' | 'huong_nghiep' | MaternityAct;
 /** Lựa chọn chỉ hiện khi trường đã có thứ này. */
-export type ChoiceNeed = 'ktx' | 'quy_hoc_bong' | 'phong_tam_ly';
+export type ChoiceNeed = 'ktx' | 'quy_hoc_bong' | 'phong_tam_ly' | 'cung_to' | 'con_suat' | 'co_nguoi_thay';
 
 export type LifeEffect =
   | { kind: 'ripple'; id: RippleId; /** `mon`: chỉ môn của thầy cô trong cuộc. */ scope: 'truong' | 'lop' | 'em' | 'mon'; power: number; days: number; field?: PotentialLean }
@@ -92,4 +92,29 @@ export interface SchoolLife {
   staying: StayEntry[];
   /** Những năm đã nâng điểm vớt và số em được nâng. */
   lifts: { year: number; count: number }[];
+}
+
+export type MaternityAct = 'ts_qua' | 'ts_thue' | 'ts_to' | 'ts_gia_han' | 'ts_giu_han' | 'ts_giu_thay' | 'ts_tuyen_moi' | 'ts_ket_thuc' | 'ts_day_them' | 'ts_hop_dong' | 'ts_co_huu';
+/** Đã báo trước, đang nghỉ sáu tháng, hoặc đang trong sáu tháng đầu nuôi con nhỏ. */
+export type MaternityStage = 'bao_truoc' | 'dang_nghi' | 'con_nho';
+export type MaternityEnd = 'dung_han' | 'xin_them' | 'thoi_viec';
+/** Việc cần người tạm quyền: chủ nhiệm, một chức vụ, hoặc cố vấn một câu lạc bộ. */
+export type ActingRole = 'gvcn' | `cv:${string}` | `clb:${string}`;
+export interface Maternity {
+  stage: MaternityStage;
+  /** Ngày bắt đầu nghỉ; ở chặng nuôi con nhỏ là ngày trở lại. */
+  from: string;
+  /** Ngày trở lại; ở chặng nuôi con nhỏ là ngày hết chặng. */
+  until: string;
+  /** Trường đã gửi quà thăm hỏi. */
+  gift: boolean;
+  /** Tiết dạy do người hợp đồng (`thue`) hay người cùng tổ (`to`) lo; `null` là chưa ai nhận. */
+  cover: 'thue' | 'to' | null;
+  /** Người cùng tổ gánh thêm và những lớp họ nhận tạm. */
+  helpers: Record<string, string[]>;
+  acting: Partial<Record<ActingRole, string>>;
+  /** Kết cục đợt nghỉ, biết trước ba tuần. */
+  end: MaternityEnd | null;
+  /** Được xếp ít tiết trong thời gian nuôi con nhỏ. */
+  light: boolean;
 }

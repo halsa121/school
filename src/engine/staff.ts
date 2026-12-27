@@ -1,6 +1,8 @@
 import { GAME_CONFIG } from '../config/gameConfig';
 import { POSTS } from '../data/posts';
 import { postProblem } from './posts';
+import { setActing, settleMaternity } from './maternity';
+import { postRole } from './maternityCore';
 import { ageOf, askAboutCareers, careerDue, careerFeed, contractEnd, contractName, growthOf, isStaff, isTeaching, yearsHere } from './careers';
 import { getSchoolLevel } from '../data/schoolLevels';
 import type { ClassId, ContractKind, FeedItem, ISODate, PostId, SchoolState, Teacher } from '../types';
@@ -64,6 +66,7 @@ export function hireTeacher(state: SchoolState, candidateId: string, kind: Contr
 export function dismissTeacher(state: SchoolState, teacherId: string): ActionResult {
   const teacher = state.teachers.find((t) => t.id === teacherId);
   if (!teacher) return { state, ok: false, message: 'Không tìm thấy giáo viên.' };
+  if (teacher.suspended?.baby) return { state, ok: false, message: `${teacher.fullName} đang nghỉ thai sản, trường không được cho thôi việc.` };
   if (state.teachers.length <= 3) return { state, ok: false, message: 'Trường cần tối thiểu 3 giáo viên để đứng lớp.' };
   const severance = isStaff(teacher) ? teacher.monthlySalary * GAME_CONFIG.teacher.severanceMonths : 0;
   const paid = severance > 0 ? spend(state, 'luong', `Trợ cấp thôi việc ${teacher.fullName}`, severance) : state;
@@ -142,9 +145,10 @@ export function settleCareers(state: SchoolState): { state: SchoolState; feed: F
   }
   for (const t of due.leave) next = removeTeacher(next, t.id, 'nghi_viec');
   next = askAboutCareers(next, due);
+  const babies = settleMaternity(next);
   return {
-    state: next,
-    feed: [...careerFeed(due.leave.map((t) => t.fullName), 'rời trường hôm nay.', 'xau'), ...careerFeed(due.back.map((t) => t.fullName), 'hết hạn đình chỉ, đi dạy lại.', 'trung_tinh')],
+    state: babies.state,
+    feed: [...babies.feed, ...careerFeed(due.leave.map((t) => t.fullName), 'rời trường hôm nay.', 'xau'), ...careerFeed(due.back.map((t) => t.fullName), 'hết hạn đình chỉ, đi dạy lại.', 'trung_tinh')],
   };
 }
 
@@ -162,6 +166,9 @@ export function appointPost(state: SchoolState, id: PostId, teacherId: string | 
   if (!teacher) return { state, ok: false, message: 'Không tìm thấy giáo viên.' };
   const problem = postProblem(state, post, teacher);
   if (problem) return { state, ok: false, message: problem };
+  // Người giữ chức đang nghỉ thai sản thì chỉ đổi người tạm quyền, chức vụ gốc vẫn được giữ chỗ.
+  const owner = state.teachers.find((t) => t.id === posts[id] && t.suspended?.baby);
+  if (owner) return setActing(state, owner.id, postRole(id), teacherId);
   for (const key of Object.keys(posts) as PostId[]) if (posts[key] === teacherId) delete posts[key];
   posts[id] = teacherId;
   const title = post.groups ? `Tổ trưởng ${post.name}` : post.name;

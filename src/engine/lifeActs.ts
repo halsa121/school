@@ -17,6 +17,8 @@ import { bestRoom, isAbsent, recordMark, rollMark } from './learning';
 import { withdraw } from './leaving';
 import { assignAll, decideSeniors, liftMarks } from './retake';
 import { easeSlump } from './slump';
+import { helpersFor, maternityAct, roomForStaff } from './maternity';
+import { coverOf } from './maternityCore';
 import { dormOf } from './lodging';
 import { postPower } from './posts';
 import { warmTie } from './relations';
@@ -41,6 +43,9 @@ function bedFor(state: SchoolState, s: Student): Student['lodging'] | null {
   return null;
 }
 function meets(state: SchoolState, active: ActiveEvent, need: ChoiceNeed): boolean {
+  if (need === 'cung_to') { const t = state.teachers.find((x) => x.id === active.teacherIds[0]); return t !== undefined && helpersFor(state, t).length > 0; }
+  if (need === 'con_suat') return roomForStaff(state);
+  if (need === 'co_nguoi_thay') return coverOf(state, active.teacherIds[0] ?? '') !== undefined;
   if (need === 'phong_tam_ly') return bestRoom(state, 'phong_tam_ly') > 0;
   if (need === 'quy_hoc_bong') return state.level >= AID.minLevel && state.alumniFund.balance >= AID.award.vuot_kho;
   const s = state.students.find((x) => x.id === active.studentIds[0]);
@@ -168,6 +173,7 @@ export function lifeAct(state: SchoolState, act: LifeAct, active: ActiveEvent, r
     case 'giai_toa': return patch(state, id, (s) => noted(easeSlump(addDrive({ ...s, drive: null }, 20, state.date), 3), state.date, 'Đã vui vẻ trở lại với lớp mới.', 'tot'));
     case 'de_em_tu_xoay': return patch(state, id, (s) => addDrive(s, -20, state.date));
     case 'cham_lai_bai': return { ...state, life: { ...state.life, lifts: [] } };
+    default: return maternityAct(state, act, active);
   }
 }
 /** Bốn kiểu hệ quả mới; `luck` đã được gieo từ trước nên tới đây không còn gì để làm. */
@@ -199,6 +205,9 @@ const ACT_SAY: Readonly<Record<LifeAct, { text: string; good: boolean } | null>>
   he_phu_dao: { text: 'Gần như em nào cũng đạt', good: true }, he_kem: { text: 'Dễ đạt nếu chủ nhiệm giỏi, thầy cô mệt hơn', good: true }, he_tu_on: { text: 'Phần lớn sẽ trượt', good: false }, he_cung_doan: { text: 'Phần lớn sẽ đạt', good: true }, he_o_nha: { text: 'Dễ không đạt', good: false },
   cham_that: { text: 'Các em phải thi lại hoặc học lại', good: false }, nang_vot: { text: 'Các em lên lớp nhưng hổng kiến thức, có thể bị phản ánh', good: false }, nhan_hoc_lai: { text: 'Vào lớp 12 khóa dưới từ tháng 9', good: true }, gia_dinh_chon: { text: 'Mỗi nhà một hướng', good: true }, ve_tu_on: { text: 'Các em rời trường, vào Sổ Cựu học sinh', good: false },
   giai_toa: { text: 'Em vui học trở lại', good: true }, de_em_tu_xoay: { text: 'Em buồn thêm một thời gian', good: false }, cham_lai_bai: { text: 'Khép lại chuyện nâng điểm', good: true },
+  ts_qua: { text: 'Cô rất vui, cả phòng giáo viên ấm lòng', good: true }, ts_thue: { text: 'Giữ sức mọi người, trả lương người dạy thay', good: true }, ts_to: { text: 'Hai người gánh thêm, mau mệt, có phụ cấp', good: false },
+  ts_gia_han: { text: 'Cô rất biết ơn và gắn bó, dạy thay kéo dài thêm', good: true }, ts_giu_han: { text: 'Trở lại đúng ngày, cô hơi buồn', good: false }, ts_giu_thay: { text: 'Người dạy thay vào biên chế', good: true }, ts_tuyen_moi: { text: 'Người dạy thay làm tới hết hạn rồi thôi', good: false },
+  ts_ket_thuc: { text: 'Người dạy thay chia tay trường', good: false }, ts_day_them: { text: 'Trả theo tiết, dạy tối và dạy bổ sung', good: true }, ts_hop_dong: { text: 'Hợp đồng một năm học', good: true }, ts_co_huu: { text: 'Vào biên chế cơ hữu', good: true },
   khoe_som: { text: 'Em khỏe, mai đi học lại', good: true }, xin_hoc_bong: { text: 'Chi từ Quỹ Cựu học sinh, giảm nửa học phí', good: true }, vao_ktx: { text: 'Em vào Ký túc xá', good: true }, chuyen_truong: { text: 'Em rời trường', good: false }, cho_hoa_dong: { text: 'Ngồi cạnh bạn hòa đồng', good: true },
 };
 const num = (n: number): string => `${n > 0 ? '+' : '−'}${String(Math.abs(n)).replace('.', ',')}`;

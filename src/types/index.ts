@@ -1,4 +1,4 @@
-import type { ChoiceNeed, DayMoment, LifeEffect, SchoolLife, Slump, SummerHelp, Verdict } from './schoolLife';
+import type { ChoiceNeed, DayMoment, LifeEffect, Maternity, SchoolLife, Slump, SummerHelp, Verdict } from './schoolLife';
 export type * from './schoolLife';
 import type { ChuyenId, Summit, SummitAct } from './summit';
 import type { SightId } from '../data/sights';
@@ -389,7 +389,13 @@ export interface Teacher {
   /** Số ngày học liền Hài lòng dưới mức chịu đựng. */
   unhappyDays: number;
   /** Đang tạm đình chỉ: hết hạn ngày nào, nhận lại những lớp nào. */
-  suspended: { until: ISODate; classes: ClassId[]; homeroom: ClassId | null; ill?: true } | null;
+  suspended: { until: ISODate; classes: ClassId[]; homeroom: ClassId | null; ill?: true; baby?: true } | null;
+  /** Nghỉ thai sản, từ lúc báo trước tới hết sáu tháng đầu nuôi con nhỏ. */
+  maternity?: Maternity;
+  /** Lần nghỉ thai sản gần nhất bắt đầu ngày nào. */
+  lastBaby?: ISODate;
+  /** Được trường thông cảm lúc khó khăn nên gần như không nghĩ tới chuyện rời đi. */
+  loyal?: true;
   /** Mùa hè gần nhất đi tập huấn. */
   trainedIn?: number;
   /** Cựu học sinh của trường: khóa tốt nghiệp năm nào. */

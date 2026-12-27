@@ -3,6 +3,7 @@ import { LODGING } from '../data/lodging';
 import { rents } from './lodging';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { repeating } from './verdict';
+import { slumpDrop } from './slumpCore';
 import { academicStartYear, semesterIndex } from '../data/calendarVN';
 import { countsAs, scaled } from '../data/rooms';
 import { SCORED_SUBJECTS, getSubject, isNearGroup, scoredIndex, type SubjectDef } from '../data/subjects';
@@ -134,7 +135,7 @@ export function rollMark(student: Student, index: number, kind: MarkKind, ctx: M
   const traits = sumEffect(student.traits, 'test', (e) => (e.when === kind || e.when === 'tat_ca' ? e.value : 0));
   const quick = quick0(kind);
   const steady = quick0(kind) ? 0 : sumEffect(student.traits, 'steady', (e) => e.value);
-  const raw = (student.mastery[index] ?? 0) + (steady > 0 ? Math.max(0, noise) : noise) * M.spread[kind] + steady + (ctx.extra ?? 0) - (student.slump?.depth ?? 0) + traits + ctx.driving * M.drive
+  const raw = (student.mastery[index] ?? 0) + (steady > 0 ? Math.max(0, noise) : noise) * M.spread[kind] + steady + (ctx.extra ?? 0) - slumpDrop(student, index) + traits + ctx.driving * M.drive
     + (quick && ctx.front ? M.frontRow : 0) + (ctx.conflict ? M.conflictPair : 0) + (ctx.hot ? M.hotAfternoon : 0);
   return quick ? clamp(Math.round(raw * 2) / 2, 0, 10) : round1(clamp(raw, 0, 10));
 }

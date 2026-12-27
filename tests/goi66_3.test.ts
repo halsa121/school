@@ -165,7 +165,7 @@ describe('nâng điểm vớt và quãng sa sút', () => {
     const raw = JSON.parse(serialize(closed.state)); delete raw.school.life; const old = parseSave(JSON.stringify(raw)); if (!old.ok) throw new Error(old.errors.join()); expect(old.data.school.life.staying).toEqual([]);
   });
   it('chơi trọn hai năm không kẹt, ngày nào cũng trôi', () => {
-    const start = { ...bigSchool(10, 10), date: '2027-04-01' }, weak: SchoolState = { ...start, students: start.students.map((s, i) => (i % 3 === 0 ? { ...s, mastery: s.mastery.map(() => 3.6) } : s)) };
-    const s = playUntil(weak, '2028-09-10'); expect(s.date).toBe('2028-09-10'); expect(s.students.every((x) => x.classId !== null)).toBe(true); expect(GAME_CONFIG.retake.absences).toBe(45);
+    const start = { ...bigSchool(10, 10), date: '2031-04-01' }, weak: SchoolState = { ...start, students: start.students.map((s, i) => (i % 3 === 0 ? { ...s, mastery: s.mastery.map(() => 3.6) } : s)) };
+    const s = playUntil(weak, '2032-09-10'); expect(s.date).toBe('2032-09-10'); expect(s.alumni.length).toBeGreaterThan(10); expect(s.students.every((x) => x.classId !== null)).toBe(true); expect(GAME_CONFIG.retake.absences).toBe(45);
   }, 40_000);
 });

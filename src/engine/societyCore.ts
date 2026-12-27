@@ -4,6 +4,7 @@ import { BUDGETS, SOCIETIES, getSociety, societyIndex } from '../data/societies'
 import { getSubject, scoredIndex } from '../data/subjects';
 import type { DeedId, SchoolState, Society, SocietyId, Student, Teacher } from '../types';
 import { clamp } from '../utils/format';
+import { actingFor, clubRole } from './maternityCore';
 
 /** Phần nhẹ của câu lạc bộ: ai đang hoạt động, mạnh tới đâu. Các bộ máy khác chỉ cần tới đây. */
 export const S = GAME_CONFIG.societies;
@@ -17,11 +18,12 @@ export const societiesOfStudent = (state: SocietyState, id: string): SocietyId[]
 export const leadsSociety = (state: SocietyState, id: string): SocietyId | null => foundedSocieties(state).find(([, s]) => s.leaderId === id)?.[0] ?? null;
 
 /** Người đang cố vấn: thầy cô nghỉ tạm mà có người dạy thay thì người thay giữ luôn việc này. */
-export function advisorOf(state: Pick<SchoolState, 'teachers'>, society: Society): { teacher: Teacher; covering: Teacher | null } | null {
+export function advisorOf(state: Pick<SchoolState, 'teachers'> & Partial<SocietyState>, society: Society): { teacher: Teacher; covering: Teacher | null } | null {
   const teacher = state.teachers.find((t) => t.id === society.advisorId);
   if (!teacher) return null;
   if (!teacher.suspended) return { teacher, covering: null };
-  const covering = state.teachers.find((t) => t.contract.coverFor === teacher.id);
+  const club = Object.entries(teacher.maternity?.acting ?? {}).length > 0 ? SOCIETIES.find((d) => state.societies?.[d.id] === society) : undefined;
+  const covering = (club && actingFor(state, teacher, clubRole(club.id))) ?? state.teachers.find((t) => t.contract.coverFor === teacher.id);
   return covering ? { teacher, covering } : null;
 }
 /** Sức sống của câu lạc bộ, quanh mức 1; tạm ngưng thì bằng 0. */

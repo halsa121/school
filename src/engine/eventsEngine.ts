@@ -9,6 +9,7 @@ import { STAFF_FOLLOW_UPS } from '../data/eventsStaff';
 import { SUMMIT_EVENTS } from '../data/eventsSummit';
 import { DAILY_EVENTS, DAILY_FOLLOW_UPS } from '../data/dailyEvents';
 import { RETAKE_EVENTS } from '../data/retakeEvents';
+import { MATERNITY_EVENTS } from '../data/maternityEvents';
 import { ACT_TEXT } from '../data/summit';
 import { classOf, describeLife, lifeEffect, settleLuck } from './lifeActs';
 import { classroomLevel } from './branchCore';
@@ -45,7 +46,7 @@ import { keepYearbook } from './wishes';
 import { cheatRisk } from './exams';
 import { calendarOf, isExamDay } from './timetable';
 
-const ALL_EVENTS = new Map([...EVENTS, ...FOLLOW_UP_EVENTS, ...DEADLINE_EVENTS, ...STAFF_FOLLOW_UPS, ...DISCIPLINE_FOLLOW_UPS, ...SUMMIT_EVENTS, ...DAILY_EVENTS, ...DAILY_FOLLOW_UPS, ...RETAKE_EVENTS, TET_BONUS_EVENT].map((e) => [e.id, e]));
+const ALL_EVENTS = new Map([...EVENTS, ...FOLLOW_UP_EVENTS, ...DEADLINE_EVENTS, ...STAFF_FOLLOW_UPS, ...DISCIPLINE_FOLLOW_UPS, ...SUMMIT_EVENTS, ...DAILY_EVENTS, ...DAILY_FOLLOW_UPS, ...RETAKE_EVENTS, ...MATERNITY_EVENTS, TET_BONUS_EVENT].map((e) => [e.id, e]));
 export function getEvent(id: string): GameEvent {
   const event = ALL_EVENTS.get(id);
   if (!event) throw new Error(`Không có sự kiện ${id}`);

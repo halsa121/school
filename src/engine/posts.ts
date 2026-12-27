@@ -3,6 +3,7 @@ import type { PostId, SchoolState, SubjectGroup, Teacher } from '../types';
 import { S as CLB, societyOn } from './societyCore';
 import { clamp } from '../utils/format';
 import { isStaff, isTeaching } from './careers';
+import { actingFor, postRole } from './maternityCore';
 
 type PostState = Pick<SchoolState, 'posts' | 'teachers' | 'level'> & Partial<Pick<SchoolState, 'campus' | 'summit'>>;
 const byId = new Map(POSTS.map((p) => [p.id, p]));
@@ -13,7 +14,7 @@ export function postHolder(state: PostState, id: PostId): Teacher | null {
   if (!teacherId || state.level < (byId.get(id)?.level ?? 1)) return null;
   const holder = state.teachers.find((t) => t.id === teacherId && isStaff(t) && isTeaching(t));
   // Phân hiệu không thể vắng người trông coi, nên người dạy thay cũng nắm luôn việc này.
-  return holder ?? (id === 'hieu_pho_ph' ? state.teachers.find((t) => t.contract.coverFor === teacherId) : undefined) ?? null;
+  return holder ?? actingFor(state, state.teachers.find((t) => t.id === teacherId), postRole(id)) ?? (id === 'hieu_pho_ph' ? state.teachers.find((t) => t.contract.coverFor === teacherId) : undefined) ?? null;
 }
 export const postsOf = (state: PostState, teacherId: string): PostDef[] => POSTS.filter((p) => postHolder(state, p.id)?.id === teacherId);
 /** Vì sao người này không giữ được chức vụ; `null` = giữ được. */
@@ -22,7 +23,7 @@ export function postProblem(state: PostState, post: PostDef, teacher: Teacher): 
   if (post.id === 'quan_nhiem' && !state.campus?.lands.some((l) => l.dorm)) return 'Cần có khu Ký túc xá trước.';
   if (post.id === 'hieu_pho_ph' && !state.summit?.branch) return 'Cần có Phân hiệu trước.';
   if (!isStaff(teacher)) return 'Chỉ giáo viên cơ hữu mới giữ chức vụ.';
-  if (!isTeaching(teacher)) return `${teacher.fullName} đang bị tạm đình chỉ.`;
+  if (!isTeaching(teacher)) return `${teacher.fullName} ${teacher.suspended?.baby ? 'đang nghỉ thai sản' : teacher.suspended?.ill ? 'đang nghỉ ốm' : 'đang bị tạm đình chỉ'}.`;
   if (post.groups && !post.groups.includes(teacher.subjectGroup)) return `${teacher.fullName} không thuộc ${post.name}.`;
   return null;
 }

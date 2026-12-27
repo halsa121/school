@@ -43,6 +43,7 @@ import { AreaSwitch, CampusPanel, campusBadge } from './CampusPanel';
 import { ClassPanel } from './ClassPanel';
 import { BookPanel } from './HocBa';
 import { retakeOpen } from '../engine/retake';
+import { ActingPicker, maternityBadge } from './MaternityDesk';
 import { Logo } from './LogoPicker';
 import { ManagePanel } from './ManagePanel';
 import { MeetingDialog } from './MeetingDialog';
@@ -214,7 +215,7 @@ function badgesOf(school: SchoolState): ReadonlySet<PanelId> {
   if (levelUpStatus(school).ready) on.add('nang_cap');
   if (school.admission?.status === 'open') on.add('tuyen_sinh');
   if (deadlineCountdown(school)) on.add('xay_dung');
-  if (allRoles(school).some((r) => r.mood === 'thieu') || openPosts(school).length > 0) on.add('nhan_su');
+  if (allRoles(school).some((r) => r.mood === 'thieu') || openPosts(school).length > 0 || maternityBadge(school)) on.add('nhan_su');
   if (speechPending(school) || rulesPending(school)) on.add('lop_hoc');
   if (retakeOpen(school)) on.add('hoc_ba');
   if (school.fund < 0) on.add('tai_chinh');
@@ -401,6 +402,7 @@ function EventDialog({ school }: { school: SchoolState }) {
         {people.length > 0 && <div className="event-people">{people.map((p) => <figure key={p.id}><Portrait look={p.appearance} scale={2} anim="idle" expression={p.kind === 'student' ? 'buon' : 'binh_thuong'} /><figcaption>{p.fullName}</figcaption></figure>)}</div>}
         <div><h2>{fillEventText(school, active, event.title)}</h2><p className="event-text">{fillEventText(school, active, event.description)}</p></div>
       </header>
+      {active.eventId === 'ts_ban_giao' && school.teachers.filter((t) => t.id === active.teacherIds[0]).map((t) => <ActingPicker key={t.id} school={school} teacher={t} />)}
       <div className="choices">
         {choicesOf(school, event, active).map((c) => (
           <button key={c.id} type="button" className="btn choice" onClick={() => game.chooseEvent(c.id)}>
