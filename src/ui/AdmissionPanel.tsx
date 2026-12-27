@@ -96,7 +96,7 @@ function ExamResults({ school, cutoff, seats }: { school: SchoolState; cutoff: n
           <thead><tr><th>Hạng</th><th>Thí sinh</th><th>Toán</th><th>Ngữ văn</th><th>Ngoại ngữ</th><th>Ưu tiên</th><th>Khuyến khích</th><th>Điểm thi</th>{streams.length > 0 && <th>{streams.some(isChuyen) ? 'Bài Chuyên' : 'Bài mũi nhọn'}</th>}<th>Kết quả</th></tr></thead>
           <tbody>
             {list.slice(0, 400).map(({ student, scores, passed, rival }, i) => {
-              const { direct: straight, priority, prize } = scores.claims, why = straight ? [straight.label] : [priority?.label, prize?.label].filter(Boolean), mark = (n: number) => <td className="num">{straight ? '' : cutoffText(n)}</td>;
+              const { direct: straight, priority, prize } = scores.claims, why = straight ? [straight.label] : [priority?.label, prize?.label, student.feeder && 'Học sinh THCS của trường'].filter(Boolean), mark = (n: number) => <td className="num">{straight ? '' : cutoffText(n)}</td>;
               return (
                 <tr key={student.id} className={passed ? 'is-pass' : ''}>
                   <td className="num">{i + 1}</td>

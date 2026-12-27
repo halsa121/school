@@ -217,6 +217,18 @@ const pages = {
     ['Chuyên gia', `Mời một người cho mỗi môn, dạy ${C.summit.olympic.expertDays} ngày. Cựu học sinh từng có giải quốc tế về dạy miễn phí. Đội tuyển Học sinh Giỏi cùng môn cũng được ôn nhanh hơn.`],
     ['Ngày thi', 'Khu vực 12/05, Quốc tế 10/07. Huy chương Vàng, Bạc, Đồng hoặc Bằng khen nằm mãi trong Tủ cúp, Phòng Truyền thống và Học bạ, kèm quyền tuyển thẳng.'],
     ['Hội thi KHKT Quốc tế', `Ngày 16/05, cho đề tài đạt Giải Nhất Quốc gia. Cần Phòng Thí nghiệm & Nghiên cứu Chuẩn Quốc tế, thầy cô hướng dẫn và ${formatMillions(C.summit.fair.fund)} từ Quỹ Tài trợ Nghiên cứu Học sinh.`]),
+  summit_ban_sac: page('Bản sắc và tên trường', ['Bản sắc Nhà trường', `Từ Cấp ${C.summit.identity.level}, chọn một trong ba hướng. Đổi lại được sau ${C.summit.identity.every} năm học.`],
+    ['Hàn lâm & Olympic', `Đội tuyển ôn nhanh hơn ${Math.round((C.summit.identity.team - 1) * 100)}%. Thí sinh giỏi ở xa thi vào Lớp Chuyên đông hơn ${Math.round((C.summit.identity.crowd - 1) * 100)}% và điểm cao hơn.`],
+    ['Hội nhập & Du học', `Khả năng có học bổng du học tăng ${Math.round((C.summit.identity.abroad - 1) * 100)}%, chi phí giữ trường kết nghĩa giảm ${Math.round((1 - C.summit.identity.partner) * 100)}%.`],
+    ['Toàn diện & Hạnh phúc', `Hạnh phúc hồi nhanh hơn ${Math.round((C.summit.identity.joyUp - 1) * 100)}%, câu lạc bộ mạnh hơn ${Math.round((C.summit.identity.clubs - 1) * 100)}%, THCS và Tiểu học đông học sinh hơn.`],
+    ['Đổi tên trường', 'Khóa cũ trong Sổ Cựu học sinh, cúp và thứ hạng giữ nguyên. Tên cũ nằm lại trong lịch sử tên trường.']),
+  summit_lien_cap: page('Trường Liên cấp', ['Có bắt buộc không', 'Không. Trường vẫn đi hết Cấp 20 khi chỉ có khối THPT.'],
+    ['Mở bậc học', `THCS từ Cấp ${C.summit.juniors.level.thcs}. Tiểu học từ Cấp ${C.summit.juniors.level.tieu_hoc}, khi đã có THCS và bán trú trưa đạt chuẩn.`],
+    ['Người phụ trách khối', 'Mỗi khối cần một người, hồ sơ mới vào đầu tháng. Khối không có ai trông thì nề nếp và chất lượng tụt hẳn.'],
+    ['Bán trú trưa', `Căn tin từ bậc ${C.summit.juniors.lunch.need.can_tin}, hoặc nhà ăn Phân hiệu từ bậc ${C.summit.juniors.lunch.need.wing}. Suất tiết kiệm mà không kiểm mẫu rất dễ ngộ độc.`],
+    ['Xe đưa đón theo tuyến', `Tối đa ${C.summit.juniors.route.max} tuyến, riêng cho THCS và Tiểu học. Bớt người trông xe thì rủi ro tăng hơn mười lần.`],
+    ['Gieo mầm', `Lớp 9 ra trường được cộng ${C.summit.juniors.feeder.bonus} điểm khuyến khích khi thi Lớp 10 của trường, học sinh tiêu biểu cộng ${String(C.summit.juniors.feeder.starBonus).replace('.', ',')}. Em sớm bộc lộ một môn thì lên Lớp 10 lộ dấu hiệu năng khiếu nhanh hơn.`],
+    ['Nơi học', 'Dãy riêng ở trường chính, ra chơi và ăn trưa lệch giờ khối THPT, hoặc chuyển hẳn sang Phân hiệu.']),
   mo_giao_vien: page('Mời giáo viên', ['Số người', `Mời ${C.teachersToRecruit.min} đến ${C.teachersToRecruit.max} người, rồi chọn một người làm chủ nhiệm lớp 10A1.`], ['Bảy tổ bộ môn', SUBJECT_GROUPS.map((g) => g.name).join(', ')], ['Dạy kèm', 'Toán và Khoa học tự nhiên, Ngữ văn và Khoa học xã hội dạy kèm được cho nhau, chỉ kém một chút. Năm người là đủ dạy hết các môn.'], ['Dạy thay', 'Tổ nào không có ai thì người tổ khác dạy thay, học sinh tiến bộ chậm hẳn.']),
   mo_du_toan: page('Dự toán', ['Năm đầu', `Học phí thu 9 tháng, lương và bảo trì trả 12 tháng. Trường bắt đầu với ${formatMillions(C.startingFund)}.`], ['Nếu bị hụt', 'Quay lại nhận thêm học sinh hoặc mời người lương thấp hơn.']),
 } satisfies Record<string, GuidePage>;
@@ -224,4 +236,4 @@ const pages = {
 export type GuideId = keyof typeof pages;
 export const GUIDE: Readonly<Record<GuideId, GuidePage>> = pages;
 /** Mục lục trong trang hướng dẫn chung trên màn hình chơi. */
-export const GUIDE_INDEX: readonly GuideId[] = ['xay_dung', 'ky_tuc', 'summit_chuyen', 'summit_phan_hieu', 'summit_olympic', 'quan_ly', 'nhan_su', 'chuc_vu', 'nhan_vien', 'tuyen_sinh', 'nang_cap', 'cong_truong', 'thoi_khoa_bieu', 'thi_cuoi_ky', 'hoc_ba', 'tai_chinh', 'tu_cup', 'ngay_nghi', 'lich', 'hien_tuong', 'sinh_hoat', 'lop_cho_ngoi', 'lop_can_su', 'lop_quan_he', 'lop_so_dau_bai', 'lop_cau_lac_bo', 'lop_thi_dua', 'lop_doan', 'lop_phu_huynh', 'lop_noi_quy', 'lop_nhom'];
+export const GUIDE_INDEX: readonly GuideId[] = ['xay_dung', 'ky_tuc', 'summit_chuyen', 'summit_phan_hieu', 'summit_olympic', 'summit_ban_sac', 'summit_lien_cap', 'quan_ly', 'nhan_su', 'chuc_vu', 'nhan_vien', 'tuyen_sinh', 'nang_cap', 'cong_truong', 'thoi_khoa_bieu', 'thi_cuoi_ky', 'hoc_ba', 'tai_chinh', 'tu_cup', 'ngay_nghi', 'lich', 'hien_tuong', 'sinh_hoat', 'lop_cho_ngoi', 'lop_can_su', 'lop_quan_he', 'lop_so_dau_bai', 'lop_cau_lac_bo', 'lop_thi_dua', 'lop_doan', 'lop_phu_huynh', 'lop_noi_quy', 'lop_nhom'];

@@ -1,3 +1,5 @@
+import { ID, identityFactor } from './identity';
+import { asFeeders, feederCount } from './juniors';
 import { examExempt } from './olympiad';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { ENTRY_TOTAL } from '../data/entry';
@@ -157,13 +159,15 @@ export function admissionApplicants(state: SchoolState): Student[] {
   const count = Math.max(14, Math.round(admissionCapacity(state).seats * (1.2 + basis.wordOfMouth * 0.0085) * crowd * (usesEntranceExam({ level: basis.level }) ? E.crowd : 1) * (1 + (day ? day.count * talk : 0) + (admission.campaigns?.includes('tu_van') ? E.talkCount : 0))));
   // Ngày hội mở cửa kéo thêm em khá; lời truyền miệng tốt thì hiệu quả nhân lên.
   const quality = day ? { ...base, boost: round1(base.boost + day.boost * talk), fame: Math.min(1, base.fame + Math.round(day.boost * talk * 25) / 50) } : base;
-  const sharp = openStreams(state).filter(isChuyen).length, afar = Math.min(CH.crowdMax, Math.round(sharp * CH.crowd * (0.5 + basis.reputation / 130)));
-  const key = `${admission.seed}-${afar}-${quality.boost}-${quality.fame}-${quality.tuition.min}-${count}-${state.place.provinceId}-${state.place.ward}`;
+  const sharp = openStreams(state).filter(isChuyen).length, pull = identityFactor(state, 'han_lam', ID.crowd), afar = Math.round(Math.min(CH.crowdMax, sharp * CH.crowd * (0.5 + basis.reputation / 130)) * pull), own = feederCount(state, admission.year);
+  const key = `${admission.seed}-${afar}-${pull}-${own}-${quality.boost}-${quality.fame}-${quality.tuition.min}-${count}-${state.place.provinceId}-${state.place.ward}`;
   let list = applicantCache.get(key);
   if (!list) {
     list = generateStudentApplicants(admission.seed, { year: admission.year, quality, place: state.place, count });
     // Trường Chuyên mở lớp thì học sinh giỏi ở huyện xa, tỉnh bạn cũng khăn gói tới thi.
-    if (afar > 0) list = [...list, ...generateStudentApplicants(admission.seed + 777, { year: admission.year, quality: { ...quality, boost: round1(quality.boost + CH.afarBoost) }, place: state.place, count: afar, from: count, afar: true })];
+    if (afar > 0) list = [...list, ...generateStudentApplicants(admission.seed + 777, { year: admission.year, quality: { ...quality, boost: round1(quality.boost + CH.afarBoost + (pull > 1 ? ID.crowdBoost : 0)) }, place: state.place, count: afar, from: count, afar: true })];
+    // Học trò Lớp 9 của trường nộp hồ sơ chuyển tiếp.
+    if (own > 0) list = [...asFeeders(state, generateStudentApplicants(admission.seed + 555, { year: admission.year, quality: { ...quality, boost: round1(quality.boost + GAME_CONFIG.summit.juniors.feeder.boost) }, place: state.place, count: own, from: count + afar })), ...list];
     applicantCache.clear();
     applicantCache.set(key, list);
   }
@@ -229,7 +233,7 @@ export function chosenRival(state: SchoolState, rivals: readonly Rival[], studen
   if (!best) return null;
   // Càng nhiều trường tốt để chọn thì càng dễ đổi ý.
   const chance = Math.min(0.8, clamp((best.reputation - fame) / E.stealSpan, 0, E.stealMax[scaleOf(state.place.provinceId).group - 1] ?? 0.6) * (0.75 + 0.05 * Math.min(open.length, 9))) * (done.includes('hoc_bong') && total >= E.scholarFrom ? E.scholarKeep : 1);
-  return hashId(student.id + best.name, state.admission?.seed ?? 0) < chance ? best.name : null;
+  return hashId(student.id + best.name, state.admission?.seed ?? 0) < chance * (student.feeder ? GAME_CONFIG.summit.juniors.feeder.stay : 1) ? best.name : null;
 }
 /** Số chỗ khối 10 mở ở trường chính; phần còn lại học ở Phân hiệu. */
 export function mainSeats(state: SchoolState): number {

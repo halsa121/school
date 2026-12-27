@@ -1,3 +1,4 @@
+import { ID, identityFactor } from './identity';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { academicStartYear } from '../data/calendarVN';
 import { scaleOf } from '../data/provinceScale';
@@ -251,7 +252,7 @@ export function trainTeams(state: SchoolState, half: TeamHalf = 'chieu'): Out {
   // Em ở hai đội khác môn thì sức học phải chia đôi, dù hai đội học lệch giờ nhau.
   const subjects = new Map<string, Set<string>>();
   for (const q of state.teams.squads) if (isActive(q)) for (const id of membersOf(q)) subjects.set(id, (subjects.get(id) ?? new Set()).add(q.subject));
-  const guest = (subject: ScoredSubjectId): number => (state.summit.experts.some((e) => e.subject === subject && e.from <= state.date && state.date <= e.until) ? 1 + GAME_CONFIG.summit.olympic.expertTeam : 1);
+  const guest = (subject: ScoredSubjectId): number => (state.summit.experts.some((e) => e.subject === subject && e.from <= state.date && state.date <= e.until) ? 1 + GAME_CONFIG.summit.olympic.expertTeam : 1) * identityFactor(state, 'han_lam', ID.team);
   const gains = new Map<string, Map<number, number>>(), tired = new Map<string, number>(), taught = new Map<string, number>();
   const squads = state.teams.squads.map((q): Squad => {
     const session = held.find((h) => h.squad === q);

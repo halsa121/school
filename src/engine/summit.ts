@@ -3,6 +3,8 @@ import { scaled } from '../data/rooms';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { branchJoy, branchWeek } from './branch';
 import { chuyenJoy, chuyenReport, chuyenWeek, settleAll } from './chuyen';
+import { hasIdentity } from './identity';
+import { juniorClose, juniorJoy, juniorMonth, juniorNewYear, juniorWeek } from './juniors';
 import { bestRoom } from './learning';
 import { olympicMorning } from './olympiad';
 import { calendarOf, dayKindFor, weekdayIndex } from './timetable';
@@ -20,13 +22,17 @@ export function summitMorning(state: SchoolState): Out {
   const run = (out: Out): void => { next = out.state; feed.push(...out.feed); };
   if (weekdayIndex(state.date) === 0) next = chuyenWeek(next, resting(state));
   if (weekdayIndex(state.date) === 0 && !resting(state)) run(branchWeek(next));
+  if (weekdayIndex(state.date) === 0 && !resting(state)) run(juniorWeek(next));
+  if (state.date.endsWith('-01')) run(juniorMonth(next));
+  if (day === '09-01') run(juniorNewYear(next));
+  if (day === '05-31') run(juniorClose(next));
   run(olympicMorning(next));
   if (day === '12-29') run(chuyenReport(next, 1));
   if (day === '05-31') run(chuyenReport(next, 2));
   return { state: next, feed };
 }
 /** Cộng, trừ vào mức Hạnh phúc trường hướng tới. */
-export const summitJoy = (state: SchoolState): number => (state.level < SUMMIT_LEVEL ? 0 : chuyenJoy(state) + branchJoy(state) + scaled(GAME_CONFIG.roomEffects.world.stage, bestRoom(state, 'nha_hat')));
+export const summitJoy = (state: SchoolState): number => (state.level < SUMMIT_LEVEL ? 0 : chuyenJoy(state) + branchJoy(state) + juniorJoy(state) + (hasIdentity(state, 'toan_dien') ? GAME_CONFIG.summit.identity.joy : 0) + scaled(GAME_CONFIG.roomEffects.world.stage, bestRoom(state, 'nha_hat')));
 
 /** Những lựa chọn trong hộp thoại Giai đoạn IV. */
 export function summitAct(state: SchoolState, act: SummitAct): SchoolState {

@@ -2,7 +2,7 @@ import { STORMS_LIST } from '../data/summit';
 import { SCORED_SUBJECTS } from '../data/subjects';
 import type { Branch, BranchWing, ChuyenReport, Juniors, JuniorBlock, JuniorGrade, JuniorStar, JuniorTeacher, OlympicSeason, RoomLevel, SchoolState, Summit } from '../types';
 
-export const freshJuniors = (): Juniors => ({ opened: {}, site: 'chinh', blocks: [], teachers: [], market: { month: '', list: [] }, fee: 'vua', uniform: 0, lunch: { on: false, meal: 'du_chat', checks: 1 }, routes: [], leavers: null });
+export const freshJuniors = (): Juniors => ({ opened: {}, site: 'chinh', blocks: [], teachers: [], market: { month: '', list: [] }, fee: 'vua', uniform: { thcs: 0, tieu_hoc: 0 }, book: { month: '', fees: 0, service: 0, cost: 0 }, incident: null, lunch: { on: false, meal: 'du_chat', checks: 1 }, routes: [], leavers: null });
 export const freshOlympic = (): OlympicSeason => ({ year: 0, held: false, missed: [], seats: [] });
 /** Mọi phần chỉ có từ Giai đoạn IV, lúc chưa làm gì. */
 export const freshSummit = (name: string, date: string): Summit => ({
@@ -46,7 +46,8 @@ function cleanJuniors(raw: unknown): Juniors {
     opened: { ...(opened.thcs ? { thcs: opened.thcs } : {}), ...(opened.tieu_hoc ? { tieu_hoc: opened.tieu_hoc } : {}) }, site: j.site === 'phan_hieu' ? 'phan_hieu' : 'chinh',
     blocks: rows(j.blocks).filter((b) => grade(b as { grade: unknown })).map((b): JuniorBlock => ({ grade: b.grade as JuniorGrade, pupils: Math.max(0, Math.round(num(b.pupils))), order: num(b.order, 60), quality: num(b.quality, 60), stars: cleanStars(b.stars) })),
     teachers: whole<JuniorTeacher>(j.teachers, ['id', 'name'], ['skill', 'salary', 'grade']).filter(grade), market: { month: text(market.month) ?? '', list: whole<JuniorTeacher>(market.list, ['id', 'name'], ['skill', 'salary', 'grade']).filter(grade) },
-    fee: oneOf(j.fee, ['thap', 'vua', 'cao'] as const, fresh.fee), uniform: num(j.uniform), lunch: { on: lunch.on === true, meal: oneOf(lunch.meal, ['tiet_kiem', 'du_chat', 'ngon'] as const, 'du_chat'), checks: oneOf(lunch.checks, [0, 1, 2] as const, 1) },
+    fee: oneOf(j.fee, ['thap', 'vua', 'cao'] as const, fresh.fee), uniform: { thcs: num(obj(j.uniform).thcs), tieu_hoc: num(obj(j.uniform).tieu_hoc) }, book: { month: text(obj(j.book).month) ?? '', fees: num(obj(j.book).fees), service: num(obj(j.book).service), cost: num(obj(j.book).cost) },
+    incident: isText(obj(j.incident).on) ? { on: String(obj(j.incident).on), kind: obj(j.incident).kind === 'xe' ? 'xe' : 'an_trua', count: Math.max(1, num(obj(j.incident).count, 1)) } : null, lunch: { on: lunch.on === true, meal: oneOf(lunch.meal, ['tiet_kiem', 'du_chat', 'ngon'] as const, 'du_chat'), checks: oneOf(lunch.checks, [0, 1, 2] as const, 1) },
     routes: rows(j.routes).flatMap((r) => { const id = text(r.id), name = text(r.name); return id && name ? [{ id, name, seats: r.seats === 29 ? 29 as const : 16 as const, minder: r.minder === true }] : []; }),
     leavers: isNum(leavers.year) ? { year: leavers.year, pupils: num(leavers.pupils), quality: num(leavers.quality, 60), stars: cleanStars(leavers.stars) } : null,
   };

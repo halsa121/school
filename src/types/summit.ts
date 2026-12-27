@@ -116,9 +116,14 @@ export interface Juniors {
   teachers: JuniorTeacher[];
   market: { month: string; list: JuniorTeacher[] };
   fee: 'thap' | 'vua' | 'cao';
-  uniform: number;
+  /** Bộ đồng phục riêng của từng bậc. */
+  uniform: Record<JuniorStage, number>;
   lunch: { on: boolean; meal: 'tiet_kiem' | 'du_chat' | 'ngon'; checks: 0 | 1 | 2 };
   routes: JuniorRoute[];
+  /** Tháng gần nhất mỗi khoản dịch vụ thu về, để xem trong bảng. */
+  book: { month: string; fees: number; service: number; cost: number };
+  /** Lần gần nhất có sự cố ăn trưa hoặc xe đưa đón. */
+  incident: { on: ISODate; kind: 'an_trua' | 'xe'; count: number } | null;
   /** Lớp 9 tốt nghiệp hè này, chờ vào Lớp 10. */
   leavers: { year: number; pupils: number; quality: number; stars: JuniorStar[] } | null;
 }

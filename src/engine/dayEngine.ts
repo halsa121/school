@@ -20,6 +20,7 @@ import { kindOf, slotsOn } from './teamCore';
 import { NATIONAL_FROM, NATIONAL_TO } from './teamTable';
 import { directLetters } from './direct';
 import { certDay, courseDay, courseMonth } from './language';
+import { ID, identityFactor } from './identity';
 import { olympicToday } from './olympiad';
 import { fairToday, researchDay, worldFairToday } from './research';
 import { closeSquads, makeUpDay, teamMorning, trainTeams } from './teams';
@@ -140,6 +141,11 @@ export function sportJoy(state: SchoolState): number {
   return gym ? scaled(E.gymJoy, gym.level) : scaled(E.courtJoy, bestRoom(state, 'san_the_duc')) * (w.rain !== null || isHot(w) ? GAME_CONFIG.sport.courtBad : 1);
 }
 
+/** Mỗi ngày Hạnh phúc nhích về mức mong đợi; trường theo hướng Toàn diện & Hạnh phúc thì hồi nhanh hơn, tụt vẫn như cũ. */
+function settleMood(state: SchoolState): number {
+  const goal = happinessTarget(state);
+  return toward(state.happiness, goal, D.happiness.drift * (goal > state.happiness ? identityFactor(state, 'toan_dien', ID.joyUp) : 1));
+}
 /** Mức Hạnh phúc mà trường dần hướng tới. */
 export function happinessTarget(state: SchoolState): number {
   const H = D.happiness, lv = (type: Parameters<typeof bestRoom>[1]) => bestRoom(state, type);
@@ -208,7 +214,7 @@ function closeDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed
   const students = settleStudents(state, kind);
   let next: SchoolState = { ...state, students, teachers: settleTeachers(state, kind) };
   if (isLearningDay(kind) && students.length > 0) {
-    next = { ...next, counters: { ...next.counters, schoolDays: next.counters.schoolDays + 1 }, romances: settleRomances(next, newRng(state, 10)), happiness: clamp(toward(next.happiness, happinessTarget(next), D.happiness.drift), 0, 100) };
+    next = { ...next, counters: { ...next.counters, schoolDays: next.counters.schoolDays + 1 }, romances: settleRomances(next, newRng(state, 10)), happiness: clamp(settleMood(next), 0, 100) };
     const goal = reputationTarget(next), fair = kind === 'ceremony' ? 0.1 * (1 + scaled(E.hall, bestRoom(state, 'hoi_truong')) / 100) : 0;
     next = { ...next, reputation: clamp(toward(next.reputation, goal, goal < next.reputation ? D.reputation.fall : D.reputation.drift) + fair, 0, 100) };
   }

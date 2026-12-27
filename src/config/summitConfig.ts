@@ -35,4 +35,17 @@ export const SUMMIT_CONFIG = {
     expertDays: 120, expertFee: [110 * TR, 190 * TR], expertSkill: [84, 98], expertTeam: 0.2,
   },
   fair: { level: 17, day: '05-16', fund: 180 * TR, gifts: [50 * TR, 200 * TR], bars: [11.4, 10.9, 10.4, 9.9], lab: 0.07, funded: 0.6, reward: [700 * TR, 450 * TR, 280 * TR, 120 * TR], fame: [1.4, 1, 0.7, 0.4] },
+  /** Bản sắc Nhà trường: mỗi hướng nhân vào đúng những việc của nó. */
+  identity: { level: 18, every: 3, team: 1.12, crowd: 1.35, crowdBoost: 0.15, abroad: 1.4, partner: 0.72, joyUp: 1.35, joy: 1.5, clubs: 1.2, juniors: 0.1 },
+  /** Trường Liên cấp: mỗi khối là một dòng số liệu, tính lại vào sáng Thứ 2 và đầu tháng. */
+  juniors: {
+    level: { thcs: 18, tieu_hoc: 19 }, cost: { thcs: 1_600 * TR, tieu_hoc: 1_300 * TR }, first: 0.45,
+    seats: { main: 72, hall: 34, min: 34, max: 140 }, fee: { thap: [4.2 * TR, 0.12], vua: [5.5 * TR, 0], cao: [7.2 * TR, -0.17] }, small: 0.88, perPupil: 3.6 * TR, wing: 30 * TR,
+    demand: { base: 0.3, fame: 200, word: 420, quality: 260 }, drift: 0.12, order: [34, 0.34], quality: [30, 0.42], noLead: 16, crowded: 0.18, uniform: 3, site: 0.9,
+    leadPay: 1.15, leadSkill: [58, 94], offers: 3, joyMain: -0.6, noise: 9,
+    lunch: { need: { can_tin: 5, wing: 4 }, fee: 1.15 * TR, meal: { tiet_kiem: [0.62 * TR, 0.05, -2], du_chat: [0.84 * TR, 0.008, 1], ngon: [1.04 * TR, 0.005, 3] }, checks: [0, 16 * TR, 34 * TR], safe: [2.4, 1, 0.35] },
+    route: { max: 6, seats: { 16: [96 * TR, 17 * TR], 29: [150 * TR, 25 * TR] }, fee: 1.25 * TR, minder: 9 * TR, risk: [0.03, 0.0015], fill: 0.86, runs: 2 },
+    incident: { order: 6, fame: 0.5, joy: 1.5, quality: 2, refund: 0.4 * TR },
+    feeder: { share: 0.55, max: 40, bonus: 1, starBonus: 1.5, insight: [12, 34], boost: 0.1, stay: 0.3 }, proud: 0.35, stars: 3,
+  },
 } as const;

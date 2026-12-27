@@ -1,3 +1,5 @@
+import { anyStage } from '../engine/juniors';
+import { LeadDesk } from './summit/JuniorTab';
 import { ExpertDesk } from './summit/OlympicPanel';
 import { useState } from 'react';
 import { GAME_CONFIG } from '../config/gameConfig';
@@ -60,6 +62,7 @@ function Posts({ school }: { school: SchoolState }) {
     <>
       <section><h2>Ban Giám hiệu, Đoàn trường</h2><div className="officers">{[...DEPUTY_POSTS, ...(school.summit.branch ? [BRANCH_POST] : []), UNION_POST, KEEPER_POST].map((p) => <PostCard key={p.id} school={school} post={p} />)}</div></section>
       <section><h2>Bốn tổ chuyên môn</h2><div className="officers">{DEPARTMENTS.map((p) => <PostCard key={p.id} school={school} post={p} />)}</div></section>
+      {anyStage(school) && <LeadDesk school={school} />}
       {school.level >= GAME_CONFIG.summit.olympic.level && <ExpertDesk school={school} />}
       {slots > 0 && summer && (
         <section>

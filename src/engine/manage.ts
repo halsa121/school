@@ -2,6 +2,8 @@ import { GAME_CONFIG } from '../config/gameConfig';
 import { UNIFORM_COLORS, cleanUniforms } from '../data/uniforms';
 import type { SchoolState, UniformConfig } from '../types';
 import type { ActionResult } from './actions';
+import { postNotice } from './eventsEngine';
+import { newRng } from './rng';
 import { hasFeature } from './progression';
 
 const isSummer = (date: string): boolean => date.slice(5, 7) >= '06' && date.slice(5, 7) <= '08';
@@ -34,5 +36,7 @@ export function renameSchool(state: SchoolState, raw: string): ActionResult {
   if (problem) return { state, ok: false, message: problem };
   if (!name) return { state, ok: false, message: 'Tên trường không được để trống.' };
   if (name === state.name) return { state, ok: false, message: 'Tên mới giống hệt tên cũ.' };
-  return { state: { ...state, name }, ok: true, message: `Từ hôm nay trường mang tên ${name}.` };
+  // Khóa cũ, cúp và thứ hạng gắn với trường chứ không gắn với tên, nên chỉ ghi thêm một dòng lịch sử.
+  const next: SchoolState = { ...state, name, summit: { ...state.summit, names: [...state.summit.names, { name, from: state.date }] } };
+  return { state: postNotice(next, 'v5l_doi_ten', newRng(next, 611), {}, { ten_cu: state.name }), ok: true, message: `Từ hôm nay trường mang tên ${name}. Thông báo đã lên bảng tin.` };
 }

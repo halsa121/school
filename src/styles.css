@@ -1177,6 +1177,7 @@ body:has(.countdown) .toasts { top: 102px; }
 /* Danh sách tên và nút của các thẻ Giai đoạn IV: tên giữ một cột, nút giữ một cột. */
 .branch-list li { grid-template-columns: minmax(0, 1fr) auto; }
 .branch-list li > div:first-child { grid-column: 1; }
+@media (max-width: 640px) { .branch-list.is-stack li { grid-template-columns: minmax(0, 1fr); } }
 .plots .choice[aria-pressed='true'] { border-image: var(--fr-card-on); }
 .plots .choice b { font-size: 16px; }
 .plots .choice small { color: var(--ink-soft); font-size: 13px; line-height: 1.4; }

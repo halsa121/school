@@ -313,6 +313,8 @@ export interface Student {
   lastRemindedOn: ISODate | null;
   /** Thủ khoa đầu vào của khóa. */
   topEntry?: true;
+  /** Học hết Lớp 9 ở bậc THCS của trường; `sao` là học sinh tiêu biểu của khóa. */
+  feeder?: 'thuong' | 'sao';
   /** Học bổng Cựu học sinh còn hiệu lực tới ngày này. */
   aidUntil?: ISODate;
   /** Các lần thi Chứng chỉ Ngoại ngữ. */

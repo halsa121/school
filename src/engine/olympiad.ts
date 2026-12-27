@@ -14,6 +14,7 @@ import { trophies } from './contests';
 import { postNotice } from './eventsEngine';
 import { spreadWord, withReputation } from './fame';
 import { hashId } from './hash';
+import { ID, identityFactor } from './identity';
 import { noticeStudy, noticeTalent } from './insight';
 import { bestRoom } from './learning';
 import { createName } from './naming';
@@ -121,7 +122,7 @@ export const OLYMPIC_NAME: Record<OlympicTier, string> = { khu_vuc: 'Olympic khu
 /** Một ngày tập huấn làm em chắc thêm bao nhiêu phần. */
 export function campPace(state: SchoolState, seat: Pick<OlympicSeat, 'subject' | 'tier'>): number {
   const expert = expertOn(state, seat.subject), coach = coachesFor(state, seat.subject).reduce((best, t) => Math.max(best, coachPower(t)), 0);
-  return (Math.min(1.1, coach) * O.coach + (expert ? (expert.skill / 100) * O.expert : 0)) / O.sessions[seat.tier];
+  return (Math.min(1.1, coach) * O.coach + (expert ? (expert.skill / 100) * O.expert : 0)) * identityFactor(state, 'han_lam', ID.team) / O.sessions[seat.tier];
 }
 /** Mỗi ngày trong đợt tập huấn, trừ Chủ nhật. */
 export function campDay(state: SchoolState): SchoolState {
