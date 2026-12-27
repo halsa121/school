@@ -39,7 +39,7 @@ import { STOWED, paintStowedBag } from '../art/stowed';
 import { LION } from '../engine/festivalScene';
 import type { Stall } from '../engine/vendors';
 import { cloudCover, isRaining } from '../engine/weather';
-import { roofBase, bagSpot, EDGE, FLOOR_STRIDE, NOTICE_BOARD, ROOM_H, SHED_DOOR, shedDoorX, BOARD, LOBBY_SLOT, SLOT_WIDTH, SLAB, SLOTS, WALKWAY, WASH_TROUGH, WORLD, frameRight, frameTop, getSlot, inFrame, roomRect, stairBays, worldTop, worldWidth, type Rect, type Slot } from '../engine/worldLayout';
+import { roofBase, bagSpot, EDGE, FLOOR_STRIDE, NOTICE_BOARD, ROOM_H, SHED_DOOR, shedDoorX, BOARD, LOBBY_SLOT, SLOT_WIDTH, SLAB, SLOTS, WALKWAY, STREET_TREE, WASH_TROUGH, WORLD, frameRight, frameTop, getSlot, inFrame, roomRect, stairBays, worldTop, worldWidth, type Rect, type Slot } from '../engine/worldLayout';
 import type { ClassId, Appearance, Person, Room, RoomLevel, RoomTypeId, SchoolState, SocietyId } from '../types';
 import { bellsOf } from '../engine/bells';
 import { PRINCIPAL_ID } from '../engine/principal';
@@ -293,7 +293,7 @@ export class SchoolRenderer {
     this.decor = layoutDecor(state); const brick = site.level < 7 ? 'gach' : 'luc_giac';
     const put = (name: string, paint: () => Px, x: number, y: number, baseline: number): Sprite => ({ image: asset(`canh/${name}`, paint), x, y, baseline });
     this.roofed = court >= 6;
-    this.court = put(`san_${court}`, () => Art.paintCourt(court), 14, 506, 0);
+    this.court = put(`san_${court}`, () => Art.paintCourt(court), Art.COURT.x, Art.COURT.y, 0);
     this.yard = [
       put(`bon_${brick}_${bloom === 1 ? 'hoa' : 'la'}`, () => Art.paintPlanter('square', bloom === 1, site.level), BACK_LEFT + 56, BACK_ROW - 13, BACK_ROW - 4),
       { ...put(`phuong_${bloom === 1 ? 'hoa' : 'la'}_${season}${lime ? '_voi' : ''}`, () => limed(turned(Art.paintPhuong(bloom), 0.3)), BACK_LEFT, BACK_ROW - 251, BACK_ROW - 3), sways: true },
@@ -302,14 +302,14 @@ export class SchoolRenderer {
       { ...put(`cay_da_${season}${lime ? '_voi' : ''}`, () => limed(turned(Art.paintBanyan(), 0.86)), BACK_LEFT + 391, BACK_ROW - 260, BACK_ROW - 27), sways: true },
       put('bang_tin', paintNoticeBoard, NOTICE_BOARD.x - 38, NOTICE_BOARD.base - 88, NOTICE_BOARD.base),
       put('bon_rua', paintWashTrough, WASH_TROUGH.x - 37, WASH_TROUGH.base - 31, WASH_TROUGH.base),
-      ...(court > 0 ? [put(`luoi_${court}`, () => Art.paintNet(court), Art.NET.x, Art.NET.y, Art.NET.baseline), put(`san_sau_${court}`, () => Art.paintCourtBack(court), back.x, back.y, back.baseline), put(`cot_ro_${court}`, () => Art.paintHoopPost(court), Art.HOOP_POST.x, Art.HOOP_POST.y, Art.HOOP_POST.baseline)] : []),
+      ...(court > 0 ? [put(`luoi_${court}`, () => Art.paintCourtNet(court), Art.NET.x, Art.NET.y, Art.NET.baseline), put(`san_sau_${court}`, () => Art.paintCourtBack(court), back.x, back.y, back.baseline), put(`cot_ro_${court}`, () => Art.paintCourtHoop(court), Art.HOOP_POST.x, Art.HOOP_POST.y, Art.HOOP_POST.baseline)] : []),
     ];
     const stop = stopStage(site.level);
     this.street = [
       put(`cong_${c}`, () => Art.paintGate(site), Art.GATE_ORIGIN.x, Art.GATE_ORIGIN.y, 697),
       put(`vach_xe_buyt_${stop}`, () => Ride.paintBusBay(stop), 412, 737, 0),
       put(`tram_xe_buyt_${stop}`, () => Ride.paintBusStop(stop), 418, 712 - Ride.STOP.foot, 712),
-      { ...put(`cay_via_he_${season}${lime ? '_voi' : ''}`, () => limed(turned(Art.paintStreetTree(3), 0.25)), -14, 548, 712), sways: true },
+      { ...put(`cay_via_he_${season}${lime ? '_voi' : ''}`, () => limed(turned(Art.paintStreetTree(3), 0.25)), STREET_TREE.x - 70, STREET_TREE.base - 164, STREET_TREE.base), sways: true },
       put('bon_hoa', Art.paintPlantBox, 92, 664, 709),
     ];
   }
@@ -1109,7 +1109,7 @@ export class SchoolRenderer {
     const { from, to, t } = passOf(game);
     const a = players[from], b = players[to];
     if (!a || !b) return { baseline: game.y, draw: () => undefined };
-    const [lift, arc] = game.kind === 'da_cau' ? [13, 46] : game.kind === 'da_bong' ? [4, 9] : game.kind === 'cau_long' ? [38, 26] : [34, 12];
+    const [lift, arc] = game.kind === 'da_cau' ? [13, 46] : game.kind === 'da_bong' ? [4, 9] : game.kind === 'cau_long' || game.kind === 'cau_long_doc' ? [38, 26] : [34, 12];
     const reach = game.kind === 'da_cau' ? 11 : 13;
     const x = game.x + (a.dx + a.facing * reach) * (1 - t) + (b.dx + b.facing * reach) * t, y = game.y + a.dy * (1 - t) + b.dy * t;
     const leftward = b.dx < a.dx;
@@ -1120,7 +1120,7 @@ export class SchoolRenderer {
         const up = lift + (game.kind === 'da_bong' ? bounces(t) * 13 : arc * 4 * t * (1 - t)), top = y - up;
         ballShadow(ctx, x, y, up);
         const spin = Math.floor(t * 8) % 4;
-        const image = game.kind === 'da_cau' ? asset('do_choi/qua_cau', Ride.paintShuttle) : game.kind === 'cau_long' ? asset('do_choi/cau_long', Ride.paintBirdie) : game.kind === 'da_bong' ? asset(`do_choi/bong_${spin}`, () => Ride.paintBall(spin)) : asset('do_choi/may_bay_giay', Ride.paintPlane);
+        const image = game.kind === 'da_cau' ? asset('do_choi/qua_cau', Ride.paintShuttle) : game.kind === 'cau_long' || game.kind === 'cau_long_doc' ? asset('do_choi/cau_long', Ride.paintBirdie) : game.kind === 'da_bong' ? asset(`do_choi/bong_${spin}`, () => Ride.paintBall(spin)) : asset('do_choi/may_bay_giay', Ride.paintPlane);
         this.flipped(ctx, image, x, top, widthOf(image) / 2, heightOf(image) / 2, leftward);
       },
     };
@@ -1305,7 +1305,7 @@ export class SchoolRenderer {
       if (demo) { const room = state.rooms.filter((r) => r.type !== 'san_the_duc').sort((a, b) => middle(a) - middle(b))[0]; if (room) stage.celebrate(room.id, roomRect(room)); }
       if (!changed) return;
       this.watched = state.rooms;
-      stage.watch(`${state.seed}`, [...buildsOf(state.rooms, (r) => (r.type === 'san_the_duc' ? { x: 14, y: 520, w: 520, h: 150 } : roomRect(r))), { id: 'cong', level: state.level >= 18 ? 2 : 1, rect: gate }]);
+      stage.watch(`${state.seed}`, [...buildsOf(state.rooms, (r) => (r.type === 'san_the_duc' ? { x: 0, y: 470, w: 180, h: 142 } : roomRect(r))), { id: 'cong', level: state.level >= 18 ? 2 : 1, rect: gate }]);
     }
     const before = this.books;
     this.books = { school: state.seed, books: state.classBooks, points: state.emulation.points, date: state.date };
@@ -1580,9 +1580,9 @@ function previewRoom(canvas: HTMLCanvasElement, type: RoomTypeId, level: RoomLev
     ctx.fillStyle = '#ead0a0';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     // Thu cảnh ngoài sân vào khung xem trước: phần đứng sau, mặt sân, lưới, trụ rổ.
-    const back = Art.COURT_BACK[level >= 6 ? 'hall' : 'open'], k = level >= 6 ? 0.68 : 0.88; ctx.save(); ctx.scale(k, k); ctx.translate(level >= 6 ? 100 : 60, level >= 6 ? -314 : -388);
-    stamp(ctx, asset(`canh/san_${level}`, () => Art.paintCourt(level)), 14, 506); stamp(ctx, asset(`canh/san_sau_${level}`, () => Art.paintCourtBack(level)), back.x, back.y);
-    stamp(ctx, asset(`canh/cot_ro_${level}`, () => Art.paintHoopPost(level)), Art.HOOP_POST.x, Art.HOOP_POST.y); stamp(ctx, asset(`canh/luoi_${level}`, () => Art.paintNet(level)), Art.NET.x, Art.NET.y); ctx.restore();
+    const back = Art.COURT_BACK[level >= 6 ? 'hall' : 'open'], k = 0.68, across = 384; ctx.save(); ctx.scale(k, k); ctx.translate(across / 2 / k - 92, level >= 6 ? -326 : -338);
+    stamp(ctx, asset(`canh/san_${level}`, () => Art.paintCourt(level)), Art.COURT.x, Art.COURT.y); stamp(ctx, asset(`canh/san_sau_${level}`, () => Art.paintCourtBack(level)), back.x, back.y);
+    stamp(ctx, asset(`canh/cot_ro_${level}`, () => Art.paintCourtHoop(level)), Art.HOOP_POST.x, Art.HOOP_POST.y); stamp(ctx, asset(`canh/luoi_${level}`, () => Art.paintCourtNet(level)), Art.NET.x, Art.NET.y); ctx.restore();
     return;
   }
   const face: RoomFace = { type, level, ...(club ? { club } : {}), ...(look ? { look } : {}) }, art = paintRoomOnce(face), name = artName(face);

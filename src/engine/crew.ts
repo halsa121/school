@@ -120,7 +120,7 @@ export function crewAt(state: SchoolState, minute: number): CrewPost[] {
   place('y_te', 'phong_y_te', (rect, zone, w) => {
     const suits: readonly TailoredId[] = w.gender === 'nu' ? ['yt_ngan_tay', 'yt_vay', 'yt_xanh'] : ['yt_ngan_tay', 'yt_xanh'], suit = wearing(cold ? 'yt_blu_dai' : suits[Math.floor(hashId(w.id, 157) * suits.length)] ?? 'yt_ngan_tay');
     // Giờ ra chơi trời khô thì mang hộp cứu thương ra đứng cạnh sân bóng.
-    if (minute >= b.recess[0] && minute < b.recess[1] && !wet) return { job: 'ra_san', x: 268, y: 566, zone: 'yard', pose: 'idle', facing: -1, prop: 'hop_cuu_thuong', ...suit };
+    if (minute >= b.recess[0] && minute < b.recess[1] && !wet) return { job: 'ra_san', x: 168, y: 562, zone: 'yard', pose: 'idle', facing: -1, prop: 'hop_cuu_thuong', ...suit };
     return { job: 'truc_y_te', x: rect.x + 110, y: rect.y + 176, zone, patrol: [rect.x + 100, rect.x + 158], pose: 'hands_back', facing: 1, ...suit };
   });
   return posts;

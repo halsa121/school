@@ -96,7 +96,7 @@ const SLOT_INDEX = new Map(SLOTS.map((s) => [s.id, s]));
 export const inFrame = (slot: Slot, g: Grounds): boolean => slot.floor <= g.floors && slot.column < g.columns;
 
 /** Sân thể dục nằm ngoài trời, không chiếm ô trong tòa nhà. */
-export const YARD_SLOT: Slot = { id: 'san', floor: 1, column: -1, size: 'L', rect: { x: 14, y: 508, w: 250, h: 84 } };
+export const YARD_SLOT: Slot = { id: 'san', floor: 1, column: -1, size: 'L', rect: { x: 4, y: 464, w: 162, h: 146 } };
 
 export function getSlot(id: string): Slot {
   const slot = id === YARD_SLOT.id ? YARD_SLOT : SLOT_INDEX.get(id);
@@ -232,8 +232,8 @@ const OLD_SPOTS: Record<Exclude<RoomTypeId, 'phong_nghien_cuu' | 'nha_hat' | 'nh
     { x: 88, y: 126, pose: 'idle', facing: -1 },
   ],
   san_the_duc: [
-    { x: 52, y: 58, pose: 'racket', facing: 1 }, { x: 206, y: 66, pose: 'racket', facing: -1 },
-    { x: 76, y: 72, pose: 'racket', facing: 1 }, { x: 190, y: 44, pose: 'racket', facing: -1 },
+    { x: 40, y: 118, pose: 'racket', facing: 1 }, { x: 88, y: 28, pose: 'racket', facing: -1 },
+    { x: 82, y: 126, pose: 'racket', facing: 1 }, { x: 120, y: 36, pose: 'racket', facing: -1 },
   ],
   thu_vien: [
     { x: 74, y: 142, pose: 'sit_side', facing: 1 }, { x: 138, y: 142, pose: 'sit_side', facing: -1 },
@@ -302,8 +302,8 @@ export const SOCIETY_SPOTS: Readonly<Record<SocietyId, readonly Spot[]>> = {
 export const YARD_SPOTS: readonly Spot[] = [
   { x: 575, y: 446, pose: 'sit_side', facing: 1 }, { x: 665, y: 446, pose: 'sit_side', facing: -1 },
   { x: 620, y: 454, pose: 'sit_side', facing: 1 }, { x: 300, y: 458, pose: 'read', facing: -1 },
-  { x: 550, y: 578, pose: 'talk', facing: 1 }, { x: 577, y: 580, pose: 'wave', facing: -1 },
-  { x: 212, y: 474, pose: 'talk', facing: 1 }, { x: 238, y: 476, pose: 'talk', facing: -1 }, 
+  { x: 606, y: 540, pose: 'talk', facing: 1 }, { x: 633, y: 542, pose: 'wave', facing: -1 },
+  { x: 222, y: 474, pose: 'talk', facing: 1 }, { x: 248, y: 476, pose: 'talk', facing: -1 }, 
   { x: 470, y: 528, pose: 'talk', facing: 1 }, { x: 496, y: 530, pose: 'wave', facing: -1 },
   { x: 690, y: 548, pose: 'talk', facing: 1 }, { x: 716, y: 550, pose: 'talk', facing: -1 }, { x: 762, y: 610, pose: 'wave', facing: 1 }, { x: 788, y: 612, pose: 'talk', facing: -1 },
 ];
@@ -314,15 +314,17 @@ export const CORRIDOR_SPOTS: readonly Spot[] = [
 export const BALCONY_SPOTS: readonly Spot[] = [
   { x: 62, y: 30, pose: 'talk', facing: 1 }, { x: 86, y: 31, pose: 'idle', facing: -1 }, { x: 276, y: 29, pose: 'wave', facing: 1 }, { x: 302, y: 31, pose: 'talk', facing: -1 },
 ];
-/** Bảng tin đứng giữa cột cờ và cây đa, bồn rửa tay ở góc trái; cả hai dựng sát hàng cây, chừa trọn khoảng sân. */
+/** Bảng tin đứng giữa cột cờ và cây đa, bồn rửa tay ở cuối sân tập, sát rào bên trái cổng. */
 export const NOTICE_BOARD = { x: 520, base: 450 } as const;
-export const WASH_TROUGH = { x: 38, base: 472 } as const;
+export const WASH_TROUGH = { x: 58, base: 640 } as const;
+/** Cây trên vỉa hè, cạnh trạm xe buýt. */
+export const STREET_TREE = { x: 612, base: 712 } as const;
 /** Xúm lại đọc bảng tin: hai bạn quay lưng đọc, một bạn quay sang nói chuyện. */
 export const BOARD_READERS: readonly Spot[] = [
   { x: 506, y: 466, pose: 'back', facing: 1, task: 'bang_tin' }, { x: 527, y: 468, pose: 'back', facing: 1, task: 'bang_tin' }, { x: 550, y: 465, pose: 'talk', facing: -1, task: 'bang_tin' },
 ];
 /** Đứng sau bồn, tay với xuống vòi. */
-export const WASHERS: readonly Spot[] = [{ x: 12, y: 463, pose: 'push', facing: 1, task: 'rua_tay', still: 0 }, { x: 46, y: 463, pose: 'push', facing: 1, task: 'rua_tay', still: 0 }];
+export const WASHERS: readonly Spot[] = [{ x: 32, y: 631, pose: 'push', facing: 1, task: 'rua_tay', still: 0 }, { x: 66, y: 631, pose: 'push', facing: 1, task: 'rua_tay', still: 0 }];
 /** Chỗ trực nhật trong lớp: quét lớp, kê bàn, mang sọt rác. */
 export const DUTY_SPOTS: Readonly<Record<'quet_lop' | 'ke_ban' | 'do_rac', Spot>> = {
   quet_lop: { x: 340, y: 195.4, pose: 'sweep', facing: -1, task: 'quet_lop' }, ke_ban: { x: 366, y: 176, pose: 'push', facing: -1, task: 'ke_ban', still: 0 }, do_rac: { x: 24, y: 195.4, pose: 'push', facing: 1, task: 'do_rac', still: 0 },

@@ -1,5 +1,5 @@
 import { blackboard, block, chairBack, chairSide, monitor, plant, stool, table } from '../furniture';
-import { paintNet } from '../scenery';
+import { paintNet } from '../gym';
 import { paintBall, paintBirdie, paintShuttle } from '../vehicles';
 import { hash2, type Hex, type Px } from '../px';
 import { CAST, INK, INK_SOFT, R, Stage, clip, down, dyeRamp, shadow, sign, type LibraryItem } from './kit';
