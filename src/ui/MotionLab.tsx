@@ -11,6 +11,7 @@ import type { SchoolState } from '../types';
 import { FIRST_ROOM, RoomControls, RoomStage, type RoomChoice } from './RoomLab';
 import { CampusTab, FIRST_FACE, FaceStage, type FaceChoice } from './CampusLab';
 import { FestTab } from './FestLab';
+import { TrialTab } from './TrialLab';
 import { ActControls, ActStage, CastControls, CastStage, EmoteControls } from './CastLab';
 
 let shown = false;
@@ -20,11 +21,11 @@ export const toggleLab = (on = !shown): void => { shown = on; if (!on) { stage.p
 const subscribe = (w: () => void) => { watchers.add(w); return () => { watchers.delete(w); }; };
 
 const SPEEDS = [1, 4, 8, 16] as const;
-type Tab = 'canh' | 'cong_trinh' | 'phong' | 'ktx' | 'xe_buyt' | 'nhan_vat' | 'dong_tac' | 'cam_xuc' | 'le_hoi';
-const TABS: readonly (readonly [Tab, string])[] = [['canh', 'Cảnh'], ['cong_trinh', 'Khung nhà'], ['phong', 'Phòng'], ['ktx', 'Ký túc xá'], ['xe_buyt', 'Xe buýt'], ['nhan_vat', 'Nhân vật'], ['dong_tac', 'Động tác'], ['cam_xuc', 'Cảm xúc'], ['le_hoi', 'Lễ hội']];
+type Tab = 'giai_doan_4' | 'canh' | 'cong_trinh' | 'phong' | 'ktx' | 'xe_buyt' | 'nhan_vat' | 'dong_tac' | 'cam_xuc' | 'le_hoi';
+const TABS: readonly (readonly [Tab, string])[] = [['canh', 'Cảnh'], ['giai_doan_4', 'Cấp 16–20'], ['cong_trinh', 'Khung nhà'], ['phong', 'Phòng'], ['ktx', 'Ký túc xá'], ['xe_buyt', 'Xe buýt'], ['nhan_vat', 'Nhân vật'], ['dong_tac', 'Động tác'], ['cam_xuc', 'Cảm xúc'], ['le_hoi', 'Lễ hội']];
 const setPace = (m: number): void => game.setSpeed(GAME_CONFIG.speedMultipliers.findIndex((s) => s === m));
 
-/** Số khung hình thật, số hạt đang bay và các nút xem thử hình vẽ. Không nút nào đụng tới dữ liệu trường. */
+/** Số khung hình thật, số hạt đang bay và các nút xem thử hình vẽ. Không nút nào ghi vào trường thật: thẻ Cấp 16–20 chạy trên bản tạm. */
 export function MotionLab({ school, area }: { school: SchoolState; area: string | null }) {
   const open = useSyncExternalStore(subscribe, () => shown);
   return open ? <Lab school={school} area={area} /> : null;
@@ -59,6 +60,7 @@ function Lab({ school, area }: { school: SchoolState; area: string | null }) {
       {tab === 'ktx' && <FaceStage choice={face} />}
       {tab === 'xe_buyt' && <BusStage bus={trialOf(view, school, area)} level={view.level ?? school.level} />}
       <div className="lab-body">
+        {tab === 'giai_doan_4' && <TrialTab />}
         {tab === 'canh' && <SceneTab hour={hour} hold={hold} view={view} look={look} school={school} area={area} />}
         {tab === 'cong_trinh' && <SiteTab view={view} look={look} school={school} area={area} />}
         {tab === 'phong' && <RoomControls choice={room} set={(part) => setRoom((r) => ({ ...r, ...part }))} all={view.rooms} setAll={(rooms) => { if (area && rooms !== null) game.goArea(null); look({ rooms }); }} />}

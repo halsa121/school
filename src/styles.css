@@ -1189,3 +1189,7 @@ body:has(.countdown) .toasts { top: 102px; }
 .abroad-files li > div > b, .abroad-files li > div > span, .abroad-files small { display: block; }
 .plots .choice small { color: var(--ink-soft); font-size: 13px; line-height: 1.4; }
 @media (min-width: 900px) { .branch-list { grid-template-columns: 1fr 1fr; column-gap: 18px; } }
+.trial-chip { position: absolute; z-index: 4; left: 50%; top: 58px; transform: translateX(-50%); white-space: nowrap; }
+.medal-table td:first-child, .medal-table th:first-child { text-align: left; }
+.medal-table th, .medal-table td { text-align: center; white-space: nowrap; }
+@media (max-width: 640px) { .trial-chip { top: 82px; } .medal-table th { white-space: normal; } .medal-table th, .medal-table td { padding-inline: 4px; } }

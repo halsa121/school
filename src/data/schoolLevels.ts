@@ -486,9 +486,11 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
       { metric: 'excellentStudents', min: 220 },
       { metric: 'functionalRoomsAtLevel', min: 10, level: 7 },
       { metric: 'contestPrizes', scope: 'quoc_gia', min: 8 },
+      { metric: 'nationalCrown' },
     ],
     upgradeCost: 55_000 * TR,
     unlocks: [
+      { kind: 'cap', label: 'Trường Trọng điểm Xuất sắc Quốc gia, Chuẩn Quốc tế' },
       { kind: 'feature', feature: 'cup_danh_du', label: 'Cúp Danh Dự và vòng nguyệt quế quanh huy hiệu trên cổng' },
       { kind: 'feature', feature: 'man_hinh_vinh_danh', label: 'Màn hình Vinh danh' },
       { kind: 'feature', feature: 'choi_tiep', label: 'Chơi tiếp không giới hạn' },

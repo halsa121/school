@@ -170,6 +170,8 @@ export interface Summit {
   jubileePlan: 'lon' | 'nho' | null;
   /** Lần gần nhất có trường khác ngỏ lời với thầy cô. */
   poachedOn: ISODate | null;
+  /** Ngày bắt đầu đợt Hạnh phúc cao liên tục, để xét Kiểm định cấp Quốc gia. */
+  gladSince: ISODate | null;
   national: { status: 'chua' | 'hen' | 'dat' | 'truot'; on: ISODate | null };
 }
 

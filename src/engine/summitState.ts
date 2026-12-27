@@ -7,7 +7,7 @@ export const freshOlympic = (): OlympicSeason => ({ year: 0, held: false, missed
 /** Mọi phần chỉ có từ Giai đoạn IV, lúc chưa làm gì. */
 export const freshSummit = (name: string, date: string): Summit => ({
   chuyen: { strain: {}, coached: {}, report: null, granted: { amount: 0, count: 0 } }, branch: null, olympic: freshOlympic(), experts: [], labFund: 0, names: [{ name, from: date }], identity: null,
-  juniors: freshJuniors(), partners: [], exchange: null, camp: 0, abroad: [], counsel: 0, gala: 0, hosts: [], mentoring: [], books: [], honoured: {}, storms: [], jubilees: [], jubileePlan: null, poachedOn: null, national: { status: 'chua', on: null },
+  juniors: freshJuniors(), partners: [], exchange: null, camp: 0, abroad: [], counsel: 0, gala: 0, hosts: [], mentoring: [], books: [], honoured: {}, storms: [], jubilees: [], jubileePlan: null, poachedOn: null, gladSince: null, national: { status: 'chua', on: null },
 });
 
 type Json = Record<string, unknown>;
@@ -70,7 +70,7 @@ export function upgradeSummit(school: Pick<SchoolState, 'name' | 'date' | 'campu
     hosts: whole<Summit['hosts'][number]>(s.hosts, ['id', 'on'], ['year']), mentoring: whole<Summit['mentoring'][number]>(s.mentoring, ['mentorId', 'mentorName', 'heirId', 'heirName', 'group', 'since'], ['days']),
     books: whole<Summit['books'][number]>(s.books, ['subject', 'authorId', 'author', 'startedOn'], ['days', 'quality']).filter(subjectOk), honoured: values(s.honoured, isText),
     storms: whole<Summit['storms'][number]>(s.storms, ['id', 'on', 'way']).filter((x) => STORMS_LIST.includes(x.id)), jubilees: whole<Summit['jubilees'][number]>(s.jubilees, ['venue', 'relic'], ['age', 'year', 'raised', 'guests']),
-    jubileePlan: oneOf(s.jubileePlan, ['lon', 'nho', null] as const, null), poachedOn: text(s.poachedOn),
+    jubileePlan: oneOf(s.jubileePlan, ['lon', 'nho', null] as const, null), poachedOn: text(s.poachedOn), gladSince: text(s.gladSince),
     national: { status: oneOf(national.status, ['chua', 'hen', 'dat', 'truot'] as const, 'chua'), on: text(national.on) },
   };
 }

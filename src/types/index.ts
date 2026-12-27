@@ -535,6 +535,8 @@ export type LevelCondition =
   | { metric: 'noTeacherQuitDays'; days: number }
   | { metric: 'noNegativeFundDays'; days: number }
   | { metric: 'provinceFlag' }
+  /** Đạt Kiểm định Đỉnh cao Cấp Quốc gia. */
+  | { metric: 'nationalCrown' }
   | { metric: 'alumniDonors'; min: number }
   | { metric: 'successfulAlumni'; min: number }
   | { metric: 'excellentStudents'; min: number }

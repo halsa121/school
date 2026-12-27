@@ -6,6 +6,7 @@ import { worldJoy, worldMorning } from './abroad';
 import { hostingMorning } from './hosting';
 import { jubileeMorning } from './jubilee';
 import { giveHonour, staffLegacyMorning, trustSchool } from './mentoring';
+import { nationalMorning } from './nationalInspection';
 import { answerStorm, stormWeek } from './storm';
 import { chuyenJoy, chuyenReport, chuyenWeek, settleAll } from './chuyen';
 import { hasIdentity } from './identity';
@@ -38,6 +39,7 @@ export function summitMorning(state: SchoolState): Out {
   run(olympicMorning(next));
   run(worldMorning(next));
   run(hostingMorning(next));
+  run(nationalMorning(next));
   if (day === '12-29') run(chuyenReport(next, 1));
   if (day === '05-31') run(chuyenReport(next, 2));
   return { state: next, feed };

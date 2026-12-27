@@ -52,6 +52,7 @@ import { tripNow } from '../engine/dayOff';
 import { StaffPanel } from './StaffPanel';
 import { TrophyPanel } from './TrophyPanel';
 import { AlumniPanel } from './AlumniPanel';
+import { TrialChip } from './TrialLab';
 import { MotionLab, toggleLab } from './MotionLab';
 import { SceneCanvas } from './SceneCanvas';
 import { TimetablePanel } from './TimetablePanel';
@@ -509,6 +510,7 @@ export function SchoolScreen({ school }: { school: SchoolState }) {
       {speechPending(school) ? <SpeechCard school={school} /> : <FestivalCard school={school} />}
       <MomentButton school={school} />
       <MotionLab school={school} area={area} />
+      <TrialChip />
       <Toolbar school={school} />
       <PanelWindow school={school} />
       {blocked === 'game_over' ? <GameOverDialog school={school} /> : showReport ? <ReportDialog school={school} /> : blocked === 'meeting' ? <MeetingDialog school={school} /> : blocked === 'exam_rooms' ? <ExamRoomsDialog school={school} /> : <EventDialog school={school} />}

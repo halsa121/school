@@ -7,12 +7,14 @@ import { ageOf } from '../../engine/careers';
 import { nextJubilee } from '../../engine/jubilee';
 import { bookProblem, heirsFor, honourLeft, honourProblem, honourTeacher, isHonoured, pairPause, pairShare, pairUp, pillars, startBook, yearsLeft } from '../../engine/mentoring';
 import { bestRoom } from '../../engine/learning';
+import { crownedNow } from '../../engine/nationalInspection';
 import { hidePenalty } from '../../engine/storm';
 import { game } from '../../state/store';
 import type { SchoolState, Teacher } from '../../types';
 import { formatDate } from '../../utils/date';
 import { formatMillions, formatVND } from '../../utils/format';
 import { Portrait, StatBar } from '../common';
+import { LegacyReport, National } from './LegacyReport';
 
 const { legacy: L, jubilee: J } = GAME_CONFIG.summit;
 export const legacyAlert = (school: SchoolState): boolean => pillars(school).some((t) => heirsFor(school, t).length > 0);
@@ -94,12 +96,17 @@ function Jubilee({ school }: { school: SchoolState }) {
 interface Part { id: string; label: string; Body: (props: { school: SchoolState }) => ReactNode; from: number }
 const PARTS: readonly Part[] = [
   { id: 'doi_ngu', label: 'Đội ngũ', Body: ({ school }) => <><Mentoring school={school} /><Honours school={school} /><Books school={school} /></>, from: L.level },
+  { id: 'kiem_dinh', label: 'Kiểm định', Body: National, from: GAME_CONFIG.summit.national.level },
+  { id: 'tong_ket', label: 'Tổng kết', Body: LegacyReport, from: L.level },
   { id: 'dai_le', label: 'Đại lễ', Body: Jubilee, from: J.level },
   { id: 'du_luan', label: 'Dư luận', Body: Opinion, from: GAME_CONFIG.summit.storm.level },
 ];
 /** Di sản: đội ngũ kế cận, tài liệu, danh hiệu, dư luận và Đại lễ. */
 export function LegacyTab({ school }: { school: SchoolState }) {
-  const [part, setPart] = useState('doi_ngu'), open = PARTS.filter((p) => school.level >= p.from), now = open.find((p) => p.id === part) ?? open[0];
+  const [part, setPart] = useState(crownedNow(school) ? 'tong_ket' : 'doi_ngu'), open = PARTS.filter((p) => school.level >= p.from), now = open.find((p) => p.id === part) ?? open[0];
+  // Vừa nhận Huân chương trong lúc bảng đang mở thì lật ngay sang trang Tổng kết.
+  const crowned = school.summit.national.on, [seen, setSeen] = useState(crowned);
+  if (seen !== crowned) { setSeen(crowned); if (crownedNow(school)) setPart('tong_ket'); }
   if (!now) return null;
   return (
     <>

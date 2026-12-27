@@ -72,6 +72,8 @@ export const SUMMIT_CONFIG = {
     open: { fame: 0.35, cost: { chay_suat: 60 * TR, ep_hoc: 80 * TR, hoc_phi: 90 * TR, an_toan: 140 * TR }, strain: 22 },
     hide: { weekly: 0.045, weeks: 60, fame: 7, joy: 5, word: 6, years: 3, mark: 6, blown: 14 },
   },
+  /** Kỳ Kiểm định Đỉnh cao Cấp Quốc gia. */
+  national: { level: 19, noticeDays: 21, retryDays: 150, clubs: 8, steadyDays: 60, roomLevel: 8, roomShare: 0.85, prizes: 5, prizeYears: 3, balance: 70, keyRooms: 9, ranks: 3, place: 3, topRate: [30, 26, 22, 18], abroadRate: 6, happiness: 86, gladDays: 60, pass: 90, joy: 6, fame: 4, word: 12, mood: 8 },
   /** Đại lễ Kỷ niệm Thành lập Trường, mỗi 5 năm một lần. */
   jubilee: { level: 16, every: 5, ask: '08-20', day: '09-05', cost: { lon: 380 * TR, nho: 110 * TR }, share: { lon: 0.62, nho: 0.3 }, gift: [3 * TR, 16 * TR], stage: 1.35, parents: 0.5, mood: { lon: 14, nho: 8 }, joy: { lon: 4, nho: 2.5 }, fame: { lon: 1.2, nho: 0.6 } },
 } as const;
