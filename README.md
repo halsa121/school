@@ -2,7 +2,7 @@
 
 Webgame quản lý và nhập vai một trường THPT tư thục ở Việt Nam, nhìn cắt lớp từ bên hông như nhà búp bê. Vite + React + TypeScript, cảnh vẽ bằng Canvas 2D. Chạy hoàn toàn trên trình duyệt, không cần mạng.
 
-Bắt đầu ngày 01/09/2026 với 180 triệu đồng, một dãy nhà ba tầng: Tầng 1 có sảnh và hai nhà xe; Tầng 2 có phòng Hiệu trưởng, phòng giáo viên và nhà vệ sinh; Tầng 3 có lớp 10A1. Đích đến là Cấp 20: tòa nhà 15 tầng × 20 ô, mỗi khối tới 15 lớp.
+Bắt đầu ngày 01/09/2026 với 180 triệu đồng, một dãy nhà ba tầng: Tầng 1 có sảnh và hai nhà xe; Tầng 2 có phòng Hiệu trưởng, phòng giáo viên và nhà vệ sinh của thầy, của cô; Tầng 3 có lớp 10A1 và nhà vệ sinh của học sinh nam, học sinh nữ. Thầy cô cũng có nhu cầu Ăn uống, Vệ sinh, Nghỉ ngơi: thiếu thì hồi sức chậm và kém gắn bó. Đích đến là Cấp 20: tòa nhà 15 tầng × 20 ô, mỗi khối tới 15 lớp.
 
 ## Lối chơi
 

@@ -1,6 +1,6 @@
 import type { Room, Student } from '../types';
 
-/** Bốn loại nhà vệ sinh; trường mới có một, hai phòng thì phải dùng chung. */
+/** Bốn loại nhà vệ sinh. Trường mở từ bản cũ, mới có một đến ba phòng thì phải dùng chung. */
 const KINDS: Readonly<Record<number, readonly string[]>> = { 1: ['hs_chung'], 2: ['hs_nam', 'hs_nu'], 3: ['hs_nam', 'hs_nu', 'gv_chung'] };
 const FULL = ['hs_nam', 'hs_nu', 'gv_nam', 'gv_nu', 'hs_nam', 'hs_nu'];
 /** Từng nhà vệ sinh dành cho ai. */
@@ -16,10 +16,19 @@ export function toiletPlan(kind: string): { x: number; wide: number; stalls: num
 }
 export const stallX = (kind: string, i: number): number => { const p = toiletPlan(kind); return p.x + 4 + i * p.wide + (p.wide - 4) / 2; };
 export const tapX = (kind: string, i: number): number => { const p = toiletPlan(kind); return p.wash + ((i + 0.5) * p.washW) / p.taps; };
-/** Người này được vào những buồng nào của nhà vệ sinh ấy. */
-export function stallsFor(kind: string, gender: Student['gender'], staff: boolean): number[] {
-  if (kind.startsWith('gv') !== staff && !(staff && kind === 'hs_chung')) return [];
+/** Người này được vào những buồng nào của nhà vệ sinh ấy; `lent`: trường chưa có phòng riêng nên thầy cô dùng nhờ phòng của học sinh. */
+export function stallsFor(kind: string, gender: Student['gender'], staff: boolean, lent = false): number[] {
+  if (kind.startsWith('gv') !== staff && !(staff && lent)) return [];
   const { stalls } = toiletPlan(kind), all = Array.from({ length: stalls }, (_, i) => i);
   if (kind.endsWith('chung')) return all.filter((i) => (i === 0) === (gender === 'nam'));
   return kind.endsWith(gender) ? all : [];
 }
+
+const NAMES: Readonly<Record<string, { title: string; sign: string }>> = {
+  hs_nam: { title: 'Nhà vệ sinh học sinh nam', sign: 'VỆ SINH HỌC SINH NAM' }, hs_nu: { title: 'Nhà vệ sinh học sinh nữ', sign: 'VỆ SINH HỌC SINH NỮ' },
+  gv_nam: { title: 'Nhà vệ sinh giáo viên nam', sign: 'VỆ SINH GIÁO VIÊN NAM' }, gv_nu: { title: 'Nhà vệ sinh giáo viên nữ', sign: 'VỆ SINH GIÁO VIÊN NỮ' },
+  gv_chung: { title: 'Nhà vệ sinh giáo viên', sign: 'VỆ SINH GIÁO VIÊN' },
+};
+const SHARED = { title: 'Nhà vệ sinh', sign: 'NHÀ VỆ SINH' };
+export const toiletName = (kind: string | undefined): { title: string; sign: string } => NAMES[kind ?? ''] ?? SHARED;
+export const forStaff = (kind: string | undefined): boolean => kind?.startsWith('gv') === true;

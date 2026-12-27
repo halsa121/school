@@ -3,7 +3,7 @@ import { hashId } from './hash';
 import type { Rng } from './rng';
 
 /** Trò chơi giờ ra chơi. Mỗi trò có đủ người mới bắt đầu, và diễn theo một đồng hồ chung. */
-export type GameKind = 'da_cau' | 'nhay_day' | 'o_an_quan' | 'duoi_bat' | 'da_bong' | 'cau_long' | 'may_bay_giay' | 'keo_co' | 'bong_ro' | 'oan_tu_ti' | 'chay_vong' | 'nhay_xa';
+export type GameKind = 'da_cau' | 'nhay_day' | 'o_an_quan' | 'duoi_bat' | 'da_bong' | 'cau_long' | 'cau_long_doc' | 'may_bay_giay' | 'keo_co' | 'bong_ro' | 'oan_tu_ti' | 'chay_vong' | 'nhay_xa';
 
 export interface GamePlayer {
   /** Vị trí so với tâm trò chơi. */
@@ -24,6 +24,8 @@ export const GAMES: Record<GameKind, GameDef> = {
   duoi_bat: { kind: 'duoi_bat', players: [0, 1, 2, 3].map((i) => ({ dx: Math.cos(i * 1.1) * 66, dy: Math.sin(i * 1.1) * 20, pose: 'run' as const, facing: 1 as const })) },
   da_bong: { kind: 'da_bong', players: [{ dx: -46, dy: 3, pose: 'kick', facing: 1 }, { dx: 46, dy: -2, pose: 'kick', facing: -1 }, { dx: -14, dy: -13, pose: 'kick', facing: 1 }, { dx: 16, dy: 14, pose: 'kick', facing: -1 }] },
   cau_long: { kind: 'cau_long', players: [{ dx: -72, dy: 2, pose: 'racket', facing: 1 }, { dx: 70, dy: -2, pose: 'racket', facing: -1 }] },
+  // Sân ngoài trời nằm dọc: một bạn đứng nửa trong, một bạn đứng nửa ngoài.
+  cau_long_doc: { kind: 'cau_long_doc', players: [{ dx: -20, dy: 46, pose: 'racket', facing: 1 }, { dx: 18, dy: -40, pose: 'racket', facing: -1 }] },
   keo_co: { kind: 'keo_co', players: [-24, -44, -64, -84, 24, 44, 64, 84].map((dx, i) => ({ dx, dy: i % 2 ? 2 : 0, pose: 'push' as const, facing: dx < 0 ? 1 as const : -1 as const })) },
   bong_ro: { kind: 'bong_ro', players: [{ dx: -12, dy: 4, pose: 'throw', facing: -1 }, { dx: 22, dy: -9, pose: 'throw', facing: -1 }, { dx: 50, dy: 8, pose: 'throw', facing: -1 }] },
   oan_tu_ti: { kind: 'oan_tu_ti', players: [{ dx: -15, dy: 0, pose: 'hold_up', facing: 1 }, { dx: 15, dy: 0, pose: 'hold_up', facing: -1 }] },
@@ -44,7 +46,7 @@ export interface PlayGame {
 }
 
 /** Nhịp chuyền: sau mỗi `PASS` giây quả cầu / bóng / máy bay tới người kế tiếp. */
-export const PASS: Record<GameKind, number> = { da_cau: 0.95, da_bong: 1.05, cau_long: 0.85, may_bay_giay: 2.6, nhay_day: 0.72, duoi_bat: 1, o_an_quan: 1.6, keo_co: 1, bong_ro: 2.4, oan_tu_ti: 2.6, chay_vong: 1, nhay_xa: 5.2 };
+export const PASS: Record<GameKind, number> = { da_cau: 0.95, da_bong: 1.05, cau_long: 0.85, cau_long_doc: 0.85, may_bay_giay: 2.6, nhay_day: 0.72, duoi_bat: 1, o_an_quan: 1.6, keo_co: 1, bong_ro: 2.4, oan_tu_ti: 2.6, chay_vong: 1, nhay_xa: 5.2 };
 /** Vành rổ so với tâm trò ném bóng. */
 export const HOOP = { dx: -74, rim: 66 } as const;
 /** Sợi dây kéo co đang lệch về bên nào, tính bằng đơn vị cảnh. */
@@ -141,9 +143,9 @@ export function pose(game: PlayGame, index: number, actor: Mover): void {
       return;
     default: {
       // Người sắp nhận nhấc chân / vung vợt đúng lúc; người khác nhún chờ.
-      const count = game.kind === 'cau_long' ? 4 : 6;
+      const badminton = game.kind === 'cau_long' || game.kind === 'cau_long_doc', count = badminton ? 4 : 6;
       const active = index === from && t < 0.3 ? 0.5 + t / 0.6 : index === to && t > 0.72 ? (t - 0.72) / 0.56 : null;
-      if (active === null) { actor.pose = game.kind === 'cau_long' ? 'racket' : game.kind === 'may_bay_giay' ? 'wave' : 'idle'; actor.frame = game.kind === 'cau_long' ? 0 : null; }
+      if (active === null) { actor.pose = badminton ? 'racket' : game.kind === 'may_bay_giay' ? 'wave' : 'idle'; actor.frame = badminton ? 0 : null; }
       else { actor.pose = def.pose; actor.frame = Math.min(count - 1, Math.floor(active * count)); }
     }
   }
@@ -153,10 +155,10 @@ export function pose(game: PlayGame, index: number, actor: Mover): void {
 export function yardGames(hasCourt: boolean, rng: Rng, stage = false, basket = false): { kind: GameKind; x: number; y: number }[] {
   // Cả khoảng sân trống trước hàng cây: mỗi nhóm một góc, không bị cổng che.
   const all: { kind: GameKind; x: number; y: number }[] = [
-    { kind: 'da_cau', x: 300, y: 562 },
+    { kind: 'da_cau', x: 356, y: 560 },
     { kind: 'nhay_day', x: 500, y: 590 },
     // Có sân khấu cạnh cột cờ thì nhóm này dịch ra trước sân khấu.
-    hasCourt ? { kind: 'cau_long', x: 140, y: 548 } : basket ? { kind: 'bong_ro', x: 180, y: stage ? 560 : 540 } : { kind: 'da_bong', x: 150, y: stage ? 556 : 530 },
+    hasCourt ? { kind: 'cau_long_doc', x: 88, y: 537 } : basket ? { kind: 'bong_ro', x: 128, y: stage ? 560 : 540 } : { kind: 'da_bong', x: 94, y: stage ? 560 : 540 },
     { kind: 'duoi_bat', x: 360, y: 505 },
     { kind: 'o_an_quan', x: 410, y: 612 },
     { kind: 'oan_tu_ti', x: 556, y: 520 },

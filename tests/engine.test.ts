@@ -108,8 +108,8 @@ describe('tiếng trống trường', () => {
 });
 
 describe('xây dựng và cấp trường', () => {
-  it('Tầng 1 chỉ có hai nhà xe, Tầng 2 có phòng Hiệu trưởng, phòng giáo viên, nhà vệ sinh; Tầng 3 có lớp 10A1', () => {
-    expect(makeSchool().rooms.map((r) => [r.slot, r.type])).toEqual([['t2-1', 'phong_hieu_truong'], ['t2-2', 'phong_giao_vien'], ['t1-2', 'lan_xe'], ['t2-3', 'nha_ve_sinh'], ['t3-1', 'phong_hoc'], ['t1-3', 'lan_xe_gv']]);
+  it('Tầng 1 chỉ có hai nhà xe, Tầng 2 có phòng Hiệu trưởng, phòng giáo viên, nhà vệ sinh thầy cô; Tầng 3 có lớp 10A1, nhà vệ sinh học sinh', () => {
+    expect(makeSchool().rooms.map((r) => [r.slot, r.type])).toEqual([['t2-1', 'phong_hieu_truong'], ['t2-2', 'phong_giao_vien'], ['t1-2', 'lan_xe'], ['t3-3', 'nha_ve_sinh'], ['t3-1', 'phong_hoc'], ['t1-3', 'lan_xe_gv'], ['t3-4', 'nha_ve_sinh'], ['t2-3', 'nha_ve_sinh'], ['t2-4', 'nha_ve_sinh']]);
     expect(makeSchool().rooms.find((r) => r.type === 'phong_hoc')!.classId).toBe('10A1');
   });
 

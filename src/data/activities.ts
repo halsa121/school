@@ -3,14 +3,14 @@ import { MOMENTS, type MomentId, type PropId } from './moments';
 export type TaskId = MomentId | CoreTask;
 export type CoreTask =
   | 'lau_bang' | 'quet_lop' | 'do_rac' | 'ke_ban' | 'bang_tin' | 'rua_tay' | 'ngoi_quan' | 'the_duc_giua_gio' | 'chay_muon'
-  | 'cham_bai' | 'soan_bai' | 'uong_tra' | 'di_kiem_tra' | 'coi_thi' | 'truc_cong' | 'xung_kich' | 'nhac_nho' | 'tiep_phu_huynh' | 'thi_nghiem' | 'khoi_dong' | 'bam_gio' | 'nhay_xa' | 'gian_co' | 'di_deu' | 'bang_bo'
+  | 'cham_bai' | 'soan_bai' | 'uong_tra' | 'di_kiem_tra' | 'coi_thi' | 'truc_cong' | 'xung_kich' | 'nhac_nho' | 'an_com' | 'nghi_trua' | 'tiep_phu_huynh' | 'thi_nghiem' | 'khoi_dong' | 'bam_gio' | 'nhay_xa' | 'gian_co' | 'di_deu' | 'bang_bo'
   /** Buổi lao động. */
   | 'quet_san' | 'hot_la' | 'giu_bao' | 'lam_co' | 'tuoi_bon' | 'cat_tia' | 'lau_kinh' | 'lau_ban' | 'lau_san' | 'lau_lan_can' | 'phan_viec'
   /** Bên các món cảnh trí. */
   | 'cho_ca' | 'doc_sach' | 'tuoi_cay' | 'uong_nuoc' | 'lat_so' | 'ngam_bang' | 'xem_so_do' | 'gian_hoa' | 'quan_ngoai' | 'xem_tuong';
 /** Đồ dùng cầm tay hoặc đặt cạnh người đang làm việc. */
 export type ToolId = 'choi' | 'sot_rac' | 'gie_lau' | 'nuoc_rua' | 'ghe_nhua' | 'bai_cham' | 'hoi_tra' | 'giao_an' | 'dong_ho' | 'ong_nghiem' | 'binh_tuoi' | 'vun_banh' | 'coc_nuoc'
-  | 'choi_tre' | 'cay_lau' | 'chum_chia_khoa' | 'gay_chi_duong' | 'khay_com' | 'hop_cuu_thuong' | 'con_dau' | 'hop_do_nghe'
+  | 'choi_tre' | 'cay_lau' | 'chum_chia_khoa' | 'gay_chi_duong' | 'khay_com' | 'hop_com' | 'hop_cuu_thuong' | 'con_dau' | 'hop_do_nghe'
   | 'bao_la' | 'ky_hot' | 'keo_tia' | 'khan_lau' | 'cay_lau_kinh'
   | PropId;
 
@@ -120,6 +120,11 @@ export const CORE_TASKS: Readonly<Record<CoreTask, TaskDef>> = {
     ['Hôm nay lớp nào cũng ngoan lạ.', 'Đừng nói thế, nói xong là có chuyện ngay đấy.'],
     ['Uống nốt chén này rồi lên lớp.', 'Lần nào cũng nốt chén này.'],
   ] },
+  an_com: { tool: 'hop_com', lines: [
+    ['Nay ăn gì mà thơm thế?', 'Cá kho với rau muống luộc, mẹ tôi nấu.'], ['Chị ăn thử miếng trứng này đi, tôi rán hơi quá tay.', 'Vàng thế này là vừa đẹp rồi.'],
+    ['Quên mang đũa rồi, ai còn dư một đôi không?', 'Đây, lần thứ ba trong tuần rồi nhé.'], ['Ăn nhanh còn chợp mắt một lúc, chiều có tiết.'], ['Sáng dậy từ năm giờ nấu cơm, giờ mới được ăn.'],
+  ] },
+  nghi_trua: { lines: [['Mười lăm phút nữa gọi tôi dậy nhé.'], ['Ai tắt hộ cái đèn với...'], ['Vừa nhắm mắt đã nghe trống rồi à?']] },
   di_kiem_tra: { lines: [['Lớp này hôm nay trật tự ghê.'], ['Bạn cuối lớp, quay lên đi em.'], ['Đèn hành lang chưa ai tắt nhỉ.'], ['Nghe giảng đi, đừng nhìn tôi.']] },
   xung_kich: { lines: [
     ['Bạn ơi, phù hiệu cài ngược rồi kìa.', 'Ơ, cảm ơn nhé. Suýt nữa thì mất điểm của lớp.'], ['Đi sát bên phải cho người sau vào với nào.'], ['Lớp mình chưa ai đi muộn cả, hôm nay chắc được cộng điểm.'],

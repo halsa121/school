@@ -54,7 +54,7 @@ function scenerySprites(): NamedSprite[] {
       { name: `canh/mai_dau_c${s.level}`, px: Art.paintRoofHead(s) }, { name: `canh/mai_doan_${Number(s.level >= 16)}_c${s.level}`, px: Art.paintRoofTile(s.level >= 16, s) }, { name: `canh/dinh_mai_c${s.level}`, px: Art.paintCrown(s) },
     ]),
     { name: 'canh/nguyet_que', px: Art.paintLaurel() },
-    ...([1, 4, 7, 10] as const).flatMap((level) => [{ name: `canh/san_${level}`, px: Art.paintCourt(level) }, { name: `canh/luoi_${level}`, px: Art.paintNet(level) }]),
+    ...([1, 4, 7, 10] as const).flatMap((level) => [{ name: `canh/san_${level}`, px: Art.paintCourt(level) }, { name: `canh/luoi_${level}`, px: Art.paintCourtNet(level) }]),
   ];
 }
 

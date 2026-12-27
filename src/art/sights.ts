@@ -183,10 +183,10 @@ const ART: Readonly<Record<SightId, SightArt>> = {
   }),
   // --- Thể thao, nhà xe, góc nghỉ ---
   khau_hieu_the_thao: one(122, 32, (p) => { for (const x of [4, 115]) post(p, x, 3, 28); p.part(INK, (q) => q.slab(7, 4, 108, 17, 3, (x, y) => { const v = Math.sin(x / 9 + y / 14); return v > 0.7 ? 0xf0705a : v < -0.7 ? 0xd24535 : 0xe2523f; }, undefined, 1, true)); caption(p, 'KHỎE ĐỂ HỌC TỐT', 12, 6, 98, 13, 0xf9e07a); }),
-  luoi_chan_bong: one(262, 78, (p) => {
-    for (let i = 0; i < 5; i++) post(p, 2 + i * 63.7, 2, 74, R.steelBlue);
-    for (let k = -80; k < 262; k += 5) for (let i = 0; i < 68; i += 0.5) { const x = k + i, y = 5 + i; if (x > 4 && x < 257) { p.veil(x, y, 0x2f7a55, 0.5); p.veil(261 - x, y, 0x2f7a55, 0.5); } }
-    p.rect(3, 4, 255, 1, R.steelBlue[1] as Hex); p.rect(3, 73, 255, 1, R.steelBlue[2] as Hex);
+  luoi_chan_bong: one(146, 78, (p) => {
+    for (let i = 0; i < 4; i++) post(p, 2 + i * 46.3, 2, 74, R.steelBlue);
+    for (let k = -80; k < 146; k += 5) for (let i = 0; i < 68; i += 0.5) { const x = k + i, y = 5 + i; if (x > 4 && x < 141) { p.veil(x, y, 0x2f7a55, 0.5); p.veil(145 - x, y, 0x2f7a55, 0.5); } }
+    p.rect(3, 4, 139, 1, R.steelBlue[1] as Hex); p.rect(3, 73, 139, 1, R.steelBlue[2] as Hex);
   }),
   bang_lat_so: one(40, 36, (p) => {
     shadow(p, 20, 33, 17, 2); F.table(p, 3, 33, 32, 14, 7, R.wood, 2);

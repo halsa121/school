@@ -224,7 +224,7 @@ function PostLink({ school, post }: { school: SchoolState; post: Confession }) {
   const { link } = post;
   if (!link) return null;
   if (link.type === 'build') return <button type="button" className="link" onClick={() => game.openPanel('xay_dung')}>Mở bảng Xây dựng</button>;
-  if (link.type === 'room') { const room = school.rooms.find((r) => r.id === link.id); return room ? <button type="button" className="link" onClick={() => game.openRoom(room.id)}>Tới {getRoomTitle(room)}</button> : null; }
+  if (link.type === 'room') { const room = school.rooms.find((r) => r.id === link.id); return room ? <button type="button" className="link" onClick={() => game.openRoom(room.id)}>Tới {getRoomTitle(room, school.rooms)}</button> : null; }
   const person = [...school.students, ...school.teachers].find((p) => p.id === link.id);
   return person ? <button type="button" className="link" onClick={() => game.openPerson(person.id)}>Hồ sơ {person.fullName}</button> : null;
 }

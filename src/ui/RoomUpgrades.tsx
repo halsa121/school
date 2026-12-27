@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { roomGuide } from '../data/guide';
-import { ROOM_DEFS, ROOM_TYPE_IDS, getRoomTitle } from '../data/rooms';
+import { roomLooks } from '../render/roomLooks';
+import { ROOM_DEFS, ROOM_TYPE_IDS, getRoomTitle, roomEffect } from '../data/rooms';
 import { demolishProblem, demolishRefund, demolishRoom, openSlots, roomTypeProblem, upgradeAll, upgradeProblem, upgradeRoom } from '../engine/building';
 import { getSlot } from '../engine/worldLayout';
 import { game, useGame } from '../state/store';
@@ -20,14 +21,14 @@ function UpgradeCard({ room, school }: { room: Room; school: SchoolState }) {
   const gymCost = ROOM_DEFS.nha_the_chat.levels[0]?.cost ?? 0, gymProblem = roomTypeProblem(school, 'nha_the_chat') ?? (school.fund < gymCost ? `Cần ${formatVND(gymCost)}.` : openSlots(school).some((s) => s.size === 'L') ? null : 'Cần một ô rộng còn trống trong nhà.');
   return (
     <article className="upgrade-card">
-      <header className="room-head"><h3>{getRoomTitle(room)} <span className="level-tag">Bậc {room.level}/10</span></h3><InfoButton page={roomGuide(room.type)} /></header>
-      <RoomPreview slot={room.slot} type={room.type} level={level} club={room.club} />
+      <header className="room-head"><h3>{getRoomTitle(room, school.rooms)} <span className="level-tag">Bậc {room.level}/10</span></h3><InfoButton page={roomGuide(room.type)} /></header>
+      <RoomPreview slot={room.slot} type={room.type} level={level} club={room.club} look={roomLooks(school).get(room.id)} />
       <div className="room-levels" role="group" aria-label="Xem nội thất theo bậc phòng">
         {def.levels.map((l) => <button key={l.level} type="button" className={l.level <= room.level ? 'is-done' : ''} aria-pressed={level === l.level} aria-label={`Bậc ${l.level}, ${l.name}`} onClick={() => setLevel(l.level)}>{l.level}</button>)}
         <span><b>Bậc {shown.level}: {shown.name}</b>{shown.level === room.level ? ' (đang dùng)' : shown.level > room.level ? `, mở từ Cấp trường ${shown.requiredSchoolLevel}` : ''}</span>
       </div>
       <dl className="facts facts-wide">
-        <div><dt>Tác dụng bậc {level}</dt><dd>{shown.effect}</dd></div>
+        <div><dt>Tác dụng bậc {level}</dt><dd>{roomEffect(room, school.rooms, level)}</dd></div>
         <div><dt>Bảo trì bậc {level}</dt><dd>{formatVND(shown.monthlyMaintenance)}/tháng</dd></div>
       </dl>
       <footer className="profile-actions">
@@ -63,7 +64,7 @@ export function RoomUpgrades({ school }: { school: SchoolState }) {
           return (
             <li key={r.id}>
               <button type="button" aria-pressed={r.id === room.id} onClick={() => game.pickUpgrade(r.id)}>
-                <b>{getRoomTitle(r)}</b><small>{whereIs(r)}</small>
+                <b>{getRoomTitle(r, school.rooms)}</b><small>{whereIs(r)}</small>
                 <span className="num">Bậc {r.level}</span><small className={ready ? 'good-text' : 'muted'}>{next ? formatMillions(next.cost) : 'Cao nhất'}</small>
               </button>
             </li>

@@ -3,7 +3,7 @@ import { hash2 } from '../art/px';
 import type { Pane } from '../art/windows';
 import type { Phenomena } from '../engine/phenomena';
 import { isRaining, rainPower, type Weather } from '../engine/weather';
-import { FLOOR_STRIDE, WORLD, hallLine } from '../engine/worldLayout';
+import { FLOOR_STRIDE, STREET_TREE, WORLD, hallLine } from '../engine/worldLayout';
 import type { Room } from '../types';
 import { addDisc, pixelArc, pixelDisc, pixelPoly, pixelRing, discPath } from './motion/shapes';
 import type { Wind } from './motion/wind';
@@ -27,7 +27,7 @@ const lateOf = (air: Air): number => (air.weather.rain || !sunnyKind(air.weather
 const YARD = { top: 452, bottom: 704 } as const;
 
 /** Bóng của tán cây: chỗ đứng, bề ngang và bề sâu. */
-const SHADES = [{ x: 236, y: 462, rx: 116, ry: 24 }, { x: 586, y: 458, rx: 112, ry: 25 }, { x: 44, y: 722, rx: 58, ry: 11 }] as const;
+const SHADES = [{ x: 236, y: 462, rx: 116, ry: 24 }, { x: 586, y: 458, rx: 112, ry: 25 }, { x: STREET_TREE.x - 12, y: 722, rx: 58, ry: 11 }] as const;
 
 /** Những gì nằm trên mặt đất, dưới chân mọi người. */
 export function drawGroundAir(ctx: Ctx, air: Air): void {

@@ -40,7 +40,8 @@ export function feelingOf(a: Pick<Actor, 'personId' | 'kind' | 'pose' | 'task' |
   else if (a.task === 'luyen_doi_tuyen') wish = every(586, 15, 2.2, cue('cam_xuc', 'cup', 2));
   else if (a.waitFor?.includes('buyt') || a.waitFor?.startsWith('doan')) wish = every(587, 9, 2.2, cue('suy_nghi', 'xe_buyt', 1));
   else if (a.task === 'tru_mua') wish = every(588, 7, 2.2, cue('suy_nghi', 'o', 1));
-  else if (a.task === 'ngu_trua') wish = every(589, 9, 2.2, cue('suy_nghi', 'zzz', 1));
+  else if (a.task === 'ngu_trua' || a.task === 'nghi_trua') wish = every(589, 9, 2.2, cue('suy_nghi', 'zzz', 1));
+  else if (a.task === 'an_com') wish = every(593, 14, 2.2, cue('suy_nghi', 'com', 1));
   else if (a.costume === 'the_duc' && a.route.length === 0 && a.pose === 'idle') wish = every(590, 24, 2.2, cue('cam_xuc', 'kiet_suc', 1));
   if (wish) return wish;
   // Nóng trên 35 độ mà phòng chưa có điều hòa, hoặc rét dưới 15 độ.

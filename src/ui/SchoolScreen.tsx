@@ -504,7 +504,7 @@ export function SchoolScreen({ school }: { school: SchoolState }) {
   };
   return (
     <main className="school">
-      <SceneCanvas interactive campus={area} zone={away ? BRANCH_AREA : ''} actors={actorSystem} read={readLive} speed={liveSpeed} onTick={game.tick} selected={selected} placing={placing} onPick={onPick} label={`Khuôn viên ${school.name}, ${school.rooms.map(getRoomTitle).join(', ')}`} />
+      <SceneCanvas interactive campus={area} zone={away ? BRANCH_AREA : ''} actors={actorSystem} read={readLive} speed={liveSpeed} onTick={game.tick} selected={selected} placing={placing} onPick={onPick} label={`Khuôn viên ${school.name}, ${school.rooms.map((r) => getRoomTitle(r, school.rooms)).join(', ')}`} />
       <Hud school={school} />
       <AreaSwitch school={school} area={away ? BRANCH_AREA : area} />
       {placing && <div className="hud-box placing-bar"><span>Đặt <b>{ROOM_DEFS[placing].name}</b></span><button type="button" className="hud-btn" onClick={game.cancelPlacing}>Hủy đặt</button></div>}

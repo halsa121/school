@@ -14,7 +14,7 @@ import { ACT_TEXT } from '../data/summit';
 import { classOf, describeLife, lifeEffect, settleLuck } from './lifeActs';
 import { classroomLevel } from './branchCore';
 import { summitAct } from './summit';
-import { MAX_ROOM_LEVEL, ROOM_DEFS, countsAs, scaled } from '../data/rooms';
+import { MAX_ROOM_LEVEL, countsAs, scaled, toiletSeats } from '../data/rooms';
 import { fillText, politeName } from '../utils/names';
 import { S as CLB, didDeed, fairIncome, societyOn } from './societyCore';
 import { deedOfEvent } from './v4State';
@@ -423,9 +423,9 @@ function confessionHolds(state: SchoolState, c: ConfessionCondition): boolean {
   }
 }
 
-/** Phần sĩ số vượt sức chứa nhà vệ sinh, từ 0 (đủ) đến 1 (không có nhà vệ sinh). */
+/** Phần sĩ số vượt sức chứa nhà vệ sinh của học sinh, từ 0 (đủ) đến 1 (không có nhà vệ sinh). */
 export function toiletShortage(state: Pick<SchoolState, 'rooms' | 'students'>): number {
-  const capacity = state.rooms.reduce((sum, r) => (r.type === 'nha_ve_sinh' ? sum + (ROOM_DEFS.nha_ve_sinh.levels[r.level - 1]?.capacity ?? 0) : sum), 0);
+  const capacity = toiletSeats(state.rooms).students;
   return state.students.length === 0 ? 0 : clamp((state.students.length - capacity) / state.students.length, 0, 1);
 }
 

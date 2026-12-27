@@ -164,7 +164,7 @@ export function SceneCanvas({ actors, read, speed, onTick, interactive = false, 
     if (target.type === 'dorm') return rendererRef.current instanceof CampusRenderer ? rendererRef.current.describe(target) : '';
     if (target.type === 'slot') return placing ? 'Xây ở đây' : 'Ô trống, bấm để xây';
     const room = state.rooms.find((r) => r.id === target.id);
-    return room ? `${getRoomTitle(room)}, bậc ${room.level}` : '';
+    return room ? `${getRoomTitle(room, state.rooms)}, bậc ${room.level}` : '';
   };
 
   const onPointerDown = (event: PointerEvent<HTMLCanvasElement>) => {

@@ -1,5 +1,6 @@
 import { dormGradeName } from './lodging';
 import { getSociety } from './societies';
+import { forStaff, toiletKinds, toiletName } from './toilets';
 import type { Room, RoomDef, RoomLevel, RoomLevelDef, RoomTypeId, SlotSize } from '../types';
 import { GAME_CONFIG } from '../config/gameConfig';
 
@@ -99,8 +100,8 @@ export const ROOM_DEFS: Record<RoomTypeId, RoomDef> = {
     requires: [1, 1, 2, 4, 5, 7, 9, 11, 14, 17],
   }),
   nha_ve_sinh: define('nha_ve_sinh', {
-    name: 'Nhà vệ sinh', sign: 'NHÀ VỆ SINH', size: 'S', functional: false, opens: 1, build: 20, upgrades: 130, upkeep: [0.5, 1, 2.2], capacity: [25, 70, 160], stages: ['Tạm ổn', 'Sạch sẽ', 'Thơm tho'],
-    steps: TOILET_STEPS, description: 'Thiếu nhà vệ sinh so với sĩ số thì cả trường đều khó chịu. Được xây nhiều phòng.',
+    name: 'Nhà vệ sinh', sign: 'NHÀ VỆ SINH', size: 'S', functional: false, opens: 1, build: 20, upgrades: 130, upkeep: [0.5, 1, 2.2], capacity: [25, 70, 200], stages: ['Tạm ổn', 'Sạch sẽ', 'Thơm tho'],
+    steps: TOILET_STEPS, description: 'Đủ bốn phòng thì chia riêng cho học sinh nam, học sinh nữ, thầy và cô; từ phòng thứ năm trở đi dành cho học sinh. Thiếu chỗ so với sĩ số thì cả trường đều khó chịu.',
     effect: (_, cap) => `Đủ cho ${cap} học sinh`,
     requires: [1, 1, 2, 4, 5, 7, 9, 11, 14, 17],
   }),
@@ -252,21 +253,44 @@ export const cooled = (room: { type: RoomTypeId; level: number }): boolean => RO
 export const ROOM_TYPE_IDS = Object.keys(ROOM_DEFS) as RoomTypeId[];
 export const roomLevelDef = (type: RoomTypeId, level: number): RoomLevelDef => ROOM_DEFS[type].levels[Math.max(0, Math.min(MAX_ROOM_LEVEL, level) - 1)] as RoomLevelDef;
 
-/** Sáu phòng có sẵn khi mở trường. Tầng 1 là sảnh và hai nhà xe; Tầng 2: phòng Hiệu trưởng, phòng giáo viên, nhà vệ sinh; Tầng 3: lớp 10A1. */
+/** Chín phòng có sẵn khi mở trường. Tầng 1 là sảnh và hai nhà xe; Tầng 2: phòng Hiệu trưởng, phòng giáo viên, hai nhà vệ sinh của thầy cô; Tầng 3: lớp 10A1, hai nhà vệ sinh của học sinh. Thứ tự bốn nhà vệ sinh quyết định phòng nào dành cho ai. */
 export const STARTING_ROOMS: readonly Room[] = (
-  [['phong_hieu_truong', 't2-1'], ['phong_giao_vien', 't2-2'], ['lan_xe', 't1-2'], ['nha_ve_sinh', 't2-3'], ['phong_hoc', 't3-1'], ['lan_xe_gv', 't1-3']] as const
+  [['phong_hieu_truong', 't2-1'], ['phong_giao_vien', 't2-2'], ['lan_xe', 't1-2'], ['nha_ve_sinh', 't3-3'], ['phong_hoc', 't3-1'], ['lan_xe_gv', 't1-3'], ['nha_ve_sinh', 't3-4'], ['nha_ve_sinh', 't2-3'], ['nha_ve_sinh', 't2-4']] as const
 ).map(([type, slot], i): Room => ({ id: `phong-${i + 1}`, type, level: 1, slot, classId: type === 'phong_hoc' ? GAME_CONFIG.firstClassId : null, builtOn: GAME_CONFIG.startDate }));
 
 /** Phòng mượn hình vẽ và chỗ đứng của phòng khác, chờ có hình riêng. */
 const BORROWED: Partial<Record<RoomTypeId, RoomTypeId>> = { phong_nghien_cuu: 'xuong_cong_nghe', nha_hat: 'hoi_truong', nha_khach: 'ky_tuc_xa' };
 export const artType = (type: RoomTypeId): RoomTypeId => BORROWED[type] ?? type;
-/** Chữ trên biển phòng trong khuôn viên. */
-export function getRoomSign(room: Room): string {
+/** Chữ trên biển phòng trong khuôn viên; `look` là biến thể hình của phòng. */
+export function getRoomSign(room: Room, look?: string): string {
+  if (room.type === 'nha_ve_sinh') return toiletName(look).sign;
   return room.type === 'phong_hoc' ? (room.classId ? `LỚP ${room.classId}` : 'PHÒNG HỌC TRỐNG') : room.club ? getSociety(room.club).sign : ROOM_DEFS[room.type].sign;
 }
 
-export function getRoomTitle(room: Room): string {
+/** Tên phòng; đưa cả danh sách phòng thì nhà vệ sinh ghi rõ dành cho ai. */
+export function getRoomTitle(room: Room, rooms?: readonly Room[]): string {
   const def = ROOM_DEFS[room.type];
+  if (rooms && room.type === 'nha_ve_sinh') return toiletName(toiletKinds(rooms).get(room.id)).title;
   if (room.club) return `Phòng ${getSociety(room.club).name}`;
   return room.classId ? `${def.name} ${room.classId}` : def.name;
+}
+
+/** Một phòng của thầy cô rộng rãi hơn nên đủ chỗ cho ít người hơn. */
+const STAFF_SHARE = 4;
+const seatsIn = (kind: string | undefined, level: number): number => { const { capacity } = roomLevelDef('nha_ve_sinh', level); return forStaff(kind) ? Math.round(capacity / STAFF_SHARE) : capacity; };
+/** Nhà vệ sinh của trường đủ chỗ cho bao nhiêu học sinh, bao nhiêu thầy, bao nhiêu cô. Phòng thầy cô dùng chung thì chia đôi. */
+export function toiletSeats(rooms: readonly Room[]): { students: number; nam: number; nu: number } {
+  const seats = { students: 0, nam: 0, nu: 0 }, kinds = toiletKinds(rooms);
+  for (const room of rooms) {
+    const kind = kinds.get(room.id), n = kind ? seatsIn(kind, room.level) : 0;
+    if (!kind) continue;
+    if (!forStaff(kind)) seats.students += n;
+    else if (kind === 'gv_chung') { seats.nam += n / 2; seats.nu += n / 2; } else seats[kind === 'gv_nam' ? 'nam' : 'nu'] += n;
+  }
+  return seats;
+}
+/** Tác dụng của phòng này ở một bậc bất kỳ. */
+export function roomEffect(room: Room, rooms: readonly Room[], level: number): string {
+  const kind = room.type === 'nha_ve_sinh' ? toiletKinds(rooms).get(room.id) : undefined;
+  return forStaff(kind) ? `Đủ cho ${seatsIn(kind, level)} thầy cô, đỡ mệt sau giờ dạy` : roomLevelDef(room.type, level).effect;
 }
