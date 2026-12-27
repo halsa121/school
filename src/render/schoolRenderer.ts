@@ -589,7 +589,7 @@ export class SchoolRenderer {
         this.sprite(pen, sprite, x, y, a.facing < 0, 0);
       }
       hold?.front();
-      if (stance.pose === 'lie' || stance.pose === 'sleep_back') drawSnores(pen, x + (stance.pose === 'lie' ? -36 : 4), y - (stance.pose === 'lie' ? BED + 10 : 48), snores(time, hashId(a.personId, 557)));
+      if (stance.pose === 'lie' || stance.pose === 'sleep_back' || (a.task === 'nghi_trua' && !moving && stance.pose === 'sit_side')) drawSnores(pen, x + (stance.pose === 'lie' ? -36 : 4), y - (stance.pose === 'lie' ? BED + 10 : 48), snores(time, hashId(a.personId, 557)));
       if (outdoors && moving && !a.vehicle) drawSplash(pen, now.get('vung_nuoc') ?? 0, x, y, a.animTime);
       if (hold && raining && this.air) drawUmbrellaDrops(pen, this.air, x, y, a.animTime + hashId(a.personId, 64) * 5);
       if (outdoors && now.has('ret_buot')) drawBreath(pen, x, y + (grown ? 4 : 6), a.facing, a.animTime + hashId(a.personId, 64) * 5);
@@ -751,7 +751,7 @@ export class SchoolRenderer {
       const line = banner(ctx, room.type, slot.floor, slot.column, rect.x, rect.y);
       if (line) this.signs.push(line);
       if (room.type !== 'san_the_duc') for (const t of paintRoomOnce(room).texts ?? []) this.signs.push(wallText(t, rect.x, rect.y));
-      this.plate(ctx, getRoomSign(room), rect.x + rect.w / 2, rect.y + (room.type === 'phong_hoc' ? 1 : 6), room.type === 'phong_hoc' && Boolean(looks.get(room.id)));
+      this.plate(ctx, getRoomSign(room, looks.get(room.id)), rect.x + rect.w / 2, rect.y + (room.type === 'phong_hoc' ? 1 : 6), room.type === 'phong_hoc' && Boolean(looks.get(room.id)));
       if (room.classId && getSlot(room.slot).id !== 'san') this.classCorner(ctx, room.classId, rect, corner.get(room.classId));
       if (room.type === 'lan_xe') for (const s of sights('nha_xe')) s.draw();
       if (room.classId && state.emulation.flagClass === room.classId) {

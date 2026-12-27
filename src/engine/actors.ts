@@ -193,6 +193,8 @@ const outsideFence = (w: Waypoint): boolean => w.zone === 'walk' && w.y >= 705;
 const CUSTOMERS_PER_STALL = 14;
 /** Tiếng rao cách nhau và hiện trong bao lâu, tính bằng giây thật. */
 const CRY = { every: 5.5, shown: 3.4 } as const;
+/** Việc trong giờ nghỉ trưa ở phòng giáo viên; việc bàn giấy thì gác lại một lát để đi vệ sinh, đi ăn được. */
+const NOON_TASKS: ReadonlySet<TaskId> = new Set<TaskId>(['an_com', 'nghi_trua', 'uong_tra']), DESK_TASKS: ReadonlySet<TaskId> = new Set<TaskId>([...NOON_TASKS, 'soan_bai', 'cham_bai']);
 const AWAY: Waypoint = { x: -60, y: 734, zone: 'away' };
 /** Chỗ từ sân bước sang đầu hành lang Tầng 1. */
 const PORCH = { x: WORLD.corridorX - 30, y: hallLine(1) }, PORCH_STEP = WORLD.corridorX + 6;
@@ -461,10 +463,11 @@ export class ActorSystem {
     const beat = this.beatAt(state, minute, kind);
     const change = !night && !national && !trip && !alone && papersOn(state.date) === null ? changeover(minute, kind, bells) : null;
     const key = [meeting ? 'hop' : '', labour ? `ld${labour.shift.classId ?? ''}${labour.stage}` : '', talkIn, change ? `nghi${change.next}` : '', night ?? '', national ?? '', coaching ? training.map((t) => `${t.squad.id}${t.room?.id ?? ''}${t.ids.length}`).join() : '', alone, this.stay?.size ?? '', trip ? trip.trip.id + trip.stage : '', night ? state.nightClasses.map((n) => n.id + n.students.length).join() : '', early, gathering, this.seated, state.date, wet, flag, after ? 'tan' : '', club ? `${state.clubs.join()}+${societies.join()}` : '', this.show ? this.show.kind + this.show.turn : '', this.stage, state.grounds.floors, this.stairways.length, seatMapKey(state), examStamp(state), JSON.stringify(state.lasting), JSON.stringify(state.duty), phase, phase === 'lesson' || phase === 'afternoon' ? period : '', state.rooms.map((r) => r.id + r.level + r.classId).join(), state.students.length, state.students[0]?.classId, state.teachers.map((t) => t.id + t.homeroomClass).join()].join('|');
-    if (key === this.key) { this.beatTurn(state, minute, beat, kind, bells); this.crewTurn(school, minute); this.yardTurn(state, minute, false); return; }
+    if (key === this.key) { this.noonTurn(state, minute); this.beatTurn(state, minute, beat, kind, bells); this.crewTurn(school, minute); this.yardTurn(state, minute, false); return; }
     this.dorm = state.rooms.find((r) => r.type === 'ky_tuc_xa') ?? null;
     this.rooms = state.rooms;
     this.store = storePlan(state);
+    this.noon = this.noonStage(minute);
     this.toiletKind = toiletKinds(state.rooms);
     this.shut = lasts(state, 'dong_can_tin');
     this.chores = yardChores(state);
@@ -692,6 +695,33 @@ export class ActorSystem {
     }
     return out;
   }
+  /** Trưa của thầy cô: ăn cơm, rồi chợp mắt, gần tới giờ dạy thì dậy uống chén trà. */
+  private noonStage(minute: number): 'an' | 'ngu' | 'day' {
+    const { noon, afternoon } = this.bells, until = afternoon[0]?.[0] ?? noon + 60, middle = noon + (until - noon) * 0.45;
+    return minute < middle ? 'an' : minute < until - 14 ? 'ngu' : 'day';
+  }
+  private noon: ReturnType<ActorSystem['noonStage']> = 'an';
+  /** Trưa nay thầy cô này xuống căn tin ăn hay mở hộp cơm mang theo. */
+  private eatsOut(id: string): boolean { return !this.shut && this.rooms.some((r) => r.type === 'can_tin') && hashId(id + this.date, 786) < 0.6; }
+  private noonTask(id: string, stage: ReturnType<ActorSystem['noonStage']>): Pick<Placement, 'task' | 'pose' | 'mood'> {
+    if (stage === 'an' && !this.eatsOut(id)) return { task: 'an_com', pose: 'eat' };
+    return stage === 'ngu' && hashId(id + this.date, 787) < 0.7 ? { task: 'nghi_trua', pose: 'sit_side', mood: 'met' } : { task: 'uong_tra', pose: 'sit_side' };
+  }
+  /** Sang chặng sau của buổi trưa thì ai ở phòng giáo viên đổi việc tại chỗ, người đang đi dở thì về tới nơi mới đổi. */
+  private noonTurn(state: SchoolState, minute: number): void {
+    const stage = this.noonStage(minute);
+    if (stage === this.noon) return;
+    this.noon = stage;
+    for (const t of state.teachers) {
+      const actor = this.byId.get(t.id), at = actor?.destination;
+      if (!actor || !at?.task || !NOON_TASKS.has(at.task)) continue;
+      const { mood: _mood, ...rest } = at, place: Placement = { ...rest, ...this.noonTask(t.id, stage) };
+      actor.destination = place;
+      this.plannedStaff.set(t.id, place);
+      if (actor.route.length === 0 && actor.delay <= 0) { this.equip(actor, place); actor.pose = place.pose; }
+    }
+  }
+
   /** Việc làm ở bàn mình: cất hoặc lấy cặp, lấy hoặc cất ghế nhựa và biển lớp, tùy sắp đi đâu. */
   private tidy(actor: Actor, place: Placement | null): void {
     const leaving = !place || place.zone === 'away' || place.keepBag === true;
@@ -934,10 +964,12 @@ export class ActorSystem {
   /** Đường vào nhà vệ sinh gần nhất: đứng đợi, mở cửa buồng, vào trong, ra rửa tay. */
   private relief(from: Waypoint, who: Student | Teacher, most: number): Waypoint[] {
     const staff = who.kind === 'teacher', here = this.floorOf(from.zone), far = (r: Room) => Math.abs(getSlot(r.slot).floor - here) * 900 + Math.abs(roomRect(r).x - from.x);
-    const rooms = this.rooms.filter((r) => r.type === 'nha_ve_sinh' && stallsFor(this.toiletKind.get(r.id) ?? '', who.gender, staff).length > 0).sort((a, b) => far(a) - far(b));
+    const all = this.rooms.filter((r) => r.type === 'nha_ve_sinh'), fits = (lent: boolean) => all.filter((r) => stallsFor(this.toiletKind.get(r.id) ?? '', who.gender, staff, lent).length > 0), own = fits(false);
+    // Trường chưa có phòng riêng cho thầy cô thì dùng nhờ phòng của học sinh.
+    const lent = staff && own.length === 0, rooms = (lent ? fits(true) : own).sort((a, b) => far(a) - far(b));
     for (const room of rooms.slice(0, 2)) {
       if (far(room) > (most > 4 ? 5200 : 2600)) return [];
-      const kind = this.toiletKind.get(room.id) ?? '', key = this.slot(stallsFor(kind, who.gender, staff).map((i) => `${room.id}:buong${i}`), most);
+      const kind = this.toiletKind.get(room.id) ?? '', key = this.slot(stallsFor(kind, who.gender, staff, lent).map((i) => `${room.id}:buong${i}`), most);
       if (!key) continue;
       const rect = roomRect(room), zone: Zone = `room:${room.id}`, x = rect.x + stallX(kind, Number(key.slice(-1))), tap = Math.floor(this.rng.range(0, toiletPlan(kind).taps));
       const wait: Waypoint = { x: x + this.rng.range(-9, 9), y: rect.y + 158 + this.rng.range(0, 22), zone };
@@ -961,12 +993,19 @@ export class ActorSystem {
   }
   /** Giờ nghỉ, trên đường đi chơi các em ghé làm việc riêng trước; giờ ra chơi ngắn thì chỉ kịp một việc. */
   private errand(actor: Actor, person: Student | Teacher, from: Waypoint, place: Placement, phase: Phase, early: boolean): Waypoint[] {
-    if (early || (phase !== 'break' && phase !== 'lunch' && phase !== 'dismiss') || this.show || actor.load || place.task !== undefined || place.zone === 'away' || place.stool || this.games.some((g) => g.players.includes(person.id))) return [];
+    const staff = person.kind === 'teacher', free = staff ? place.task === undefined || DESK_TASKS.has(place.task) : place.task === undefined && !place.stool;
+    if (early || (phase !== 'break' && phase !== 'lunch' && phase !== 'dismiss') || this.show || actor.load || !free || place.zone === 'away' || this.games.some((g) => g.players.includes(person.id))) return [];
     const key = `${this.date}|${phase}`, long = phase !== 'break';
     if (key !== this.turnKey) { this.turnKey = key; this.turns.clear(); }
-    if (actor.zone === 'away' || (this.crowded && !long && this.rng.chance(0.6))) return [];
+    if (actor.zone === 'away' || (this.crowded && !staff && !long && this.rng.chance(0.6))) return [];
     const wish = hashId(person.id + key, 205), hungry = hashId(person.id + key, 206);
-    const first = person.kind === 'student' && hungry < (long ? 0.75 : 0.3) ? this.meal(from, long ? 5 : 1) : [];
+    if (staff) {
+      // Thầy cô ngủ trưa rồi thì thôi; còn lại ăn trưa ở căn tin, đi vệ sinh giữa buổi.
+      if (phase === 'lunch' && this.noon !== 'an') return [];
+      const lunch = phase === 'lunch' && this.eatsOut(person.id) ? this.meal(from, 5) : [];
+      return [...lunch, ...(wish < 0.5 ? this.relief(lunch.at(-1) ?? from, person, long ? 7 : 4) : [])];
+    }
+    const first = hungry < (long ? 0.75 : 0.3) ? this.meal(from, long ? 5 : 1) : [];
     if (first.length > 0 && !long) return first;
     return [...first, ...(wish < (long ? 0.42 : 0.34) ? this.relief(first.at(-1) ?? from, person, long ? 7 : 4) : [])];
   }
@@ -985,12 +1024,15 @@ export class ActorSystem {
       });
     }
   }
-  /** Giữa tiết, thỉnh thoảng có em xin ra ngoài rồi quay lại chỗ ngồi. */
+  /** Giữa tiết, thỉnh thoảng có em xin ra ngoài, có thầy cô trống tiết đi vệ sinh, rồi quay lại chỗ ngồi. */
   private excuse(dt: number, state: SchoolState): void {
     if (!this.schoolDay || this.crowded || this.resting || this.lessons.length === 0 || (this.leaveClock += dt) < 13) return;
     this.leaveClock = 0;
     if (this.minute > this.lessonEnd - 16 || this.actors.some((a) => a.using)) return;
-    const seated = this.actors.filter((a) => a.kind === 'student' && a.route.length === 0 && a.delay <= 0 && a.destination?.pose === 'sit_back' && a.task === null), actor = seated[Math.floor(this.rng.range(0, seated.length))], person = actor && state.students.find((s) => s.id === actor.personId);
+    // Cứ vài lượt thì tới thầy cô đang trống tiết ở phòng giáo viên.
+    const staff = this.rng.chance(0.3), still = (a: Actor) => a.route.length === 0 && a.delay <= 0;
+    const seated = this.actors.filter((a) => still(a) && (staff ? a.kind === 'teacher' && a.task !== null && DESK_TASKS.has(a.task) : a.kind === 'student' && a.destination?.pose === 'sit_back' && a.task === null)), actor = seated[Math.floor(this.rng.range(0, seated.length))];
+    const person = actor && [...state.students, ...state.teachers].find((s) => s.id === actor.personId);
     if (!actor || !person || !actor.destination) return;
     this.turns.clear();
     const out = this.relief(actor, person, 1), last = out.at(-1);
@@ -1090,13 +1132,19 @@ export class ActorSystem {
     const teaGuest = office && (phase === 'break' || phase === 'lunch') && state.teachers.length > 1 ? state.teachers[Math.floor(hashId(state.date + phase, 51) * state.teachers.length)] : undefined;
     // Trong tiết thì ngồi chấm bài, giờ nghỉ thì uống trà; bàn máy tính luôn có người soạn bài.
     const inLesson = phase === 'lesson' || phase === 'afternoon';
-    const deskTask = (i: number): TaskId | undefined => (i === 0 ? 'soan_bai' : i > 2 ? undefined : inLesson ? 'cham_bai' : phase === 'break' || phase === 'lunch' ? 'uong_tra' : undefined);
+    const deskTask = (i: number): TaskId | undefined => (i === 0 ? 'soan_bai' : i > 2 ? undefined : inLesson ? 'cham_bai' : phase === 'break' ? 'uong_tra' : undefined);
     const deskPose = (task: TaskId | undefined) => (task === 'cham_bai' ? { pose: 'mark' as const } : {});
     const placeStaff = (teachers: Teacher[]) => teachers.forEach((t, n) => {
       const i = this.visit && n >= 1 ? n + 2 : n;
       if (office && chair && t === teaGuest) { plan.set(t.id, inRoom(office, chair)); return; }
       const spots = ROOM_SPOTS.phong_giao_vien;
       const spot = spots[i % spots.length];
+      if (phase === 'lunch' && staffRoom && spot) {
+        // Trưa ai cũng ngồi: hết ghế ở bàn thì kê thêm ghế nhựa.
+        const task = this.noonTask(t.id, this.noon), seated = i < 3;
+        plan.set(t.id, { ...inRoom(staffRoom, { ...spot, x: spot.x + Math.floor(i / spots.length) * 9 }), ...task, ...(seated ? {} : { stool: true }) });
+        return;
+      }
       const task = deskTask(i);
       if (staffRoom && spot) plan.set(t.id, inRoom(staffRoom, { ...spot, x: spot.x + Math.floor(i / spots.length) * 9, ...(task ? { task, ...deskPose(task) } : {}) }));
     });
@@ -1964,6 +2012,8 @@ export class ActorSystem {
       actor.pose = actor.destination.pose;
       actor.facing = actor.destination.facing;
       this.settle(actor, actor.destination);
+      // Đi ăn, đi vệ sinh về thì cầm lại việc đang làm.
+      if (actor.kind === 'teacher') this.equip(actor, actor.destination);
       actor.rush = false;
       if (actor.task === 'chay_muon') actor.task = null;
     }

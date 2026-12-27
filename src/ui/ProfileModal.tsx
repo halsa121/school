@@ -40,7 +40,7 @@ import type { ClassId, Person, ProfileNote, SchoolState, Student, Teacher, Teach
 import { formatDate } from '../utils/date';
 import { formatVND } from '../utils/format';
 import { insightText } from '../engine/insight';
-import { NEED_NAMES, needsOf, type Needs } from '../engine/needs';
+import { NEED_NAMES, needsOf, teacherNeedsOf, type Needs } from '../engine/needs';
 import { Modal, Portrait, StatBar, TraitTag } from './common';
 import { InfoButton } from './Info';
 import { maternityLabel } from '../engine/maternityCore';
@@ -227,6 +227,7 @@ function TeacherProfile({ teacher, school }: { teacher: Teacher; school: SchoolS
   const group = getSubjectGroup(teacher.subjectGroup);
   const classes = school ? activeClasses(school) : [];
   const load = school ? weeklyPeriods(school).get(teacher.id) : undefined;
+  const needs = school ? teacherNeedsOf(school, teacher) : null;
   const raiseWait = school ? cooldownLeft(teacher.lastRaiseOn, school.date, GAME_CONFIG.salaryRaise.cooldownDays) : 0;
   const bonusWait = school ? cooldownLeft(teacher.lastBonusOn, school.date, GAME_CONFIG.bonus.cooldownDays) : 0;
   const posts = school ? postsOf(school, teacher.id).map((p) => (p.groups ? `Tổ trưởng ${p.name}` : p.name)) : [];
@@ -255,6 +256,7 @@ function TeacherProfile({ teacher, school }: { teacher: Teacher; school: SchoolS
           {TEACHER_KEYS.map((key) => (
             <StatBar key={key} label={TEACHER_STAT_LABELS[key]} value={teacher.stats[key]} />
           ))}
+          {needs && <><h3 className="needs-head">Nhu cầu</h3>{(['an', 've_sinh', 'nghi'] as const).map((key) => <StatBar key={key} label={NEED_NAMES[key]} value={Math.round(needs[key])} />)}</>}
         </section>
         {school && (
           <div className="stack">

@@ -23,7 +23,7 @@ describe('Bản 5: Tầng 1 để trống làm sảnh và nhà xe', () => {
 
   it('mở bản lưu cũ chỉ dời tầng đúng một lần', () => {
     const now = makeSchool(), { layout: _, ...old } = now;
-    const down = { ...old, grounds: { ...now.grounds, floors: 2 }, rooms: now.rooms.filter((r) => r.type !== 'lan_xe_gv').map((r) => ({ ...r, slot: r.type === 'lan_xe' ? 't1-3' : r.slot.replace(/^t(\d+)-(\d+)/, (_m, f: string, c: string) => `t${Number(f) - 1}-${f === '2' && c === '3' ? '4' : c}`) })) };
+    const down = { ...old, grounds: { ...now.grounds, floors: 2 }, rooms: now.rooms.filter((r) => r.type !== 'lan_xe_gv' && !(r.type === 'nha_ve_sinh' && r.slot !== 't2-3')).map((r) => ({ ...r, slot: r.type === 'lan_xe' ? 't1-3' : r.slot.replace(/^t(\d+)-(\d+)/, (_m, f: string, c: string) => `t${Number(f) - 1}-${f === '2' && c === '3' ? '4' : c}`) })) };
     const first = parseSave(serialize(down as unknown as typeof now));
     if (!first.ok) throw new Error('không mở được');
     expect(first.data.school.grounds.floors).toBe(3);

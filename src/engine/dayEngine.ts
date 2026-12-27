@@ -58,7 +58,7 @@ import { labourShift } from './labour';
 import { admitMembers, bigCleaning, branchMeeting, cleaningDay, labourDay, labourSaving, morningPatrol, unionPlan, youthMonth } from './union';
 import { careerLift, postsJoy, postsPay, upkeepDiscount } from './posts';
 import { publishRanking } from './region';
-import { needsJoy } from './needs';
+import { needsJoy, teacherComfort } from './needs';
 import { fondnessTarget, settleRomances, warmTie, coolTie } from './relations';
 import { policyMood, policyTotal } from './policies';
 import { newRng } from './rng';
@@ -182,11 +182,12 @@ function settleTeachers(state: SchoolState, kind: DayKind): Teacher[] {
   const load = weeklyPeriods(state);
   return state.teachers.map((t) => {
     if (t.suspended) return t;
-    const st = { ...t.stats }, cap = staminaCap(t, state.date);
-    st.doBen = clamp(st.doBen + (working ? recover * (1 - st.doBen / 125) * 1.4 : recover * 0.8), 0, cap);
+    const st = { ...t.stats }, cap = staminaCap(t, state.date), mine = load.get(t.id), periods = (mine?.own ?? 0) + (mine?.substitute ?? 0);
+    // Ăn uống, vệ sinh, nghỉ ngơi ở trường chỉ tính những ngày đi làm.
+    const comfort = working ? teacherComfort(state, t, periods) : { recover: 1, mood: 0 };
+    st.doBen = clamp(st.doBen + (working ? recover * comfort.recover * (1 - st.doBen / 125) * 1.4 : recover * 0.8), 0, cap);
     const pay = clamp((t.monthlySalary / expectedSalary(st.chuyenMon) - 1) * 90, -26, 22) * (1 + sumEffect(t.traits, 'pay', (e) => e.percent) / 100);
-    const mine = load.get(t.id), periods = (mine?.own ?? 0) + (mine?.substitute ?? 0);
-    const target = 60 + pay + (st.doBen - 60) * 0.22 + (staff - 1) * 1.1 + ruleTotal(state, 'teacher') - Math.max(0, periods - 24) * 0.8;
+    const target = 60 + pay + comfort.mood + (st.doBen - 60) * 0.22 + (staff - 1) * 1.1 + ruleTotal(state, 'teacher') - Math.max(0, periods - 24) * 0.8;
     // Phòng giáo viên tốt làm sự hài lòng giảm chậm lại.
     st.haiLong = toward(st.haiLong, target, 0.02 * (target < st.haiLong ? 1 - calm : 1));
     if (working) {

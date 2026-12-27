@@ -14,7 +14,7 @@ export const SCHOOL_LEVELS: readonly SchoolLevelDef[] = [
     name: 'Lớp Học Mái Tôn',
     stage: 1,
     stageName: 'Vạn Sự Khởi Đầu Nan',
-    description: 'Một lớp 10A1 trên Tầng 3, Tầng 2 là phòng Hiệu trưởng, phòng giáo viên, nhà vệ sinh; bên dưới có sảnh, nhà xe và rất nhiều hy vọng.',
+    description: 'Một lớp 10A1 trên Tầng 3, Tầng 2 là phòng Hiệu trưởng, phòng giáo viên; nhà vệ sinh chia sẵn nam nữ, thầy cô và học trò; bên dưới có sảnh, nhà xe và rất nhiều hy vọng.',
     conditions: [],
     upgradeCost: 0,
     unlocks: [

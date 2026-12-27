@@ -96,6 +96,12 @@ export const TOOLS: Readonly<Record<ToolId, LibraryItem>> = {
     const k = f === 1 ? 1 : 0; p.line(27, 2 + k, 21, 9, 0xd5dde0, 1.2); p.line(30, 4 + k, 23, 10, 0x9aa4ae, 1.2);
     for (let i = 0; i < 8; i++) p.veil(9 + i * 1.6, 7 - ((f + i) % 4) * 1.6, 0xffffff, 0.45);
   }),
+  hop_com: moving('hop_com', 'Hộp cơm trưa', 24, 22, 4, 2, (p, f) => {
+    p.box(2, 12, 19, 7.5, down([0x9fd3c8, 0x7dbdb0, 0x5fa396, 0x47857a], 12, 7.5), INK); p.rect(2.8, 11, 17.4, 2, 0xf4f8f6);
+    p.ellipse(8, 11, 5, 2.4, 0xfffdf6, INK_SOFT); p.ellipse(15.6, 11, 3.6, 2, 0xc7773c, INK_SOFT); p.rect(17.6, 10, 2, 1.4, 0x6fae52); p.rect(13, 9.4, 1.6, 1, 0xf2c14a);
+    p.line(19, 3, 11, 10, 0x9a6234, 1); p.line(21, 4.4, 12.6, 10.4, 0xc08a50, 1);
+    for (let i = 0; i < 5; i++) p.veil(6 + i * 1.7, 7.4 - ((f + i) % 4) * 1.6, 0xffffff, 0.45);
+  }),
   hop_cuu_thuong: still('hop_cuu_thuong', 'Hộp cứu thương', () => object(24, 20, (p) => {
     p.path([[8, 5], [9, 1.5], [15, 1.5], [16, 5]], 0x8a2f2a, 1.6); p.box(2, 5, 20, 13, down([0xffffff, 0xf4f4f2, 0xe2e4e6, 0xc9ced4], 5, 13), INK);
     p.rect(2.5, 10.5, 19, 0.5, 0xb4bcc4); p.rect(10.5, 7.5, 3, 8, 0xe0382f); p.rect(8, 10, 8, 3, 0xe0382f);

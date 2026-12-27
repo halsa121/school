@@ -166,9 +166,9 @@ export function upgradeRoom(state: SchoolState, roomId: string): ActionResult {
   const next = ROOM_DEFS[room.type].levels[room.level];
   if (problem || !next) return { state, ok: false, message: problem ?? 'Không thể nâng.' };
   return {
-    state: { ...spend(state, 'xay_dung', `Nâng ${getRoomTitle(room)} lên bậc ${next.level}`, next.cost), rooms: state.rooms.map((r) => (r.id === roomId ? { ...r, level: next.level } : r)) },
+    state: { ...spend(state, 'xay_dung', `Nâng ${getRoomTitle(room, state.rooms)} lên bậc ${next.level}`, next.cost), rooms: state.rooms.map((r) => (r.id === roomId ? { ...r, level: next.level } : r)) },
     ok: true,
-    message: `${getRoomTitle(room)} lên bậc ${next.level}: ${next.name}.`,
+    message: `${getRoomTitle(room, state.rooms)} lên bậc ${next.level}: ${next.name}.`,
   };
 }
 /** Nâng một bậc cho mọi phòng cùng loại đủ điều kiện, phòng thấp bậc trước, tới khi hết tiền. */
@@ -219,5 +219,5 @@ export function demolishRoom(state: SchoolState, roomId: string): ActionResult {
   const problem = demolishProblem(state, room);
   if (problem) return { state, ok: false, message: problem };
   const refund = demolishRefund(room);
-  return { state: { ...spend(state, 'xay_dung', `Thanh lý ${getRoomTitle(room)}`, -refund), rooms: state.rooms.filter((r) => r.id !== roomId) }, ok: true, message: `Đã thanh lý ${getRoomTitle(room)}, thu lại ${formatVND(refund)}.` };
+  return { state: { ...spend(state, 'xay_dung', `Thanh lý ${getRoomTitle(room, state.rooms)}`, -refund), rooms: state.rooms.filter((r) => r.id !== roomId) }, ok: true, message: `Đã thanh lý ${getRoomTitle(room, state.rooms)}, thu lại ${formatVND(refund)}.` };
 }

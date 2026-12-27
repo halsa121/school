@@ -12,7 +12,7 @@ const SETTLE = 0.16;
 const LEAP = 90;
 
 /** Những gì lớp chuyển động cần biết về một người, dù ở trường hay ở Ký túc xá. */
-export type Mover = Pick<Actor, 'personId' | 'x' | 'y' | 'facing' | 'pose' | 'frame' | 'vehicle' | 'animTime'> & { route: readonly unknown[]; zone: string };
+export type Mover = Pick<Actor, 'personId' | 'x' | 'y' | 'facing' | 'pose' | 'frame' | 'vehicle' | 'animTime'> & { route: readonly unknown[]; zone: string; task?: Actor['task'] };
 type Posture = 'dung' | 'ngoi' | 'dat' | 'nam' | 'xe';
 const postureOf = (a: Pick<Actor, 'pose' | 'vehicle'>, pose: Pose): Posture =>
   a.vehicle ? 'xe' : pose === 'lie' ? 'nam' : pose === 'sit_floor' || pose === 'squat' ? 'dat' : pose.startsWith('sit') || pose.startsWith('sleep') || pose === 'eat' || pose === 'mark' || pose === 'guitar' ? 'ngoi' : 'dung';
@@ -140,7 +140,7 @@ export class Bodies {
   private marks(a: Mover, b: Body, pose: Pose, blow: number): number {
     const { time } = this.beat;
     // Đang ngủ thì nhắm mắt suốt.
-    let mark = pose === 'lie' ? POSE_MARK.chop : 0;
+    let mark = pose === 'lie' || (a.task === 'nghi_trua' && a.route.length === 0 && pose === 'sit_side') ? POSE_MARK.chop : 0;
     if (FACING_US.has(pose) || STEPS.has(pose)) {
       const since = time - b.blinkAt;
       if (since > 0.12 * (b.blinks * 2 - 1)) { b.blinkAt = time + 2.5 + Math.random() * 3.5; b.blinks = Math.random() < 0.18 ? 2 : 1; }
