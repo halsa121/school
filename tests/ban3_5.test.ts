@@ -1,3 +1,4 @@
+import { calledUp } from '../src/engine/olympiad';
 import { describe, expect, it } from 'vitest';
 import { buildAcademicCalendar } from '../src/data/calendarVN';
 import { CONFESSION_TEMPLATES } from '../src/data/confessions';
@@ -34,10 +35,10 @@ describe('lộ trình Học sinh Giỏi', () => {
     const big = runContest(bright(school, 9.8), CONTESTS.find((c) => c.id === 'tinh')!, newRng(school, 14)).state; expect(big.wordOfMouth).toBeGreaterThan(0); expect(hasProvinceAward(big)).toBe(true);
   });
   it('Olympic Quốc tế chỉ dành cho em có giải Nhất, Nhì Quốc gia', () => {
-    const olympic = CONTESTS.find((c) => c.id === 'olympic')!, base = { ...bright(school, 10), date: '2029-07-10', students: bright(school, 10).students.map((s) => ({ ...s, classId: '12A1' as never })) };
-    expect(runContest(base, olympic, newRng(school, 14)).feed).toHaveLength(0);
+    const base = { ...school, level: 17, date: '2029-03-28', students: school.students.map((s) => ({ ...s, classId: '12A1' as never })) };
+    expect(calledUp(base)).toHaveLength(0);
     const star = { ...base, students: base.students.map((s, i) => (i === 0 ? { ...s, awards: [{ date: '2029-01-08', title: 'Giải Nhất môn Toán, Học sinh Giỏi Quốc gia' }] } : s)) };
-    expect(new Set(trophies(runContest(star, olympic, newRng(school, 14)).state).map((t) => t.id)).size).toBe(1);
+    expect(calledUp(star).map((c) => c.student.id)).toEqual([base.students[0]!.id]);
   });
 });
 

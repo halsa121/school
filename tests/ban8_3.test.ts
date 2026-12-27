@@ -24,7 +24,7 @@ describe('giải Học sinh Giỏi khó hơn', () => {
   });
   it('mốc điểm và trường bạn mạnh dần theo từng kỳ thi', () => {
     const order = ['truong', 'quan', 'tinh', 'cum_nam', 'quoc_gia'].map(contest); order.slice(1).forEach((c, i) => { expect(c.bar).toBeGreaterThan(order[i]!.bar); expect(c.field.base).toBeGreaterThanOrEqual(order[i]!.field.base); });
-    for (const c of CONTESTS) expect(c.field.places.length).toBe(c.prizes.length); expect(GAME_CONFIG.contest.prizes[0]).toBeGreaterThan(9.35);
+    for (const c of CONTESTS.filter((x) => !x.own)) expect(c.field.places.length).toBe(c.prizes.length); expect(GAME_CONFIG.contest.prizes[0]).toBeGreaterThan(9.35);
   });
 });
 describe('điều kiện lên cấp', () => {

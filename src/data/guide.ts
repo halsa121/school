@@ -24,6 +24,7 @@ const C = GAME_CONFIG;
 
 /** Điều kiện riêng, ngoài cấp trường. */
 const NEEDS: Partial<Record<RoomTypeId, string>> = {
+  phong_nghien_cuu: 'Phòng thí nghiệm từ bậc 6.', nha_hat: 'Hội trường từ bậc 5.',
   phong_giao_vu: 'Từ hai khối đang học.', phong_phat_thanh: 'Uy tín từ 50.', phong_tam_ly: 'Trường đạt chuẩn của Đoàn Thẩm định.', phong_doi_tuyen: 'Từng có giải Học sinh Giỏi cấp tỉnh trở lên.', xuong_cong_nghe: 'Phòng Tin học từ bậc 5.', phong_truyen_thong: 'Ít nhất một khóa cựu học sinh.', nha_the_chat: 'Sân thể dục từ bậc 7. Dựng xong thì giữ nguyên bậc, sân ngoài trời vẫn để tập khi đẹp trời.', cong_phu: 'Cổng thứ hai cần trường dài từ 16 ô ngang.',
 };
 const DORM_ROWS: readonly (readonly [string, string])[] = [
@@ -210,6 +211,12 @@ const pages = {
     ['Thầy cô', 'Người chuyển hẳn sang chỉ dạy ở Phân hiệu. Môn nào chưa có ai chuyển thì thầy cô trường chính đi lại dạy.'],
     ['Xe trung chuyển', `Chỉ cần khi Phân hiệu ở đất xa: chở thầy cô dạy hai nơi và học sinh ở Ký túc xá khu khác. Mỗi xe ${C.summit.branch.shuttle.seats} chỗ, chạy ${C.summit.branch.shuttle.runs} chuyến mỗi sáng. Thiếu chỗ thì vào lớp trễ, học hụt.`],
     ['Cân bằng', `So phòng ốc, tay nghề thầy cô và phong trào câu lạc bộ với trường chính. Dưới ${C.summit.branch.fair} điểm thì học sinh so bì, kém vui, điểm chuẩn riêng của Phân hiệu tụt.`]),
+  summit_olympic: page('Olympic và KHKT Quốc tế', ['Vòng 2', `Ngày 28/03, từ Cấp ${C.summit.olympic.level}. Chỉ em có Giải Nhất, Giải Nhì Học sinh Giỏi Quốc gia năm đó được triệu tập, kể cả lớp 11 thi vượt cấp.`],
+    ['Suất cả nước', 'Khu vực Châu Á: Lý 8, Tin 7. Quốc tế: Toán 6, Lý 5, Hóa, Sinh, Tin, Địa mỗi môn 4. Xếp hạng bằng điểm hai bài thi thật, so với thí sinh các trường Chuyên hàng đầu.'],
+    ['Tập huấn', 'Từ 05/04 tới ngày thi, trừ Chủ nhật. Các em nghỉ học đặc cách, không tính vắng. Trùng thi Tốt nghiệp thì được đặc cách, ghi trong Học bạ.'],
+    ['Chuyên gia', `Mời một người cho mỗi môn, dạy ${C.summit.olympic.expertDays} ngày. Cựu học sinh từng có giải quốc tế về dạy miễn phí. Đội tuyển Học sinh Giỏi cùng môn cũng được ôn nhanh hơn.`],
+    ['Ngày thi', 'Khu vực 12/05, Quốc tế 10/07. Huy chương Vàng, Bạc, Đồng hoặc Bằng khen nằm mãi trong Tủ cúp, Phòng Truyền thống và Học bạ, kèm quyền tuyển thẳng.'],
+    ['Hội thi KHKT Quốc tế', `Ngày 16/05, cho đề tài đạt Giải Nhất Quốc gia. Cần Phòng Thí nghiệm & Nghiên cứu Chuẩn Quốc tế, thầy cô hướng dẫn và ${formatMillions(C.summit.fair.fund)} từ Quỹ Tài trợ Nghiên cứu Học sinh.`]),
   mo_giao_vien: page('Mời giáo viên', ['Số người', `Mời ${C.teachersToRecruit.min} đến ${C.teachersToRecruit.max} người, rồi chọn một người làm chủ nhiệm lớp 10A1.`], ['Bảy tổ bộ môn', SUBJECT_GROUPS.map((g) => g.name).join(', ')], ['Dạy kèm', 'Toán và Khoa học tự nhiên, Ngữ văn và Khoa học xã hội dạy kèm được cho nhau, chỉ kém một chút. Năm người là đủ dạy hết các môn.'], ['Dạy thay', 'Tổ nào không có ai thì người tổ khác dạy thay, học sinh tiến bộ chậm hẳn.']),
   mo_du_toan: page('Dự toán', ['Năm đầu', `Học phí thu 9 tháng, lương và bảo trì trả 12 tháng. Trường bắt đầu với ${formatMillions(C.startingFund)}.`], ['Nếu bị hụt', 'Quay lại nhận thêm học sinh hoặc mời người lương thấp hơn.']),
 } satisfies Record<string, GuidePage>;
@@ -217,4 +224,4 @@ const pages = {
 export type GuideId = keyof typeof pages;
 export const GUIDE: Readonly<Record<GuideId, GuidePage>> = pages;
 /** Mục lục trong trang hướng dẫn chung trên màn hình chơi. */
-export const GUIDE_INDEX: readonly GuideId[] = ['xay_dung', 'ky_tuc', 'summit_chuyen', 'summit_phan_hieu', 'quan_ly', 'nhan_su', 'chuc_vu', 'nhan_vien', 'tuyen_sinh', 'nang_cap', 'cong_truong', 'thoi_khoa_bieu', 'thi_cuoi_ky', 'hoc_ba', 'tai_chinh', 'tu_cup', 'ngay_nghi', 'lich', 'hien_tuong', 'sinh_hoat', 'lop_cho_ngoi', 'lop_can_su', 'lop_quan_he', 'lop_so_dau_bai', 'lop_cau_lac_bo', 'lop_thi_dua', 'lop_doan', 'lop_phu_huynh', 'lop_noi_quy', 'lop_nhom'];
+export const GUIDE_INDEX: readonly GuideId[] = ['xay_dung', 'ky_tuc', 'summit_chuyen', 'summit_phan_hieu', 'summit_olympic', 'quan_ly', 'nhan_su', 'chuc_vu', 'nhan_vien', 'tuyen_sinh', 'nang_cap', 'cong_truong', 'thoi_khoa_bieu', 'thi_cuoi_ky', 'hoc_ba', 'tai_chinh', 'tu_cup', 'ngay_nghi', 'lich', 'hien_tuong', 'sinh_hoat', 'lop_cho_ngoi', 'lop_can_su', 'lop_quan_he', 'lop_so_dau_bai', 'lop_cau_lac_bo', 'lop_thi_dua', 'lop_doan', 'lop_phu_huynh', 'lop_noi_quy', 'lop_nhom'];

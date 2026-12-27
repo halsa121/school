@@ -433,6 +433,9 @@ export type RoomTypeId =
   | 'phong_ngoai_ngu'
   | 'ky_tuc_xa'
   | 'hoi_truong'
+  | 'phong_nghien_cuu'
+  | 'nha_hat'
+  | 'nha_khach'
   | 'lan_xe'
   | 'lan_xe_gv'
   | 'phong_hieu_truong'
@@ -1186,7 +1189,9 @@ export interface Project {
   /** Hoàn thiện tới đâu, 0–1. */
   progress: number;
   /** Đang làm, đã qua vòng Tỉnh, hay đã xong hẳn. */
-  stage: 'lam' | 'quoc_gia' | 'xong';
+  stage: 'lam' | 'quoc_gia' | 'quoc_te' | 'xong';
+  /** Đã trích Quỹ Tài trợ Nghiên cứu để hoàn thiện sản phẩm dự thi Quốc tế. */
+  funded?: true;
   results: string[];
 }
 export interface Research { year: number; projects: Project[] }
@@ -1200,7 +1205,7 @@ export interface DirectLetter { on: ISODate; reason: string; wish: Wish }
 /** Điểm cộng khi xét tuyển kết hợp. */
 export interface AdmissionBonus { points: number; parts: string[]; band?: number }
 
-export type ContestId = 'truong' | 'quan' | 'tinh' | 'cum_nam' | 'cum_nui' | 'cum_duyen_hai' | 'quoc_gia' | 'olympic';
+export type ContestId = 'truong' | 'quan' | 'tinh' | 'cum_nam' | 'cum_nui' | 'cum_duyen_hai' | 'quoc_gia' | 'olympic_kv' | 'olympic';
 export type MatchKind = 'bong_ro' | 'van_nghe' | 'chuong_vang';
 export interface Match { date: ISODate; kind: MatchKind; rival: string; won: boolean }
 

@@ -7,7 +7,7 @@ import { Icon } from './common';
 const BIG = /Quốc gia|Quốc tế|Olympic|Duyên hải|Hùng Vương/;
 /** Phòng Truyền thống: cờ thi đua, bằng công nhận và những giải lớn nhất của trường. */
 export function HeritageRoom({ school }: { school: SchoolState }) {
-  const { inspection: flag, accreditation: paper } = school, won = trophies(school).filter((t) => /^(Giải|Huy chương)/.test(t.title)), big = won.filter((t) => BIG.test(t.title)), shown = big.length > 0 ? big : won;
+  const { inspection: flag, accreditation: paper } = school, won = trophies(school).filter((t) => /^(Giải|Huy chương|Bằng khen)/.test(t.title)), big = won.filter((t) => BIG.test(t.title)), shown = big.length > 0 ? big : won;
   return (
     <>
       {flag.status === 'dat' && flag.on && <section className="certificate flag-award"><Icon name="tu_cup" scale={2} /><div><h2>Cờ Thi đua Xuất sắc Cấp Tỉnh</h2><p>{school.name}, ngày {formatDate(flag.on)}</p></div></section>}

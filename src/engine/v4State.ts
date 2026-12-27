@@ -77,7 +77,7 @@ function cleanTeams(raw: unknown, date: string): Teams {
 function cleanElite(school: OldSchool): Pick<V4State, 'streams' | 'research' | 'language'> {
   const streams = Object.fromEntries(Object.entries(isObject(school.streams) ? school.streams : {}).filter(([c, id]) => /^1[0-2]A\d+$/.test(c) && isStream(id))) as V4State['streams'];
   const { research, language } = school as { research?: unknown; language?: unknown };
-  const projects = rows(isObject(research) ? research.projects : []).flatMap((p): Project[] => { const topicId = text(p.topicId); return topicId && getTopic(topicId) ? [{ topicId, members: list(p.members), guideId: text(p.guideId), progress: Math.max(0, Math.min(1, num(p.progress))), stage: pickOf(p.stage, ['lam', 'quoc_gia', 'xong'] as const, 'xong'), results: list(p.results) }] : []; });
+  const projects = rows(isObject(research) ? research.projects : []).flatMap((p): Project[] => { const topicId = text(p.topicId); return topicId && getTopic(topicId) ? [{ topicId, members: list(p.members), guideId: text(p.guideId), progress: Math.max(0, Math.min(1, num(p.progress))), stage: pickOf(p.stage, ['lam', 'quoc_gia', 'quoc_te', 'xong'] as const, 'xong'), results: list(p.results), ...(p.funded === true ? { funded: true as const } : {}) }] : []; });
   const prep = Object.fromEntries(Object.entries(isObject(language) && isObject(language.prep) ? language.prep : {}).filter(([, v]) => typeof v === 'number')) as Record<string, number>;
   return { streams, research: { year: isObject(research) ? num(research.year) : 0, projects }, language: { open: isObject(language) && language.open === true, prep } };
 }

@@ -66,3 +66,6 @@ export const LEAVE_NOTE = {
 } as const;
 /** Nhãn ghi trong Sổ đầu bài. */
 export const LEAVE_SIGN = 'Nghỉ ôn Đội tuyển (đặc cách)', TRAIN_SIGN = 'Nghỉ ôn Đội tuyển';
+/** Từ tháng 4 tới tháng 7 chỉ có tập huấn của Đội tuyển Quốc gia mới được đặc cách. */
+export const CAMP_SIGN = 'Nghỉ tập huấn Đội tuyển Quốc gia (đặc cách)';
+export const leaveSign = (date: string): string => (date.slice(5) >= '04-01' && date.slice(5) < '09-01' ? CAMP_SIGN : LEAVE_SIGN);

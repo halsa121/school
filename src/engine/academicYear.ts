@@ -1,3 +1,4 @@
+import { examExempt } from './olympiad';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { ENTRY_TOTAL } from '../data/entry';
 import { academicStartYear } from '../data/calendarVN';
@@ -95,11 +96,13 @@ export function graduateSeniors(input: SchoolState, rng: Rng): { state: SchoolSt
   if (seniors.length === 0) return { state, feed: [] };
   const { graduatePass, luck } = GAME_CONFIG.exam;
   const year = Number(state.date.slice(0, 4));
+  // Em đang tập huấn cùng Đội tuyển Quốc gia được đặc cách: lấy điểm học lớp 12 thay bài thi, ghi rõ trong Học bạ.
+  const exempt = examExempt(state);
   const alumni = seniors.map((s): Alumni => {
-    const marks = examMarks(s, rng, luck, Math.sign(driveDays(s, state.date)) * 0.2), score = round1(mean(marks));
+    const free = exempt.has(s.id), marks = examMarks(s, rng, free ? 0 : luck, free ? 0 : Math.sign(driveDays(s, state.date)) * 0.2), score = round1(mean(marks));
     return {
-      studentId: s.id, code: s.code, fullName: s.fullName, gender: s.gender, birthDate: s.birthDate, ethnicity: s.ethnicity, hometown: s.hometown, family: s.family, potential: s.potential, ...(s.insight.stage === 2 ? {} : { unseen: true as const }), appearance: s.appearance, records: s.records,
-      graduationYear: year, graduationScore: score, passed: score >= graduatePass, universityAdmitted: false, examMarks: marks, wishes: s.wishes?.picks ?? [], ...(s.mocks ? { mocks: s.mocks } : {}), ...(s.direct ? { direct: s.direct } : {}), ...(s.certs ? { certs: s.certs } : {}), ...bonusFor(state, s), pending: true, career: WAITING_JOB, successful: false, donatedTotal: 0, lastVisitOn: null,
+      studentId: s.id, code: s.code, fullName: s.fullName, gender: s.gender, birthDate: s.birthDate, ethnicity: s.ethnicity, hometown: s.hometown, family: s.family, potential: s.potential, ...(s.insight.stage === 2 ? {} : { unseen: true as const }), appearance: s.appearance, records: free ? s.records.map((r, i) => (i === s.records.length - 1 ? { ...r, comment: `${r.comment} Đặc cách tốt nghiệp do tập huấn Đội tuyển Quốc gia, điểm được bảo lưu theo Học bạ lớp 12.`.trim() } : r)) : s.records,
+      graduationYear: year, graduationScore: score, passed: free || score >= graduatePass, universityAdmitted: false, examMarks: marks, wishes: s.wishes?.picks ?? [], ...(s.mocks ? { mocks: s.mocks } : {}), ...(s.direct ? { direct: s.direct } : {}), ...(s.certs ? { certs: s.certs } : {}), ...bonusFor(state, s), pending: true, career: WAITING_JOB, successful: false, donatedTotal: 0, lastVisitOn: null,
     };
   });
   const passRate = (alumni.filter((a) => a.passed).length / alumni.length) * 100;

@@ -51,7 +51,7 @@ export const TOPICS: readonly Topic[] = [
 export const getTopic = (id: string): Topic | undefined => TOPICS.find((t) => t.id === id);
 /** Mùa KHKT: chốt đề tài trước ngày này, thi vòng Tỉnh tháng 1, vòng Quốc gia tháng 3. */
 export const RESEARCH = { open: '09-05', close: '12-20', province: '01-20', nation: '03-22', max: 2, team: 2 } as const;
-export const PROVINCE_FAIR = 'Cuộc thi Khoa học Kỹ thuật cấp Tỉnh', NATION_FAIR = 'Cuộc thi Khoa học Kỹ thuật cấp Quốc gia';
+export const PROVINCE_FAIR = 'Cuộc thi Khoa học Kỹ thuật cấp Tỉnh', NATION_FAIR = 'Cuộc thi Khoa học Kỹ thuật cấp Quốc gia', WORLD_FAIR = 'Hội thi Khoa học Kỹ thuật Quốc tế';
 
 /** Hai kỳ thi Chứng chỉ Ngoại ngữ mỗi năm học. */
 export const CERT_DATES: readonly string[] = ['11-21', '04-24'];

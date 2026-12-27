@@ -1,4 +1,5 @@
 import type { RoomLevel, RoomTypeId, SocietyId } from '../types';
+import { artType } from '../data/rooms';
 import { clubPainter } from './clubRooms';
 import { INTERIORS } from './interior';
 import { air } from './interior/common';
@@ -178,8 +179,8 @@ const OWN_STEPS: readonly RoomTypeId[] = ['cong_phu'];
 const OWN_LAYOUT: readonly RoomTypeId[] = ['phong_clb'];
 
 /** `look` là biến thể chỉ có ở hình vẽ: loại nhà vệ sinh, lớp chọn, nhà xe có tầng trên hay để thoáng. */
-export function paintRoom(type: RoomTypeId, level: RoomLevel, club?: SocietyId, look = ''): RoomArt {
-  const w = SLOT_WIDTH[S_ROOMS.includes(type) ? 'S' : 'L'], own = OWN_LAYOUT.includes(type), interior = INTERIORS[type];
+export function paintRoom(kind: RoomTypeId, level: RoomLevel, club?: SocietyId, look = ''): RoomArt {
+  const type = artType(kind), w = SLOT_WIDTH[S_ROOMS.includes(type) ? 'S' : 'L'], own = OWN_LAYOUT.includes(type), interior = INTERIORS[type];
   if (interior) { const art: RoomArt = { base: finePx(w, H), props: [], fixtures: [], at: (x, y) => [x, y] }; interior(art.base, w, level, art, look); return finishRoom(art, w, level); }
   const lay = (base: Px): RoomArt => {
     const art: RoomArt = { base, props: [], fixtures: [], at: (x, y) => [x, y] };

@@ -64,7 +64,7 @@ export function checkCondition(state: SchoolState, c: LevelCondition): Condition
     case 'functionalRoomsAtLevel': return make(`Phòng chức năng đạt bậc ${c.level}`, functional.filter((r) => r.level >= c.level).length, c.min);
     case 'distinctRoomTypes': return make('Số loại phòng khác nhau', new Set(state.rooms.flatMap((r) => (r.type === 'phong_hieu_truong' ? [] : [r.type]))).size, c.min);
     case 'allFunctionalRoomsBuilt': {
-      const all = ROOM_TYPE_IDS.filter((t) => ROOM_DEFS[t].functional && t !== 'nha_the_chat');
+      const all = ROOM_TYPE_IDS.filter((t) => ROOM_DEFS[t].functional && t !== 'nha_the_chat' && (ROOM_DEFS[t].levels[0]?.requiredSchoolLevel ?? 1) < 17);
       return make('Đủ mọi phòng chức năng', all.filter((t) => state.rooms.some((r) => countsAs(r.type, t)) || (t === 'ky_tuc_xa' && dorm > 0)).length, all.length);
     }
     case 'activeGrades': return make('Số khối đang học', activeGrades(state), c.min);

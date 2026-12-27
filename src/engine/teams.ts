@@ -251,12 +251,13 @@ export function trainTeams(state: SchoolState, half: TeamHalf = 'chieu'): Out {
   // Em ở hai đội khác môn thì sức học phải chia đôi, dù hai đội học lệch giờ nhau.
   const subjects = new Map<string, Set<string>>();
   for (const q of state.teams.squads) if (isActive(q)) for (const id of membersOf(q)) subjects.set(id, (subjects.get(id) ?? new Set()).add(q.subject));
+  const guest = (subject: ScoredSubjectId): number => (state.summit.experts.some((e) => e.subject === subject && e.from <= state.date && state.date <= e.until) ? 1 + GAME_CONFIG.summit.olympic.expertTeam : 1);
   const gains = new Map<string, Map<number, number>>(), tired = new Map<string, number>(), taught = new Map<string, number>();
   const squads = state.teams.squads.map((q): Squad => {
     const session = held.find((h) => h.squad === q);
     if (!session) return q;
     const coach = q.coachId ? staff.get(q.coachId) : undefined, def = TEAM_DEFS[q.kind], sprint = inSprint(state, q), index = scoredIndex(q.subject);
-    const power = coachPower(coach) * session.power * (sprint ? T.leave[q.leave - 1] ?? 1 : 1);
+    const power = coachPower(coach) * guest(q.subject) * session.power * (sprint ? T.leave[q.leave - 1] ?? 1 : 1);
     if (coach) taught.set(coach.id, (taught.get(coach.id) ?? 0) + 1);
     const entries = q.entries.map((e): TeamEntry => {
       const s = people.get(e.id);

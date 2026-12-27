@@ -34,6 +34,8 @@ const EXTRA: Partial<Record<RoomTypeId, (state: BuildState) => string | null>> =
   phong_doi_tuyen: (s) => (hasProvinceAward(s) ? null : 'Cần từng có giải Học sinh Giỏi cấp tỉnh trở lên.'),
   xuong_cong_nghe: (s) => (levelOf(s, 'lab_tin') >= 5 ? null : 'Cần Phòng Tin học từ bậc 5.'),
   phong_truyen_thong: (s) => (s.counters.cohorts.length > 0 ? null : 'Cần có ít nhất một khóa cựu học sinh.'),
+  phong_nghien_cuu: (s) => (levelOf(s, 'lab_ly_hoa_sinh') >= 6 ? null : 'Cần Phòng thí nghiệm từ bậc 6.'),
+  nha_hat: (s) => (levelOf(s, 'hoi_truong') >= 5 || levelOf(s, 'nha_hat') > 0 ? null : 'Cần Hội trường từ bậc 5.'),
   nha_the_chat: (s) => (levelOf(s, 'san_the_duc') >= GYM_FROM ? null : `Cần Sân thể dục từ bậc ${GYM_FROM}.`),
 };
 /** Sân thể dục phải tới bậc này mới lên được Nhà Thể chất. */

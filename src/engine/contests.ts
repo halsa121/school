@@ -12,26 +12,24 @@ import { placeInfo } from './place';
 import { hashId } from './hash';
 import type { Rng } from './rng';
 import { activeClassIds } from './scheduler';
-import { contestZone, gradeOf, kindOf, membersOf, prizesOf } from './teamCore';
+import { contestZone, gradeOf, kindOf, membersOf } from './teamCore';
 import { TEAM_DEFS } from '../data/teams';
 
 export { contestZone };
 
 /** Những kỳ thi trường này có thể dự, theo thứ tự mở khóa. */
 export const contestsFor = (state: Pick<SchoolState, 'place'>): ContestDef[] => CONTESTS.filter((c) => !c.zone || c.zone === contestZone(state));
-export const contestToday = (state: Pick<SchoolState, 'place' | 'date' | 'level'>): ContestDef | undefined => contestsFor(state).find((c) => c.date === state.date.slice(5) && state.level >= c.level);
+export const contestToday = (state: Pick<SchoolState, 'place' | 'date' | 'level'>): ContestDef | undefined => contestsFor(state).find((c) => c.date === state.date.slice(5) && state.level >= c.level && !c.own);
 const placeName = (state: Pick<SchoolState, 'place'>, c: ContestDef): string => (c.id === 'tinh' ? placeInfo(state.place).contest.replace('kỳ thi ', '') : c.name);
 
-/** Em nào được dự: đúng khối, và Olympic Quốc tế chỉ dành cho em có giải Nhất, Nhì Quốc gia năm đó. */
-const eligible = (state: SchoolState, c: ContestDef, s: Student): boolean => s.classId !== null && c.grades.includes(gradeOf(s))
-  && (c.id !== 'olympic' || prizesOf(s).some((p) => p.contest === 'quoc_gia' && p.place <= 1 && p.year === academicStartYear(state.date)));
+const eligible = (c: ContestDef, s: Student): boolean => s.classId !== null && c.grades.includes(gradeOf(s));
 
 /** Kỳ thi trong trường và dưới cấp Tỉnh thì cử thẳng mỗi môn một đến ba em; ba kỳ thi lớn thì đội tuyển đã qua vòng chọn đi thi. giải ghi vào học bạ. Giải càng lớn tiếng vang càng xa. */
 export function runContest(state: SchoolState, contest: ContestDef, rng: Rng): { state: SchoolState; feed: FeedItem[] } {
   const { minimum, prizes, eliteFrom, eliteBar } = GAME_CONFIG.contest, name = placeName(state, contest);
   // Trường đã ngang tầm trường Chuyên thì thi tỉnh ở bảng Chuyên, mốc giải cao hơn.
   const bar = contest.bar + (contest.id === 'tinh' && state.level >= eliteFrom ? eliteBar : 0);
-  const team = Math.min(3, 1 + Math.floor(activeClassIds(state).length / 3)), roster = state.students.filter((s) => eligible(state, contest, s));
+  const team = Math.min(3, 1 + Math.floor(activeClassIds(state).length / 3)), roster = state.students.filter((s) => eligible(contest, s));
   const kind = kindOf(contest), year = academicStartYear(state.date), squads = kind && state.teams.held[kind] === year ? state.teams.squads.filter((q) => q.kind === kind && !q.done) : null;
   const rivalsIn = (id: ScoredSubjectId): number[] => Array.from({ length: contest.field.count }, (_, i) => { const key = `${contest.id}-${id}-${year}-${state.seed}-${i}`; return contest.field.base + (bar - contest.bar) + (hashId(key, 471) + hashId(key, 472) - 1) * contest.field.spread; });
   const won: { student: Student; title: string; place: number }[] = [];

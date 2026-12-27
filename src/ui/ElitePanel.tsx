@@ -3,13 +3,35 @@ import { academicStartYear } from '../data/calendarVN';
 import { CERT_DATES, ELITE_LEVEL, RESEARCH, bandText, getTopic } from '../data/elite';
 import { getSubject } from '../data/subjects';
 import { bestBand, learners, toggleCourse } from '../engine/language';
-import { guideOf, guidesFor, projectsOf, researchProblem, researchers, setGuide, startProject, topicsOf } from '../engine/research';
+import { GAME_CONFIG } from '../config/gameConfig';
+import { fundProject, giveLabFund, guideOf, guidesFor, projectsOf, researchProblem, researchers, setGuide, startProject, topicsOf, worldFairProblem } from '../engine/research';
 import { game } from '../state/store';
 import type { Project, SchoolState } from '../types';
+import { formatMillions } from '../utils/format';
 import { Portrait, StatBar } from './common';
 
-const STAGE: Record<Project['stage'], string> = { lam: 'Đang làm', quoc_gia: 'Chờ vòng Quốc gia', xong: 'Đã xong' };
+const FAIR = GAME_CONFIG.summit.fair;
+
+const STAGE: Record<Project['stage'], string> = { lam: 'Đang làm', quoc_gia: 'Chờ vòng Quốc gia', quoc_te: 'Chờ Hội thi Quốc tế', xong: 'Đã xong' };
 const day = (md: string): string => `${md.slice(3)}/${md.slice(0, 2)}`;
+
+/** Đề tài đạt Giải Nhất Quốc gia: còn thiếu gì thì báo, đủ tiền thì trích quỹ. */
+function WorldFair({ school, project }: { school: SchoolState; project: Project }) {
+  const problem = worldFairProblem(school, project), { labFund } = school.summit;
+  return (
+    <>
+      <p className={problem ? 'bad-text' : 'good-text'}>{problem ?? `Đủ điều kiện dự Hội thi Khoa học Kỹ thuật Quốc tế ngày ${day(FAIR.day)}.`}</p>
+      {!project.funded && <div className="button-row"><button type="button" className="btn btn-small btn-primary" disabled={labFund < FAIR.fund} onClick={() => game.run((s) => fundProject(s, project.topicId))}>Trích quỹ · {formatMillions(FAIR.fund)}</button></div>}
+    </>
+  );
+}
+/** Quỹ Tài trợ Nghiên cứu Học sinh: góp từ ngân quỹ, dùng cho sản phẩm đi thi Quốc tế. */
+function LabFund({ school }: { school: SchoolState }) {
+  if (school.level < FAIR.level) return null;
+  return (
+    <div className="button-row"><span>Quỹ Tài trợ Nghiên cứu: <b className="num">{formatMillions(school.summit.labFund)}</b></span>{FAIR.gifts.map((n) => <button key={n} type="button" className="btn btn-small" disabled={school.fund < n} onClick={() => game.run((s) => giveLabFund(s, n))}>Góp {formatMillions(n)}</button>)}</div>
+  );
+}
 
 function ProjectCard({ school, project }: { school: SchoolState; project: Project }) {
   const topic = getTopic(project.topicId), team = school.students.filter((s) => project.members.includes(s.id)), guide = guideOf(school, project), cover = guide && guide.id !== project.guideId;
@@ -27,6 +49,7 @@ function ProjectCard({ school, project }: { school: SchoolState; project: Projec
             {cover && <p className="muted">{guide.fullName} đang làm thay.</p>}
           </>
         )}
+        {project.stage === 'quoc_te' && <WorldFair school={school} project={project} />}
         {project.results.map((r) => <p key={r} className="good-text">{r}</p>)}
       </div>
     </article>
@@ -40,6 +63,7 @@ function ResearchDesk({ school }: { school: SchoolState }) {
     <section>
       <h2>Đề tài Khoa học Kỹ thuật</h2>
       <p className="muted">Vòng Tỉnh {day(RESEARCH.province)}, vòng Quốc gia {day(RESEARCH.nation)}</p>
+      <LabFund school={school} />
       <div className="squads">{mine.map((p) => <ProjectCard key={p.topicId} school={school} project={p} />)}</div>
       {problem ? (mine.length < RESEARCH.max && <p className="notice"><span>{problem}</span></p>) : (
         <ul className="topics">

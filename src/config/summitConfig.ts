@@ -23,4 +23,16 @@ export const SUMMIT_CONFIG = {
     weight: { rooms: 0.45, teachers: 0.3, clubs: 0.25 }, clubLife: [0.2, 0.65, 1], step: 0.35, noHead: 14, headLift: 6,
     fair: 72, lesson: 0.2, noHeadLesson: 6, noHeadConduct: 6, quiet: 6, quietStrain: -0.7, joy: 5, envyEvery: 45, envyJoy: 1.2, refuse: 0.006,
   },
+  /** Vòng chọn Đội tuyển Quốc tế, tập huấn, Olympic, chuyên gia và Khoa học Kỹ thuật Quốc tế. */
+  olympic: {
+    level: 17, round: '03-28', train: '04-05', regional: '05-12', world: '07-10',
+    /** Số thí sinh các trường Chuyên khác dự Vòng 2 ở mỗi môn, mức giữa và độ chênh. */
+    field: { count: 40, base: 9.72, spread: 1.15 }, luck: 0.45, prep: 0.5,
+    sessions: { khu_vuc: 30, quoc_te: 80 }, lift: 0.95, coach: 0.45, expert: 0.55, study: 0.004,
+    bars: { khu_vuc: [11.4, 11, 10.55, 10.1], quoc_te: [11.55, 11.15, 10.7, 10.2] },
+    fame: { khu_vuc: [0.8, 0.6, 0.4, 0.2], quoc_te: [1.5, 1.1, 0.8, 0.4] }, word: { khu_vuc: 2.5, quoc_te: 5 },
+    reward: { khu_vuc: [300 * TR, 200 * TR, 120 * TR, 50 * TR], quoc_te: [800 * TR, 500 * TR, 300 * TR, 120 * TR] }, joy: 1.2,
+    expertDays: 120, expertFee: [110 * TR, 190 * TR], expertSkill: [84, 98], expertTeam: 0.2,
+  },
+  fair: { level: 17, day: '05-16', fund: 180 * TR, gifts: [50 * TR, 200 * TR], bars: [11.4, 10.9, 10.4, 9.9], lab: 0.07, funded: 0.6, reward: [700 * TR, 450 * TR, 280 * TR, 120 * TR], fame: [1.4, 1, 0.7, 0.4] },
 } as const;

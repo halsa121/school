@@ -20,7 +20,8 @@ import { kindOf, slotsOn } from './teamCore';
 import { NATIONAL_FROM, NATIONAL_TO } from './teamTable';
 import { directLetters } from './direct';
 import { certDay, courseDay, courseMonth } from './language';
-import { fairToday, researchDay } from './research';
+import { olympicToday } from './olympiad';
+import { fairToday, researchDay, worldFairToday } from './research';
 import { closeSquads, makeUpDay, teamMorning, trainTeams } from './teams';
 import { finishTrip, pruneTrips, tripToday } from './dayOff';
 import { NIGHT_END, finishNight, nightsToday, refreshNight } from './night';
@@ -488,6 +489,8 @@ function daySteps(state: SchoolState, kind: DayKind): Step[] {
   if (state.date.endsWith('-01') && !SUMMER_MONTHS.has(state.date.slice(5, 7))) at(390, (s) => ({ state: courseMonth(s) }));
   if (kind === 'school') at(bells.leave + 20, (s) => ({ state: courseDay(researchDay(s)) }));
   at(600, fairToday);
+  if (state.date.slice(5) === GAME_CONFIG.summit.fair.day) at(960, worldFairToday);
+  if (state.summit.olympic.seats.length > 0) at(990, olympicToday);
   at(630, certDay);
   at(660, directLetters);
   const training = state.teams.squads.flatMap((q) => slotsOn(state, q));

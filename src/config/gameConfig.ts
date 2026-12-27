@@ -71,6 +71,8 @@ export const GAME_CONFIG = {
   absence: { daily: 0.006, sickSeason: 2.2, clinicMinimum: 0.35 },
   /** Tác dụng của phòng ở bậc 1, 5 và 10. */
   roomEffects: {
+    /** Ba phòng của Giai đoạn IV: đề tài nhanh hơn, vui hơn, mời chuyên gia rẻ hơn. */
+    world: { lab: [15, 30, 50], stage: [0.6, 1.4, 2.6], guest: [5, 15, 30] },
     classroom: [0, 14, 34], classroomStamina: [0, 10, 25], staffRecover: [8, 12, 17], staffCalm: [0, 22, 45], shadeCalm: [0, 8, 18], canteenJoy: [1.5, 3, 5], courtJoy: [1.5, 3, 5], courtHealth: [8, 18, 30],
     library: [10, 20, 32], libraryJoy: [0.5, 1.2, 2.2], clinic: [35, 55, 80], lab: [15, 25, 42], science: [10, 20, 32], artJoy: [0.4, 1, 1.8], dormFame: [2, 3, 5], hall: [20, 35, 50], officeTalk: [1, 2, 4], officeMeeting: [0, 15, 35],
     unionLift: [12, 25, 45], unionJoy: [0.3, 0.7, 1.3], examMarks: [0.03, 0.07, 0.14], paperEase: [6, 12, 20], defence: [12, 22, 36], defenceConduct: [0.6, 1.4, 2.6], radioJoy: [0.6, 1.4, 2.4],
