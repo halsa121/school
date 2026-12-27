@@ -1,3 +1,5 @@
+import type { ChoiceNeed, DayMoment, LifeEffect, SchoolLife } from './schoolLife';
+export type * from './schoolLife';
 import type { ChuyenId, Summit, SummitAct } from './summit';
 import type { SightId } from '../data/sights';
 import type { AdultHairColor } from '../data/looksAdult';
@@ -653,7 +655,8 @@ export type EventEffect =
   /** Thầy cô nghỉ ốm, có người dạy thay. */
   | { kind: 'restTeacher'; days: number }
   /** Việc riêng của Giai đoạn IV, xem `summitActs`. */
-  | { kind: 'summit'; act: SummitAct };
+  | { kind: 'summit'; act: SummitAct }
+  | LifeEffect;
 
 /** Sửa điểm thật trong sổ điểm. */
 export interface MarkEffect {
@@ -686,6 +689,8 @@ export interface EventChoice {
   label: string;
   outcome: string;
   effects: EventEffect[];
+  /** Chỉ hiện khi trường đã có thứ này. */
+  needs?: ChoiceNeed;
 }
 
 /** Điều kiện chọn học sinh cho một sự kiện. */
@@ -737,6 +742,9 @@ export interface GameEvent {
   title: string;
   /** Chuyện bên lề, không thuộc 15 sự kiện chính. */
   side?: true;
+  /** Số thứ tự trong kho 66 chuyện đời thường, và những lúc nó có thể xảy ra. */
+  no?: number;
+  moments?: readonly DayMoment[];
   /** Biến hỗ trợ: {hs1} {hs2} {gv} {gv2} {gvcn} {lop} {truong} {ky_thi} {doi_thu}. */
   description: string;
   involves: { students: 0 | 1 | 2; teachers: 0 | 1 | 2 };
@@ -751,6 +759,8 @@ export interface ActiveEvent {
   eventId: string;
   studentIds: string[];
   teacherIds: string[];
+  /** Lớp trong cuộc, khi chuyện là của cả lớp. */
+  classId?: ClassId;
   /** Biến chữ riêng của tình huống này. */
   vars?: Record<string, string>;
 }
@@ -761,6 +771,7 @@ export interface ScheduledEvent {
   dueDate: ISODate;
   studentIds: string[];
   teacherIds: string[];
+  classId?: ClassId;
   sourceEventId: string | null;
 }
 
@@ -828,8 +839,8 @@ export interface EventLogEntry {
   title: string;
   choice: string;
   outcome: string;
-  /** `hoi_sau`: hệ quả của một quyết định trước. */
-  kind: 'chinh' | 'ben_le' | 'hoi_sau';
+  /** `hoi_sau`: hệ quả của một quyết định trước; `nhanh`: chuyện tự diễn ra, không cần quyết định. */
+  kind: 'chinh' | 'ben_le' | 'hoi_sau' | 'nhanh';
 }
 
 export interface Alumni {
@@ -1031,13 +1042,22 @@ export interface TimetableCell {
 export type OfficerRole = 'lop_truong' | 'bi_thu' | 'lop_pho_hoc_tap' | 'lop_pho_van_the';
 export type ClassOfficers = Partial<Record<OfficerRole, string>>;
 export type RuleId = 'quy_vuot_kho' | 'phu_cap_gv';
-/** Tám nội quy nhà trường, mỗi điều đang chọn một mức. */
-export interface Policies {
+/** Quy định mặc đồng phục: ngày nào mặc gì, giày dép, phù hiệu, mùa đông và cách xử phạt. */
+export interface DressPolicies {
+  thu_hai: 'nghiem_trang' | 'thuong';
+  the_duc: 'ca_buoi' | 'dung_tiet';
+  tu_do: 'bat' | 'tat';
+  giay_dep: 'linh_hoat' | 'bat_buoc';
+  phu_hieu: 'cong' | 'trong_lop';
+  mua_dong: 'nhiet_do' | 'lich_thang';
+  xu_phat: 'nhe' | 'tieu_chuan' | 'nghiem';
+}
+/** Nội quy nhà trường, mỗi điều đang chọn một mức. */
+export interface Policies extends DressPolicies {
   ao_khoac: 'cho_phep' | 'cam';
   hang_rong: 'thoai_mai' | 'han_che';
   toc: 'coi_mo' | 'nghiem';
   dien_thoai: 'tat_chuong' | 'thu' | 'tra_cuu';
-  dong_phuc: 'linh_hoat' | 'nghiem';
   an_vat: 'cho_phep' | 'cam';
   cong_truong: 'bat_buoc' | 'long';
   nghi_trua: 'tu_do' | 'o_lai';
@@ -1047,7 +1067,7 @@ export type PolicyTest = { [K in PolicyId]: [K, Policies[K]] }[PolicyId];
 
 /** Xếp loại một tiết học trong Sổ đầu bài. */
 export type LessonGrade = 'A' | 'B' | 'C' | 'D';
-export type OffenceId = 'ngu_gat' | 'noi_chuyen' | 'dien_thoai' | 'an_vat' | 'quen_vo' | 'vao_muon';
+export type OffenceId = 'ngu_gat' | 'noi_chuyen' | 'dien_thoai' | 'an_vat' | 'quen_vo' | 'vao_muon' | 'dong_phuc';
 /** Một dòng Sổ đầu bài; tên trường viết tắt để bản lưu gọn. */
 export interface BookLine {
   /** Ô thời khóa biểu: thứ × 8 + tiết. */
@@ -1292,6 +1312,8 @@ export interface SchoolState {
   meeting: ParentMeeting | null;
   romances: Romance[];
   eventLog: EventLogEntry[];
+  /** Đời sống học đường: chuyện đời thường và dư âm của chúng. */
+  life: SchoolLife;
   /** Hiệu trưởng là thầy hay cô. */
   principal: Gender;
   saturdayMorningClasses: boolean;

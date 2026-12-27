@@ -11,7 +11,7 @@ import { getSubject } from '../data/subjects';
 import { sumEffect } from '../data/traits';
 import { CLUB_SUBJECTS, growTraits } from './nature';
 import { givenName } from '../utils/names';
-import type { ClassId, FeedItem, ISODate, SchoolState, Student, Teacher } from '../types';
+import type { ClassId, DayMoment, FeedItem, ISODate, SchoolState, Student, Teacher } from '../types';
 import { addDays, formatMinute } from '../utils/date';
 import { clamp, formatVND } from '../utils/format';
 import { closeAcademicYear, graduateSeniors, startNewYear } from './academicYear';
@@ -70,6 +70,8 @@ import { admitSeniors, mockDue, runMock, seniorsOf } from './wishes';
 import { dormDay, dormIncome, lodgerConduct, rentDay } from './lodging';
 import { admissionCapacity, enforceDeadline, openAdmissionIfReady, roomNeed } from './summer';
 import { TUTOR_PERIODS, calendarOf, changeover, dayKindFor, entriesOn, isExamDay, isFlagPeriod, isTalkPeriod, TALK_PERIODS, mondayOf, nationalExamOn, papersOn, testsAt, weekdayIndex, type DayKind } from './timetable';
+import { dailyMoment } from './dailyLife';
+import { rippleOf, settleRipples } from './ripples';
 import { isHot, weatherToday } from './weather';
 
 const D = GAME_CONFIG.daily;
@@ -383,7 +385,7 @@ function openDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed:
     feed.push(...clubs.feed);
   }
   next = openExamPlan(next);
-  const careers = settleCareers(fillWorkerMarket(next));
+  const careers = settleCareers(settleRipples(fillWorkerMarket(next)));
   next = triggerDueEvents(careers.state, rng);
   feed.push(...careers.feed);
   const { dayFree: _old, ...today } = next;
@@ -469,6 +471,9 @@ function daySteps(state: SchoolState, kind: DayKind): Step[] {
     at(bells.review + 11, campusRush);
     if (!papers || papers.length > 1) bell(bells.recess[0], papers ? 'Nghỉ giữa hai môn thi' : 'Ra chơi');
     bell(bells.noon, papers ? 'Thi xong, chiều cả trường nghỉ' : home ? 'Tan học' : 'Nghỉ trưa, lớp không có phụ đạo ra về');
+    // Kho chuyện đời thường: trước lúc chấm sổ ở cổng, hết tiết 1, ra chơi, đầu giờ trưa, lúc tan ca chiều.
+    const moments: readonly [number, DayMoment][] = [[bells.review + 7, 'cong'], [(bells.morning[0]?.[1] ?? bells.recess[0]) + 2, 'sang'], [bells.recess[0] + 13, 'choi'], [bells.noon + 16, 'trua'], ...(home || papers ? [] : [[bells.leave + 3, 'chieu'] as [number, DayMoment]])];
+    for (const [minute, moment] of moments) at(minute, (s) => dailyMoment(s, moment));
     if (Object.keys(state.teams.makeup).length > 0 && !papers) at(bells.noon + 8, makeUpDay);
     // Chuyện hay xảy ra vào giờ ra chơi, đầu giờ trưa và giữa ca chiều.
     [bells.recess[0] + 8, bells.noon + 10, (bells.afternoon[1]?.[0] ?? bells.noon) + 10].forEach((minute, i) => {
@@ -508,7 +513,7 @@ function daySteps(state: SchoolState, kind: DayKind): Step[] {
   if (lessonDay || kind === 'ceremony') {
     at(bells.noon + 5, (s) => {
       // Đủ người, tay nghề tốt thì bán được nhiều hơn; quầy không ai trông thì bán chẳng được bao nhiêu.
-      const canteen = scaled(GAME_CONFIG.canteenIncomePerStudent, bestRoom(s, 'can_tin')) * (0.45 + 0.85 * service(s, 'can_tin')) * (1 + policyTotal(s, 'canteen') / 100);
+      const canteen = scaled(GAME_CONFIG.canteenIncomePerStudent, bestRoom(s, 'can_tin')) * (0.45 + 0.85 * service(s, 'can_tin')) * (1 + (policyTotal(s, 'canteen') + rippleOf(s, 'quay')) / 100);
       const parking = scaled(GAME_CONFIG.parkingIncomePerStudent, bestRoom(s, 'lan_xe'));
       const served = (type: 'can_tin' | 'lan_xe') => Math.min(s.students.length, ROOM_DEFS[type].levels[bestRoom(s, type) - 1]?.capacity ?? 0);
       const income = Math.round((canteen * served('can_tin') + parking * served('lan_xe')) / 1000) * 1000;

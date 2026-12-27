@@ -5,6 +5,7 @@ import { DEFAULT_UNIFORMS } from '../data/uniforms';
 import type { Gender, Place, Room, SchoolState, Student, Teacher, UniformConfig } from '../types';
 import { ensureSeating } from './classLife';
 import { freshV3 } from './v3State';
+import { freshLife } from './lifeState';
 import { freshSummit } from './summitState';
 import { freshV4 } from './v4State';
 import { DEFAULT_PLACE } from './place';
@@ -83,6 +84,7 @@ export function createSchool(input: NewSchoolInput): SchoolState {
     meeting: null,
     romances: [],
     eventLog: [],
+    life: freshLife(),
     principal: input.principal ?? 'nam',
     saturdayMorningClasses: true,
     weekCells: {},

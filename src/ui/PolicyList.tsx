@@ -1,13 +1,13 @@
-import { POLICIES } from '../data/policies';
+import type { PolicyDef } from '../data/policies';
 import { policyProblem, setPolicy } from '../engine/policies';
 import { game } from '../state/store';
 import type { SchoolState } from '../types';
 
-/** Tám nội quy, đổi lúc nào cũng được miễn đã qua thời gian chờ. */
-export function PolicyList({ school }: { school: SchoolState }) {
+/** Các điều nội quy, đổi lúc nào cũng được miễn đã qua thời gian chờ. */
+export function PolicyList({ school, rules }: { school: SchoolState; rules: readonly PolicyDef[] }) {
   return (
     <ul className="policies">
-      {POLICIES.map((p) => {
+      {rules.map((p) => {
         const now = p.options.find((o) => o.id === school.policies[p.id]), problem = policyProblem(school, p.id);
         return (
           <li key={p.id}>

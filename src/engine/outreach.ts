@@ -9,6 +9,7 @@ import { postNotice } from './eventsEngine';
 import { withReputation } from './fame';
 import { postHolder } from './posts';
 import { DEPARTMENTS } from '../data/posts';
+import { dressHabit } from './dressRules';
 import { newRng } from './rng';
 import { activeClassIds, allClashes, slotActive } from './scheduler';
 
@@ -18,7 +19,7 @@ export interface Criterion { name: string; ok: boolean; detail: string }
 export function criteria(state: SchoolState): Criterion[] {
   const strong = state.rooms.filter((r) => r.level >= V.roomLevel).length, share = strong / Math.max(1, state.rooms.length);
   const heads = DEPARTMENTS.filter((d) => postHolder(state, d.id)).length;
-  const clashes = allClashes(state).length, idle = activeClassIds(state).reduce((sum, id) => sum + (state.timetables[id] ?? []).filter((c, i) => c.subject && !c.teacherId && slotActive(i, state.afternoonMode, state.saturdayMorningClasses)).length, 0), habit = signingHabit(state) + (state.policies.dong_phuc === 'nghiem' ? 0.15 : 0);
+  const clashes = allClashes(state).length, idle = activeClassIds(state).reduce((sum, id) => sum + (state.timetables[id] ?? []).filter((c, i) => c.subject && !c.teacherId && slotActive(i, state.afternoonMode, state.saturdayMorningClasses)).length, 0), habit = signingHabit(state) + dressHabit(state);
   const flag = state.emulation.lastSummary !== null && diffDays(state.emulation.lastSummary.date, state.date) <= 21 && activeSpeech(state) !== null;
   const cohorts = state.counters.cohorts.filter((c) => c.passRate >= V.passRate).length;
   return [

@@ -3,6 +3,7 @@ import { UNIFORM_COLORS, cleanUniforms } from '../data/uniforms';
 import type { SchoolState, UniformConfig } from '../types';
 import type { ActionResult } from './actions';
 import { postNotice } from './eventsEngine';
+import { mondayRule } from './policies';
 import { newRng } from './rng';
 import { hasFeature } from './progression';
 
@@ -21,9 +22,9 @@ export function changeUniforms(state: SchoolState, uniforms: UniformConfig): Act
     // Áo dài sáng Thứ 2 là chuyện riêng, trong năm học vẫn đổi được.
     const only = withAoDai(state.uniforms, wanted);
     if (JSON.stringify(only) !== JSON.stringify(wanted) || JSON.stringify(only) === JSON.stringify(state.uniforms)) return { state, ok: false, message: problem };
-    return { state: { ...state, uniforms: only }, ok: true, message: only.main.aoDaiMonday ? `Từ sáng Thứ 2 tới, nữ sinh mặc áo dài ${UNIFORM_COLORS[only.main.aoDai].label.toLowerCase()}.` : 'Từ sáng Thứ 2 tới, nữ sinh mặc đồng phục chính khóa.' };
+    return { state: { ...state, uniforms: only, policies: mondayRule(state.policies, only) }, ok: true, message: only.main.aoDaiMonday ? `Từ sáng Thứ 2 tới, nữ sinh mặc áo dài ${UNIFORM_COLORS[only.main.aoDai].label.toLowerCase()}.` : 'Từ sáng Thứ 2 tới, nữ sinh mặc đồng phục chính khóa.' };
   }
-  const next: SchoolState = { ...state, uniforms: wanted };
+  const next: SchoolState = { ...state, uniforms: wanted, policies: mondayRule(state.policies, wanted) };
   delete next.uniformsUnset;
   return { state: next, ok: true, message: 'Cả trường đổi sang đồng phục mới.' };
 }

@@ -13,6 +13,7 @@ import { isAbsent } from './learning';
 import { newRng } from './rng';
 import { weekdayIndex } from './timetable';
 import { isRaining, weatherToday } from './weather';
+import { rippleOf } from './ripples';
 import { STREET_GATE_X, roomRect, type Rect } from './worldLayout';
 
 const G = GAME_CONFIG.gates;
@@ -76,7 +77,7 @@ export function gateLoad(state: SchoolState): GateLoad {
   const slow = factor(storm, G.storm, 'mưa lớn') * factor(wet && !storm, G.rain, 'trời mưa') * factor(state.policies.cong_truong === 'bat_buoc', G.walkBikes, 'dắt xe qua cổng')
     * factor(state.policies.hang_rong === 'thoai_mai' && state.level >= GAME_CONFIG.vendors.thirdSpotLevel, G.stalls, 'hàng rong đông');
   if (gates.some((g) => !g.guarded)) causes.push('có cổng chưa ai trực');
-  const pressure = (crowd + wide) * slow;
+  const pressure = (crowd + wide) * slow * (1 - rippleOf(state, 'phan_luong') / 100);
   return { gates, capacity, pressure, jam: clamp(pressure - 1, 0, 1), causes };
 }
 

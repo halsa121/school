@@ -1,3 +1,5 @@
+import { DAILY_TOPIC } from './confessionsDaily';
+
 /** Chủ đề của một bài đăng; bình luận chỉ lấy trong đúng chủ đề đó. */
 export type Topic = 'co_so' | 'thoi_tiet' | 'noi_quy' | 'so_dau_bai' | 'ky_luat' | 'nhan_vien' | 'cong_truong' | 'tinh_ban' | 'tinh_cam' | 'le_hoi' | 'hoc_tap' | 'thay_co' | 'o_tro' | 'du_luan' | 'chung';
 
@@ -10,7 +12,7 @@ export const TOPIC_OF: Readonly<Record<string, Topic>> = {
   don_cong: 'cong_truong', cong_phu: 'cong_truong', phong_doan: 'co_so', phat_thanh: 'co_so', tham_van: 'co_so', doi_tuyen: 'hoc_tap', dt_chon: 'hoc_tap', dt_vuot_cap: 'hoc_tap', dt_dac_cach: 'hoc_tap', dt_bu: 'hoc_tap', khkt_giai: 'hoc_tap', cuu_hs_day: 'hoc_tap', co_thi_dua: 'le_hoi', tuyen_thang: 'hoc_tap', lo_nang_khieu: 'hoc_tap', xuong: 'co_so', vuon: 'co_so', truyen_thong: 'co_so', nha_the_chat: 'co_so', hoc_toi: 'hoc_tap',
 };
 const SUMMIT_TOPIC: Readonly<Record<string, Topic>> = { v5h: 'hoc_tap', v5l: 'le_hoi', v5c: 'co_so', v5t: 'thay_co', v5d: 'du_luan' };
-export const topicOf = (templateId: string): Topic => TOPIC_OF[templateId] ?? SUMMIT_TOPIC[templateId.slice(0, 3)] ?? (templateId.startsWith('clb_') ? 'le_hoi' : null) ?? (templateId.startsWith('nv_') ? 'nhan_vien' : 'chung');
+export const topicOf = (templateId: string): Topic => TOPIC_OF[templateId] ?? DAILY_TOPIC[templateId as keyof typeof DAILY_TOPIC] ?? SUMMIT_TOPIC[templateId.slice(0, 3)] ?? (templateId.startsWith('clb_') ? 'le_hoi' : templateId.startsWith('dp_') ? 'noi_quy' : null) ?? (templateId.startsWith('nv_') ? 'nhan_vien' : 'chung');
 /** Chủ đề tế nhị: người bình luận hay giấu tên. */
 export const SENSITIVE: ReadonlySet<Topic> = new Set(['tinh_cam', 'ky_luat', 'du_luan']);
 

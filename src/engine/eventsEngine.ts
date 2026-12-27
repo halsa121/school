@@ -7,7 +7,9 @@ import { DEADLINE_EVENTS, TET_BONUS_EVENT } from '../data/eventsSide';
 import { DISCIPLINE_FOLLOW_UPS } from '../data/discipline';
 import { STAFF_FOLLOW_UPS } from '../data/eventsStaff';
 import { SUMMIT_EVENTS } from '../data/eventsSummit';
+import { DAILY_EVENTS, DAILY_FOLLOW_UPS } from '../data/dailyEvents';
 import { ACT_TEXT } from '../data/summit';
+import { classOf, describeLife, lifeEffect, settleLuck } from './lifeActs';
 import { classroomLevel } from './branchCore';
 import { summitAct } from './summit';
 import { MAX_ROOM_LEVEL, ROOM_DEFS, countsAs, scaled } from '../data/rooms';
@@ -42,7 +44,7 @@ import { keepYearbook } from './wishes';
 import { cheatRisk } from './exams';
 import { calendarOf, isExamDay } from './timetable';
 
-const ALL_EVENTS = new Map([...EVENTS, ...FOLLOW_UP_EVENTS, ...DEADLINE_EVENTS, ...STAFF_FOLLOW_UPS, ...DISCIPLINE_FOLLOW_UPS, ...SUMMIT_EVENTS, TET_BONUS_EVENT].map((e) => [e.id, e]));
+const ALL_EVENTS = new Map([...EVENTS, ...FOLLOW_UP_EVENTS, ...DEADLINE_EVENTS, ...STAFF_FOLLOW_UPS, ...DISCIPLINE_FOLLOW_UPS, ...SUMMIT_EVENTS, ...DAILY_EVENTS, ...DAILY_FOLLOW_UPS, TET_BONUS_EVENT].map((e) => [e.id, e]));
 export function getEvent(id: string): GameEvent {
   const event = ALL_EVENTS.get(id);
   if (!event) throw new Error(`Không có sự kiện ${id}`);
@@ -106,9 +108,9 @@ function isLikely(state: SchoolState, when: NonNullable<GameEvent['trigger']['li
   }
 }
 /** Số sự kiện đã tới trong bảy ngày qua, không kể hồi sau. */
-export const eventsThisWeek = (state: Pick<SchoolState, 'eventLog' | 'date'>): number => state.eventLog.filter((e) => e.kind !== 'hoi_sau' && diffDays(e.date, state.date) < 7).length;
+export const eventsThisWeek = (state: Pick<SchoolState, 'eventLog' | 'date'>): number => state.eventLog.filter((e) => e.kind !== 'hoi_sau' && e.kind !== 'nhanh' && diffDays(e.date, state.date) < 7).length;
 
-function isEligible(state: SchoolState, event: GameEvent): boolean {
+export function isEligible(state: SchoolState, event: GameEvent): boolean {
   const t = event.trigger;
   const until = state.eventCooldowns[event.id];
   if (until && state.date < until) return false;
@@ -147,7 +149,7 @@ export function triggerDueEvents(state: SchoolState, rng: Rng): SchoolState {
     const teacherIds = due.teacherIds.filter((id) => state.teachers.some((t) => t.id === id));
     // Người liên quan đã rời trường thì câu chuyện khép lại.
     if (studentIds.length < event.involves.students || teacherIds.length < event.involves.teachers) continue;
-    next = enqueueEvent(next, { eventId: due.eventId, studentIds, teacherIds });
+    next = enqueueEvent(next, { eventId: due.eventId, studentIds, teacherIds, ...(due.classId ? { classId: due.classId } : {}) });
   }
   for (const event of EVENTS) {
     if (event.trigger.fixedDate !== state.date.slice(5) || !isEligible(next, event)) continue;
@@ -177,7 +179,7 @@ const polite = (t: Teacher | undefined, none: string): string => (t ? politeName
 /** Thay {hs1}, {gv}... bằng tên thật. */
 export function fillEventText(state: SchoolState, active: ActiveEvent, text: string): string {
   const student = (i: number) => state.students.find((s) => s.id === active.studentIds[i]);
-  const classId = student(0)?.classId ?? state.students[0]?.classId ?? GAME_CONFIG.firstClassId;
+  const classId = active.classId ?? student(0)?.classId ?? state.students[0]?.classId ?? GAME_CONFIG.firstClassId;
   const homeroom = state.teachers.find((t) => t.homeroomClass === classId) ?? state.teachers[0];
   const values: Record<string, string> = {
     hs1: student(0)?.fullName ?? 'một học sinh',
@@ -197,11 +199,11 @@ export function fillEventText(state: SchoolState, active: ActiveEvent, text: str
   return fillText(text, values);
 }
 
-function applyEffect(state: SchoolState, active: ActiveEvent, effect: EventEffect, rng: Rng): SchoolState {
-  const involvedClass = state.students.find((s) => s.id === active.studentIds[0])?.classId;
+export function applyEffect(state: SchoolState, active: ActiveEvent, effect: EventEffect, rng: Rng): SchoolState {
+  const involvedClass = classOf(state, active);
   switch (effect.kind) {
     case 'fund':
-      return spend(state, 'su_kien', getEvent(active.eventId).title.replace(/\{.*?\}/g, '').trim(), -effect.amount);
+      return spend(state, 'su_kien', active.classId ? fillEventText(state, active, getEvent(active.eventId).title) : getEvent(active.eventId).title.replace(/\{.*?\}/g, '').trim(), -effect.amount);
     case 'reputation':
       return { ...state, reputation: withReputation(state, reputationChange(effect.value)) };
     case 'insight':
@@ -260,7 +262,7 @@ function applyEffect(state: SchoolState, active: ActiveEvent, effect: EventEffec
     case 'word':
       return { ...state, wordOfMouth: clamp(state.wordOfMouth + effect.value, 0, 100) };
     case 'post':
-      return postNotice(state, effect.template, rng, { studentId: active.studentIds[0], teacherId: active.teacherIds[0] });
+      return postNotice(state, effect.template, rng, { studentId: active.studentIds[0], teacherId: active.teacherIds[0] }, { ...active.vars, ...(active.classId ? { lop: active.classId } : {}) });
     case 'lowerConduct':
       return { ...state, students: state.students.map((s) => (active.studentIds[0] === s.id ? { ...s, conduct: lowerRank(s.conduct) } : s)) };
     case 'emulation':
@@ -281,7 +283,9 @@ function applyEffect(state: SchoolState, active: ActiveEvent, effect: EventEffec
       return { ...state, rooms: state.rooms.map((r) => (r.classId !== null && r.classId === involvedClass && r.level < MAX_ROOM_LEVEL ? { ...r, level: (r.level + 1) as Room['level'] } : r)) };
     case 'delayedEvent':
       if (!rng.chance(effect.chance)) return state;
-      return { ...state, scheduledEvents: [...state.scheduledEvents, { id: `hen-${state.date}-${effect.eventId}-${state.scheduledEvents.length}`, eventId: effect.eventId, dueDate: addDays(state.date, effect.afterDays), studentIds: active.studentIds, teacherIds: active.teacherIds, sourceEventId: active.eventId }] };
+      return { ...state, scheduledEvents: [...state.scheduledEvents, { id: `hen-${state.date}-${effect.eventId}-${state.scheduledEvents.length}`, eventId: effect.eventId, dueDate: addDays(state.date, effect.afterDays), studentIds: active.studentIds, teacherIds: active.teacherIds, sourceEventId: active.eventId, ...(active.classId ? { classId: active.classId } : {}) }] };
+    case 'ripple': case 'classBond': case 'fondness': case 'luck': case 'life': case 'again':
+      return lifeEffect(state, active, effect, rng);
   }
 }
 
@@ -300,17 +304,18 @@ export function resolveEvent(state: SchoolState, choice: EventChoice, rng: Rng):
   const active = state.eventQueue[0];
   if (!active) return { state, ok: false, message: 'Không có sự kiện nào đang chờ.' };
   const event = getEvent(active.eventId);
-  let next = choice.effects.reduce((s, effect) => applyEffect(s, active, effect, rng), state);
+  const { effects, said } = settleLuck(state, active, choice.effects, rng);
+  let next = effects.reduce((s, effect) => applyEffect(s, active, effect, rng), state);
   // Câu lạc bộ Mỹ thuật dàn trang kỷ yếu; câu lạc bộ Ẩm thực đứng một gian ở hội chợ.
   if (event.id === 'le_tri_an' && societyOn(state, 'my_thuat')) for (const e of choice.effects) if (e.kind === 'fund' && e.amount < 0) next = spend(next, 'su_kien', 'CLB Mỹ thuật tự dàn trang kỷ yếu', Math.round(e.amount * CLB.yearbook));
   if (event.id === 'hoi_cho_am_thuc' && choice.id !== 'khong' && fairIncome(state) > 0) next = spend(next, 'su_kien', 'Gian hàng CLB Ẩm thực', -fairIncome(state));
   const deed = deedOfEvent(event.id, choice.id);
-  const outcome = [fillEventText(state, active, choice.outcome), ...marksChanged(state, next, active.studentIds), ...decided(next, active, choice)].join(' ');
+  const outcome = [fillEventText(state, active, choice.outcome), ...said.map((t) => fillEventText(state, active, t)), ...marksChanged(state, next, active.studentIds), ...decided(next, active, choice)].join(' ');
   const note = { date: state.date, text: `${fillEventText(state, active, event.title)}: ${fillEventText(state, active, choice.label)}.`, tone: 'trung_tinh' as const };
   next = {
     ...next,
     eventQueue: next.eventQueue.slice(1),
-    eventLog: [{ date: state.date, eventId: event.id, title: fillEventText(state, active, event.title), choice: fillEventText(state, active, choice.label), outcome, kind: event.side ? 'ben_le' as const : MAIN_IDS.has(event.id) ? 'chinh' as const : 'hoi_sau' as const }, ...next.eventLog].slice(0, 80),
+    eventLog: [{ date: state.date, eventId: event.id, title: fillEventText(state, active, event.title), choice: fillEventText(state, active, choice.label), outcome, kind: event.side ? 'ben_le' as const : MAIN_IDS.has(event.id) ? 'chinh' as const : 'hoi_sau' as const }, ...next.eventLog].slice(0, 140),
     counters: { ...next.counters, resolvedEvents: next.counters.resolvedEvents + 1 },
     ...(deed ? { deeds: didDeed(next, deed) } : {}),
     ...(event.id === 'thanh_tra_an_toan' || (event.id === 'kiem_tra_can_tin' && choice.id === 'xin_hen') ? { foodFault: state.date } : {}),
@@ -376,6 +381,7 @@ export function describeEffects(effects: readonly EventEffect[]): { text: string
       case 'duty': return { text: `Trực nhật ${e.days} ngày`, good: false };
       case 'restStudent': return { text: `Nghỉ học ${e.days} ngày`, good: false };
       case 'lasting': return LASTING_TEXT[e.id];
+      case 'ripple': case 'classBond': case 'fondness': case 'luck': case 'life': case 'again': return describeLife(e);
       case 'delayedEvent': return { text: 'Có thể còn hồi sau', good: !['tai_pham', 'phu_huynh_phan_doi'].includes(e.eventId) };
     }
   });

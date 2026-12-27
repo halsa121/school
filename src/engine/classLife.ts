@@ -13,6 +13,7 @@ import type { ActionResult } from './actions';
 import { mean, standingOf } from './grades';
 import { lodgerSlip } from './lodging';
 import { hashId } from './hash';
+import { rippleOf } from './ripples';
 import { CLASS_SEATS } from './worldLayout';
 
 /** 12 bàn đôi, ba hàng bốn bàn; hàng đầu là ghế 0–7. */
@@ -137,10 +138,10 @@ export function officerFit(student: Student, role: OfficerRole): number {
 export const fitLabel = (fit: number): string => (fit >= 1 ? 'Rất hợp' : fit >= 0.75 ? 'Hợp' : 'Còn non');
 
 /** Tác dụng của một chức vụ ở lớp này; 0 = chưa có người. */
-export function officerPower(state: Pick<SchoolState, 'officers' | 'students'>, classId: ClassId, role: OfficerRole, mates: readonly Student[]): number {
+export function officerPower(state: Pick<SchoolState, 'officers' | 'students'> & Partial<Pick<SchoolState, 'life' | 'date'>>, classId: ClassId, role: OfficerRole, mates: readonly Student[]): number {
   const id = state.officers[classId]?.[role];
   const student = id ? mates.find((s) => s.id === id) : undefined;
-  return student ? officerFit(student, role) : 0;
+  return student ? clamp(officerFit(student, role) + (state.date ? rippleOf({ date: state.date, life: state.life }, 'can_su', classId) : 0), 0, 1.4) : 0;
 }
 
 export function appointOfficer(state: SchoolState, classId: ClassId, role: OfficerRole, studentId: string | null): ActionResult {

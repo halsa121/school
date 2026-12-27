@@ -23,7 +23,7 @@ const pick = (s: SchoolState, eventId: string, choiceId: string, students = 1, t
   const choice = getEvent(eventId).choices.find((c) => c.id === choiceId); if (!choice) throw new Error(`${eventId} ${choiceId}`);
   return resolveEvent(q, choice, newRng(q, 3)).state;
 };
-const exam: SchoolState = (() => { let s: SchoolState = { ...base, date: '2026-12-18', dayOpened: true, minuteOfDay: 400 }; const to = bellsOf(s).morning[0]![1] + 3; while (s.minuteOfDay < to) s = advanceTime(s, to - s.minuteOfDay).state; return { ...s, eventQueue: [] }; })();
+const exam: SchoolState = (() => { let s: SchoolState = { ...base, date: '2026-12-18', dayOpened: true, minuteOfDay: 400 }; const to = bellsOf(s).morning[0]![1] + 3; while (s.minuteOfDay < to) s = s.eventQueue.length > 0 ? { ...s, eventQueue: [] } : advanceTime(s, to - s.minuteOfDay).state; return { ...s, eventQueue: [] }; })();
 
 describe('chọn gì thì có kết quả thật', () => {
   it('hủy bài là sổ điểm về 0; thi lại, gỡ điểm cũng đổi đúng ô ấy; em khác giữ nguyên', () => {

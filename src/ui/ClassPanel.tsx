@@ -2,6 +2,7 @@ import { useRef, useState, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { CLUBS, OFFICER_ROLES, RULES, SPEECH_TOPICS } from '../data/classLife';
+import { POLICIES } from '../data/policies';
 import { getConcern } from '../data/meeting';
 import { appointOfficer, arrangeSeats, chooseSpeech, activeSpeech, classmates, clubMembers, clubSlots, electOfficers, fitLabel, FRONT_SEATS, inConflict, officerFit, rulesProblem, setRules, swapSeats, toggleClub } from '../engine/classLife';
 import { mondayOf, weekOf, weekPoints } from '../engine/classBook';
@@ -11,6 +12,7 @@ import { game, useGame, type ClassTab } from '../state/store';
 import type { ClassId, RuleId, SchoolState, Student } from '../types';
 import { formatDate } from '../utils/date';
 import { useClass } from './ClassPicker';
+import { DressRules } from './DressRules';
 import { PolicyList } from './PolicyList';
 import { SocietyList } from './SocietyPanel';
 import { UnionPanel } from './UnionPanel';
@@ -239,10 +241,15 @@ function RulesPanel({ school }: { school: SchoolState }) {
   const problem = rulesProblem(school);
   const [draft, setDraft] = useState<readonly RuleId[]>(school.rules);
   const shown = problem ? school.rules : draft;
+  const [part, setPart] = useState<'chung' | 'dong_phuc' | 'hoc_ky'>('chung');
   return (
     <>
-      <PolicyList school={school} />
-      <h3>Chính sách học kỳ</h3>
+      <div className="segmented segmented-wrap" role="tablist" aria-label="Phần nội quy">
+        {([['chung', 'Nền nếp chung'], ['dong_phuc', 'Đồng phục'], ['hoc_ky', 'Chính sách học kỳ']] as const).map(([id, name]) => <button key={id} type="button" role="tab" aria-selected={part === id} aria-pressed={part === id} onClick={() => setPart(id)}>{name}</button>)}
+      </div>
+      {part === 'chung' && <PolicyList school={school} rules={POLICIES} />}
+      {part === 'dong_phuc' && <DressRules school={school} />}
+      {part === 'hoc_ky' && <>
       {problem && <p>{problem}</p>}
       <div className="choices choices-two">
         {RULES.map((r) => {
@@ -257,6 +264,7 @@ function RulesPanel({ school }: { school: SchoolState }) {
         })}
       </div>
       {!problem && <div className="button-row"><button type="button" className="btn btn-primary" onClick={() => game.run((s) => setRules(s, draft))}>Chốt chính sách cho học kỳ này</button></div>}
+      </>}
     </>
   );
 }

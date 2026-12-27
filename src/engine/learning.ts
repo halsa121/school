@@ -30,6 +30,7 @@ import { excused, onLeave, teamDay } from './teamCore';
 import { service } from './workers';
 import { fileLines, testLine, writeLine } from './classBook';
 import { coldSick, policyTotal } from './policies';
+import { rippleOf, rippleStudy, ripplesByStudent } from './ripples';
 import { comboOf } from '../data/combos';
 
 const L = GAME_CONFIG.learning;
@@ -195,6 +196,7 @@ export function runPeriod(state: SchoolState, period: number, power: number): Pe
   const people = new Map(state.students.map((s) => [s.id, s]));
   const semester = semesterIndex(state.date), afternoon = period >= 5;
   const schoolwide = activeSpeech(state) === 'on_thi' ? 6 : 0;
+  const climbing = ripplesByStudent(state, 'hoc_vao');
   const heat = afternoon && isHot(weatherToday(state));
   const changed = new Map<string, Student>(), bells = bellsOf(state), outside = sportPower(state, (afternoon ? bells.afternoon[period - 5] : bells.morning[period])?.[0] ?? 0);
   const points: Partial<Record<ClassId, number>> = { ...state.emulation.points };
@@ -207,12 +209,14 @@ export function runPeriod(state: SchoolState, period: number, power: number): Pe
     if (index < 0) continue;
     const combo = comboOf(state, classId), level = rooms.get(classId) ?? 1, hot = heat && level < C.from;
     const helpers = list.reduce((sum, s) => sum + sumTraitPercent(s.traits, 'mateLearn'), 0);
-    const extra = schoolwide + branchLesson(state, classId) + (inStream(state, classId, subject.id) ? streamLesson(state, classId) + bookLesson(state, subject.id) : 0) + functionRoomPercent(state, subject, afternoon) + Math.min(6, helpers) + officerPower(state, classId, 'lop_pho_hoc_tap', list) * 2 + teachingLift(state, subject.group) + (combo && combo.field === subject.field ? GAME_CONFIG.combos.lift : 0) + (state.policies.dien_thoai === 'tra_cuu' && LOOKUP.includes(subject.id) ? 8 : 0);
+    const extra = schoolwide + rippleStudy(state, classId, subject) + branchLesson(state, classId) + (inStream(state, classId, subject.id) ? streamLesson(state, classId) + bookLesson(state, subject.id) : 0) + functionRoomPercent(state, subject, afternoon) + Math.min(6, helpers) + officerPower(state, classId, 'lop_pho_hoc_tap', list) * 2 + teachingLift(state, subject.group) + (combo && combo.field === subject.field ? GAME_CONFIG.combos.lift : 0) + (state.policies.dien_thoai === 'tra_cuu' && LOOKUP.includes(subject.id) ? 8 : 0);
     // Đi ôn đội tuyển thì ghi riêng một nhãn, không tính là vắng.
     const away = new Map(list.flatMap((s) => { const why = excused(state, s.id, period, subject.id); return why && !isAbsent(state, s) ? [[s.id, why] as const] : []; }));
-    const present = list.filter((s) => !away.has(s.id) && !isAbsent(state, s)), strict = lesson.teacher ? sumEffect(lesson.teacher.traits, 'marks', (e) => e.value) : 0, calm = officerPower(state, classId, 'lop_truong', list);
+    // Em phải về thay đồng phục thì lỡ tiết 1.
+    const changing = period === 0 && state.life.dress.day === state.date ? state.life.dress.home : [];
+    const present = list.filter((s) => !away.has(s.id) && !isAbsent(state, s) && !changing.includes(s.id)), strict = lesson.teacher ? sumEffect(lesson.teacher.traits, 'marks', (e) => e.value) : 0, calm = officerPower(state, classId, 'lop_truong', list);
     const line = writeLine(state, { classId, subject: subject.id, teacher: lesson.teacher, period, mates: away.size > 0 ? list.filter((s) => !away.has(s.id)) : list, present, calm, hot, sleepy: (s) => slipOf(state, s) === 'ngu_gat' }), oral: [string, number][] = [];
-    const quiz = quizDue(state, classId, subject) && !list.some((s) => s.books[semester].marks[index]?.[1] !== null);
+    const notebooks = rippleOf(state, 'bai_15', classId), quiz = quizDue(state, classId, subject) && !list.some((s) => s.books[semester].marks[index]?.[1] !== null);
     // Mỗi tiết gọi vài em chưa có điểm miệng lên bảng.
     const weekly = Math.max(1, subject.weekly[0]);
     const quota = quiz ? 0 : Math.min(4, Math.max(1, Math.ceil(list.length / (weekly * 11))));
@@ -224,11 +228,11 @@ export function runPeriod(state: SchoolState, period: number, power: number): Pe
       const driving = Math.sign(driveDays(s, state.date));
       const pair = mate && (mate.mastery[index] ?? 0) - (s.mastery[index] ?? 0) >= 1 ? M.strongPair * 100 : 0;
       const conflict = mate !== undefined && inConflict(s, mate);
-      const gain = lessonGain(s, subject, lesson.teacher, level, extra + pair + (rough ? sumEffect(s.traits, 'weather', (e) => e.percent) : 0) + (conflict ? -8 : 0) - (heavy ? strainDrag(state, s.id) : 0) + (combo && combo.field === subject.field && s.potential.lean === combo.field ? GAME_CONFIG.combos.leanLift : 0), driving) * (subject.group === 'the_chat' ? outside : 1) * power * (afternoon ? tutorShare(s.mastery[index] ?? 0) : 1);
+      const gain = lessonGain(s, subject, lesson.teacher, level, extra + (climbing.get(s.id) ?? 0) + pair + (rough ? sumEffect(s.traits, 'weather', (e) => e.percent) : 0) + (conflict ? -8 : 0) - (heavy ? strainDrag(state, s.id) : 0) + (combo && combo.field === subject.field && s.potential.lean === combo.field ? GAME_CONFIG.combos.leanLift : 0), driving) * (subject.group === 'the_chat' ? outside : 1) * power * (afternoon ? tutorShare(s.mastery[index] ?? 0) : 1);
       let next: Student = { ...s, mastery: s.mastery.map((m, i) => (i === index ? Math.min(10, m + gain) : m)) };
       const kind: MarkKind | null = quiz ? 'p15' : called.has(s.id) ? 'mieng' : null;
       if (kind) {
-        const mark = rollMark(next, index, kind, { rng, hot, driving, front: (seat?.seat ?? 99) < FRONT_SEATS, conflict, extra: strict + drilled - (heavy ? strainMark(state, s.id) : 0) + (sweet.has(s.id) ? M.together : 0) });
+        const mark = rollMark(next, index, kind, { rng, hot, driving, front: (seat?.seat ?? 99) < FRONT_SEATS, conflict, extra: strict + drilled + (kind === 'p15' ? notebooks : 0) - (heavy ? strainMark(state, s.id) : 0) + (sweet.has(s.id) ? M.together : 0) });
         next = noticeMark(recordMark(next, semester, index, kind, mark), index, kind, mark, eye);
         if (mark >= 9) points[classId] = (points[classId] ?? 0) + 2;
         else if (mark < 4) points[classId] = (points[classId] ?? 0) - 1;
@@ -300,11 +304,11 @@ export function runCommonTest(state: SchoolState, paper?: number, period?: numbe
     sight.set(key, found);
     return found;
   };
-  const fullLeave = teamDay(state).full;
+  const fullLeave = teamDay(state).full, paired = test.kind === 'p45' ? ripplesByStudent(state, 'bai_45') : null;
   const students = state.students.map((s) => {
     // Đang nghỉ ôn đặc cách toàn phần thì hoãn bài, thi Quốc gia xong mới làm bù.
     if (!s.classId || fullLeave.has(s.id)) return s;
-    const ctx = markContext(state, s, rng, people, (review.get(s.classId) ?? 0) + drilled + (sweet.has(s.id) ? M.together : 0) + (room?.(s) ?? 0));
+    const ctx = markContext(state, s, rng, people, (review.get(s.classId) ?? 0) + drilled + (sweet.has(s.id) ? M.together : 0) + (paired?.get(s.id) ?? 0) + (room?.(s) ?? 0));
     const marks = s.books[test.semester].marks.map((row, i): SubjectMarks => {
       if (!test.subjects.includes(i)) return row;
       const next: SubjectMarks = [...row];

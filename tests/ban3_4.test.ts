@@ -49,9 +49,9 @@ describe('Sổ đầu bài', () => {
   });
 });
 
-describe('tám nội quy', () => {
-  it('đủ tám điều, mặc định đúng như quy định, đổi xong phải chờ', () => {
-    expect(POLICIES).toHaveLength(8); expect(school.policies).toEqual(DEFAULT_POLICIES);
+describe('nội quy', () => {
+  it('đủ bảy điều (đồng phục có mục riêng), mặc định đúng như quy định, đổi xong phải chờ', () => {
+    expect(POLICIES).toHaveLength(7); expect(school.policies).toEqual(DEFAULT_POLICIES);
     for (const p of POLICIES) { expect(p.options.some((o) => o.id === DEFAULT_POLICIES[p.id])).toBe(true); for (const o of p.options) expect(o.effect.length).toBeGreaterThan(10); }
     const next = setPolicy(school, 'dien_thoai', 'thu'); expect(next.ok).toBe(true); expect(policyTotal(next.state, 'test')).toBeGreaterThan(0);
     expect(setPolicy(next.state, 'dien_thoai', 'tra_cuu').ok).toBe(false); expect(setPolicy(next.state, 'toc', 'nghiem').ok).toBe(true);

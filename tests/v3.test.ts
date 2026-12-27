@@ -63,7 +63,7 @@ describe('sự kiện', () => {
     const s = playUntil(school, '2026-12-20');
     expect(s.eventLog.length).toBeGreaterThan(3);
     const week = new Map<number, number>();
-    for (const e of s.eventLog) if (e.kind !== 'hoi_sau') { const w = Math.floor((Date.parse(e.date) / 864e5 + 3) / 7); week.set(w, (week.get(w) ?? 0) + 1); }
+    for (const e of s.eventLog) if (e.kind !== 'hoi_sau' && e.kind !== 'nhanh') { const w = Math.floor((Date.parse(e.date) / 864e5 + 3) / 7); week.set(w, (week.get(w) ?? 0) + 1); }
     expect(Math.max(...week.values())).toBeLessThanOrEqual(GAME_CONFIG.events.perWeek);
     for (const e of s.eventLog) clean(`${e.title} ${e.choice} ${e.outcome}`);
     expect(s.confessions.length).toBeGreaterThan(5);

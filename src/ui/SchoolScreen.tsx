@@ -1,4 +1,5 @@
 import { SummitPanel, summitBadge } from './SummitPanel';
+import { choicesOf } from '../engine/lifeActs';
 import { SUMMIT_LEVEL } from '../engine/summit';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { IconName } from '../art/icons';
@@ -393,13 +394,13 @@ function EventDialog({ school }: { school: SchoolState }) {
   const event = getEvent(active.eventId);
   const people = [...school.students.filter((s) => active.studentIds.includes(s.id)), ...school.teachers.filter((t) => active.teacherIds.includes(t.id))];
   return (
-    <Modal key={`${active.eventId}${active.teacherIds.join()}${active.studentIds.join()}`} label={event.title} className="event-modal">
+    <Modal key={`${active.eventId}${active.teacherIds.join()}${active.studentIds.join()}`} label={fillEventText(school, active, event.title)} className="event-modal">
       <header className="event-head">
         {people.length > 0 && <div className="event-people">{people.map((p) => <figure key={p.id}><Portrait look={p.appearance} scale={2} anim="idle" expression={p.kind === 'student' ? 'buon' : 'binh_thuong'} /><figcaption>{p.fullName}</figcaption></figure>)}</div>}
         <div><h2>{fillEventText(school, active, event.title)}</h2><p className="event-text">{fillEventText(school, active, event.description)}</p></div>
       </header>
       <div className="choices">
-        {event.choices.map((c) => (
+        {choicesOf(school, event, active).map((c) => (
           <button key={c.id} type="button" className="btn choice" onClick={() => game.chooseEvent(c.id)}>
             <b>{fillEventText(school, active, c.label)}</b>
             <span className="choice-effects">{describeEffects(c.effects).map((e, i) => <span key={i} className={e.good ? 'good' : 'bad'}>{e.text}</span>)}</span>

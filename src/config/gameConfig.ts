@@ -176,7 +176,16 @@ export const GAME_CONFIG = {
   },
   openDay: { minLevel: 5, scales: { nho: { cost: 5_000_000, count: 0.12, boost: 0.1 }, vua: { cost: 15_000_000, count: 0.3, boost: 0.22 }, lon: { cost: 35_000_000, count: 0.55, boost: 0.38 } } },
   /** Nội quy: chờ bao nhiêu ngày mới đổi lại, dưới bao nhiêu độ thì rét đậm. */
-  policies: { waitDays: 14, coatBelow: 15, coatFrail: 17, coatSporty: 12, coldJoy: -5, coldAbsence: 1.7, hotJoy: -2.5, stuckJoy: -5 },
+  policies: { waitDays: 14, coatBelow: 15, coatFrail: 17, coatSporty: 12, coldJoy: -5, coldAbsence: 1.7, stuckJoy: -5,
+    /** Đồng phục. `joy` cộng trừ Hạnh phúc đúng hôm đó; `chance` là xác suất mỗi em phạm mỗi lỗi trong một sáng; `again` nhân lên với em đã phạm trong tuần. */
+    dress: {
+      joy: { hotMonday: -2, freeDay: 3, sandals: 2.5, wetShoes: -0.6, wrongSeason: -2.5 }, bond: 0.12, chill: 1.3,
+      winter: [12, 1, 2], warm: 25, chilly: 18,
+      chance: { ao_dai: 0.012, do_the_duc: 0.03, ao_quan: 0.005, dep_le: 0.003, dep_le_mua: 0.05, phu_hieu: 0.006, ao_mua_dong: 0.012 },
+      again: 2.5, forgetful: 2.2, soft: 1.3, hard: 0.4, hardAgain: 0.05, repeat: 2, sent: 0.4, sentFond: 1.5, chore: 0.15,
+      posts: 0.4, postWait: 9, visit: { monday: 0.05, gate: 0.1 },
+    },
+  },
   /** Sổ đầu bài: giữ mấy tuần, xác suất phạm lỗi mỗi tiết, bao nhiêu lần ghi tên trong tháng thì trừ Hạnh kiểm. */
   /** Buổi nói chuyện 22/12: cộng sức học Lịch sử, hạnh kiểm và hạnh phúc. */
   veteranTalk: { mastery: 0.04, conduct: 0.5, joy: 0.8 },
@@ -184,7 +193,7 @@ export const GAME_CONFIG = {
   privateVisit: 0.3,
   classBook: { weeks: 5, offence: 0.0022, lateAfternoon: 0.006, strikes: 3, strikeConduct: 4, strikeWait: 21, cleanMin: 12, signConduct: 0.35, cleanJoy: 0.4, cleanBond: 0.5 },
   /** Đoàn và lao động. */
-  union: { patrol: 6, untidy: 0.004, memberConduct: 1.5, labourConduct: 0.8, saving: 0.012, savingMax: 0.1 },
+  union: { patrol: 6, untidy: 0.002, memberConduct: 1.5, labourConduct: 0.8, saving: 0.012, savingMax: 0.1 },
   /** Lịch lao động, tính bằng phút: ngày nghỉ làm từ `from`, tới sớm `early`; sau giờ học thì tập trung `gather` phút rồi làm; `leaving` là lúc ra về. */
   labour: { from: 450, early: 25, dayOff: 90, gather: 10, afterClass: 50, cleaning: 50, leaving: 15 },
   rules: { minLevel: 2, hardshipShare: 0.4, teacherAllowance: 400_000 },
@@ -235,7 +244,7 @@ export const GAME_CONFIG = {
   accreditation: { minLevel: 10, roomLevel: 5, roomShare: 0.8, signing: 0.7, passRate: 90, cohorts: 2, noticeDays: 14, retryDays: 90, joy: 5, fame: 3, yearly: 350_000_000 },
   summer: { warnFrom: '06-01', deadline: '08-05', lostReputation: 4, lostWordOfMouth: 10 },
   grounds: { floorCost: 9_000_000, columnCost: 14_000_000, stairsCost: 10_000_000 },
-  events: { dailyChance: 0.26, perWeek: 2, checks: 3 },
+  events: { dailyChance: 0.26, perWeek: 2, checks: 3, daily: { quickChance: 0.24, askChance: 0.12, perMonth: 2, minStudents: 4 } },
   secondConfession: 0.35,
 
   // --- Kinh tế ---
