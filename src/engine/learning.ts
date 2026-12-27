@@ -15,6 +15,7 @@ import { hashId } from './hash';
 import { eyeOf, noticeMark, setting } from './insight';
 import { inChuyen, inStream } from './elite';
 import { branchClasses, branchLesson, classroomLevel } from './branchCore';
+import { bookLesson } from './mentorCore';
 import { strainDrag, strainMark, streamLesson } from './strain';
 import { sweethearts } from './relations';
 import { newRng, type Rng } from './rng';
@@ -206,7 +207,7 @@ export function runPeriod(state: SchoolState, period: number, power: number): Pe
     if (index < 0) continue;
     const combo = comboOf(state, classId), level = rooms.get(classId) ?? 1, hot = heat && level < C.from;
     const helpers = list.reduce((sum, s) => sum + sumTraitPercent(s.traits, 'mateLearn'), 0);
-    const extra = schoolwide + branchLesson(state, classId) + (inStream(state, classId, subject.id) ? streamLesson(state, classId) : 0) + functionRoomPercent(state, subject, afternoon) + Math.min(6, helpers) + officerPower(state, classId, 'lop_pho_hoc_tap', list) * 2 + teachingLift(state, subject.group) + (combo && combo.field === subject.field ? GAME_CONFIG.combos.lift : 0) + (state.policies.dien_thoai === 'tra_cuu' && LOOKUP.includes(subject.id) ? 8 : 0);
+    const extra = schoolwide + branchLesson(state, classId) + (inStream(state, classId, subject.id) ? streamLesson(state, classId) + bookLesson(state, subject.id) : 0) + functionRoomPercent(state, subject, afternoon) + Math.min(6, helpers) + officerPower(state, classId, 'lop_pho_hoc_tap', list) * 2 + teachingLift(state, subject.group) + (combo && combo.field === subject.field ? GAME_CONFIG.combos.lift : 0) + (state.policies.dien_thoai === 'tra_cuu' && LOOKUP.includes(subject.id) ? 8 : 0);
     // Đi ôn đội tuyển thì ghi riêng một nhãn, không tính là vắng.
     const away = new Map(list.flatMap((s) => { const why = excused(state, s.id, period, subject.id); return why && !isAbsent(state, s) ? [[s.id, why] as const] : []; }));
     const present = list.filter((s) => !away.has(s.id) && !isAbsent(state, s)), strict = lesson.teacher ? sumEffect(lesson.teacher.traits, 'marks', (e) => e.value) : 0, calm = officerPower(state, classId, 'lop_truong', list);

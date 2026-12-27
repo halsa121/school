@@ -1,9 +1,12 @@
-import type { FeedItem, SchoolState, SummitAct } from '../types';
+import type { ActiveEvent, FeedItem, SchoolState, SummitAct } from '../types';
 import { scaled } from '../data/rooms';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { branchJoy, branchWeek } from './branch';
 import { worldJoy, worldMorning } from './abroad';
 import { hostingMorning } from './hosting';
+import { jubileeMorning } from './jubilee';
+import { giveHonour, staffLegacyMorning, trustSchool } from './mentoring';
+import { answerStorm, stormWeek } from './storm';
 import { chuyenJoy, chuyenReport, chuyenWeek, settleAll } from './chuyen';
 import { hasIdentity } from './identity';
 import { juniorClose, juniorJoy, juniorMonth, juniorNewYear, juniorWeek } from './juniors';
@@ -28,6 +31,10 @@ export function summitMorning(state: SchoolState): Out {
   if (state.date.endsWith('-01')) run(juniorMonth(next));
   if (day === '09-01') run(juniorNewYear(next));
   if (day === '05-31') run(juniorClose(next));
+  const kind = dayKindFor(state, state.date);
+  run(staffLegacyMorning(next, kind === 'school' && !resting(state), weekdayIndex(state.date) === 0));
+  if (weekdayIndex(state.date) === 0) run(stormWeek(next));
+  run(jubileeMorning(next));
   run(olympicMorning(next));
   run(worldMorning(next));
   run(hostingMorning(next));
@@ -39,10 +46,15 @@ export function summitMorning(state: SchoolState): Out {
 export const summitJoy = (state: SchoolState): number => (state.level < SUMMIT_LEVEL ? 0 : chuyenJoy(state) + branchJoy(state) + juniorJoy(state) + worldJoy(state) + (hasIdentity(state, 'toan_dien') ? GAME_CONFIG.summit.identity.joy : 0) + scaled(GAME_CONFIG.roomEffects.world.stage, bestRoom(state, 'nha_hat')));
 
 /** Những lựa chọn trong hộp thoại Giai đoạn IV. */
-export function summitAct(state: SchoolState, act: SummitAct): SchoolState {
+export function summitAct(state: SchoolState, act: SummitAct, active: ActiveEvent): SchoolState {
+  const [teacher] = active.teacherIds;
   switch (act) {
     case 'kem_ca_nhom': return settleAll(state, 'kem');
     case 'chuyen_ca_nhom': return settleAll(state, 'chuyen');
-    default: return state;
+    case 'minh_bach': case 'che_giau': return answerStorm(state, active.eventId, act);
+    case 'giu_danh_hieu': return teacher ? giveHonour(state, teacher) : state;
+    case 'tin_moi_truong': return teacher ? trustSchool(state, teacher) : state;
+    case 'dai_le_lon': return { ...state, summit: { ...state.summit, jubileePlan: 'lon' } };
+    case 'dai_le_nho': return { ...state, summit: { ...state.summit, jubileePlan: 'nho' } };
   }
 }

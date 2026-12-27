@@ -12,6 +12,7 @@ export function HeritageRoom({ school }: { school: SchoolState }) {
     <>
       {flag.status === 'dat' && flag.on && <section className="certificate flag-award"><Icon name="tu_cup" scale={2} /><div><h2>Cờ Thi đua Xuất sắc Cấp Tỉnh</h2><p>{school.name}, ngày {formatDate(flag.on)}</p></div></section>}
       {paper.status === 'dat' && paper.on && <p>Bằng Công nhận Trường Đạt Chuẩn, ngày {formatDate(paper.on)}.</p>}
+      {school.summit.jubilees.length > 0 && <ul className="notes">{school.summit.jubilees.map((j) => <li key={j.age}>{j.relic}, kỷ vật Đại lễ {j.age} năm ({j.year})</li>)}</ul>}
       {shown.length > 0 && <ul className="notes">{shown.slice(0, 12).map((t) => <li key={t.id + t.title + t.year}><button type="button" className="link" onClick={() => game.openBook(t.id)}>{t.name}</button> {t.title}, {t.year}–{t.year + 1}</li>)}</ul>}
     </>
   );

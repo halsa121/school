@@ -139,7 +139,7 @@ export interface Mentoring { mentorId: string; mentorName: string; heirId: strin
 export interface SchoolBook { subject: ScoredSubjectId; authorId: string; author: string; startedOn: ISODate; days: number; quality: number; done?: ISODate }
 export type StormId = 'chay_suat' | 'ep_hoc' | 'hoc_phi' | 'an_toan';
 export interface StormEntry { id: StormId; on: ISODate; way: 'minh_bach' | 'che_giau'; /** Ngày chuyện giấu giếm vỡ lở. */ blown?: ISODate }
-export interface JubileeEntry { age: number; year: number; venue: 'nha_hat' | 'hoi_truong' | 'san_truong'; guests: number; raised: number; relic: string }
+export interface JubileeEntry { age: number; year: number; venue: 'nha_hat' | 'san_truong'; guests: number; raised: number; relic: string }
 
 export interface Summit {
   chuyen: ChuyenBoard;
@@ -166,6 +166,10 @@ export interface Summit {
   honoured: Record<string, ISODate>;
   storms: StormEntry[];
   jubilees: JubileeEntry[];
+  /** Cách làm Đại lễ đã chọn cho mốc sắp tới. */
+  jubileePlan: 'lon' | 'nho' | null;
+  /** Lần gần nhất có trường khác ngỏ lời với thầy cô. */
+  poachedOn: ISODate | null;
   national: { status: 'chua' | 'hen' | 'dat' | 'truot'; on: ISODate | null };
 }
 
@@ -173,4 +177,4 @@ export interface Summit {
 export type SummitAct =
   | 'kem_ca_nhom' | 'chuyen_ca_nhom'
   | 'minh_bach' | 'che_giau'
-  | 'giu_danh_hieu' | 'dai_le_lon' | 'dai_le_nho';
+  | 'tin_moi_truong' | 'giu_danh_hieu' | 'dai_le_lon' | 'dai_le_nho';

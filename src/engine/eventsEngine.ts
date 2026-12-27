@@ -246,7 +246,7 @@ function applyEffect(state: SchoolState, active: ActiveEvent, effect: EventEffec
     case 'restTeacher':
       return active.teacherIds.reduce((s, id) => suspendTeacher(s, id, effect.days, true), state);
     case 'summit':
-      return summitAct(state, effect.act);
+      return summitAct(state, effect.act, active);
     case 'mark':
       return changeMarks(state, active, effect, rng);
     case 'hair': case 'fringe': case 'seat': case 'duty': case 'restStudent': case 'lasting':
@@ -291,6 +291,11 @@ function lowerRank(value: number): number {
   return now === 'tot' ? C.tot - 3 : now === 'kha' ? C.kha - 3 : now === 'trung_binh' ? C.trungBinh - 3 : Math.max(0, value - 5);
 }
 
+/** Thầy cô được mời đi đã quyết thế nào sau một buổi tối suy nghĩ. */
+function decided(next: SchoolState, active: ActiveEvent, choice: EventChoice): string[] {
+  if (!choice.effects.some((e) => e.kind === 'summit' && e.act === 'tin_moi_truong')) return [];
+  return next.teachers.flatMap((t) => (active.teacherIds.includes(t.id) ? [t.leaving ? `Sáng hôm sau, ${t.fullName} vẫn chọn ra đi.` : `Sáng hôm sau, ${t.fullName} báo ở lại.`] : []));
+}
 export function resolveEvent(state: SchoolState, choice: EventChoice, rng: Rng): ActionResult {
   const active = state.eventQueue[0];
   if (!active) return { state, ok: false, message: 'Không có sự kiện nào đang chờ.' };
@@ -300,7 +305,7 @@ export function resolveEvent(state: SchoolState, choice: EventChoice, rng: Rng):
   if (event.id === 'le_tri_an' && societyOn(state, 'my_thuat')) for (const e of choice.effects) if (e.kind === 'fund' && e.amount < 0) next = spend(next, 'su_kien', 'CLB Mỹ thuật tự dàn trang kỷ yếu', Math.round(e.amount * CLB.yearbook));
   if (event.id === 'hoi_cho_am_thuc' && choice.id !== 'khong' && fairIncome(state) > 0) next = spend(next, 'su_kien', 'Gian hàng CLB Ẩm thực', -fairIncome(state));
   const deed = deedOfEvent(event.id, choice.id);
-  const outcome = [fillEventText(state, active, choice.outcome), ...marksChanged(state, next, active.studentIds)].join(' ');
+  const outcome = [fillEventText(state, active, choice.outcome), ...marksChanged(state, next, active.studentIds), ...decided(next, active, choice)].join(' ');
   const note = { date: state.date, text: `${fillEventText(state, active, event.title)}: ${fillEventText(state, active, choice.label)}.`, tone: 'trung_tinh' as const };
   next = {
     ...next,

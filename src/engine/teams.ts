@@ -7,6 +7,7 @@ import { HALF_LABEL, MAX_SLOTS, PROVINCE_ROUND, QUOTAS, RANK_FROM, TEAM_DEFS, TE
 import { sumEffect } from '../data/traits';
 import type { FeedItem, LeaveLevel, MarkKind, ScoredSubjectId, SchoolState, Squad, Student, SubjectMarks, Teacher, TeamEntry, TeamHalf, TeamKind } from '../types';
 import { inStream } from './elite';
+import { bookPower, heirOf, heirPower } from './mentorCore';
 import { addDays } from '../utils/date';
 import { clamp } from '../utils/format';
 import { spend, type ActionResult } from './actions';
@@ -209,7 +210,8 @@ function coverCoaches(state: SchoolState): Out {
   let next = state;
   for (const q of state.teams.squads) {
     if (q.done || (q.coachId && fit.has(q.coachId))) continue;
-    const load = (t: Teacher) => next.teams.squads.filter((x) => !x.done && x.coachId === t.id).length, coach = coachesFor(next, q.subject).sort((a, b) => load(a) * 25 - load(b) * 25 + skill(b) - skill(a))[0];
+    const heir = heirOf(next, q.coachId);
+    const load = (t: Teacher) => next.teams.squads.filter((x) => !x.done && x.coachId === t.id).length, coach = coachesFor(next, q.subject).sort((a, b) => Number(b.id === heir) - Number(a.id === heir) || load(a) * 25 - load(b) * 25 + skill(b) - skill(a))[0];
     if ((coach?.id ?? null) === q.coachId) continue;
     next = teams(next, { squads: next.teams.squads.map((x) => (x.id === q.id ? { ...x, coachId: coach?.id ?? null } : x)) });
     if (coach) feed.push({ icon: 'nguoi', text: `${coach.fullName} nhận bồi dưỡng đội tuyển ${squadTitle(q)}.`, tone: 'trung_tinh' });
@@ -252,13 +254,13 @@ export function trainTeams(state: SchoolState, half: TeamHalf = 'chieu'): Out {
   // Em ở hai đội khác môn thì sức học phải chia đôi, dù hai đội học lệch giờ nhau.
   const subjects = new Map<string, Set<string>>();
   for (const q of state.teams.squads) if (isActive(q)) for (const id of membersOf(q)) subjects.set(id, (subjects.get(id) ?? new Set()).add(q.subject));
-  const guest = (subject: ScoredSubjectId): number => (state.summit.experts.some((e) => e.subject === subject && e.from <= state.date && state.date <= e.until) ? 1 + GAME_CONFIG.summit.olympic.expertTeam : 1) * identityFactor(state, 'han_lam', ID.team);
+  const guest = (subject: ScoredSubjectId): number => (state.summit.experts.some((e) => e.subject === subject && e.from <= state.date && state.date <= e.until) ? 1 + GAME_CONFIG.summit.olympic.expertTeam : 1) * identityFactor(state, 'han_lam', ID.team) * bookPower(state, subject);
   const gains = new Map<string, Map<number, number>>(), tired = new Map<string, number>(), taught = new Map<string, number>();
   const squads = state.teams.squads.map((q): Squad => {
     const session = held.find((h) => h.squad === q);
     if (!session) return q;
     const coach = q.coachId ? staff.get(q.coachId) : undefined, def = TEAM_DEFS[q.kind], sprint = inSprint(state, q), index = scoredIndex(q.subject);
-    const power = coachPower(coach) * guest(q.subject) * session.power * (sprint ? T.leave[q.leave - 1] ?? 1 : 1);
+    const power = coachPower(coach) * heirPower(state, coach?.id) * guest(q.subject) * session.power * (sprint ? T.leave[q.leave - 1] ?? 1 : 1);
     if (coach) taught.set(coach.id, (taught.get(coach.id) ?? 0) + 1);
     const entries = q.entries.map((e): TeamEntry => {
       const s = people.get(e.id);

@@ -1186,6 +1186,6 @@ body:has(.countdown) .toasts { top: 102px; }
 .pick small { display: block; }
 .abroad-files { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; margin-top: 8px; font-size: 14px; }
 .abroad-files li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
-.abroad-files li > div > span:not([class]), .abroad-files small { display: block; }
+.abroad-files li > div > b, .abroad-files li > div > span, .abroad-files small { display: block; }
 .plots .choice small { color: var(--ink-soft); font-size: 13px; line-height: 1.4; }
 @media (min-width: 900px) { .branch-list { grid-template-columns: 1fr 1fr; column-gap: 18px; } }

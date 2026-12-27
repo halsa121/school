@@ -1,5 +1,6 @@
 import { branchCosts } from './branch';
 import { branchConduct } from './branchCore';
+import { jubileeToday } from './jubilee';
 import { settleAbroad } from './abroad';
 import { summitJoy, summitMorning } from './summit';
 import { campusJoy, campusLevel } from './campusCore';
@@ -309,7 +310,7 @@ function openDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed:
   feed.push(...checked.feed);
   // Ngày 05/09 cũng là sinh nhật trường.
   const age = Number(next.date.slice(0, 4)) - Number(GAME_CONFIG.startDate.slice(0, 4));
-  if (next.date.slice(5) === '09-05' && age > 0) {
+  if (next.date.slice(5) === '09-05' && age > 0 && !jubileeToday(next)) {
     const back = next.alumni.filter((a) => a.successful).length;
     next = { ...next, happiness: clamp(next.happiness + 1, 0, 100) };
     if (back > 0) next = spend(next, 'tai_tro', `Cựu học sinh mừng ${age} năm thành lập trường`, -Math.min(40, back) * 1_000_000);

@@ -58,4 +58,20 @@ export const SUMMIT_CONFIG = {
   abroad: { level: 19, day: '05-10', band: 6.5, mark: 8, counsel: 90 * TR, counselLift: 7, from: 50, wide: 60, chance: 0.75, fame: [0.35, 0.45], fameMax: 3, word: 1.2, wordMax: 9, star: 0.75, returnFrom: 4, returnTo: 9, returnChance: 0.45, gift: [80, 240], expert: 0.35 },
   /** Đăng cai sự kiện lớn, Đêm nhạc Gây quỹ và Lễ Vinh danh ở Hội trường Lớn. */
   hosting: { level: 17, gala: 60 * TR, galaGift: [2 * TR, 9 * TR], honourDay: '05-29', honourJoy: 1.5, honourFame: 0.15 },
+  /** Truyền nghề, Tuyển tập Tài liệu, danh hiệu Nhà giáo Ưu tú và săn chất xám. */
+  legacy: {
+    level: 16,
+    mentor: { skill: 85, star: 90, left: [2, 3], youngUntil: 38, days: 220, max: 3, lift: 0.0055, close: 3, coach: 1.07, fee: 15 * TR, fame: 0.2 },
+    book: { skill: 86, days: 88, max: 2, fee: 45 * TR, tired: 1.2, team: [0.05, 0.09], lesson: [2, 4], fame: 0.25 },
+    honour: { skill: 88, years: 4, perYear: 2, gift: 40 * TR, mood: 22, weekly: 1.2, fame: 0.3 },
+    poach: { level: 17, skill: 88, top: 6, chance: 0.055, calm: 82, cooldown: 75, notice: [8, 14], trust: 0.9 },
+  },
+  /** Khủng hoảng dư luận: xét mỗi sáng Thứ 2, có thời gian chờ chung và riêng từng loại. */
+  storm: {
+    level: 17, cooldown: 150, same: 540, chance: { chay_suat: 0.05, ep_hoc: 0.12, hoc_phi: 0.02, hoc_phi_cao: 0.09, an_toan: 0.65 }, tired: 52, near: 9,
+    open: { fame: 0.35, cost: { chay_suat: 60 * TR, ep_hoc: 80 * TR, hoc_phi: 90 * TR, an_toan: 140 * TR }, strain: 22 },
+    hide: { weekly: 0.045, weeks: 60, fame: 7, joy: 5, word: 6, years: 3, mark: 6, blown: 14 },
+  },
+  /** Đại lễ Kỷ niệm Thành lập Trường, mỗi 5 năm một lần. */
+  jubilee: { level: 16, every: 5, ask: '08-20', day: '09-05', cost: { lon: 380 * TR, nho: 110 * TR }, share: { lon: 0.62, nho: 0.3 }, gift: [3 * TR, 16 * TR], stage: 1.35, parents: 0.5, mood: { lon: 14, nho: 8 }, joy: { lon: 4, nho: 2.5 }, fame: { lon: 1.2, nho: 0.6 } },
 } as const;

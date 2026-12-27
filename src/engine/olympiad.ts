@@ -23,6 +23,7 @@ import { Rng, newRng } from './rng';
 import { campers, gradeOf, olympicDay, prizesOf } from './teamCore';
 import { coachPower, coachesFor } from './teams';
 import { campLift } from './campLift';
+import { bookPower, heirPower } from './mentorCore';
 import { weekdayIndex } from './timetable';
 
 type Out = { state: SchoolState; feed: FeedItem[] };
@@ -124,8 +125,8 @@ export const OLYMPIC_NAME: Record<OlympicTier, string> = { khu_vuc: 'Olympic khu
 
 /** Một ngày tập huấn làm em chắc thêm bao nhiêu phần. */
 export function campPace(state: SchoolState, seat: Pick<OlympicSeat, 'subject' | 'tier'>): number {
-  const expert = expertOn(state, seat.subject), coach = coachesFor(state, seat.subject).reduce((best, t) => Math.max(best, coachPower(t)), 0);
-  return (Math.min(1.1, coach) * O.coach + (expert ? (expert.skill / 100) * O.expert : 0)) * identityFactor(state, 'han_lam', ID.team) / O.sessions[seat.tier];
+  const expert = expertOn(state, seat.subject), coach = coachesFor(state, seat.subject).reduce((best, t) => Math.max(best, coachPower(t) * heirPower(state, t.id)), 0);
+  return (Math.min(1.1, coach) * O.coach + (expert ? (expert.skill / 100) * O.expert : 0)) * identityFactor(state, 'han_lam', ID.team) * bookPower(state, seat.subject) / O.sessions[seat.tier];
 }
 /** Mỗi ngày trong đợt tập huấn, trừ Chủ nhật. */
 export function campDay(state: SchoolState): SchoolState {
