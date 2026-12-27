@@ -281,7 +281,7 @@ function useLeaving(ref: { readonly current: HTMLElement | null }, open: boolean
   }, [open, ref]);
 }
 
-const SUMMIT_GUIDE: Record<SummitTab, GuideId> = { chuyen: 'summit_chuyen', phan_hieu: 'summit_phan_hieu', ban_sac: 'summit_ban_sac', lien_cap: 'summit_lien_cap', hop_tac: 'summit_chuyen', di_san: 'summit_chuyen' };
+const SUMMIT_GUIDE: Record<SummitTab, GuideId> = { chuyen: 'summit_chuyen', phan_hieu: 'summit_phan_hieu', ban_sac: 'summit_ban_sac', lien_cap: 'summit_lien_cap', hop_tac: 'summit_hop_tac', di_san: 'summit_chuyen' };
 function PanelWindow({ school }: { school: SchoolState }) {
   const summitTab = useGame((s) => s.summitTab), panel = useGame((s) => s.panel), classTab = useGame((s) => s.classTab), staffTab = useGame((s) => s.staffTab);
   const ref = useRef<HTMLElement>(null), grouped = inSchool(panel), opened = panel !== null;

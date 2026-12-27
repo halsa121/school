@@ -14,6 +14,7 @@ import { noticeStudy, noticeTalent } from './insight';
 import { bestRoom, isAbsent } from './learning';
 import { newRng } from './rng';
 import { societyOn } from './societyCore';
+import { campLift } from './campLift';
 import { gradeOf } from './teamCore';
 
 type Out = { state: SchoolState; feed: FeedItem[] };
@@ -117,7 +118,7 @@ export function worldFairToday(state: SchoolState): Out {
     if (!mine.includes(p)) return p;
     const topic = getTopic(p.topicId)?.name ?? '', problem = worldFairProblem(state, p);
     if (problem) { feed.push({ icon: 'thi', text: `Đề tài "${topic}" lỡ Hội thi Quốc tế. ${problem}`, tone: 'xau' }); return { ...p, stage: 'xong' }; }
-    const score = fairScore(state, p, 'quoc_te') + labLevel(state) * F.lab + F.funded, place = F.bars.findIndex((from) => score >= from), prize = WORLD_PRIZES[place];
+    const score = fairScore(state, p, 'quoc_te') + labLevel(state) * F.lab + F.funded + campLift(state, 'fair'), place = F.bars.findIndex((from) => score >= from), prize = WORLD_PRIZES[place];
     if (!prize) { feed.push({ icon: 'thi', text: `Đề tài "${topic}" chưa có giải ở ${WORLD_FAIR}.`, tone: 'trung_tinh' }); return { ...p, stage: 'xong' }; }
     const title = `${prize}, ${WORLD_FAIR}`;
     for (const id of p.members) awards.set(id, title);

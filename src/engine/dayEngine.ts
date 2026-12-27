@@ -1,5 +1,6 @@
 import { branchCosts } from './branch';
 import { branchConduct } from './branchCore';
+import { settleAbroad } from './abroad';
 import { summitJoy, summitMorning } from './summit';
 import { campusJoy, campusLevel } from './campusCore';
 import { campusCosts, campusIncome, campusMorning, campusNight, campusRush } from './campusLife';
@@ -45,7 +46,7 @@ import { achievementWeight, computeIndicators, schoolMastery } from './indicator
 import { examPlanOpen, openExamPlan } from './exams';
 import { flagVoice, fairDay, meetSocieties, meetingToday, reviewSocieties, societyFair, societyMonth } from './societies';
 import { S as CLB, societyConduct, societyFame, societyJoy, societyOn } from './societyCore';
-import { bestRoom, heatShare, isAbsent, runCommonTest, runPeriod } from './learning';
+import { bestRoom, heatShare, isAbsent, onExchange, runCommonTest, runPeriod } from './learning';
 import { meetingOpen, officeDone, openMeeting } from './meeting';
 import { officeVisit } from './guests';
 import { finishTalk, parentsHour, parentsTalk, veteranTalk } from './occasions';
@@ -131,7 +132,7 @@ function settleStudents(state: SchoolState, kind: DayKind): Student[] {
     const weakest = desk % 2 === 1 ? s.mastery.indexOf(Math.min(...s.mastery)) : -1, creative = art.get(s.id) ?? NONE;
     const mastery = weakest < 0 && creative.length === 0 ? s.mastery : s.mastery.map((m, i) => (i === weakest && m < 7 ? m + D.clubLift : creative.includes(i) && m < 8 ? m + D.clubLift * 0.4 : m));
     const fondness = clamp(toward(s.fondness, mine.fond + (hashId(s.id, 41) - 0.5) * 16 + (slip ? -4 : 0), GAME_CONFIG.relations.fondnessDrift), 0, 100);
-    return { ...s, conduct, friends, mastery, fondness, absences: s.absences + (absent ? 1 : 0) };
+    return { ...s, conduct, friends, mastery, fondness, absences: s.absences + (absent && !onExchange(state, s.id) ? 1 : 0) };
   });
 }
 
@@ -294,7 +295,7 @@ function openDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed:
   }
   if (next.date.slice(5) === GAME_CONFIG.wishes.resultDate) {
     const results = admitSeniors(next, newRng(next, 18));
-    next = results.state;
+    next = settleAbroad(results.state);
     feed.push(...results.feed);
   }
   if (next.date.slice(5) === '05-28' && next.level >= GAME_CONFIG.wishes.yearbookLevel && seniorsOf(next).length > 0) next = enqueueEvent(next, { eventId: 'le_tri_an', studentIds: [], teacherIds: [] });

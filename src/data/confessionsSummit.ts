@@ -20,7 +20,7 @@ export const SUMMIT_POSTS: readonly ConfessionTemplate[] = [
   post('v5l_lien_cap', 'Trường mình có các em {bac} rồi! Sáng nay có em nhỏ chào mình bằng chú.', 'Các em {bac} mặc đồng phục mới, ba lô to hơn người. Anh chị khối 12 đứng thành hàng rào cho các em qua sân.'),
   post('v5c_ban_tru', 'Bữa trưa của các em nhỏ hôm nay có canh rong biển. Mình đi ngang mà cũng muốn đăng ký bán trú.', 'Trưa nào cũng nghe các cô ru các em ngủ. Tiết 6 của tụi mình tự nhiên cũng díu mắt.'),
   // Hội nhập
-  post('v5l_trao_doi', '{hs1} đi trao đổi ở {truong_ban} ba tuần, mang theo hai kí bánh pía để làm quen. Bạn bè bên đó xin thêm.', 'Bạn trao đổi từ {truong_ban} ngồi cạnh mình, học được đúng một câu tiếng Việt là: cho em thêm một ly trà đá.'),
+  post('v5l_trao_doi', '{hs1} đi trao đổi ở {truong_ban} mấy tuần, mang theo hai kí bánh pía để làm quen. Bạn bè bên đó xin thêm.', 'Bạn trao đổi từ {truong_ban} ngồi cạnh mình, học được đúng một câu tiếng Việt là: cho em thêm một ly trà đá.'),
   post('v5l_trai_he', 'Trại hè xong rồi mà lớp {lop} vẫn còn hát bài đội mình. Mười ngày mà quen được bạn của năm tỉnh.', 'Trại hè năm nay thả tên lửa nước cao hơn cột cờ. Ai nhặt được nắp chai xanh thì cho đội mình xin lại.'),
   post('v5h_du_hoc', '{hs1} có học bổng đi {nuoc} rồi! Tiễn thì buồn, nhưng tụi mình chịu được.', 'Thư mời nhập học của {hs1} dán ở bảng tin. Có em lớp 10 đứng đọc đi đọc lại, mắt sáng rỡ.'),
   post('v5l_dang_cai', '{su_kien} tổ chức ngay trường mình! Sáng nay đếm được xe của mười tám tỉnh đậu ngoài cổng.', 'Đứng phát nước cho {su_kien}, ai cũng khen trường mình đẹp. Em nói nhỏ: dạ, em học ở đây đó.'),

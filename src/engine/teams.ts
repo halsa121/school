@@ -44,7 +44,7 @@ function lastYear(state: SchoolState, kind: TeamKind, subject: ScoredSubjectId, 
 }
 const between = ([low, high]: readonly [number, number], share: number): number => Math.round(low + (high - low) * clamp(share, 0, 1));
 /** Năm nay trường có được chọn làm nơi đăng cai cụm chuyên không. */
-export const hosts = (state: Pick<SchoolState, 'level' | 'place' | 'reputation'>, year: number): boolean => state.level >= T.hostLevel && hashId(`${state.place.provinceId}-${state.place.ward}-${year}`, 460) < T.host * (state.reputation / 60);
+export const hosts = (state: Pick<SchoolState, 'level' | 'place' | 'reputation' | 'summit'>, year: number): boolean => state.summit.hosts.some((h) => h.id === 'cum_chuyen' && h.year === year) || (state.level >= T.hostLevel && hashId(`${state.place.provinceId}-${state.place.ward}-${year}`, 460) < T.host * (state.reputation / 60));
 
 export interface Quota { quota: number; province?: number }
 /** Suất dự thi của một môn: khung của tỉnh, bậc của trường, uy tín, và suất cộng thêm nhờ giải năm trước. */

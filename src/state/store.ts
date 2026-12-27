@@ -27,6 +27,7 @@ export type PanelId =
 /** Các thẻ của bảng Trường Chuyên & Hội nhập, mở dần từ Cấp 16. */
 export type SummitTab = 'chuyen' | 'phan_hieu' | 'ban_sac' | 'lien_cap' | 'hop_tac' | 'di_san';
 
+export type AlumniView = 'album' | 'ho_so' | 'bang_vang' | 'du_hoc' | 'quy';
 export type StaffTab = 'gv' | 'chuc_vu' | 'ho_so' | 'nv';
 export type CampusTab = 'dat' | 'nha' | 'duyet' | 'xe';
 export type BuildTab = 'xay' | 'nang' | 'canh';
@@ -73,6 +74,7 @@ export interface GameStore {
   classId: ClassId | null;
   classTab: ClassTab;
   staffTab: StaffTab;
+  alumniView: AlumniView;
   openRoomId: string | null;
   /** Phòng đang chọn trong thẻ Nâng cấp phòng của bảng Xây dựng, và thẻ đang mở. */
   upgradeRoomId: string | null;
@@ -138,6 +140,7 @@ function initialStore(): GameStore {
     classId: null,
     classTab: 'thi_dua',
     staffTab: 'gv',
+    alumniView: 'album',
     openRoomId: null,
     upgradeRoomId: null,
     buildTab: 'xay',
@@ -258,6 +261,7 @@ export const game = {
   closeClassBook: () => set({ openRoomId: store.classBook?.roomId ?? null, classBook: null }),
   selectClass: (classId: ClassId) => set({ classId }),
   openClassTab: (classTab: ClassTab) => set({ openSightId: null, classTab, panel: 'lop_hoc', placing: null, buildSlot: null }),
+  openAlumni: (alumniView: AlumniView) => set({ openSightId: null, alumniView, panel: 'cuu_hs', placing: null, buildSlot: null, openPersonId: null }),
   openStaffTab: (staffTab: StaffTab) => set({ openSightId: null, staffTab, panel: 'nhan_su', placing: null, buildSlot: null }),
   openRoom: (openRoomId: string | null) => set({ openSightId: null, openRoomId, openPersonId: null, openBookId: null, panel: null }),
   openSummit: (summitTab: SummitTab) => set({ openSightId: null, panel: 'dinh_cao', summitTab, placing: null, buildSlot: null, openRoomId: null, openPersonId: null }),

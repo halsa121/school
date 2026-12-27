@@ -48,4 +48,14 @@ export const SUMMIT_CONFIG = {
     incident: { order: 6, fame: 0.5, joy: 1.5, quality: 2, refund: 0.4 * TR },
     feeder: { share: 0.55, max: 40, bonus: 1, starBonus: 1.5, insight: [12, 34], boost: 0.1, stay: 0.3 }, proud: 0.35, stars: 3,
   },
+  /** Trường Kết nghĩa Quốc tế, trao đổi học sinh và Trại hè. */
+  partner: {
+    level: 19, max: 4, band: 6, joy: 0.5, exchangeJoy: 1.4, yearly: '09-01',
+    exchange: { max: 6, mark: 8, conduct: 70, weekly: 9 * TR, english: 0.14, field: 0.05, fame: 0.12, joy: 1, fondness: 8 },
+    camp: { from: '03-01', to: '06-10', open: '06-15', close: '07-05', setup: 150 * TR, fee: 6.5 * TR, head: 2.6 * TR, base: 30, fame: 0.55, partner: 14, lift: 0.05, exam: 0.12, fair: 0.18 },
+  },
+  /** Hồ sơ du học của khối 12: trả lời vào đầu tháng 5, có hiệu lực khi đỗ tốt nghiệp. */
+  abroad: { level: 19, day: '05-10', band: 6.5, mark: 8, counsel: 90 * TR, counselLift: 7, from: 50, wide: 60, chance: 0.75, fame: [0.35, 0.45], fameMax: 3, word: 1.2, wordMax: 9, star: 0.75, returnFrom: 4, returnTo: 9, returnChance: 0.45, gift: [80, 240], expert: 0.35 },
+  /** Đăng cai sự kiện lớn, Đêm nhạc Gây quỹ và Lễ Vinh danh ở Hội trường Lớn. */
+  hosting: { level: 17, gala: 60 * TR, galaGift: [2 * TR, 9 * TR], honourDay: '05-29', honourJoy: 1.5, honourFame: 0.15 },
 } as const;

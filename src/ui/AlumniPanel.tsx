@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import { GAME_CONFIG } from '../config/gameConfig';
 import { SCHOOL_GROUPS, getMajor, getUniversity, groupName } from '../data/universities';
 import { formatMark, mean } from '../engine/grades';
 import { cutoffOf, valedictorian, wishGroup } from '../engine/wishes';
-import { game } from '../state/store';
+import { game, useGame } from '../state/store';
 import type { Alumni, SchoolState } from '../types';
 import { formatMillions } from '../utils/format';
 import { AlbumPage } from './AlbumPage';
@@ -88,24 +89,40 @@ function GoldenBoard({ year, people }: { year: number; people: readonly Alumni[]
   );
 }
 
+/** Bảng Vàng Du học: ai đi đâu, học bổng bao nhiêu, nhờ điều gì, và ai đã trở về góp sức. */
+function AbroadBoard({ school }: { school: SchoolState }) {
+  const { abroad } = school.summit, faces = new Map(school.alumni.map((a) => [a.studentId, a])), back = abroad.filter((e) => e.back).length;
+  if (abroad.length === 0) return <p>Bảng còn trống. Các trường nước ngoài trả lời ngày 10/05 hằng năm.</p>;
+  return (
+    <>
+      <dl className="facts"><div><dt>Đã đi du học</dt><dd className="num">{abroad.length} em</dd></div><div><dt>Học bổng toàn phần</dt><dd className="num">{abroad.filter((e) => e.share === 100).length} em</dd></div><div><dt>Trở về góp sức</dt><dd className="num">{back} người</dd></div></dl>
+      <ul className="abroad-files">{abroad.slice(0, LIMIT).map((e) => {
+        const a = faces.get(e.id);
+        return <li key={e.id}>{a ? <button type="button" className="face" aria-label={`Mở học bạ ${e.name}`} onClick={() => game.openBook(e.id)}><Portrait look={a.appearance} scale={2} crop="head" lazy /></button> : <span />}<div><b>{e.name}</b><span>{e.school}, {e.country}. Học bổng {e.share}%, khóa {e.year}</span><small className="muted">{e.reasons.join(', ')}{e.back ? `. Trở về góp sức từ ${e.back}` : ''}</small></div></li>;
+      })}</ul>
+    </>
+  );
+}
+
 export function AlumniPanel({ school }: { school: SchoolState }) {
   const years = [...new Set(school.alumni.map((a) => a.graduationYear))].sort((a, b) => b - a);
-  const [view, setView] = useState<'album' | 'ho_so' | 'bang_vang' | 'quy'>('album'), [chosen, setChosen] = useState<number | null>(null);
+  const view = useGame((s) => s.alumniView), setView = game.openAlumni, [chosen, setChosen] = useState<number | null>(null);
   const year = chosen !== null && years.includes(chosen) ? chosen : years[0];
   if (year === undefined) return <p className="panel-intro">Sổ còn trống.</p>;
   const people = school.alumni.filter((a) => a.graduationYear === year);
   return (
     <>
       <div className="class-bar">
-        <div className="segmented staff-tabs" role="group" aria-label="Sổ Cựu học sinh">
+        <div className="segmented subtabs" role="group" aria-label="Sổ Cựu học sinh">
           <button type="button" aria-pressed={view === 'album'} onClick={() => setView('album')}>Album kỷ yếu</button>
           <button type="button" aria-pressed={view === 'ho_so'} onClick={() => setView('ho_so')}>Hồ sơ</button>
           <button type="button" aria-pressed={view === 'bang_vang'} onClick={() => setView('bang_vang')}>Bảng Vàng Đại học</button>
+          {school.level >= GAME_CONFIG.summit.abroad.level && <button type="button" aria-pressed={view === 'du_hoc'} onClick={() => setView('du_hoc')}>Bảng Vàng Du học</button>}
           <button type="button" aria-pressed={view === 'quy'} onClick={() => setView('quy')}>Quỹ học bổng</button>
         </div>
-        {view !== 'quy' && <YearPicker years={years} value={year} onChange={setChosen} />}
+        {view !== 'quy' && view !== 'du_hoc' && <YearPicker years={years} value={year} onChange={setChosen} />}
       </div>
-      {view === 'quy' ? <FundPage school={school} /> : view === 'album' ? <AlbumPage school={school} year={year} /> : view === 'ho_so' ? <Profiles school={school} year={year} people={people} /> : <GoldenBoard year={year} people={people} />}
+      {view === 'quy' ? <FundPage school={school} /> : view === 'du_hoc' ? <AbroadBoard school={school} /> : view === 'album' ? <AlbumPage school={school} year={year} /> : view === 'ho_so' ? <Profiles school={school} year={year} people={people} /> : <GoldenBoard year={year} people={people} />}
     </>
   );
 }

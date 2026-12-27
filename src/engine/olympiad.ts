@@ -22,6 +22,7 @@ import { placeInfo } from './place';
 import { Rng, newRng } from './rng';
 import { campers, gradeOf, olympicDay, prizesOf } from './teamCore';
 import { coachPower, coachesFor } from './teams';
+import { campLift } from './campLift';
 import { weekdayIndex } from './timetable';
 
 type Out = { state: SchoolState; feed: FeedItem[] };
@@ -43,8 +44,10 @@ function alumniExperts(state: SchoolState, subject: ScoredSubjectId, year: numbe
   const name = getSubject(subject).name;
   return state.alumni.flatMap((a): Omit<Expert, 'from' | 'until'>[] => {
     const world = worldOf(a), own = world?.includes(` môn ${name},`) ?? false, scholar = a.successful && year - a.graduationYear >= 4 && prizesOfAlumni(a).some((t) => t.includes(` môn ${name},`));
-    if (!own && !scholar) return [];
+    const home = state.summit.abroad.find((e) => e.id === a.studentId && e.back !== undefined && e.subject === subject);
+    if (!own && !scholar && !home) return [];
     const base = { id: `cg-${a.studentId}`, name: a.fullName, sex: a.gender, subject, alumniId: a.studentId };
+    if (home && !own) return [{ ...base, title: `Cựu học sinh khóa ${a.graduationYear}, du học ${home.country}`, skill: 90, fee: Math.round((O.expertFee[0] * GAME_CONFIG.summit.abroad.expert) / 1_000_000) * 1_000_000 }];
     return own ? [{ ...base, title: `Cựu học sinh khóa ${a.graduationYear}, ${(world ?? '').split(' môn ')[0]?.toLocaleLowerCase('vi') ?? ''} quốc tế`, skill: 93, fee: 0 }] : [{ ...base, title: `Giảng viên đại học, cựu học sinh khóa ${a.graduationYear}`, skill: 87, fee: Math.round((O.expertFee[0] * 0.4) / 1_000_000) * 1_000_000 }];
   }).slice(0, 2);
 }
@@ -86,7 +89,7 @@ const luckOf = (key: string, salt: number): number => (hashId(key, salt) + hashI
 /** Sức thi hiện có của em: chỉ đọc sức học, công ôn luyện và bản lĩnh phòng thi, không đọc tiềm năng ẩn. */
 function form(state: SchoolState, s: Student, subject: ScoredSubjectId): number {
   const prep = state.teams.squads.filter((q) => q.kind === 'quoc_gia' && q.subject === subject).flatMap((q) => q.entries).find((e) => e.id === s.id)?.prep ?? 0;
-  return (s.mastery[scoredIndex(subject)] ?? 0) + prep * O.prep + Math.min(0.2, sumEffect(s.traits, 'steady', (e) => e.value)) + Math.sign(driveDays(s, state.date)) * 0.1;
+  return (s.mastery[scoredIndex(subject)] ?? 0) + prep * O.prep + Math.min(0.2, sumEffect(s.traits, 'steady', (e) => e.value)) + Math.sign(driveDays(s, state.date)) * 0.1 + campLift(state, 'exam');
 }
 /** Thí sinh của các trường Chuyên đầu tàu cả nước. */
 export const nationField = (subject: ScoredSubjectId, year: number, seed: number): number[] =>

@@ -130,7 +130,7 @@ export interface Juniors {
 
 export interface Partner { id: string; since: ISODate }
 export interface Exchange { partnerId: string; from: ISODate; until: ISODate; ids: string[] }
-export interface AbroadEntry { id: string; name: string; year: number; country: string; school: string; share: number; reasons: string[]; back?: true }
+export interface AbroadEntry { id: string; name: string; year: number; country: string; school: string; share: number; reasons: string[]; /** Môn nổi trội nhất lúc ra trường. */ subject?: ScoredSubjectId; /** Năm trở về góp sức cho trường. */ back?: number }
 export type HostId = 'cum_chuyen' | 'hoi_thao' | 'thi_thu';
 export interface HostEvent { id: HostId; year: number; on: ISODate; done: boolean; score?: number }
 
@@ -156,6 +156,9 @@ export interface Summit {
   /** Năm gần nhất đã mở Trại hè Khoa học – Ngoại ngữ. */
   camp: number;
   abroad: AbroadEntry[];
+  /** Năm gần nhất mời chuyên viên tư vấn du học và năm học gần nhất mở Đêm nhạc Gây quỹ. */
+  counsel: number;
+  gala: number;
   hosts: HostEvent[];
   mentoring: Mentoring[];
   books: SchoolBook[];

@@ -7,7 +7,7 @@ export const freshOlympic = (): OlympicSeason => ({ year: 0, held: false, missed
 /** Mọi phần chỉ có từ Giai đoạn IV, lúc chưa làm gì. */
 export const freshSummit = (name: string, date: string): Summit => ({
   chuyen: { strain: {}, coached: {}, report: null, granted: { amount: 0, count: 0 } }, branch: null, olympic: freshOlympic(), experts: [], labFund: 0, names: [{ name, from: date }], identity: null,
-  juniors: freshJuniors(), partners: [], exchange: null, camp: 0, abroad: [], hosts: [], mentoring: [], books: [], honoured: {}, storms: [], jubilees: [], national: { status: 'chua', on: null },
+  juniors: freshJuniors(), partners: [], exchange: null, camp: 0, abroad: [], counsel: 0, gala: 0, hosts: [], mentoring: [], books: [], honoured: {}, storms: [], jubilees: [], national: { status: 'chua', on: null },
 });
 
 type Json = Record<string, unknown>;
@@ -65,6 +65,7 @@ export function upgradeSummit(school: Pick<SchoolState, 'name' | 'date' | 'campu
     names: names.length > 0 ? names : [{ name: school.name, from: '2026-09-01' }],
     identity: isText(identity.id) ? { id: oneOf(identity.id, ['han_lam', 'hoi_nhap', 'toan_dien'] as const, 'toan_dien'), year: num(identity.year) } : null,
     juniors: cleanJuniors(s.juniors), partners: whole<Summit['partners'][number]>(s.partners, ['id', 'since']), exchange: isText(exchange.partnerId) && isText(exchange.from) && isText(exchange.until) ? { partnerId: exchange.partnerId, from: exchange.from, until: exchange.until, ids: strings(exchange.ids) } : null, camp: num(s.camp),
+    counsel: num(s.counsel), gala: num(s.gala),
     abroad: whole<Summit['abroad'][number]>(s.abroad, ['id', 'name', 'country', 'school'], ['year', 'share']).map((a) => ({ ...a, reasons: strings(a.reasons) })),
     hosts: whole<Summit['hosts'][number]>(s.hosts, ['id', 'on'], ['year']), mentoring: whole<Summit['mentoring'][number]>(s.mentoring, ['mentorId', 'mentorName', 'heirId', 'heirName', 'group', 'since'], ['days']),
     books: whole<Summit['books'][number]>(s.books, ['subject', 'authorId', 'author', 'startedOn'], ['days', 'quality']).filter(subjectOk), honoured: values(s.honoured, isText),

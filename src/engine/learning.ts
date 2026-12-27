@@ -44,7 +44,10 @@ const roomEffect = (state: Pick<SchoolState, 'rooms'>, type: RoomTypeId, values:
 // ---------------------------------------------------------------------------
 
 /** Hôm nay em có nghỉ học không. Trời rét, mưa dễ ốm hơn; tủ thuốc trong lớp, Phòng Y tế và sân thể dục giúp đỡ ốm. */
+/** Em đang đi trao đổi ở Trường Kết nghĩa: vắng có phép, không tính vào số buổi nghỉ. */
+export const onExchange = (state: Pick<SchoolState, 'summit' | 'date'>, id: string): boolean => { const e = state.summit.exchange; return e !== null && e.from <= state.date && state.date < e.until && e.ids.includes(id); };
 export function isAbsent(state: SchoolState, student: Student): boolean {
+  if (onExchange(state, student.id)) return true;
   if ((student.suspendedUntil && student.suspendedUntil > state.date) || (student.restUntil && student.restUntil > state.date)) return true;
   const roll = hashId(student.id + state.date, 91);
   if (roll > 0.12) return false;
