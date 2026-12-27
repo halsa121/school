@@ -60,8 +60,8 @@ export function setActing(state: SchoolState, ownerId: string, role: ActingRole,
   if (!owner?.maternity || !next || !actingChoices(state, owner, role).some((t) => t.id === id)) return { state, ok: false, message: 'Thầy cô này không nhận được việc ấy.' };
   let out = edit(state, ownerId, (t) => plan(t, { acting: { ...t.maternity?.acting, [role]: id } }));
   if (role === 'gvcn' && onLeave(owner)) {
-    const old = find(state, owner.maternity.acting.gvcn), home = old?.homeroomClass ?? owner.suspended?.homeroom ?? null;
-    out = { ...out, teachers: out.teachers.map((t) => (t.id === id ? { ...t, homeroomClass: home, assignedClasses: home ? [...new Set([...t.assignedClasses, home])] : t.assignedClasses } : t.id === old?.id || (home && t.homeroomClass === home) ? { ...t, homeroomClass: null } : t)) };
+    const home = owner.suspended?.homeroom ?? null;
+    out = { ...out, teachers: out.teachers.map((t) => (t.id === id ? { ...t, homeroomClass: home, assignedClasses: home ? [...new Set([...t.assignedClasses, home])] : t.assignedClasses } : home && t.homeroomClass === home ? { ...t, homeroomClass: null } : t)) };
   }
   return { state: repairTimetables(out), ok: true, message: `${next.fullName} tạm quyền.` };
 }
@@ -90,7 +90,7 @@ const dropHelpers = (state: SchoolState, t: Teacher): SchoolState => {
   const extra = t.maternity?.helpers ?? {};
   return Object.keys(extra).length === 0 ? state : { ...edit(state, t.id, (x) => plan(x, { helpers: {} })), teachers: state.teachers.map((x) => (x.id === t.id ? plan(x, { helpers: {} }) : extra[x.id] ? { ...x, assignedClasses: x.assignedClasses.filter((c) => !extra[x.id]?.includes(c)) } : x)) };
 };
-const findCover = (state: SchoolState, t: Teacher): Teacher | undefined => generateTeacherCandidates(state.seed + Number((t.maternity?.from ?? state.date).replaceAll('-', '')), teacherTierBonus(state.level) * 0.6, state.place).find((c) => c.subjectGroup === t.subjectGroup);
+const findCover = (state: SchoolState, t: Teacher): Teacher | undefined => generateTeacherCandidates(state.seed + Number((t.maternity?.from ?? state.date).replaceAll('-', '')), teacherTierBonus(state.level) * 0.6, state.place).find((c) => c.subjectGroup === t.subjectGroup && !state.teachers.some((x) => x.id.startsWith(c.id)));
 /** Chọn cách lo tiết dạy trong sáu tháng: thuê người hợp đồng, hoặc nhờ người cùng tổ. */
 export function chooseCover(state: SchoolState, id: string, cover: 'thue' | 'to'): ActionResult {
   const t = find(state, id);
@@ -161,7 +161,7 @@ function comeBack(input: SchoolState, id: string): SchoolState {
   const t = find(input, id);
   if (!t?.maternity) return input;
   const cover = coverOf(input, id), now = activeClasses(input), acting = find(input, t.maternity.acting.gvcn), free = dropHelpers(input, t);
-  const kept = t.suspended?.homeroom ?? null, home = acting?.homeroomClass ?? (kept && now.includes(kept) && !input.teachers.some((x) => x.homeroomClass === kept) ? kept : null), back = (t.suspended?.classes ?? []).filter((c) => now.includes(c));
+  const kept = t.suspended?.homeroom ?? null, home = kept && now.includes(kept) && !input.teachers.some((x) => x.homeroomClass === kept && x.id !== acting?.id) ? kept : null, back = (t.suspended?.classes ?? []).filter((c) => now.includes(c));
   const classes = [...new Set([...(back.length > 0 ? back : now), ...(home ? [home] : [])])], met = new Set(back);
   let next: SchoolState = { ...free, happiness: clamp(free.happiness + M.back.joy, 0, 100), students: free.students.map((s) => (s.classId && met.has(s.classId) ? { ...s, fondness: clamp(s.fondness + M.back.fondness, 0, 100) } : s)),
     teachers: free.teachers.map((x) => (x.id === id ? noted({ ...plan(x, { stage: 'con_nho', from: input.date, until: addDays(input.date, M.nursing.days), acting: {}, helpers: {}, cover: null }), suspended: null, assignedClasses: classes, homeroomClass: home, stats: { ...x.stats, doBen: Math.min(staminaCap(x, input.date) * M.nursing.cap, 100) } }, input.date, 'Hết thời gian nghỉ thai sản, đi dạy lại.', 'tot') : home && x.homeroomClass === home ? { ...x, homeroomClass: null } : x)) };
@@ -205,7 +205,8 @@ function endCareer(state: SchoolState, id: string, keep: boolean): SchoolState {
   for (const p of POSTS) if (posts[p.id] === id) { const heir = actingFor(state, t, postRole(p.id)); if (heir) posts[p.id] = heir.id; else delete posts[p.id]; }
   for (const [club, s] of clubsOf(state)) if (s.advisorId === id) societies[club] = { ...s, advisorId: actingFor(state, t, clubRole(club))?.id ?? null };
   const kept = keep ? cover : undefined, teachers = state.teachers.filter((x) => x.id !== id && (x.id !== cover?.id || kept));
-  return repairTimetables({ ...state, posts, societies, counters: { ...state.counters, teacherQuitDates: [...state.counters.teacherQuitDates, state.date].slice(-30) }, teachers: teachers.map((x) => (x.id === kept?.id ? noted({ ...x, contract: { kind: 'co_huu', until: null } }, state.date, 'Vào biên chế sau thời gian dạy thay.', 'tot') : x)) });
+  const left: SchoolState = { ...state, posts, societies, counters: { ...state.counters, teacherQuitDates: [...state.counters.teacherQuitDates, state.date].slice(-30) }, teachers: teachers.map((x) => (x.id === kept?.id ? noted({ ...x, contract: { kind: 'co_huu', until: null } }, state.date, 'Vào biên chế sau thời gian dạy thay.', 'tot') : x)) };
+  return repairTimetables(cover && !kept ? replaceNight(left, cover.id) : left);
 }
 
 // ---------------------------------------------------------------------------
@@ -266,7 +267,7 @@ export function maternityAct(state: SchoolState, act: MaternityAct, active: Acti
     case 'ts_giu_han': return edit(state, id, (x) => plan(pleased(x, -M.end.noMore), { end: 'dung_han' }));
     case 'ts_giu_thay': return endCareer(state, id, true);
     case 'ts_tuyen_moi': return edit(state, id, (x) => plan(x, { end: 'thoi_viec' }));
-    case 'ts_ket_thuc': return repairTimetables({ ...state, teachers: state.teachers.filter((x) => x.id !== id) });
+    case 'ts_ket_thuc': return repairTimetables(replaceNight({ ...state, teachers: state.teachers.filter((x) => x.id !== id) }, id));
     case 'ts_day_them': return newContract(state, id, 'thinh_giang', []);
     case 'ts_hop_dong': return newContract(state, id, 'nam_hoc', activeClasses(state));
     case 'ts_co_huu': return newContract(state, id, 'co_huu', activeClasses(state));

@@ -8,3 +8,5 @@ export function enqueueEvent(state: SchoolState, active: ActiveEvent, cooldownDa
   const eventCooldowns: Record<string, ISODate> = cooldownDays > 0 ? { ...state.eventCooldowns, [active.eventId]: addDays(state.date, cooldownDays) } : state.eventCooldowns;
   return { ...state, eventQueue: [...state.eventQueue, active], eventCooldowns };
 }
+/** Người đã rời trường thì chuyện đang chờ có tên người ấy khép lại. */
+export const dropFromQueue = (queue: readonly ActiveEvent[], gone: ReadonlySet<string>): ActiveEvent[] => queue.filter((e) => ![...e.studentIds, ...e.teacherIds].some((id) => gone.has(id)));

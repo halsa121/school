@@ -316,7 +316,7 @@ export function resolveEvent(state: SchoolState, choice: EventChoice, rng: Rng):
   const note = { date: state.date, text: `${fillEventText(state, active, event.title)}: ${fillEventText(state, active, choice.label)}.`, tone: 'trung_tinh' as const };
   next = {
     ...next,
-    eventQueue: next.eventQueue.slice(1),
+    eventQueue: next.eventQueue.filter((e) => e !== active),
     eventLog: [{ date: state.date, eventId: event.id, title: fillEventText(state, active, event.title), choice: fillEventText(state, active, choice.label), outcome, kind: event.side ? 'ben_le' as const : MAIN_IDS.has(event.id) ? 'chinh' as const : 'hoi_sau' as const }, ...next.eventLog].slice(0, 140),
     counters: { ...next.counters, resolvedEvents: next.counters.resolvedEvents + 1 },
     ...(deed ? { deeds: didDeed(next, deed) } : {}),

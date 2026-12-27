@@ -1,3 +1,4 @@
+import { roomForStaff } from '../engine/maternity';
 import { anyStage } from '../engine/juniors';
 import { LeadDesk } from './summit/JuniorTab';
 import { ExpertDesk } from './summit/OlympicPanel';
@@ -95,13 +96,13 @@ function HireButton({ teacher, full }: { teacher: Teacher; full: boolean }) {
 }
 
 function Teachers({ school, view }: { school: SchoolState; view: StaffTab }) {
-  const load = weeklyPeriods(school), { maxTeachers } = getSchoolLevel(school.level).caps, full = school.teachers.length >= maxTeachers;
+  const load = weeklyPeriods(school), { maxTeachers } = getSchoolLevel(school.level).caps, temps = school.teachers.filter((t) => t.contract.coverFor).length, full = !roomForStaff(school);
   const contracts = school.teachers.filter((t) => t.contract.kind !== 'co_huu').length;
   return (
     <>
       {view === 'gv' && <MaternityDesk school={school} />}
       {view === 'gv' && <section>
-        <h2>Giáo viên: {school.teachers.length}/{maxTeachers}{contracts > 0 && <span className="muted"> gồm {contracts} người hợp đồng</span>}</h2>
+        <h2>Giáo viên: {school.teachers.length - temps}/{maxTeachers}{(contracts > temps || temps > 0) && <span className="muted"> {[contracts > temps && `gồm ${contracts - temps} người hợp đồng`, temps > 0 && `thêm ${temps} người dạy thay`].filter(Boolean).join(', ')}</span>}</h2>
         <div className="table-scroll">
           <table>
             <thead><tr><th>Giáo viên</th><th>Tổ chuyên môn</th><th>Hợp đồng</th><th>Tuổi</th><th>Chuyên môn</th><th>Độ bền</th><th>Hài lòng</th><th>Tiết/tuần</th><th>Lương/tháng</th></tr></thead>

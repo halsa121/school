@@ -6,6 +6,7 @@ import { diffDays } from '../utils/date';
 import { clamp } from '../utils/format';
 import { activeClassIds } from './scheduler';
 import { branchHalls } from './branchCore';
+import { withdraw } from './leaving';
 import { heldTens } from './verdict';
 
 const S = GAME_CONFIG.summer;
@@ -51,18 +52,18 @@ export function enforceDeadline(state: SchoolState): { state: SchoolState; feed:
   const gone = new Set(state.students.filter((s) => s.classId && leaving.includes(s.classId)).map((s) => s.id));
   const year = Number(state.date.slice(0, 4));
   const drop = <T>(record: Partial<Record<ClassId, T>>): Partial<Record<ClassId, T>> => Object.fromEntries(Object.entries(record).filter(([c]) => !leaving.includes(c as ClassId)));
+  const left = withdraw(state, [...gone]);
   return {
     state: {
-      ...state,
-      students: state.students.filter((s) => !gone.has(s.id)).map((s) => (s.friends.some((f) => gone.has(f.studentId)) ? { ...s, friends: s.friends.filter((f) => !gone.has(f.studentId)) } : s)),
-      teachers: state.teachers.map((t) => ({ ...t, homeroomClass: t.homeroomClass && leaving.includes(t.homeroomClass) ? null : t.homeroomClass, assignedClasses: t.assignedClasses.filter((c) => !leaving.includes(c)) })),
+      ...left,
+      teachers: state.teachers.map((t) => ({ ...t, homeroomClass: t.homeroomClass && leaving.includes(t.homeroomClass) ? null : t.homeroomClass, assignedClasses: t.assignedClasses.filter((c) => !leaving.includes(c)), suspended: t.suspended && { ...t.suspended, homeroom: t.suspended.homeroom && leaving.includes(t.suspended.homeroom) ? null : t.suspended.homeroom, classes: t.suspended.classes.filter((c) => !leaving.includes(c)) } })),
       rooms: state.rooms.map((r) => (r.classId && leaving.includes(r.classId) ? { ...r, classId: null } : r)),
-      timetables: drop(state.timetables), seating: drop(state.seating), officers: drop(state.officers), combos: drop(state.combos), streams: drop(state.streams), romances: state.romances.filter((r) => !gone.has(r.a) && !gone.has(r.b)),
+      timetables: drop(left.timetables), seating: drop(left.seating), officers: drop(left.officers), combos: drop(left.combos), streams: drop(left.streams),
       emulation: { ...state.emulation, points: drop(state.emulation.points), flagClass: state.emulation.flagClass && leaving.includes(state.emulation.flagClass) ? null : state.emulation.flagClass },
       reputation: clamp(state.reputation - S.lostReputation, 0, 100),
       wordOfMouth: clamp(state.wordOfMouth - S.lostWordOfMouth, 0, 100),
       admission: { year, seed: 0, status: 'closed', cutoff: null, accepted: [] },
-      eventQueue: [...state.eventQueue.filter((e) => e.eventId !== 'sap_het_han_xay_phong'), { eventId: 'lo_han_xay_phong', studentIds: [], teacherIds: [], vars: { so: String(gone.size), lop: leaving.map((c) => `${c} lên ${Number(c.slice(0, 2)) + 1}${c.slice(2)}`).join(', ') || 'khối mới' } }],
+      eventQueue: [...left.eventQueue.filter((e) => e.eventId !== 'sap_het_han_xay_phong'), { eventId: 'lo_han_xay_phong', studentIds: [], teacherIds: [], vars: { so: String(gone.size), lop: leaving.map((c) => `${c} lên ${Number(c.slice(0, 2)) + 1}${c.slice(2)}`).join(', ') || 'khối mới' } }],
     },
     feed: [{ icon: 'nguoi', text: gone.size > 0 ? `Quá hạn 05/08: ${gone.size} học sinh phải chuyển trường vì không có phòng.` : 'Quá hạn 05/08: không kịp tuyển khối 10 năm nay.', tone: 'xau' }],
   };

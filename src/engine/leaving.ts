@@ -1,6 +1,13 @@
 import type { SchoolState } from '../types';
 import { ensureSeating } from './classLife';
+import { dropFromQueue } from './eventQueue';
 
+/** Em đã rời trường thì không còn tên trong câu lạc bộ, đề tài đang làm và chuyện đang chờ. Đề tài đã xong giữ nguyên người làm. */
+export function strikeOff(state: SchoolState, gone: ReadonlySet<string>): SchoolState {
+  const societies = Object.fromEntries(Object.entries(state.societies).map(([id, s]) => [id, s.members.some((m) => gone.has(m)) || (s.leaderId && gone.has(s.leaderId)) ? { ...s, members: s.members.filter((m) => !gone.has(m)), leaderId: s.leaderId && gone.has(s.leaderId) ? null : s.leaderId } : s])) as SchoolState['societies'];
+  const projects = state.research.projects.flatMap((p) => { if (p.stage === 'xong' || !p.members.some((id) => gone.has(id))) return [p]; const members = p.members.filter((id) => !gone.has(id)); return members.length > 0 ? [{ ...p, members }] : []; });
+  return { ...state, societies, research: { ...state.research, projects }, eventQueue: dropFromQueue(state.eventQueue, gone) };
+}
 /** Học sinh rời trường giữa chừng: gỡ tên khỏi mọi danh sách đang có em. */
 export function withdraw(state: SchoolState, ids: readonly string[]): SchoolState {
   const gone = new Set(ids);
@@ -16,5 +23,5 @@ export function withdraw(state: SchoolState, ids: readonly string[]): SchoolStat
     scheduledEvents: state.scheduledEvents.filter((e) => !e.studentIds.some((id) => gone.has(id))),
     life: { ...state.life, staying: state.life.staying.filter((e) => !gone.has(e.id)), retake: state.life.retake && { ...state.life.retake, entries: state.life.retake.entries.filter((e) => !gone.has(e.id)) }, ripples: state.life.ripples.filter((r) => !r.studentId || !gone.has(r.studentId)) },
   };
-  return ensureSeating(next);
+  return ensureSeating(strikeOff(next, gone));
 }

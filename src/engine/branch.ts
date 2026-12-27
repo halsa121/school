@@ -1,6 +1,6 @@
 import { landDef } from '../data/campus';
 import { BRANCH_AIMS, BRANCH_WINGS } from '../data/branch';
-import type { Branch, BranchAim, BranchWing, ClassId, FeedItem, RoomLevel, SchoolState } from '../types';
+import type { Branch, BranchAim, BranchWing, ClassId, FeedItem, RoomLevel, SchoolState, Teacher } from '../types';
 import { diffDays } from '../utils/date';
 import { clamp, formatVND } from '../utils/format';
 import { spend, type ActionResult } from './actions';
@@ -97,11 +97,13 @@ function settleStaff(state: SchoolState): SchoolState {
   const b = branchOf(state);
   if (!b) return state;
   const there = branchClasses(state), all = [...groupByClass(state.students).keys()].sort(), own = new Set(b.teachers), groups = new Set(state.teachers.filter((t) => own.has(t.id)).map((t) => t.subjectGroup));
-  const teachers = state.teachers.map((t) => {
-    if (own.has(t.id)) return { ...t, assignedClasses: there.length > 0 ? there : all };
+  const classesOf = (t: Teacher): ClassId[] => {
+    if (own.has(t.id)) return there.length > 0 ? there : all;
     // Tổ nào đã có người ở Phân hiệu thì người còn lại dạy trường chính.
-    return groups.has(t.subjectGroup) && t.contract.kind === 'co_huu' ? { ...t, assignedClasses: all.filter((c) => !there.includes(c) || c === t.homeroomClass) } : { ...t, assignedClasses: [...new Set([...t.assignedClasses, ...all])] };
-  });
+    return groups.has(t.subjectGroup) && t.contract.kind === 'co_huu' ? all.filter((c) => !there.includes(c) || c === t.homeroomClass) : [...new Set([...t.assignedClasses, ...all])];
+  };
+  // Người đang nghỉ không đứng lớp nào, chỉ ghi lại các lớp sẽ dạy khi trở lại.
+  const teachers = state.teachers.map((t) => (t.suspended ? { ...t, suspended: { ...t.suspended, classes: classesOf(t) } } : { ...t, assignedClasses: classesOf(t) }));
   return repairTimetables({ ...state, teachers });
 }
 export function moveClassProblem(state: SchoolState, classId: ClassId): string | null {

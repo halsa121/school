@@ -268,6 +268,7 @@ export function setCell(state: SchoolState, classId: ClassId, slot: number, cell
   if (slot === FLAG_SLOT) return { state, ok: false, message: 'Tiết 1 Thứ 2 dành cho chào cờ, không xếp môn khác được.' };
   if (slot === classHourSlot(state)) return { state, ok: false, message: 'Tiết cuối tuần dành cho Sinh hoạt lớp với chủ nhiệm.' };
   if (cell.teacherId) {
+    if (state.teachers.find((t) => t.id === cell.teacherId)?.suspended) return { state, ok: false, message: `${teacherName(state, cell.teacherId)} đang nghỉ, chưa đứng lớp được.` };
     const clash = clashAt(inWeek(state, monday), cell.teacherId, slot, classId);
     if (clash) return { state, ok: false, message: `${teacherName(state, cell.teacherId)} đang dạy lớp ${clash} vào ${slotLabel(slot)}.` };
     if (coachSlots(state).has(`${cell.teacherId}|${slot}`)) return { state, ok: false, message: `${teacherName(state, cell.teacherId)} đang ôn đội tuyển vào ${slotLabel(slot)}.` };

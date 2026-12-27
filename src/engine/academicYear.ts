@@ -31,6 +31,7 @@ import type { Rng } from './rng';
 import { appealOf, magnetsOf, pullOf, rivalsOf, type Rival } from './region';
 import { scaleOf } from '../data/provinceScale';
 import { defaultCombos, freshTimetables } from './scheduler';
+import { strikeOff } from './leaving';
 import { ensureHomerooms } from './staff';
 import { admissionCapacity, classrooms, continuingClasses, roomNeed } from './summer';
 import { branchNewYear } from './branch';
@@ -133,6 +134,7 @@ export function graduateSeniors(input: SchoolState, rng: Rng): { state: SchoolSt
       life: { ...state.life, staying },
       students: state.students.filter((s) => !gone.has(s.id)).map((s) => ({ ...s, ...(waiting.has(s.id) ? { classId: null } : {}), ...(s.friends.some((f) => gone.has(f.studentId)) ? { friends: s.friends.filter((f) => !gone.has(f.studentId)) } : {}) })),
       teachers: state.teachers.map((t) => ({ ...t, homeroomClass: goneClasses.has(t.homeroomClass) ? null : t.homeroomClass, assignedClasses: t.assignedClasses.filter((c) => !goneClasses.has(c)), suspended: t.suspended && { ...t.suspended, homeroom: goneClasses.has(t.suspended.homeroom) ? null : t.suspended.homeroom, classes: t.suspended.classes.filter((c) => !goneClasses.has(c)) } })),
+      nightClasses: state.nightClasses.map((n) => (n.students.some((id) => gone.has(id)) ? { ...n, students: n.students.filter((id) => !gone.has(id)) } : n)),
       rooms: state.rooms.map((r) => (goneClasses.has(r.classId) ? { ...r, classId: null } : r)),
       timetables: keep(state.timetables), seating: keep(state.seating), officers: keep(state.officers), combos: keep(state.combos), streams: keep(state.streams), romances: state.romances.filter((r) => !gone.has(r.a) && !gone.has(r.b)),
       emulation: { ...state.emulation, points: keep(state.emulation.points), flagClass: goneClasses.has(state.emulation.flagClass) ? null : state.emulation.flagClass },
@@ -140,7 +142,7 @@ export function graduateSeniors(input: SchoolState, rng: Rng): { state: SchoolSt
   };
   const barred = sat.filter((e) => e.barred).length, missed = sat.length - barred - sat.filter((e) => e.passed).length;
   return {
-    state: askSeniors(next),
+    state: askSeniors(strikeOff(next, gone)),
     feed: [{ icon: 'thi', text: `Khối 12 tốt nghiệp: ${Math.round(passRate)}% đỗ${missed > 0 ? `, ${missed} em trượt` : ''}${barred > 0 ? `, ${barred} em không đủ điều kiện dự thi` : ''}. Ngày 20/07 có kết quả đại học.`, tone: passRate >= 85 ? 'tot' : 'xau' }],
   };
 }
@@ -356,9 +358,16 @@ function streamClasses(state: SchoolState, accepted: readonly Student[], rooms: 
 
 /** 01/09: 10 → 11 → 12, mở sổ điểm mới, rồi đón khóa mới vào phòng trống. */
 const tutored = (s: Student): boolean => { const last = s.records.at(-1); return last !== undefined && (last.verdict === undefined ? last.rank === 'yeu' : last.summer?.passed === true && last.summer.help !== 'tu_on'); };
+/** Lớp không còn em nào thì thầy cô thôi chủ nhiệm và thôi phụ trách. */
+const releaseEmpty = (state: SchoolState): SchoolState => {
+  const used = new Set(state.students.map((s) => s.classId)), there = (c: ClassId | null): ClassId | null => (c && used.has(c) ? c : null);
+  return { ...state, teachers: state.teachers.map((t) => ({ ...t, homeroomClass: there(t.homeroomClass), assignedClasses: t.assignedClasses.filter((c) => used.has(c)), suspended: t.suspended && { ...t.suspended, homeroom: there(t.suspended.homeroom), classes: t.suspended.classes.filter((c) => used.has(c)) } })) };
+};
 /** Lớp không còn em nào thì trả phòng. */
 const emptyRooms = (state: SchoolState): SchoolState => { const used = new Set(state.students.map((s) => s.classId)); return state.rooms.some((r) => r.classId && !used.has(r.classId)) ? { ...state, rooms: state.rooms.map((r) => (r.classId && !used.has(r.classId) ? { ...r, classId: null } : r)), teachers: state.teachers.map((t) => (t.homeroomClass && !used.has(t.homeroomClass) ? { ...t, homeroomClass: null } : t)) } : state; };
-export function startNewYear(state: SchoolState, rng: Rng): { state: SchoolState; feed: FeedItem[] } {
+export function startNewYear(before: SchoolState, rng: Rng): { state: SchoolState; feed: FeedItem[] } {
+  // Dọn lớp đã trống trước khi lên khối, kẻo lớp 12 cũ trùng tên với lớp 11 vừa lên.
+  const state = releaseEmpty(emptyRooms(before));
   const up = (classId: ClassId): ClassId => (gradeOf(classId) >= 12 ? classId : (`${gradeOf(classId) + 1}${classId.slice(2)}` as ClassId));
   const splitBest = state.classSplit === 'lop_chon' && state.level >= GAME_CONFIG.combos.minLevel;
   const rename = <T>(record: Partial<Record<ClassId, T>>): Partial<Record<ClassId, T>> => Object.fromEntries(Object.entries(record).map(([c, v]) => [up(c as ClassId), v]));
@@ -411,7 +420,7 @@ export function startNewYear(state: SchoolState, rng: Rng): { state: SchoolState
     feed.push({ icon: 'nguoi', text: count === 1 ? `Chào đón ${accepted.length} học sinh lớp 10A1!` : `Chào đón ${accepted.length} học sinh vào ${count} lớp 10!`, tone: 'tot' });
   } else feed.push({ icon: 'nguoi', text: admissionReminder(state), tone: 'xau' });
   const back = placeRepeaters(next, held);
-  next = emptyRooms(back.state);
+  next = releaseEmpty(emptyRooms(back.state));
   feed.push(...back.feed);
   next = defaultCombos(ensureSeating(ensureHomerooms({ ...next, admission: null })));
   next = { ...next, timetables: freshTimetables(next, state.seed ^ (Number(state.date.slice(0, 4)) * 7919)), weekCells: {} };
