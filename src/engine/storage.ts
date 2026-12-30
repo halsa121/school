@@ -20,6 +20,7 @@ import { clamp } from '../utils/format';
 import { modernize } from './appearance';
 import { ensureSeating } from './classLife';
 import { snapshot } from './dayEngine';
+import { strikeStrangers } from './leaving';
 import { freshV3 } from './v3State';
 import { upgradeLife } from './lifeState';
 import { upgradeSummit } from './summitState';
@@ -313,7 +314,7 @@ function upgrade(data: SaveData): SaveData {
     emulation: record(school.emulation, { points: {}, flagClass: null, lastSummary: null }), speech: school.speech ?? null, treats: record(school.treats, {}), festivity: isObject(school.festivity) && isText(school.festivity.key) && [0, 1, 2].includes(school.festivity.tier) ? school.festivity : null,
     lastReport: school.lastReport && 'happinessDelta' in school.lastReport ? school.lastReport : null,
   };
-  const staffed = modern ? next : refreshWorkerMarket({ ...next, workers: staffOldSchool(next) });
+  const known = strikeStrangers(next), staffed = modern ? known : refreshWorkerMarket({ ...known, workers: staffOldSchool(known) });
   const seated = ensureSeating(modern ? staffed : defaultCombos(staffed)), ready = ensureWishes(school.schedule === 2 ? repairTimetables(seated) : resettle(seated));
   return { ...data, school: 'happiness' in school.dayStart && school.termAverage !== undefined ? ready : { ...ready, dayStart: snapshot(ready) } };
 }

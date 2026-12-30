@@ -57,4 +57,11 @@ describe('Cô Thư dẫn đi một vòng', () => {
       }
     }
   });
+  it('trường chưa có lớp, không còn ai: lời mời vẫn đủ chữ và không có đoạn nào bấm vào mà đứng yên', () => {
+    const school = getStore().school!, empty = { ...school, students: [], teachers: [], rooms: school.rooms.map((r) => ({ ...r, classId: null })) }, context = tourContext(empty, null);
+    expect(tourStep('phong')!.say(context)).toContain('ghé thử phòng này nhé'); expect(tourRoom(empty)).not.toBeNull();
+    for (const step of TOUR) expect(step.say(context)).not.toMatch(/ {2}|undefined|null/);
+    game.run(() => ({ state: empty, ok: true, message: '' })); game.tourOpen('room'); game.tourOpen('person');
+    expect(getStore().openPersonId).toBeNull(); expect(getStore().openRoomId).toBeNull(); expect(tourMovesOn(tourStep('trong_phong')!, EMPTY)).toBe(true);
+  });
 });

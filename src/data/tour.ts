@@ -18,7 +18,7 @@ export type TourAbout = 'person' | 'room' | 'school';
 export interface TourContext {
   /** Hiệu trưởng là thầy hay cô, viết thường. */
   you: 'thầy' | 'cô';
-  /** Lớp của phòng học được chỉ tới. */
+  /** Lớp của phòng học được chỉ tới; rỗng khi trường đang chưa có lớp nào. */
   classId: string;
   /** Phòng đang mở có phải phòng học của một lớp không. */
   inClass: boolean;
@@ -43,7 +43,7 @@ export const TOUR: readonly TourStep[] = [
   { id: 'dong_ho', next: 'Đi tiếp', spot: 'clock', say: () => 'Góc này cho biết hôm nay thứ mấy, mấy giờ, trường đang vào tiết hay ra chơi. Bên cạnh là trời nắng hay mưa.' },
   { id: 'chi_so', next: 'Mở giúp tôi', spot: 'stats', deed: 'stats', say: (c) => `Bốn số này là ngân quỹ, uy tín, hạnh phúc và sĩ số. ${cap(c.you)} bấm vào xem còn gì nữa ạ.` },
   { id: 'chi_so_mo', next: 'Tôi nhớ rồi', spot: 'stats', say: (c) => `Có thêm số giáo viên, thành tích thi cử và tiếng lành truyền miệng. Riêng ngân quỹ ${c.you} để mắt giúp em, âm ${GAME_CONFIG.bankruptcyDays} ngày liền là trường phải đóng cửa.` },
-  { id: 'phong', next: 'Mở giúp tôi', spot: 'room', deed: 'room', say: (c) => `Phòng nào trong trường cũng bấm vào xem được. ${cap(c.you)} ghé thử lớp ${c.classId} nhé.` },
+  { id: 'phong', next: 'Mở giúp tôi', spot: 'room', deed: 'room', say: (c) => `Phòng nào trong trường cũng bấm vào xem được. ${cap(c.you)} ghé thử ${c.classId ? `lớp ${c.classId}` : 'phòng này'} nhé.` },
   { id: 'trong_phong', next: 'Mở giúp tôi', about: 'room', deed: 'person', say: (c) => (c.inClass
     ? `Trong này có sĩ số, chủ nhiệm, em nào đang dẫn đầu; mấy thẻ phía trên là chỗ ngồi, cán sự, quan hệ. ${cap(c.you)} bấm vào mặt một em xem sao.`
     : `Trong này ghi phòng đang được dùng ra sao, có tác dụng gì, mỗi tháng tốn bao nhiêu tiền bảo trì. Giờ mời ${c.you} xem thử hồ sơ một em.`) },

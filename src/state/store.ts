@@ -370,7 +370,9 @@ export const game = {
   tourOpen(what: 'person' | 'room' | 'school'): void {
     const school = store.school;
     if (!school) return;
-    if (what === 'person') game.openPerson(school.students[0]?.id ?? school.teachers[0]?.id ?? null);
+    const anyone = school.students[0]?.id ?? school.teachers[0]?.id;
+    // Trường không còn ai thì đóng phòng lại, đi tiếp đoạn sau.
+    if (what === 'person') { if (anyone) game.openPerson(anyone); else game.openRoom(null); }
     else if (what === 'room') game.openRoom(tourRoom(school)?.id ?? null);
     else game.openPanel('quan_ly');
   },
