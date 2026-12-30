@@ -16,12 +16,12 @@ export const doanHoi: Interior = (px, w, lv, art) => {
   if (lv < 3) { banner(px, 60, 38, 24, 42, UNION); emblem(px, 72, 54, 8); } else if (lv < 10) K.honour(px, 66, 40, true, 1); else { px.ellipse(66, 52, 21, 21, 0xffe9ae); px.ellipse(66, 52, 18, 18, 0xffdf92); emblem(px, 66, 52, 14); px.slab(38, 34, 56, 40, 4, null, BRASS, 1); }
   if (lv >= 3 && lv < 8) { K.frame(px, 110, 42, 34, 34, 'chu', R.wood, 1); K.sign(px, art, 127, 32, 40, 9, 'ĐỘI XUNG KÍCH', 0xd43b34, 0xfff6d8, 0x8a2b26); }
   if (lv >= 5 && lv < 8) { K.cork(px, 152, 36, 58, 42, 4); } else if (lv >= 8) { K.board(px, 109, 36, 87, 44, 'trang'); K.notes(px, 114, 43, 50, 5, 0x2e6da8, 4, 7); for (let i = 0; i < 4; i++) px.slab(168 + (i % 2) * 11, 43 + Math.floor(i / 2) * 11, 9, 9, 1, [0xfbe08a, 0xf6b3bd, 0xbfe3f0, 0xcfe8a8][i] as Hex); }
-  if (lv === 1) { px.part(INK_SOFT, (p) => p.poly([[150, 44], [204, 42], [206, 78], [152, 80]], 0xfffdf6)); px.curve([[158, 70], [172, 52], [184, 66], [198, 50]], 0xf08a64, 1.2); px.ellipse(166, 53, 4, 4, 0xfbcf5f); K.pile(px, 160, FOOT + 5, 3, [0xfffdf6, 0xf6b3bd, 0xbfe3f0], 22); }
+  if (lv === 1) { px.part(INK_SOFT, (p) => p.poly([[150, 44], [204, 42], [206, 78], [152, 80]], 0xfffdf6)); px.curve([[158, 70], [172, 52], [184, 66], [198, 50]], 0xf08a64, 1.2); px.ellipse(166, 53, 4, 4, 0xfbcf5f); F.table(px, 156, FOOT + 6, 30, 17, 6, R.wood); K.pile(px, 160, FOOT - 14, 3, [0xfffdf6, 0xf6b3bd, 0xbfe3f0], 22); }
   if (lv === 7) slideScreen(px, 214, 36, 56, 42); else if (lv >= 9) K.tv(px, 204, 36, 62, 40, 'anh');
   // Gương lớn và dàn loa tập nhảy từ cấp 6.
   if (lv >= 6) {
-    F.mirror(px, 232, lv >= 7 ? 82 : 48, 78, lv >= 7 ? 40 : 74, lv >= 8 ? BRASS : (R.metal[1] as Hex)); for (const x of [222, 312]) F.speaker(px, x, FOOT + 3, 30);
-    if (lv === 10) { px.slab(226, 78, 92, 2, 1, BRASS); F.hangCloth(px, 228, 79, 13, 42, UNION, 3); }
+    F.mirror(px, 232, lv >= 7 ? 82 : 48, 78, lv >= 7 ? 40 : 74, lv >= 8 ? BRASS : (R.metal[1] as Hex)); for (const x of lv === 10 ? [206, 318] : [222, 312]) F.speaker(px, x, FOOT + 3, 30);
+    if (lv === 10) { for (const x of [227, 304]) F.hangCloth(px, x, 79, 11, 43, UNION, 2); px.part(INK_SOFT, (p) => { p.slab(225, 77.5, 92, 2.4, 1.2, BRASS); for (const x of [224, 316]) p.ellipse(x + 1, 78.7, 2, 2, BRASS); }); }
   }
   // Tủ băng đỏ, trống nhỏ, cờ thi đua; tủ đồng phục; kệ giải thưởng.
   if (lv >= 2 && lv < 4) K.rack(px, 32, FOOT, 40, 34, timber(lv), 2, (p, X, B, _w, H, r) => { for (let i = 0; i < 3; i++) p.part(INK_SOFT, (q) => q.slab(X + 1 + i * 11, B - H + 3, 9, H - 4, 0.8, ([0xf6b3bd, 0xfbe08a, 0xbfe3f0] as Hex[])[(i + r) % 3] as Hex)); });
@@ -58,7 +58,7 @@ export const phatThanh: Interior = (px, w, lv, art) => {
   if (lv >= 5) { px.part(INK, (p) => { p.slab(32, 86, 22, 20, 2, R.wood[1]); p.poly([[30, 86], [56, 86], [52, 80], [34, 80]], R.wood[0]); }); px.slab(36, 90, 14, 2, 1, 0x3d2830); px.slab(37, 96, 12, 6, 1, 0xfff6e0); F.heart(px, 43, 98.4, 2, 0xd43b34); }
   if (lv < 7) K.rack(px, 200, FOOT, 26, lv >= 4 ? 50 : 38, timber(lv), lv >= 4 ? 4 : 3, K.binders()); else { K.rack(px, 204, FOOT, 24, 56, timber(lv), 4, K.binders([0x4a78b4, 0xf2c152, 0xd96b6b])); }
   if (lv >= 8) K.serverRack(px, art, 176, FOOT, 58, 26); if (lv >= 5) { // Vách kính góc kỹ thuật.
-    const x = 146; prop(art, x - 2, 58, 10, 86, 143, (p) => p.part(INK, (q) => q.poly([[x, 62], [x + 5, 70], [x + 5, 142], [x, 130]], (i, j) => ((i * 3 + j) % 34 < 5 ? 0xffffff : 0xcfe6ee)))); if (lv >= 9) px.part(INK, (p) => p.slab(x - 34, 84, 34, 34, 1.6, (i, j) => (Math.min(i - x + 34, x - i, j - 84, 118 - j) < 2 ? OAK[1] : (i + j) % 30 < 6 ? 0xffffff : 0xcfe6ee)));
+    const x = 146; prop(art, x - 5, 56, 22, 92, 145, (p) => { const rim = lv >= 8 ? OAK : R.metal; p.part(INK, (q) => { q.poly([[x, 60], [x + 11, 68], [x + 11, 145], [x, 130]], rim[1] as Hex); }); for (const [a, b] of [[0, 0.47], [0.53, 1]] as const) { const at = (u: number, v: number): readonly [number, number] => [x + 2 + u * 7, 60 + 2.6 + u * 7 + (v * (66 + u * 6))]; p.poly([at(0, a), at(1, a), at(1, b), at(0, b)], (i, j) => ((i * 3 + j) % 34 < 6 ? 0xffffff : 0xcfe6ee)); } }); if (lv >= 9) px.part(INK, (p) => p.slab(x - 34, 84, 34, 34, 1.6, (i, j) => (Math.min(i - x + 34, x - i, j - 84, 118 - j) < 2 ? OAK[1] : (i + j) % 30 < 6 ? 0xffffff : 0xcfe6ee)));
   }
   if (lv === 1) { px.ring(210, FOOT + 14, 10, 6, 2.4, 0x3a4550); px.ring(210, FOOT + 11, 10, 6, 1.4, 0x5c6b78); px.curve([[200, FOOT + 15], [170, FOOT + 20], [150, FOOT + 10]], 0x3a4550, 1); }
   if (lv >= 6) rug(px, 128, FL + 26, 193, 82, 0x5c6b88, 0x7f8fae);

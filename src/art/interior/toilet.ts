@@ -78,9 +78,9 @@ export const toilet: Interior = (px, w, lv, art, look) => {
     else { F.mirror(px, wash + (long ? off : (W - mw) / 2), my, mw, mh, rim); if (lv === 9) px.slab(wash + off + 2, my + 2, mw - 4, mh - 4, 2, null, 0xfff6d0, 0.8); }
     if (kind === 'nu' && lv >= 3) { K.chip(px, wash + off, my + mh + 1, mw, 2.6, lv === 10 ? BRASS : lv >= 7 ? 0xe6edf0 : R.woodPale[1], 1); K.jars(px, wash + off + 6, my + mh + 1, [0xf2a3bd, 0xf6cf6b], 6, 5); }
   }
-  K.sign(px, art, 58, 28, staff ? 46 : 44, 13, `${staff ? 'GV' : 'HS'} ${kind === 'nam' ? 'NAM' : kind === 'nu' ? 'NỮ' : 'CHUNG'}`, tone, 0xffffff, staff ? (lv >= 7 ? BRASS : R.wood[1]) : mixHex(tone, INK, 0.3));
+  K.sign(px, art, 58, lv >= 8 ? 33.5 : 36, staff ? 46 : 44, 13, `${staff ? 'GV' : 'HS'} ${kind === 'nam' ? 'NAM' : kind === 'nu' ? 'NỮ' : 'CHUNG'}`, tone, 0xffffff, staff ? (lv >= 7 ? BRASS : R.wood[1]) : mixHex(tone, INK, 0.3));
   // Quạt hút mùi.
-  if (lv >= 4) { px.part(INK_SOFT, (p) => p.slab(172, 30, 15, 15, 2, 0xf0f3f5)); px.ellipse(179.5, 37.5, 5.4, 5.4, 0x5c6b78); for (let k = 0; k < 4; k++) { const a = k * 1.57 + 0.4; px.line(179.5, 37.5, 179.5 + Math.cos(a) * 4.4, 37.5 + Math.sin(a) * 4.4, 0xc9d6df, 1.4); } }
+  if (lv >= 4) { px.part(INK_SOFT, (p) => p.slab(173, 33, 13, 12, 2, 0xf0f3f5)); px.ellipse(179.5, 39, 4.6, 4.6, 0x5c6b78); for (let k = 0; k < 4; k++) { const a = k * 1.57 + 0.4; px.line(179.5, 39, 179.5 + Math.cos(a) * 3.8, 39 + Math.sin(a) * 3.8, 0xc9d6df, 1.4); } }
   cool(px, w, lv);
   if (lv >= 2) K.bin(px, w - 32, FL + 24, 0x5f9a6a, 12);
   if (lv >= 5) for (let i = 0; i < taps; i++) K.chip(px, wash + ((i + 0.5) * W) / taps + 7, FL - 30, 4, 6, pick(i, [[0, 0x9cc9e4], [1, 0xf2a3bd], [2, 0x9fd3ae]] as const), 1.4);

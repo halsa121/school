@@ -54,7 +54,7 @@ export function paintGate(s: Site): Px {
   // Hoa giấy bắt đầu trổ từ Cấp 6; trường làng thì cỏ dại ôm chân rào.
   if (n === 1 || n === 2) for (let i = 0; i < 40; i++) { const x = hash2(i, 5) * FENCE_END; if (x > 114 && x < 380) continue; for (let k = -1; k <= 1; k++) px.curve([[x, base], [x + k * 2.4, base - 4 - hash2(i, 6) * (n === 1 ? 7 : 3)]], at(PAL.la, k === 0 ? 0 : 2), 1); }
   if (n >= 6) {
-    const rich = n >= 13 ? [446, 636, 822] : [446, 514, 574, 636, 696, 757, 822];
+    const rich = n >= 13 ? [514, 636, 822] : [446, 514, 574, 636, 696, 757, 822];
     bougainvillea(px, [[20, 101, 22, 10], [90, 100, 20, 9], [8, 114, 12, 8], [100, 112, 9, 7]], 13);
     for (const [i, x] of rich.entries()) if (n < 8 || n >= 13 || x > 500) bougainvillea(px, [[x, 101, 20 - (i % 3) * 2, 9], [x + (i % 2 ? 10 : -8), 112, 10, 7]], 29 + i * 7);
     bougainvillea(px, [[FENCE_END - 4, 104, 9, 8], [FENCE_END + 2, 116, 7, 6]], 83);
@@ -96,7 +96,7 @@ function gateBeam(px: Px, s: Site, mid: number): void {
   }
   if (n < 17) {
     const navy = n >= 15, c = navy ? PAL.xanh_than : PAL.hien_dai;
-    px.part(INK, (p) => { p.slab(112, 32, 266, 9, 1.2, (_, y) => (y < 34.4 ? at(PAL.inox, 0) : at(c, 0)), undefined, 1, true); if (navy) p.slab(136, 24, 218, 9, 1.2, (_, y) => (y < 26 ? at(PAL.inox, 0) : at(c, 0)), undefined, 1, true); p.slab(122, 41, 246, 28, 1.2, at(PAL.hien_dai, 1)); });
+    px.part(INK, (p) => { p.slab(112, 32, 266, 9, 1.2, (_, y) => (y < 34.4 ? at(PAL.inox, 0) : at(c, 0)), undefined, 1, true); if (navy) p.slab(154, 24, 182, 9, 1.2, (_, y) => (y < 26 ? at(PAL.inox, 0) : at(c, 0)), undefined, 1, true); p.slab(122, 41, 246, 28, 1.2, at(PAL.hien_dai, 1)); });
     px.part(INK_SOFT, (p) => { for (let x = 124; x < 366; x += 6) p.slab(x, 65.5, 3.6, 5, 0.6, at(PAL.lam_go, x % 12 ? 1 : 0)); });
     if (n >= 16) for (const d of [150, 172, 290, 312]) px.part(INK, (p) => p.polyFine([[d + 4, 17], [d + 22, 17], [d + 18, 25], [d, 25]], (x, y) => ((x % 6) < 0.7 || y % 4 < 0.6 ? 0xb9d6f0 : 0x4f78ae)));
     mount(at(PAL.inox, 1), CREAM); plate(at(PAL.inox, 1));

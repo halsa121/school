@@ -171,7 +171,9 @@ export function arm(px: Px, look: Look, sx: number, sy: number, hx: number, hy: 
   });
   px.part(sleeve[0] as Hex, (p) => {
     if (look.longSleeve) {
-      const [wx, wy] = [hx - (hx - ex) * 0.18, hy - 1 - (hy - ey) * 0.12];
+      // Cổ tay lùi vào theo hướng cẳng tay, nên giơ lên, duỗi ngang hay buông xuống thì bàn tay vẫn ló ra khỏi ống tay áo.
+      const reach = Math.hypot(hx - ex, hy - ey) || 1, back = Math.min(hy < ey + 2 ? 3.4 : 1.8, reach * 0.8);
+      const [wx, wy] = [hx - ((hx - ex) / reach) * back, hy - ((hy - ey) / reach) * back];
       tube(p, sx, sy, 4 + look.loose, ex, ey, 4 + look.loose, fill);
       tube(p, ex, ey, 4 + look.loose, wx, wy, 5, fill);
       if (cuff !== undefined) tube(p, wx - (wx - ex) * 0.12, wy - (wy - ey) * 0.12, 4, wx, wy, 4, cuff);

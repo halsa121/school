@@ -24,9 +24,9 @@ const star = (x: number, y: number, far: number, close: number): [number, number
 export function paintIcon(name: IconName): Px {
   const px = new Px(36, 32);
   /** Bán thân nhân vật thật của game, chân dung nằm gọn trong 32px chiều cao. */
-  const bust = (look: Appearance, x: number) => {
+  const bust = (look: Appearance, x: number, dy = 0) => {
     const body = paintCharacter(look, look.outfit, 'vui', 'idle', 0);
-    px.at(0, 0, () => px.blit(body, x - MID_X, -16));
+    px.at(0, 0, () => px.blit(body, x - MID_X, dy - 16));
   };
   const cloud = (dy: number, light: number, dark: number) => px.part(INK, (p) => {
     const fill = (_: number, y: number) => (y > 17 + dy ? dark : light);
@@ -63,7 +63,7 @@ export function paintIcon(name: IconName): Px {
       px.ellipse(18, 11, 3, 3, 0xfffdf6, 0x8d3a35); px.rect(18, 9, 1, 3, 0x5b6f86); px.rect(18, 11, 2, 1, 0x5b6f86);
       for (const x of [8, 24]) { px.slab(x, 18, 6, 6, 2, 0x7fc0e4, 0x8a5f48); px.rect(x + 2, 19, 2, 1, 0xdff3fc); }
       px.slab(15, 18, 7, 13, 3, (x) => (x < 18 ? 0xc98a55 : 0xb47444), 0x7a4a30); px.rect(20, 25, 1, 1, 0xffe38a);
-      for (const x of [5, 31]) px.ellipse(x, 28, 4, 3, (_, y) => (y < 28 ? 0xa9d86e : 0x7dbb57), 0x4b7d3a);
+      for (const x of [6, 30]) px.ellipse(x, 27, 4, 3, (_, y) => (y < 27 ? 0xa9d86e : 0x7dbb57), 0x4b7d3a);
       return px;
     case 'truyen_mieng':
       px.part(INK, (p) => { p.poly([[4, 13], [11, 13], [24, 5], [24, 25], [11, 18], [4, 18]], (x) => (x < 11 ? R.navy[1] : R.red[1])); p.rect(8, 18, 5, 9, R.navy[2]); });
@@ -73,9 +73,9 @@ export function paintIcon(name: IconName): Px {
       px.part(R.gold[4], (p) => { p.ellipse(18, 16, 8, 8, (x, y) => (x + y < 31 ? R.gold[0] : R.gold[1])); for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; p.line(18 + Math.cos(a) * 11, 16 + Math.sin(a) * 11, 18 + Math.cos(a) * 14, 16 + Math.sin(a) * 14, R.gold[1], 2); } });
       break;
     case 'may': px.ellipse(25, 9, 6, 6, R.gold[1], R.gold[4]); cloud(2, 0xffffff, 0xd5e2ee); break;
-    case 'mua': cloud(-2, 0xe4ecf4, 0xaebfd1); for (const [x, y] of [[9, 24], [15, 26], [21, 24], [27, 26]] as const) px.line(x, y, x - 2, y + 4, R.blue[1], 2); break;
-    case 'suong': cloud(-5, 0xffffff, 0xd6e2e8); for (const [x, y, w] of [[5, 21, 20], [10, 25, 22], [4, 29, 18]] as const) { px.rect(x, y, w, 2, 0xf4fafc); px.rect(x, y + 2, w, 1, 0x8fa6b2); } break;
-    case 'cau_vong': [0xe0594a, 0xf6b04a, 0xf6e06a, 0x6fb36a, 0x5f9ed0, 0x9a80c4].forEach((c, i) => { const r = 15 - i * 1.7; px.path(Array.from({ length: 17 }, (_, k) => [18 + Math.cos(Math.PI + (k / 16) * Math.PI) * r, 23 + Math.sin(Math.PI + (k / 16) * Math.PI) * r] as [number, number]), c, 2); }); px.part(INK, (p) => { for (const x of [6, 30]) { p.ellipse(x - 2, 25, 4, 3, 0xffffff); p.ellipse(x + 1, 24, 4, 4, 0xe6eef4); } }); break;
+    case 'mua': cloud(-2, 0xe4ecf4, 0xaebfd1); for (const [x, y] of [[9, 23], [15, 24], [21, 23], [27, 24]] as const) px.line(x, y, x - 2, y + 4, R.blue[1], 2); break;
+    case 'suong': cloud(-3, 0xffffff, 0xd6e2e8); for (const [x, y, w] of [[4, 23, 21], [11, 27, 20]] as const) { px.rect(x, y, w, 2, 0xf4fafc); px.rect(x, y + 2, w, 1, 0x8fa6b2); } break;
+    case 'cau_vong': [0xe0594a, 0xf6b04a, 0xf6e06a, 0x6fb36a, 0x5f9ed0, 0x9a80c4].forEach((c, i) => { const r = 15 - i * 1.7; px.path(Array.from({ length: 17 }, (_, k) => [18 + Math.cos(Math.PI + (k / 16) * Math.PI) * r, 23 + Math.sin(Math.PI + (k / 16) * Math.PI) * r] as [number, number]), c, 2); }); px.part(INK, (p) => { for (const x of [7, 29]) { p.ellipse(x - 1, 25, 4, 3, 0xffffff); p.ellipse(x + 1, 24, 4, 4, 0xe6eef4); } }); break;
     case 'giong': cloud(-2, 0xb8c4d2, 0x8393a7); px.part(INK, (p) => p.poly([[18, 17], [24, 17], [20, 22], [24, 22], [14, 31], [17, 24], [13, 24]], R.gold[0])); break;
     case 'lanh':
       for (const [x0, y0, x1, y1] of [[18, 3, 18, 29], [7, 9, 29, 23], [29, 9, 7, 23]] as const) px.line(x0, y0, x1, y1, 0x9fd3f2, 3);
@@ -93,22 +93,22 @@ export function paintIcon(name: IconName): Px {
       for (const [x, y, c, line] of [[6, 4, 0xffcf63, 0xb0761f], [19, 4, 0x8fd0b4, 0x3f7f69], [6, 17, 0xf5a3b4, 0xa35066], [19, 17, 0x8fc4ee, 0x3f6f9c]] as const) { px.slab(x, y, 12, 12, 4, (_, Y) => (Y < y + 3 ? mixHex(c, 0xffffff, 0.5) : Y > y + 9 ? mixHex(c, line, 0.25) : c), line); px.rect(x + 3, y + 3, 2, 1, 0xffffff); }
       return px;
     case 'nhan_su': case 'gv':
-      bust(name === 'gv' ? { ...TEACHER, gender: 'nu', hairStyle: 'nu_bui_cao_roi', fringe: 'ngoi_lech', hairColor: 'nau_sang', outfit: 'gv_ao_dai', outfitColor: 'purple', accessories: [] } : TEACHER, 18);
+      bust(name === 'gv' ? { ...TEACHER, gender: 'nu', hairStyle: 'nu_bui_cao_roi', fringe: 'ngoi_lech', hairColor: 'nau_sang', outfit: 'gv_ao_dai', outfitColor: 'purple', accessories: [] } : TEACHER, 18, name === 'gv' ? 4 : 0);
       return px;
     case 'hoc_sinh':
       bust(BOY, 26);
-      bust(GIRL, 11);
+      bust(GIRL, 13);
       return px;
     case 'nang_cap':
       for (const [x, h] of [[4, 8], [12, 13], [20, 19]] as const) px.box(x, 30 - h, 7, h, R.leaf[1], INK);
-      px.part(INK, (p) => { p.path([[3, 17], [12, 9], [17, 12], [27, 4]], R.leaf[2], 3); p.poly([[21, 2], [32, 1], [30, 11]], R.leaf[1]); });
+      px.part(INK, (p) => { p.path([[3, 18], [12, 11], [17, 14], [27, 6]], R.leaf[2], 3); p.poly([[21, 4], [32, 3], [30, 13]], R.leaf[1]); });
       break;
     case 'tai_chinh': case 'tien':
       for (const [x, n] of [[5, 3], [19, 5]] as const) for (let i = 0; i < n; i++) px.ellipse(x + 6, 27 - i * 5, 7, 3, i === n - 1 ? R.gold[0] : R.gold[1], R.gold[4]);
       break;
     case 'goc_tam_su':
       px.part(INK, (p) => { p.rect(3, 4, 25, 16, 0xffffff); p.poly([[8, 19], [16, 19], [8, 26]], 0xffffff); }); px.part(INK, (p) => p.rect(15, 13, 18, 12, R.pinkCloth[0]));
-      for (const x of [8, 14, 20]) px.rect(x, 9, 3, 3, R.blue[2]); px.rect(20, 17, 3, 3, 0xe63946); px.rect(25, 17, 3, 3, 0xe63946); px.rect(21, 19, 6, 3, 0xe63946);
+      for (const x of [8, 14, 20]) px.rect(x, 7, 3, 3, R.blue[2]); px.rect(20, 17, 3, 3, 0xe63946); px.rect(25, 17, 3, 3, 0xe63946); px.rect(21, 19, 6, 3, 0xe63946);
       break;
     case 'ngay_nghi':
     case 'lich':
@@ -116,7 +116,7 @@ export function paintIcon(name: IconName): Px {
       for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) px.rect(8 + i * 4, 16 + j * 4, 2, 2, i === 2 && j === 1 ? 0xdc4a3a : 0x7a8794);
       break;
     case 'cuu_hs':
-      px.part(INK, (p) => { p.poly([[18, 4], [34, 12], [18, 20], [2, 12]], R.navy[2]); p.rect(9, 16, 18, 8, R.navy[3]); }); px.path([[18, 12], [30, 14], [30, 24]], R.gold[1], 2); px.rect(28, 23, 4, 5, R.gold[1]);
+      px.part(INK, (p) => { p.poly([[18, 4], [34, 12], [18, 20], [2, 12]], R.navy[2]); p.rect(9, 16, 18, 8, R.navy[3]); }); px.part(R.gold[4], (p) => { p.path([[18, 12], [29, 14], [29, 24]], R.gold[1], 2); p.rect(27, 23, 4, 5, R.gold[1]); });
       break;
     case 'ky_tuc':
       for (const x of [4, 30]) px.box(x, 4, 3, 25, R.steelBlue[2], INK);

@@ -80,12 +80,12 @@ export const phongTam: Interior = (px, w, lv, art, look) => {
   for (const [x, nu] of full ? ([[36, look === 'nu'], [146, look === 'nu']] as const) : ([[36, false], [146, true]] as const)) washIsland(art, x, 74, lv, nu);
   // Đồ sắm thêm: móc áo, kệ dầu gội, giá dép tắm, máy sấy tay, thanh khăn, đèn sưởi, ghế thay đồ, xịt thơm.
   if (lv >= 2) for (const x of [16, 238]) { const y = 74; px.part(INK_SOFT, (p) => p.slab(x - 4, y, 9, 2.2, 1, R.wood[1])); for (const d of [-2, 2]) px.rect(x + d, y + 2, 1, 4, 0x8d97a0); }
-  if (lv >= 4) { px.part(INK_SOFT, (p) => p.slab(106, 32, 14, 14, 2, 0xf0f3f5)); px.ellipse(113, 39, 5, 5, 0x5c6b78); for (let k = 0; k < 4; k++) { const a = k * 1.57 + 0.4; px.line(113, 39, 113 + Math.cos(a) * 4, 39 + Math.sin(a) * 4, 0xc9d6df, 1.3); } }
+  if (lv >= 4) { const cx = full ? 155 : 113; px.part(INK_SOFT, (p) => p.slab(cx - 7, 32, 14, 14, 2, 0xf0f3f5)); px.ellipse(cx, 39, 5, 5, 0x5c6b78); for (let k = 0; k < 4; k++) { const a = k * 1.57 + 0.4; px.line(cx, 39, cx + Math.cos(a) * 4, 39 + Math.sin(a) * 4, 0xc9d6df, 1.3); } }
   if (lv >= 5) for (const x of [8, 228]) { px.part(INK, (p) => { p.slab(x, 156, 20, 2.2, 1, lv >= 9 ? OAK[1] : 0xd5dde4); p.slab(x, 165, 20, 2.2, 1, lv >= 9 ? OAK[1] : 0xd5dde4); p.slab(x, 152, 2, 18, 1, 0x8d97a0); p.slab(x + 18, 152, 2, 18, 1, 0x8d97a0); }); for (let i = 0; i < 4; i++) K.chip(px, x + 2.4 + (i % 2) * 8, 152.4 + Math.floor(i / 2) * 9, 6.4, 3.2, x < 99 ? 0x5b9fd0 : 0xf2a3bd, 1.4); }
-  if (lv >= 7) for (const x of full ? [208] : [118, 226]) { K.chip(px, x - 5, 58, 11, 10, lv === 10 ? 0x5c6b78 : 0xf0f3f5, 2.2); px.slab(x - 3, 65.4, 6, 1.3, 0.6, 0x3a4550); }
-  if (lv >= 8) for (const x of full ? [44, 72, 98] : [42, 146]) { px.part(INK_SOFT, (p) => p.slab(x - 7, 29, 14, 4, 1.4, 0xf0f3f5)); for (let k = 0; k < 3; k++) px.slab(x - 5 + k * 4, 30.2, 3, 2, 1, 0xffb36b); }
+  if (lv >= 7) for (const x of full ? [222] : [118, 226]) { K.chip(px, x - 5, 58, 11, 10, lv === 10 ? 0x5c6b78 : 0xf0f3f5, 2.2); px.slab(x - 3, 65.4, 6, 1.3, 0.6, 0x3a4550); }
+  if (lv >= 8) for (const x of full ? [173, 191] : [42, 146]) { px.part(INK_SOFT, (p) => p.slab(x - 7, 33, 14, 4, 1.4, 0xf0f3f5)); for (let k = 0; k < 3; k++) px.slab(x - 5 + k * 4, 34.2, 3, 2, 1, 0xffb36b); }
   if (lv >= 9) prop(art, 104, 176, 50, 18, 191, (p) => { p.part(INK, (q) => { for (const d of [0, 34]) q.slab(110 + d, 184, 3, 8, 1, OAK[2]); q.slab(107, 180, 43, 5, 1.6, K.lid(OAK[0], 180), undefined, 1, true); }); K.chip(p, 118, 175, 14, 5, 0xfffdf6); p.rect(119, 177, 12, 0.8, 0x9ccbee); });
-  if (lv === 10) { K.chip(px, 120, 52, 7, 9, 0xfffaf0, 2); art.fixtures.push({ kind: 'mist', x: 123, y: 52, fixed: true }); F.plant(px, 14, FL + 66, 0.7, R.gold, 4); } else if (lv >= 7) F.plant(px, 14, FL + 66, 0.7, R.white, 4);
+  if (lv === 10) { K.chip(px, 219, 42, 7, 9, 0xfffaf0, 2); art.fixtures.push({ kind: 'mist', x: 222, y: 42, fixed: true }); F.plant(px, 14, FL + 66, 0.7, R.gold, 4); } else if (lv >= 7) F.plant(px, 14, FL + 66, 0.7, R.white, 4);
 };
 
 // --- Phòng tự học ---------------------------------------------------------------

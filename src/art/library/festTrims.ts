@@ -75,7 +75,7 @@ export const TRIM_THANKS: readonly LibraryItem[] = [
     for (const x of [14, 322]) shadow(p, x, 160, 13, 3); p.path(frame, 0x8f979f, 3); p.path(frame, CREAM, 1.4);
     const at = (t: number): Pt => { const n = frame.length - 1, k = Math.min(n - 1, Math.floor(t * n)), u = t * n - k, a = frame[k] as Pt, b = frame[k + 1] as Pt; return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]; };
     const bed = (x: number, y: number, i: number) => { p.part(0x3f5f34, (q) => q.ellipse(x, y, 5.6, 4.6, i % 3 ? 0x7fb55a : 0x5f9a4a)); };
-    const spots: Pt[] = []; for (let y = 158; y > 38; y -= 9) for (const x of [14, 322]) spots.push([x + (hash2(y, x) - 0.5) * 5, y]); for (let i = 0; i <= 44; i++) { const [x, y] = at((i / 44) * 0.9 + 0.05); if (y < 40) spots.push([x, y + (hash2(i, 9) - 0.5) * 4]); }
+    const spots: Pt[] = []; for (let y = 146; y >= 38; y -= 9) for (const x of [14, 322]) spots.push([x + (hash2(y, x) - 0.5) * 5, y]); for (let i = 0; i <= 44; i++) { const [x, y] = at((i / 44) * 0.9 + 0.05); if (y < 40) spots.push([x, y + (hash2(i, 9) - 0.5) * 4]); }
     spots.forEach(([x, y], i) => bed(x, y, i)); spots.forEach(([x, y], i) => flower(p, x + (hash2(i, 3) - 0.5) * 4, y + (hash2(i, 6) - 0.5) * 3, i % 4 === 0 ? 4.6 : 3.6, PINKS[i % PINKS.length] as Hex));
     for (const x of [14, 322]) p.part(INK, (q) => q.poly([[x - 11, 148], [x + 11, 148], [x + 8, 161], [x - 8, 161]], (i) => (i < x - 3 ? 0xfdf0d8 : 0xe6cfa8)));
   }),

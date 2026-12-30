@@ -61,7 +61,7 @@ export function drawScooter(p: Px, { color, kind, electric }: Scooter, x = C, ba
     p.path([[f - 8, y - high + 9], [f - 10, y - high + 3], [f - 15, y - high + 3]], 0x6b7078, 2); p.rect(f - 17, y - high + 2, 4, 2, 0x3a3a42);
     p.path([[f - 9, y - high + 3], [f - 7, y - high - 3]], 0x8e959e); p.ellipse(f - 6, y - high - 4, 2.4, 2, 0xb9d3dd, 0x6b7078);
   }
-  p.rect(k - r + 1, y - 11, 3, 3, 0xe0594a);
+  p.part(INK, (q) => q.rect(k - (kind === 'cub' || kind === 'so' ? 8 : kind === 'goc' ? 10 : 9), y - 12, 3, 3, 0xe0594a));
   if (electric) { const [bx, by] = [k + 8, y - 13]; p.poly([[bx + 3, by], [bx, by + 4], [bx + 2, by + 4], [bx + 1, by + 8], [bx + 5, by + 3], [bx + 3, by + 3]], 0xf9d94a, 0xb0883a); }
 }
 const bike = (b: Bike) => still(b.id, b.label, () => object(W, H, (p) => drawBike(p, b)));

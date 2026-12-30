@@ -41,7 +41,7 @@ const theThao: Painter = (px, w, lv, art, level) => {
   px.part(INK, (p) => p.poly([[128, 42], [156, 42], [156, 58], [150, 67], [142, 72], [134, 67], [128, 58]], 0xfbd266)); px.poly([[130.5, 44.5], [153.5, 44.5], [153.5, 57], [148.5, 65], [142, 69], [135.5, 65], [130.5, 57]], R.blue[1]); star(px, 142, 55, 7.5, 0xfbd266);
   papers(px, 166, 44, 3, [0xfff0d0, 0xfbfaf4]);
   // Tủ đồ ba ngăn và giá vợt.
-  F.locker(px, 32, WALL, 60, 46, lv === 3 ? R.red : R.steelBlue); if (lv >= 2) { F.trophy(px, 46, WALL - 47, 0.9); F.trophy(px, 66, WALL - 47, 1.1); }
+  F.locker(px, 32, WALL, 60, 31, lv === 3 ? R.red : R.steelBlue); if (lv >= 2) { F.trophy(px, 48, WALL - 32, 0.6); F.trophy(px, 74, WALL - 32, 0.65); }
   for (let i = 0; i < 3; i++) { const x = 112 + i * 15, c = [0xee6b5b, 0x7fb2dc, 0x8fd08a][i] as Hex; px.slab(x - 5, 84, 11, 15, 5, (a, b) => ((a * 2) % 3 < 0.8 || (b * 2) % 3 < 0.8 ? 0xffffff : 0xe3efe9), c, 1, true); px.part(INK, (p) => p.slab(x - 0.5, 99, 2, 14, 0.9, c)); }
   // Sọt bóng.
   prop(art, 150, 116, 56, 54, 162, (p) => { F.shadow(p, 177, 166, 23, 3); ball(p, 165, 136, 7, 0xf0a05e, R.clay[4]); ball(p, 191, 137, 6.4, R.gold[1], R.gold[3]); ball(p, 178, 133, 8, 0xffffff, 0x8b939b); p.part(INK, (q) => q.slab(156, 139, 42, 27, 5, (i, j) => { const u = (((i + j) % 7) + 7) % 7, v = (((i - j) % 7) + 7) % 7; return j < 142 || u < 1.2 || v < 1.2 ? 0xcfdde4 : 0x9db2bf; }, undefined, 1, true)); });
@@ -166,7 +166,7 @@ const nauAn: Painter = (px, w, lv, art, level) => {
   F.locker(px, 134, WALL, 28, lv === 1 ? 44 : 58, lv === 3 ? R.metal : R.white); F.block(px, 170, WALL, 40, 26, 6, R.woodPale, 0); px.part(INK, (p) => p.slab(176, WALL - 45, 23, 14, 3, 0xf3f5f5)); px.slab(178.5, WALL - 42.5, 13, 9, 2, 0x5d6a74); px.slab(180, WALL - 41, 5, 1, 0.5, 0xaab8c2); for (const dy of [0, 4]) px.ellipse(195, WALL - 40.5 + dy, 1, 1, 0xee6b5b);
   // Bàn bếp giữa phòng: thớt, rau, tô bún.
   desk(art, 78, 174, 100, lv === 3 ? R.white : R.woodPale, (p, y) => { p.part(INK_SOFT, (q) => q.slab(87, y - 1, 26, 4.5, 2, R.woodPale[0])); p.part(INK_SOFT, (q) => { q.ellipse(95, y - 3, 3.8, 3.4, 0xee6b5b); q.ellipse(104, y - 3, 4.2, 3.2, 0x9fd07a); }); p.slab(94, y - 7, 2.5, 1.4, 0.7, 0x7dbb68); p.part(INK_SOFT, (q) => { q.poly([[122, y - 5], [140, y - 5], [136, y + 3], [126, y + 3]], 0x9cc9ea); q.ellipse(131, y - 5, 9, 2.6, 0xffffff); }); p.ellipse(131, y - 5, 7.4, 1.8, 0xffd890); for (const dx of [-3, 0.6, 3.4]) p.ellipse(131 + dx, y - 5.4, 1.3, 0.9, dx === 0.6 ? 0xee6b5b : 0x7dbb68); for (const [dx, dy] of [[0, 0], [12, 0], [6, -4]] as const) p.part(INK_SOFT, (q) => { q.ellipse(153 + dx, y + dy, 4.2, 3.6, 0xfff6e4); }); });
-  if (lv >= 2) for (let i = 0; i < 3; i++) { const x = 182 + i * 11, c = [0xf9b6c4, 0xb9e0f0, 0xffe49a][i] as Hex; px.part(INK_SOFT, (p) => { p.ring(x + 0.5, 69, 2.6, 3, 0.8, c); p.poly([[x - 4, 71], [x + 5, 71], [x + 6, 84], [x - 5, 84]], c); }); F.heart(px, x + 0.5, 78, 1.8, 0xffffff); }
+  if (lv >= 2) for (let i = 0; i < 3; i++) { const x = 182 + i * 11, c = [0xf9b6c4, 0xb9e0f0, 0xffe49a][i] as Hex; px.part(INK_SOFT, (p) => { p.slab(x - 6, WALL - 21.5, 13, 1.6, 0.8, R.metal[1]); p.ring(x + 0.5, WALL - 18.5, 2.2, 2.6, 0.8, c); p.poly([[x - 4, WALL - 17], [x + 5, WALL - 17], [x + 5.4, WALL - 5], [x - 4.4, WALL - 5]], c); }); F.heart(px, x + 0.5, WALL - 11, 1.8, 0xffffff); }
 };
 
 const truyenThong: Painter = (px, w, lv, art, level) => {

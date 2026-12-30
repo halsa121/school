@@ -35,10 +35,10 @@ export function paintBicycle(color: Hex, frame: number): Px {
 }
 
 /** Xe máy tay ga có chỗ cho hai người, quay mặt sang phải. */
-export const MOTO_X = 34;
+export const MOTO_X = 35;
 export const MOTO_BASE = 42;
 export function paintMoto(ramp: Ramp, frame: number): Px {
-  const px = finePx(70, 46);
+  const px = finePx(72, 46);
   const b = MOTO_BASE, x = MOTO_X;
   shadow(px, x, b, 29, 3, 0.22);
   for (const wx of [-18, 19]) {
@@ -104,8 +104,8 @@ export function paintShuttle(): Px {
   return px;
 }
 export function paintBirdie(): Px {
-  const px = finePx(7, 7);
-  px.poly([[0, 0], [6, 0], [4, 4], [2, 4]], 0xffffff); px.rect(2, 4, 3, 2, 0xe0685c);
+  const px = finePx(9, 8);
+  px.part(0x8d8490, (p) => p.poly([[1, 1], [7, 1], [5, 5], [3, 5]], (x) => (Math.round(x * 2) % 4 ? 0xffffff : 0xdfe6ee))); px.part(0x8f3d3a, (p) => p.slab(2.5, 4.5, 3.5, 2.5, 1, 0xe0685c));
   return px;
 }
 export function paintBall(frame: number): Px {

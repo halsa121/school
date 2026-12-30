@@ -1,3 +1,4 @@
+import { sealGaps } from './seal';
 import { staffGear } from './staffGear';
 import { BAG_SPECS, bagOf, wornBag, type BagId } from './bags';
 import { OUTDOOR_ACCESSORIES, TIED_HAIR } from '../data/looks';
@@ -538,6 +539,7 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: Mood, pose: 
     const up = frame % 8 < 5, [bx, by] = up ? [headX + 6, headY + 3] : [hx + 9, neckY + 5];
     px.part(0x7a4a22, (p) => { p.rect(bx, by, 7, 3, (_, y) => (y < by + 1 ? 0xf0c078 : 0xd99a4e)); p.dot(bx + 7, by + 1, 0xd99a4e); }); px.rect(bx + 1, by + 1, 4, 1, 0x82b98c); px.rect(bx + 3, by + 2, 4, 2, 0xfdfbf4); px.dot(bx + 5, by + 3, 0xd9503f);
   }
+  sealGaps(px);
   layer('phu_kien');
   sunlitRim(px);
   return px;

@@ -24,7 +24,7 @@ export const BAG_SPECS: Readonly<Record<BagId, BagSpec>> = {
   trong_the_thao: cross(23, 0x24405f, 22, 1, 39), dua_thu: cross(25, 0x5a6238, 19), ngang_xanh_than: cross(24, 0x1f2c48, 22, 4, 36), cap_da_khoa: cross(21, 0x6a3d26, 17), ba_kieu: cross(19, 0x3a4a52, 15),
   deo_cheo: { ...cross(30, 0x2a2f36, 15, 8, 32), hang: [32, 4], lean: 32 },
   tui_vai_kem: shoulder(11, 0xb8a98e), tui_vai_khoa: shoulder(22, 0x72836d), tui_da_mem: shoulder(26, 0x4a2f2a), tui_phao: shoulder(28, 0x8f7aa8), tui_nhung_tam: shoulder(27, 0x8f5a32), luoi_liem: shoulder(31, 0x4f6a58, 21, 8),
-  tui_di_hoc_them: { wear: 'tay', hang: [20, 15], body: [4, 19, 36, 41], tilt: 29, strap: 0x35608f },
+  tui_di_hoc_them: { wear: 'tay', hang: [20, 15], body: [4, 19, 36, 41], tilt: 32, strap: 0x35608f },
 };
 const IDS = BAGS.map((b) => b.id as BagId), SHOULDER = IDS.filter((id) => BAG_SPECS[id].wear === 'vai');
 /** Ba lô gặp nhiều gấp đôi cặp và túi, nhưng cả hai mươi tư món đều có em dùng. */
