@@ -56,6 +56,7 @@ import { paintSandpit } from '../art/props';
 import { CLASS_SIGN, STACK_MAX, STOOL, STOOL_COLORS, UNDER, paintClassSign, paintStool, paintStoolStack, paintWoodChair, paintBasketball, paintHandSign, paintHoop, paintLeafLitter, paintLeafPile, paintNoticeBoard, paintSchoolDrum, paintTiedSack, paintWashTrough } from '../art/tools';
 import { CARRIED, paintToolRack } from '../art/toolRack';
 import { RACK_TOOLS, type KeptId } from '../engine/toolHome';
+import { honourTableOf } from '../engine/yardSeats';
 import type { ToolId } from '../data/activities';
 import { banner, baselineIn, drawSignTexts, fitText, plate, sizeIn, wallText, type SignText } from './signs';
 import { roomLooks } from './roomLooks';
@@ -622,7 +623,7 @@ export class SchoolRenderer {
     // Đồ trang trí của dịp lễ, xếp chung lớp với người và cây cối.
     const fest = decorToday(state);
     const drummed = scene.actors.some((a) => (a.destination?.pose ?? a.pose) === 'drum');
-    const dress = (at: 'san' | 'cong' | 'sanh'): Layered[] => (fest?.items ?? []).filter((d) => d.at === at && !isBunting(d) && !(d.idle && scene.show) && (d.art !== DRUM || (drummed && !scene.items.some((i) => i.kind === 'trong' && i.aim)))).map((d) => ({ baseline: d.sort ?? (at === 'cong' ? 698 : d.base), draw: () => { const picture = festSprite(d.art, wind.local(d.x)), box = decorBox(picture, d); if (visible(box.x, widthOf(picture))) stamp(ctx, picture, box.x, box.y); } }));
+    const dress = (at: 'san' | 'cong' | 'sanh'): Layered[] => (fest?.items ?? []).filter((d) => d.at === at && !isBunting(d) && !(d.idle && scene.show) && (d.art !== DRUM || (drummed && !scene.items.some((i) => i.kind === 'trong' && i.aim)))).map((d) => (d.art === 'ban_dai_bieu' ? { ...d, ...honourTableOf(state) } : d)).map((d) => ({ baseline: d.sort ?? (at === 'cong' ? 698 : d.base), draw: () => { const picture = festSprite(d.art, wind.local(d.x)), box = decorBox(picture, d); if (visible(box.x, widthOf(picture))) stamp(ctx, picture, box.x, box.y); } }));
     // Đồ kê tạm thì cất đi khi cả trường xếp hàng hoặc sân đang có hội.
     const folded = scene.show !== null || actors.some((a) => a.zone === 'yard' && (a.stool || a.sign));
     this.sightBoxes = [];
