@@ -1,6 +1,7 @@
 import { campusLevel } from './campusCore';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { ROOM_DEFS, ROOM_TYPE_IDS, countsAs } from '../data/rooms';
+import { TOILET_SET } from '../data/toilets';
 import { SCHOOL_LEVELS, getSchoolLevel } from '../data/schoolLevels';
 import type { LevelCondition, SchoolFeatureId, SchoolState } from '../types';
 import { diffDays } from '../utils/date';
@@ -60,7 +61,15 @@ export function checkCondition(state: SchoolState, c: LevelCondition): Condition
     case 'academicYearsCompleted': return make('Năm học hoàn thành', counters.academicYearsCompleted, c.min);
     case 'promotionRate': return make('Tỉ lệ lên lớp', counters.latestPromotionRate ?? 0, c.min, pct);
     case 'roomBuilt': return flag(`Có ${ROOM_DEFS[c.room].name}`, state.rooms.some((r) => countsAs(r.type, c.room)));
-    case 'roomsAtLevel': return make(`${c.rooms.map((r) => ROOM_DEFS[r].name).join(' và ')} đạt bậc ${c.level}`, c.rooms.filter((t) => state.rooms.some((r) => countsAs(r.type, t) && r.level >= c.level) || (t === 'ky_tuc_xa' && dorm >= c.level)).length, c.rooms.length);
+    case 'roomsAtLevel': {
+      const asks = c.rooms.map((t) => {
+        const own = state.rooms.filter((r) => countsAs(r.type, t)), done = own.filter((r) => r.level >= c.level).length;
+        // Bốn nhà vệ sinh chia riêng từng người dùng nên phải nâng đủ; trường cũ mới có ít phòng thì tính theo số phòng đang có.
+        const need = t === 'nha_ve_sinh' ? Math.max(1, Math.min(TOILET_SET, own.length)) : 1, { name } = ROOM_DEFS[t];
+        return { name: need > 1 ? `Cả ${['', '', 'hai', 'ba', 'bốn'][need]} ${name.charAt(0).toLocaleLowerCase('vi')}${name.slice(1)}` : name, need, done: Math.min(need, t === 'ky_tuc_xa' && dorm >= c.level ? 1 : done) };
+      });
+      return make(`${asks.map((a) => a.name).join(' và ')} đạt bậc ${c.level}`, asks.reduce((n, a) => n + a.done, 0), asks.reduce((n, a) => n + a.need, 0));
+    }
     case 'functionalRoomsAtLevel': return make(`Phòng chức năng đạt bậc ${c.level}`, functional.filter((r) => r.level >= c.level).length, c.min);
     case 'distinctRoomTypes': return make('Số loại phòng khác nhau', new Set(state.rooms.flatMap((r) => (r.type === 'phong_hieu_truong' ? [] : [r.type]))).size, c.min);
     case 'allFunctionalRoomsBuilt': {

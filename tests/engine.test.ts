@@ -136,6 +136,19 @@ describe('xây dựng và cấp trường', () => {
     expect(demolishRoom(built, built.rooms.find((r) => r.classId)!.id).ok).toBe(false);
   });
 
+  it('lên Cấp 2 phải nâng đủ bốn nhà vệ sinh và nhà xe học sinh', () => {
+    const s = makeSchool(), rich = { ...s, fund: 9e8 }, ask = (x: typeof s) => levelUpStatus(x).conditions.find((c) => c.label.includes('vệ sinh'))!;
+    const toilets = rich.rooms.filter((r) => r.type === 'nha_ve_sinh'), shed = rich.rooms.find((r) => r.type === 'lan_xe')!, raise = (ids: string[]) => ids.reduce((x, id) => upgradeRoom(x, id).state, rich as typeof s);
+    expect(toilets).toHaveLength(4);
+    expect(ask(rich)).toMatchObject({ label: 'Cả bốn nhà vệ sinh và Nhà xe học sinh đạt bậc 2', display: '0 / 5', ok: false });
+    expect(ask(raise([toilets[0]!.id, shed.id]))).toMatchObject({ display: '2 / 5', ok: false });
+    expect(ask(raise(toilets.map((r) => r.id)))).toMatchObject({ display: '4 / 5', ok: false });
+    expect(ask(raise([...toilets.map((r) => r.id), shed.id]))).toMatchObject({ display: '5 / 5', ok: true });
+    // Trường từ bản cũ mới có một nhà vệ sinh dùng chung thì chỉ cần nâng phòng ấy.
+    const old = { ...rich, rooms: rich.rooms.filter((r) => r.type !== 'nha_ve_sinh' || r.id === toilets[0]!.id) };
+    expect(ask(old)).toMatchObject({ label: 'Nhà vệ sinh và Nhà xe học sinh đạt bậc 2', display: '0 / 2' });
+  });
+
   it('chưa đủ điều kiện thì không nâng cấp, đủ thì trừ phí đúng', () => {
     const s = makeSchool();
     expect(upgradeSchool(s).ok).toBe(false);

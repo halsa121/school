@@ -3,6 +3,8 @@ import type { Room, Student } from '../types';
 /** Bốn loại nhà vệ sinh. Trường mở từ bản cũ, mới có một đến ba phòng thì phải dùng chung. */
 const KINDS: Readonly<Record<number, readonly string[]>> = { 1: ['hs_chung'], 2: ['hs_nam', 'hs_nu'], 3: ['hs_nam', 'hs_nu', 'gv_chung'] };
 const FULL = ['hs_nam', 'hs_nu', 'gv_nam', 'gv_nu', 'hs_nam', 'hs_nu'];
+/** Đủ chừng này phòng thì học sinh nam, học sinh nữ, thầy và cô mỗi bên một phòng riêng. */
+export const TOILET_SET = 4;
 /** Từng nhà vệ sinh dành cho ai. */
 export function toiletKinds(rooms: readonly Room[]): Map<string, string> {
   const toilets = rooms.filter((r) => r.type === 'nha_ve_sinh'), kinds = KINDS[toilets.length] ?? FULL;
