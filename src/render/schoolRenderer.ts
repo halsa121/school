@@ -1449,6 +1449,12 @@ export class SchoolRenderer {
     return rect ? this.camera.worldToScreen(rect.x + rect.w / 2, rect.y + 26) : null;
   }
 
+  /** Lướt khung nhìn tới chỗ sắp được chỉ. */
+  goSee(target: HitTarget, state: SchoolState): void {
+    const room = target.type === 'room' ? state.rooms.find((r) => r.id === target.id) : null, rect = room && roomRect(room);
+    if (rect) this.camera.glideTo(rect.x + rect.w / 2, rect.y + rect.h / 2 + this.camera.viewHeight * 0.12, 0.7);
+  }
+
   /** Các ô đặt được loại phòng đang chọn. */
   private freeSlots(state: SchoolState, type: RoomTypeId): Slot[] {
     if (this.spots?.state !== state || this.spots.type !== type) this.spots = { state, type, slots: placesFor(state, type) };

@@ -1200,3 +1200,34 @@ body:has(.countdown) .toasts { top: 102px; }
 .acting-list { display: grid; gap: 6px; margin: 8px 0; font-size: 14px; }
 .acting-list .officer-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .acting-list select { min-width: 0; max-width: 100%; }
+
+/* --- Cô Thư dẫn đường --- */
+.tour { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: var(--ink); overflow: hidden; pointer-events: none; }
+.tour::backdrop { display: none; }
+.tour-ring { position: absolute; border: 3px solid var(--gold); outline: 2px solid var(--ink); clip-path: none; box-shadow: 0 0 0 200vmax rgb(53 35 30 / .3); animation: tour-ring 1.1s steps(2) infinite; }
+@keyframes tour-ring { 50% { border-color: #fff6d2; } }
+.tour-card { position: absolute; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; padding: 6px 10px 8px; border: 6px solid transparent; border-image: var(--fr-panel); pointer-events: auto; animation: pop .18s var(--ease-out); }
+.tour-card p { font-size: 14.5px; line-height: 1.45; }
+.tour-card { grid-template-rows: 1fr auto; }
+.tour-card > canvas { grid-row: 1 / 3; align-self: end; margin-left: -4px; }
+.tour-name { display: flex; align-items: baseline; gap: 8px; }
+.tour-name b, .tour-tip b { font: 400 20px/1.1 var(--pixel); color: var(--red); }
+.tour-name .num { margin-left: auto; font: 400 16px/1 var(--pixel); color: var(--ink-soft); }
+.tour-card footer { display: flex; align-items: center; justify-content: flex-end; gap: 14px; }
+.tour-card footer .link { margin-right: auto; min-height: 36px; }
+.tour-tip { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 4px 10px 6px 6px; border: 2px solid transparent; border-image: var(--fr-notice); }
+.tour-tip p { font-size: 14px; line-height: 1.45; }
+.tour-tip b { display: block; }
+.tour-tip .link { align-self: start; min-width: 36px; min-height: 36px; }
+.guide-tour { justify-self: start; }
+.beacon { position: absolute; left: 0; top: 0; z-index: 1; width: 0; height: 0; pointer-events: none; }
+.beacon i { position: absolute; left: -12px; top: -40px; width: 24px; height: 22px; background: var(--gold); filter: drop-shadow(0 2px 0 var(--ink)) drop-shadow(0 -2px 0 var(--ink)) drop-shadow(2px 0 0 var(--ink)) drop-shadow(-2px 0 0 var(--ink)); clip-path: none; mask: conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0); animation: beacon .8s steps(4) infinite alternate; }
+@keyframes beacon { to { translate: 0 -8px; } }
+/* Lời dẫn nằm sát đáy hộp thoại: chừa chỗ để vẫn cuộn tới dòng cuối. */
+.modal:has(> .tour) .modal-body { padding-bottom: 190px; }
+@media (max-width: 640px) {
+  .tour-card { gap: 2px 8px; padding: 2px 4px 4px; }
+  .tour-card p { font-size: 13.5px; line-height: 1.4; }
+  .tour-tip { gap: 8px; }
+  .tour-tip p { font-size: 13.5px; }
+}
