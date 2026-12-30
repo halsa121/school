@@ -3,6 +3,7 @@ import { autoSpeed, untilBusy } from '../engine/autoSpeed';
 import { useSyncExternalStore } from 'react';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { DEFAULT_LOGO, type LogoId } from '../data/logos';
+import type { TourId } from '../data/tour';
 import { DEFAULT_UNIFORMS } from '../data/uniforms';
 import type { ActionResult } from '../engine/actions';
 import { ActorSystem } from '../engine/actors';
@@ -15,6 +16,7 @@ import { DEFAULT_PLACE } from '../engine/place';
 import { newRng, randomSeed } from '../engine/rng';
 import { createSchool, validateNewSchool } from '../engine/school';
 import { changeover } from '../engine/timetable';
+import { afterTour, isTourId, tourHolds, tourRoom } from '../engine/tour';
 import { clearSave, parseSave, readSave, serialize, writeSave } from '../engine/storage';
 import type { ClassId, FeedItem, Gender, Place, RoomTypeId, SchoolState, Student, Teacher, UniformConfig } from '../types';
 
@@ -95,7 +97,9 @@ export interface GameStore {
   feed: (FeedItem & { id: number })[];
   /** Kết quả sự kiện vừa giải quyết, chờ người chơi đọc xong. */
   outcome: { title: string; text: string } | null;
-  settings: { pauseOnReport: boolean };
+  settings: { pauseOnReport: boolean; /** Cô Thư có đứng cạnh các hộp thoại mở trường không. */ tips: boolean };
+  /** Cô Thư đang dẫn tới đoạn nào; `null` là không dẫn. */
+  tour: TourId | null;
   /** Báo cáo cuối ngày đang mở. */
   showReport: boolean;
   hasSave: boolean;
@@ -106,9 +110,19 @@ export interface GameStore {
 const SETTINGS_KEY = 'thpt_vn_settings';
 function readSettings(): GameStore['settings'] {
   try {
-    return { pauseOnReport: (JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}') as { pauseOnReport?: unknown }).pauseOnReport === true };
+    const raw = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}') as { pauseOnReport?: unknown; tips?: unknown };
+    return { pauseOnReport: raw.pauseOnReport === true, tips: raw.tips !== false };
   } catch {
-    return { pauseOnReport: false };
+    return { pauseOnReport: false, tips: true };
+  }
+}
+/** Tải lại trang giữa chừng thì cô Thư dẫn tiếp từ đoạn đang dở. */
+function readTour(): TourId | null {
+  try {
+    const { tour } = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}') as { tour?: unknown };
+    return isTourId(tour) ? tour : null;
+  } catch {
+    return null;
   }
 }
 
@@ -157,6 +171,7 @@ function initialStore(): GameStore {
     feed: [],
     outcome: null,
     settings: readSettings(),
+    tour: null,
     showReport: false,
     hasSave: save?.ok ?? false,
     savedAt: save?.ok ? save.data.savedAt : null,
@@ -230,6 +245,19 @@ function apply(result: AdvanceResult): void {
   if (daysClosed > 0 && Date.now() - lastAutoSave > Math.max(1500, saveCost * 60)) save();
 }
 
+function writeSettings(): boolean {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...store.settings, tour: store.tour }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+function setTour(tour: TourId | null): void {
+  set({ tour });
+  writeSettings();
+}
+
 function enter(school: SchoolState): void {
   actorSystem.reset();
   set({ school, minute: school.minuteOfDay, phase: 'school', schoolName: school.name, schoolLogo: school.logo, place: school.place, uniforms: school.uniforms, speed: 1, panel: null, placing: null, buildSlot: null, openPersonId: null, openBookId: null, classId: null, openRoomId: null, areaId: null, cellKey: null, campusTab: school.campus.lands.some((l) => l.dorm) ? 'nha' : 'dat', classBook: null, dialogue: null, principal: school.principal, feed: [], outcome: null, showReport: false });
@@ -281,11 +309,13 @@ export const game = {
   /** Tốc độ đang chạy thật: buổi trống thì x100, tối có lớp thì x1, còn lại theo nút người chơi chọn. */
   pace(): number {
     if (!store.school || store.speed === 0) return 0;
+    // Đang đi theo cô Thư thì đi thong thả, không tự lướt qua buổi trống.
+    if (store.tour !== null) return GAME_CONFIG.speedMultipliers[store.speed] ?? 1;
     const auto = autoSpeed(store.school, store.minute);
     return auto && auto.key !== store.ownPace ? auto.speed : GAME_CONFIG.speedMultipliers[store.speed] ?? 1;
   },
   /** Có việc cần người chơi đọc hoặc quyết định thì đồng hồ đứng yên. */
-  isHeld: (): boolean => !store.school || store.outcome !== null || store.showReport || store.dialogue !== null || blockReason(store.school) !== null,
+  isHeld: (): boolean => !store.school || store.outcome !== null || store.showReport || store.dialogue !== null || tourHolds(store.tour) || blockReason(store.school) !== null,
   tick(seconds: number): void {
     const school = liveSchool();
     if (!school || store.speed === 0 || game.isHeld()) return;
@@ -319,11 +349,32 @@ export const game = {
   },
   setPauseOnReport(pauseOnReport: boolean): void {
     set({ settings: { ...store.settings, pauseOnReport } });
-    try {
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify(store.settings));
-    } catch {
-      toast('Trình duyệt không cho lưu cài đặt.', false);
-    }
+    if (!writeSettings()) toast('Trình duyệt không cho lưu cài đặt.', false);
+  },
+
+  // --- Cô Thư dẫn đường -------------------------------------------------------
+  hideTips(): void {
+    set({ settings: { ...store.settings, tips: false } });
+    writeSettings();
+  },
+  /** Đi một vòng từ đầu, trên cảnh trường chính và không còn bảng nào mở. */
+  startTour(): void {
+    if (!store.school) return;
+    set({ settings: { ...store.settings, tips: true }, panel: null, placing: null, buildSlot: null, openPersonId: null, openBookId: null, openRoomId: null, openSightId: null, classBook: null, dialogue: null, areaId: null, cellKey: null });
+    setTour('chao');
+  },
+  /** Xong đoạn `from` thì qua đoạn sau; gọi thừa cũng không nhảy cóc. */
+  passTour: (from: TourId): void => { if (store.tour === from) setTour(afterTour(from)); },
+  endTour: (): void => setTour(null),
+  /** Người chơi nhờ mở giúp: cô Thư mở đúng chỗ đang chỉ. */
+  tourOpen(what: 'person' | 'room' | 'school'): void {
+    const school = store.school;
+    if (!school) return;
+    const anyone = school.students[0]?.id ?? school.teachers[0]?.id;
+    // Trường không còn ai thì đóng phòng lại, đi tiếp đoạn sau.
+    if (what === 'person') { if (anyone) game.openPerson(anyone); else game.openRoom(null); }
+    else if (what === 'room') game.openRoom(tourRoom(school)?.id ?? null);
+    else game.openPanel('quan_ly');
   },
   closeReport: () => set({ showReport: false }),
   openReport: () => set({ showReport: true }),
@@ -365,7 +416,7 @@ export const game = {
   exportState: () => liveSchool(),
   load(): void {
     const result = readSave();
-    if (result?.ok) enter(result.data.school);
+    if (result?.ok) { enter(result.data.school); set({ tour: readTour() }); }
     else toast(result ? result.errors[0] ?? 'Bản lưu bị hỏng.' : 'Chưa có bản lưu nào.', false);
   },
   /** Chạy một tình huống thử trên bản tạm của trường. */
@@ -389,6 +440,7 @@ export const game = {
     if (!result.ok) return result.errors;
     set({ trialBase: null });
     enter(result.data.school);
+    setTour(null);
     save();
     toast(`Đã mở ${result.data.school.name}.`);
     return [];
@@ -398,7 +450,7 @@ export const game = {
     store = { ...initialStore(), toasts: [] };
     listeners.forEach((listener) => listener());
   },
-  toTitle: () => set({ trialBase: null, openSightId: null, phase: 'title', school: null, panel: null, hasSave: readSave()?.ok ?? false }),
+  toTitle: () => set({ tour: null, trialBase: null, openSightId: null, phase: 'title', school: null, panel: null, hasSave: readSave()?.ok ?? false }),
 
   // --- Tuyển sinh đầu game --------------------------------------------------
   toggleStudent(id: string): void {
@@ -452,6 +504,7 @@ export const game = {
       return;
     }
     enter(createSchool(input));
+    setTour(store.settings.tips ? 'chao' : null);
     save();
   },
 

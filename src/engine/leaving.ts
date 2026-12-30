@@ -8,6 +8,13 @@ export function strikeOff(state: SchoolState, gone: ReadonlySet<string>): School
   const projects = state.research.projects.flatMap((p) => { if (p.stage === 'xong' || !p.members.some((id) => gone.has(id))) return [p]; const members = p.members.filter((id) => !gone.has(id)); return members.length > 0 ? [{ ...p, members }] : []; });
   return { ...state, societies, research: { ...state.research, projects }, eventQueue: dropFromQueue(state.eventQueue, gone) };
 }
+/** Bản lưu cũ còn ghi tên em đã ra trường trong câu lạc bộ, đề tài đang làm: gỡ một lần khi mở. */
+export function strikeStrangers(state: SchoolState): SchoolState {
+  const here = new Set(state.students.map((s) => s.id));
+  const named = [...Object.values(state.societies).flatMap((s) => [...s.members, ...(s.leaderId ? [s.leaderId] : [])]), ...state.research.projects.flatMap((p) => (p.stage === 'xong' ? [] : p.members))];
+  const gone = new Set(named.filter((id) => !here.has(id)));
+  return gone.size > 0 ? strikeOff(state, gone) : state;
+}
 /** Học sinh rời trường giữa chừng: gỡ tên khỏi mọi danh sách đang có em. */
 export function withdraw(state: SchoolState, ids: readonly string[]): SchoolState {
   const gone = new Set(ids);

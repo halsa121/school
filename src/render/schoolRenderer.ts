@@ -264,6 +264,17 @@ export class SchoolRenderer {
     this.camera.resize(cssWidth, cssHeight, dpr);
   }
 
+  /** Bàn ghế, tủ kệ của một phòng. Phòng nào lên màn hình mới vẽ, để trường lớn mở ra không phải đợi vẽ đủ mọi phòng. */
+  private furniture(room: Room): Sprite[] {
+    let props = this.roomProps.get(room.id);
+    if (!props) {
+      const { x, y } = roomRect(room), name = artName(room);
+      props = paintRoomOnce(room).props.map((p, i) => ({ image: asset(`${name}/do_dac_${i}`, () => p.sprite), x: x + p.x, y: y + p.y, baseline: y + p.baseline }));
+      this.roomProps.set(room.id, props);
+    }
+    return props;
+  }
+
   // --- Dựng cảnh tĩnh -------------------------------------------------------
 
   private rebuild(state: SchoolState): void {
@@ -279,11 +290,6 @@ export class SchoolRenderer {
     if (this.facade !== c) { this.facade = c; this.easel.clear(); forgetAssets((name) => /_c\d+(_|$)/.test(name) && !name.endsWith(`_${c}`)); }
     this.frameSlots = SLOTS.filter((slot) => inFrame(slot, state.grounds));
     this.roomProps.clear();
-    for (const room of state.rooms) {
-      if (room.type === 'san_the_duc') continue;
-      const { x, y } = roomRect(room), name = artName(room);
-      this.roomProps.set(room.id, paintRoomOnce(room).props.map((p, i) => ({ image: asset(`${name}/do_dac_${i}`, () => p.sprite), x: x + p.x, y: y + p.y, baseline: y + p.baseline })));
-    }
 
     // Phượng nở đỏ từ tháng 5 tới hết tháng 7.
     const bloom = month >= 5 && month <= 7 ? 1 : 0.12;
@@ -711,7 +717,7 @@ export class SchoolRenderer {
         pen.restore();
       }
       const stowed = room.type === 'phong_hoc' ? (bags.get(room.classId ?? '') ?? []).map((bag) => this.stowedBag(pen, bag, rect)).filter((b) => b !== null) : [];
-      if (!empty) layered(this.roomProps.get(room.id) ?? [], lane.length > 0 ? inside.filter((a) => !lane.includes(a)) : inside, [...parked, ...stowed, ...games.map((g) => this.toy(pen, g))]);
+      if (!empty) layered(this.furniture(room), lane.length > 0 ? inside.filter((a) => !lane.includes(a)) : inside, [...parked, ...stowed, ...games.map((g) => this.toy(pen, g))]);
       drawRoomAir(pen, air, room, rect, inside.length, paintRoomOnce(room).panes ?? []);
       pen.restore();
     };
@@ -1447,6 +1453,12 @@ export class SchoolRenderer {
     const room = target.type === 'room' ? state.rooms.find((r) => r.id === target.id) : null;
     const rect = target.type === 'slot' ? getSlot(target.id).rect : room ? roomRect(room) : null;
     return rect ? this.camera.worldToScreen(rect.x + rect.w / 2, rect.y + 26) : null;
+  }
+
+  /** Lướt khung nhìn tới chỗ sắp được chỉ. */
+  goSee(target: HitTarget, state: SchoolState): void {
+    const room = target.type === 'room' ? state.rooms.find((r) => r.id === target.id) : null, rect = room && roomRect(room);
+    if (rect) this.camera.glideTo(rect.x + rect.w / 2, rect.y + rect.h / 2 + this.camera.viewHeight * 0.12, 0.7);
   }
 
   /** Các ô đặt được loại phòng đang chọn. */

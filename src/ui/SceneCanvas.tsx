@@ -31,6 +31,10 @@ interface Props {
   selected?: HitTarget | null;
   placing?: RoomTypeId | null;
   onPick?: (target: HitTarget) => void;
+  /** Người chơi vừa kéo cảnh hoặc phóng to, thu nhỏ. */
+  onLook?: () => void;
+  /** Mũi tên chỉ vào một phòng trong cảnh. */
+  beacon?: HitTarget | null;
   /** Đang xem khu Ký túc xá nào; để trống là trường chính. */
   campus?: string | null;
   /** Dãy nhà nào đang xem khi không ở khu Ký túc xá; đổi thì dựng lại cảnh. */
@@ -54,12 +58,13 @@ function drawCurtain(canvas: HTMLCanvasElement, t: number): void {
   ctx.restore();
 }
 
-export function SceneCanvas({ actors, read, speed, onTick, interactive = false, selected = null, placing = null, onPick, campus = null, zone = '', label }: Props) {
+export function SceneCanvas({ actors, read, speed, onTick, interactive = false, selected = null, placing = null, onPick, onLook, beacon = null, campus = null, zone = '', label }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null), skyRef = useRef<HTMLCanvasElement>(null), worldRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<SchoolRenderer | CampusRenderer | null>(null);
-  const calls = useRef({ read, speed, onTick });
-  calls.current = { read, speed, onTick };
+  const calls = useRef({ read, speed, onTick, onLook, beacon });
+  calls.current = { read, speed, onTick, onLook, beacon };
+  const beaconRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; moved: boolean; at: number; vx: number; vy: number } | null>(null);
   /** Bấm chuyển khu: màn ô vuông khép lại trên cảnh cũ rồi mở ra ở cảnh mới. */
   const curtain = useRef(0), first = useRef(true);
@@ -109,6 +114,12 @@ export function SceneCanvas({ actors, read, speed, onTick, interactive = false, 
         const start = performance.now(), beat = stage.tick(time, rate);
         if (curtain.current < 1) curtain.current = Math.min(1, curtain.current + Math.min(0.12, time - curtainAt) / CURTAIN); curtainAt = time;
         if (curtain.current >= 0.5) renderer.render(live.state, actors, live.minute, beat);
+        const mark = beaconRef.current;
+        if (mark) {
+          const at = calls.current.beacon && renderer instanceof SchoolRenderer ? renderer.anchorOf(calls.current.beacon, live.state) : null;
+          mark.hidden = !at;
+          if (at) mark.style.transform = `translate(${Math.round(at.x)}px, ${Math.round(at.y)}px)`;
+        }
         if (curtain.current < 1) { drawCurtain(canvas, curtain.current); renderer.spoil(); }
         cost = cost * 0.85 + (performance.now() - start) * 0.15;
       },
@@ -123,6 +134,7 @@ export function SceneCanvas({ actors, read, speed, onTick, interactive = false, 
       renderer.camera.zoomBy(event.deltaY < 0 ? 1 : -1, event.clientX - rect.left, event.clientY - rect.top);
       setStep(renderer.camera.step);
       setTip(null);
+      calls.current.onLook?.();
     };
     // Chạm mở ra một bảng thì trình duyệt còn bắn thêm cú bấm giả vào đúng chỗ đó, dễ trúng nút vừa hiện.
     const noGhostClick = (event: TouchEvent) => { if (event.cancelable) event.preventDefault(); };
@@ -151,6 +163,12 @@ export function SceneCanvas({ actors, read, speed, onTick, interactive = false, 
     const live = calls.current.read();
     if (live) renderer.focusPlacement(live.state);
   }, [placing]);
+
+  const beaconId = beacon?.id ?? null;
+  useEffect(() => {
+    const renderer = rendererRef.current, live = calls.current.read(), { beacon: target } = calls.current;
+    if (renderer instanceof SchoolRenderer && live && target) renderer.goSee(target, live.state);
+  }, [beaconId]);
 
   const localPoint = (event: PointerEvent<HTMLCanvasElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -203,6 +221,7 @@ export function SceneCanvas({ actors, read, speed, onTick, interactive = false, 
     drag.current = null;
     const live = read();
     if (start?.moved && event.timeStamp - start.at < 60 && Math.hypot(start.vx, start.vy) > 90) rendererRef.current?.camera.fling(start.vx, start.vy);
+    if (start?.moved) onLook?.();
     if (!start || start.moved || !rendererRef.current || !live) return;
     const point = localPoint(event);
     const target = rendererRef.current.hitTest(point.x, point.y, live.state);
@@ -217,6 +236,7 @@ export function SceneCanvas({ actors, read, speed, onTick, interactive = false, 
     rendererRef.current?.camera.zoomBy(direction);
     setStep(rendererRef.current?.camera.step ?? 1);
     clearHover();
+    onLook?.();
   };
   const onKeyDown = (event: KeyboardEvent) => {
     const moves: Record<string, [number, number]> = { ArrowLeft: [90, 0], ArrowRight: [-90, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] };
@@ -225,6 +245,7 @@ export function SceneCanvas({ actors, read, speed, onTick, interactive = false, 
     event.preventDefault();
     rendererRef.current?.camera.nudge(...move);
     clearHover();
+    onLook?.();
   };
 
   return (
@@ -239,6 +260,7 @@ export function SceneCanvas({ actors, read, speed, onTick, interactive = false, 
         tabIndex={interactive ? 0 : -1}
         {...(interactive ? { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: () => { drag.current = null; }, onPointerLeave: clearHover, onKeyDown } : {})}
       />
+      {interactive && <div ref={beaconRef} className="beacon" hidden aria-hidden="true"><i /></div>}
       {tip && <div className="scene-tip" style={{ left: tip.x, top: tip.y }}>{tip.text}</div>}
       {interactive && (
         <div className="zoom-tools">

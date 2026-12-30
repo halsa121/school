@@ -20,6 +20,7 @@ import { PRINCIPAL_ID } from '../engine/principal';
 import { officeDone, openOffice } from '../engine/meeting';
 import { describeEffects, fillEventText, getEvent } from '../engine/eventsEngine';
 import { formatMark } from '../engine/grades';
+import { tourHolds } from '../engine/tour';
 import { computeIndicators } from '../engine/indicators';
 import { isAbsent } from '../engine/learning';
 import { levelUpStatus } from '../engine/progression';
@@ -59,6 +60,7 @@ import { TrialChip } from './TrialLab';
 import { MotionLab, toggleLab } from './MotionLab';
 import { SceneCanvas } from './SceneCanvas';
 import { TimetablePanel } from './TimetablePanel';
+import { Tour, useTourBeacon } from './Tour';
 
 // ---------------------------------------------------------------------------
 // HUD
@@ -148,7 +150,7 @@ function Hud({ school }: { school: SchoolState }) {
   const caps = getSchoolLevel(school.level).caps;
   const seats = school.rooms.filter((r) => r.classId).length * caps.maxStudentsPerClass;
   const summer = todayKind(school) === 'summer', holiday = summer ? null : holidayNow(school);
-  const held = useGame((s) => s.outcome !== null) || blockReason(school) !== null;
+  const held = useGame((s) => s.outcome !== null || tourHolds(s.tour)) || blockReason(school) !== null;
   return (
     <header className="hud">
       <Clock school={school} />
@@ -483,7 +485,7 @@ export function SchoolScreen({ school }: { school: SchoolState }) {
   const slotId = useGame((s) => s.buildSlot);
   const sightId = useGame((s) => s.openSightId);
   const placing = useGame((s) => s.placing);
-  const showReport = useGame((s) => s.showReport);
+  const showReport = useGame((s) => s.showReport), touring = useGame((s) => s.tour !== null), beacon = useTourBeacon(school);
   const areaId = useGame((s) => s.areaId), cellKey = useGame((s) => s.cellKey);
   const area = areaId !== null && siteById(school, areaId) ? areaId : null, away = areaId === BRANCH_AREA && school.summit.branch !== null;
   useShortcuts();
@@ -504,7 +506,7 @@ export function SchoolScreen({ school }: { school: SchoolState }) {
   };
   return (
     <main className="school">
-      <SceneCanvas interactive campus={area} zone={away ? BRANCH_AREA : ''} actors={actorSystem} read={readLive} speed={liveSpeed} onTick={game.tick} selected={selected} placing={placing} onPick={onPick} label={`Khuôn viên ${school.name}, ${school.rooms.map((r) => getRoomTitle(r, school.rooms)).join(', ')}`} />
+      <SceneCanvas interactive campus={area} zone={away ? BRANCH_AREA : ''} actors={actorSystem} read={readLive} speed={liveSpeed} onTick={game.tick} selected={selected} placing={placing} onPick={onPick} onLook={() => game.passTour('nhin')} beacon={beacon} label={`Khuôn viên ${school.name}, ${school.rooms.map((r) => getRoomTitle(r, school.rooms)).join(', ')}`} />
       <Hud school={school} />
       <AreaSwitch school={school} area={away ? BRANCH_AREA : area} />
       {placing && <div className="hud-box placing-bar"><span>Đặt <b>{ROOM_DEFS[placing].name}</b></span><button type="button" className="hud-btn" onClick={game.cancelPlacing}>Hủy đặt</button></div>}
@@ -512,7 +514,7 @@ export function SchoolScreen({ school }: { school: SchoolState }) {
       {blocked === 'admission' && <div className="alert-bar">Ngày cuối hè: hãy chốt danh sách lớp 10 trước khi vào năm học mới.</div>}
       {countdown && blocked !== 'admission' && <button type="button" className="alert-bar countdown" onClick={() => game.openPanel('xay_dung')}>Còn {countdown.days} ngày để xây phòng học cho khối mới!</button>}
       <Feed />
-      {speechPending(school) ? <SpeechCard school={school} /> : <FestivalCard school={school} />}
+      {touring ? <Tour school={school} /> : speechPending(school) ? <SpeechCard school={school} /> : <FestivalCard school={school} />}
       <MomentButton school={school} />
       <MotionLab school={school} area={area} />
       <TrialChip />

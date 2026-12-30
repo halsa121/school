@@ -155,7 +155,7 @@ export function pose(game: PlayGame, index: number, actor: Mover): void {
 export function yardGames(hasCourt: boolean, rng: Rng, stage = false, basket = false): { kind: GameKind; x: number; y: number }[] {
   // Cả khoảng sân trống trước hàng cây: mỗi nhóm một góc, không bị cổng che.
   const all: { kind: GameKind; x: number; y: number }[] = [
-    { kind: 'da_cau', x: 356, y: 560 },
+    { kind: 'da_cau', x: 408, y: 580 },
     { kind: 'nhay_day', x: 500, y: 590 },
     // Có sân khấu cạnh cột cờ thì nhóm này dịch ra trước sân khấu.
     hasCourt ? { kind: 'cau_long_doc', x: 88, y: 537 } : basket ? { kind: 'bong_ro', x: 128, y: stage ? 560 : 540 } : { kind: 'da_bong', x: 94, y: stage ? 560 : 540 },

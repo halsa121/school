@@ -4,20 +4,23 @@ import { suggestStudents, suggestTeachers } from '../engine/recruitment';
 import { createSchool } from '../engine/school';
 import { game, getStore, useGame, type Phase } from '../state/store';
 import type { GuideId } from '../data/guide';
+import type { TipId } from '../data/tour';
 import { InfoButton } from './Info';
 import { BudgetPopup, PlacePopup, StudentsPopup, TeachersPopup, UniformPopup } from './RecruitScreens';
 import { SceneCanvas } from './SceneCanvas';
 import { NamePopup, TitlePopup } from './TitleScreen';
+import { GuideTip } from './Tour';
 
 type OpeningPhase = Exclude<Phase, 'school'>;
 const GUIDE_OF: Record<Exclude<OpeningPhase, 'title'>, GuideId> = { name: 'mo_ten', place: 'mo_dia_phuong', uniform: 'mo_dong_phuc', uniform_sport: 'mo_dong_phuc', uniform_winter: 'mo_dong_phuc', students: 'mo_hoc_sinh', teachers: 'mo_giao_vien', review: 'mo_du_toan' };
+const TIP_OF: Partial<Record<OpeningPhase, TipId>> = { name: 'name', place: 'place', uniform: 'uniform', students: 'students', teachers: 'teachers', review: 'review' };
 const STEPS: readonly OpeningPhase[] = ['name', 'place', 'uniform', 'uniform_sport', 'uniform_winter', 'students', 'teachers', 'review'];
 
 /** Khung chung của mọi hộp thoại mở trường: tiêu đề, phần cuộn ở giữa, hai nút lùi và tiến luôn nằm dưới đáy. */
 export function OpeningPopup({ phase, title, wide = false, status, next, nextDisabled = false, onNext, children }: {
   phase: Exclude<OpeningPhase, 'title'>; title: string; wide?: boolean; status?: ReactNode; next: string; nextDisabled?: boolean; onNext?: () => void; children: ReactNode;
 }) {
-  const ref = useRef<HTMLElement>(null), at = STEPS.indexOf(phase);
+  const ref = useRef<HTMLElement>(null), at = STEPS.indexOf(phase), tip = TIP_OF[phase];
   useEffect(() => { ref.current?.focus({ preventScroll: true }); }, []);
   const back = STEPS[at - 1] ?? 'title', forward = STEPS[at + 1];
   return (
@@ -26,7 +29,7 @@ export function OpeningPopup({ phase, title, wide = false, status, next, nextDis
         <div className="popup-steps" role="img" aria-label={`Bước ${at + 1} trên ${STEPS.length}`}>{STEPS.map((s, i) => <span key={s} className={i < at ? 'is-done' : i === at ? 'is-now' : ''} />)}</div>
         <div className="popup-title"><h1>{title}</h1><InfoButton page={GUIDE_OF[phase]} /></div>
       </header>
-      <div className="popup-body">{children}</div>
+      <div className="popup-body">{tip && <GuideTip id={tip} />}{children}</div>
       <footer className="popup-foot">
         {status && <div className="popup-status">{status}</div>}
         <button type="button" className="btn" onClick={() => game.goTo(back)}>Quay lại</button>
