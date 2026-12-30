@@ -1,3 +1,5 @@
+import type { Px } from '../art/px';
+import { asset, stamp } from './assets';
 import { pixelDisc } from './motion/shapes';
 import { stage } from './motion/stage';
 import { css, mix, type RGB, type SkyState } from './skyLighting';
@@ -6,6 +8,12 @@ type Ctx = CanvasRenderingContext2D;
 interface Box { x: number; y: number; w: number; h: number }
 export interface LitRoom { id: string; rect: Box }
 export interface Glow { id: string; x: number; y: number; rx: number }
+
+/** Trời ngoài ô thoáng tối dần theo giờ, kể cả khi trong phòng vẫn sáng đèn. */
+export function nightGlass(ctx: Ctx, name: string, glass: Px | undefined, at: { x: number; y: number }, night: number): void {
+  if (!glass || night < 0.02) return;
+  ctx.save(); ctx.globalAlpha = Math.min(1, night * 1.15); stamp(ctx, asset(`${name}/kinh_dem`, () => glass), at.x, at.y); ctx.restore();
+}
 
 /** Trời sẩm tới mức này thì người ta bắt đầu đi bật đèn. */
 const DUSK = 0.05;

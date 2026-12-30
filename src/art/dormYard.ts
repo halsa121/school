@@ -77,20 +77,19 @@ function washing(px: Px, lv: number, wet: boolean): void {
 // --- Sân nội khu -----------------------------------------------------------------
 
 /** Khung sân nghiêng nhẹ như sân thể chất của trường; vạch giữa chạy từ (167, 9) xuống (141, 51). */
-const L0: Pt = [44, 9], R0: Pt = [290, 9], R1: Pt = [262, 51], L1: Pt = [20, 51];
+const L0: Pt = [44, 9], R0: Pt = [285, 9], R1: Pt = [262, 51], L1: Pt = [20, 51];
 const on = (u: number, v: number): Pt => { const a = [L0[0] + (R0[0] - L0[0]) * u, 9], b = [L1[0] + (R1[0] - L1[0]) * u, 51]; return [(a[0] as number) + ((b[0] as number) - (a[0] as number)) * v, 9 + 42 * v]; };
 /** Mặt sân, nằm trên mặt đất. 300 × 60. */
 export function paintDormCourt(level: number): Px {
   const px = finePx(300, 60), white: Hex = level < 2 ? 0xe9dcc0 : 0xfff8ea;
   const face: Fill = level === 1 ? (x, y) => { const n = hash2(Math.floor(x), Math.floor(y), 4); return n > 0.93 ? 0x9a8a72 : n < 0.05 ? 0xdac6a0 : (Math.sin(x / 21 + y / 7) > 0.5 ? 0xb99f78 : 0xc4ab84); }
     : level < 5 ? (x, y) => ((x + y * 0.62) % 62 < 0.7 ? 0x9f9a90 : level === 2 && Math.sin(x / 17) + Math.sin(y / 5 + x / 41) > 1.5 ? 0xb1aca1 : 0xbdb8ac)
-    : (x, y) => { const t = Math.sin(x / 43 + y / 13) * 0.5 + 0.5, blue: readonly Hex[] = [0x6d9fb8, 0x6496b0], clay: readonly Hex[] = [0xc98f74, 0xc0866c], out = level >= 8 && !((y >= 9 && y <= 51) && x >= 44 - ((y - 9) * 24) / 42 && x <= 290 - ((y - 9) * 28) / 42); return (out ? clay : blue)[t > 0.6 ? 1 : 0] as Hex; };
+    : (x, y) => { const t = Math.sin(x / 43 + y / 13) * 0.5 + 0.5, blue: readonly Hex[] = [0x6d9fb8, 0x6496b0], clay: readonly Hex[] = [0xc98f74, 0xc0866c], out = level >= 8 && !((y >= 9 && y <= 51) && x >= 44 - ((y - 9) * 24) / 42 && x <= 285 - ((y - 9) * 23) / 42); return (out ? clay : blue)[t > 0.6 ? 1 : 0] as Hex; };
   px.poly([[32, 3], [297, 3], [272, 57], [3, 57]], face, level >= 7 ? 0x8a6f5c : 0x7f776c);
   if (level === 1) { px.path([L0, R0, R1, L1], white, 0.8, true); return crisp(px); }
-  if (level >= 9) for (const v of [0.34, 0.67]) { px.line(34 - 30 * v, 3 + 54 * v, 20 - 12 * v, 3 + 54 * v, 0xf6ead2, 0.8); }
   px.path([L0, R0, R1, L1], white, 1, true); px.line(...on(0.5, 0), ...on(0.5, 1), white, 1); px.line(...on(0, 0.16), ...on(1, 0.16), white, 0.8); px.line(...on(0, 0.84), ...on(1, 0.84), white, 0.8);
   px.line(...on(0.34, 0), ...on(0.34, 1), white, 0.8); px.line(...on(0.66, 0), ...on(0.66, 1), white, 0.8);
-  if (level >= 3) { const arc = (u: number, from: number, to: number, c: Hex): void => px.curve(Array.from({ length: 13 }, (_, i): Pt => { const a = ((from + ((to - from) * i) / 12) * Math.PI) / 180, [x, y] = on(u, 0.5); return [x + Math.cos(a) * 38 - Math.sin(a) * 8, y + Math.sin(a) * 18]; }), c, 0.9); const c: Hex = level >= 5 ? 0xfbd98a : white; arc(0, -90, 90, c); arc(1, 90, 270, c); }
+  if (level >= 3) { const arc = (u: number, from: number, to: number, c: Hex): void => px.curve(Array.from({ length: 13 }, (_, i): Pt => { const a = ((from + ((to - from) * i) / 12) * Math.PI) / 180, [x, y] = on(u, 0.5); return [x + Math.cos(a) * 38 - Math.sin(a) * 10.1, y + Math.sin(a) * 18]; }), c, 0.9); const c: Hex = level >= 5 ? 0xfbd98a : white; arc(0, -90, 90, c); arc(1, 90, 270, c); }
   if (level >= 5) { const [x, y] = on(0.5, 0.5); px.ring(x, y, 17, 7.4, 0.9, 0xfbd98a); if (level === 10) { px.ellipse(x, y, 11, 4.8, 0x34557c); px.ring(x, y, 11, 4.8, 0.8, BRASS); F.star(px, x, y, 3.6, 0xffe39a); } }
   if (level >= 9) { px.path([[36, 5], [294, 5], [268, 55.4], [8, 55.4]], 0xfbf0dc, 0.8, true); }
   return crisp(px);

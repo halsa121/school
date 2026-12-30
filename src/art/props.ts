@@ -44,11 +44,12 @@ export const PROPS: Readonly<Record<PropId, LibraryItem>> = {
   hinh_bang: many('hinh_bang', 'Xoá hình vẽ bậy trên bảng', 50, 44, 6, 3, (p, f) => {
     // Mặt mèo vẽ phấn mất dần từ phía tay cầm giẻ sang, mỗi nét lau lại để lọt bụi phấn.
     const gone = 11 + f * 5, chalk = (x: number, y: number, c: Hex) => { if (x > gone) p.rect(x, y, 1, 1, c); };
-    for (let a = 0; a < 44; a++) chalk(Math.round(28 + Math.cos(a / 7) * 12), Math.round(14 + Math.sin(a / 7) * 9), 0xfdfbf4);
-    for (const [x, y] of [[18, 6], [18, 4], [19, 2], [21, 3], [23, 5], [33, 5], [35, 3], [37, 2], [38, 4], [38, 6]] as const) chalk(x, y, 0xfdfbf4);
-    for (const [x, y] of [[23, 11], [23, 12], [24, 11], [32, 11], [32, 12], [33, 11]] as const) chalk(x, y, 0xf9cf4a);
-    for (const [x, y] of [[25, 16], [26, 17], [27, 17], [28, 16], [29, 17], [30, 17], [31, 16]] as const) chalk(x, y, 0xf2a3bd);
-    for (const y of [14, 17]) for (const x of [42, 43, 44, 45]) chalk(x, y, 0xfdfbf4);
+    const stroke = (pts: readonly (readonly [number, number])[], c: Hex): void => { for (let i = 1; i < pts.length; i++) { const [ax, ay] = pts[i - 1] as readonly [number, number], [bx, by] = pts[i] as readonly [number, number], n = Math.ceil(Math.hypot(bx - ax, by - ay) * 2); for (let k = 0; k <= n; k++) chalk(ax + ((bx - ax) * k) / n, ay + ((by - ay) * k) / n, c); } };
+    stroke(Array.from({ length: 33 }, (_, i) => [28 + Math.cos((i / 16) * Math.PI) * 12, 14 + Math.sin((i / 16) * Math.PI) * 9] as const), 0xfdfbf4);
+    stroke([[17, 10], [18, 2], [24, 6]], 0xfdfbf4); stroke([[32, 6], [38, 2], [39, 10]], 0xfdfbf4);
+    for (const x of [23, 32]) stroke([[x, 10], [x, 12]], 0xf9cf4a);
+    stroke([[25, 16], [26.5, 17.5], [28, 16], [29.5, 17.5], [31, 16]], 0xf2a3bd);
+    for (const y of [14, 17]) { stroke([[12, y], [19, y]], 0xfdfbf4); stroke([[37, y], [45, y]], 0xfdfbf4); }
     const at = 3 + f * 1.4; p.box(at, 12, 9, 5, 0x9a6a3c, INK_SOFT); p.rect(at + 0.5, 15, 8, 1.5, 0xe8e2d4);
     for (let i = 0; i < 8; i++) { const t = (hash2(i, 5) + f / 6) % 1; p.rect(at + hash2(i, 1) * 12, 18 + t * 22, 1, 1, t > 0.6 ? 0xd9d9cc : 0xfdfbf4); }
   }),

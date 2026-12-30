@@ -76,7 +76,7 @@ export const canTin: Interior = (px, w, lv, art) => {
   if (lv === 10) prop(art, 258, 84, 52, 48, 126, (p) => { foodCase(p, 262, 112, 44, 26, true, true); F.block(p, 262, 126, 44, 14, 6, OAK, 0); p.rect(262, 114, 44, 1.2, BRASS); });
   if (lv >= 2 && lv < 8) K.bin(px, 250 + (lv >= 6 ? 12 : 0), FOOT + 8, 0x5f9a6a, 13);
   if (lv >= 9) { // Bàn bar sát cửa sổ, ghế cao.
-    px.part(INK, (p) => p.poly([[336, FL - 13], [358, FL - 13], [380, FL + 26], [368, FL + 26]], OAK[0])); for (const [x, y] of [[334, FL + 10], [346, FL + 34]] as const) px.part(INK, (p) => { p.slab(x - 5, y - 24, 11, 4, 1.8, R.red[1]); p.line(x - 3, y - 20, x - 5, y, 0x5c6b78, 1.4); p.line(x + 3, y - 20, x + 5, y, 0x5c6b78, 1.4); });
+    px.part(INK, (p) => { for (const [x, y] of [[338, FL + 9], [367, FL + 47]] as const) p.slab(x, y - 22, 2.6, 22, 1, OAK[3]); p.poly([[336, FL - 13], [368, FL + 26], [368, FL + 30], [336, FL - 9]], OAK[2]); p.poly([[336, FL - 13], [355, FL - 13], [378, FL + 26], [378, FL + 30], [368, FL + 30], [368, FL + 26]], OAK[2]); p.poly([[336, FL - 13], [355, FL - 13], [378, FL + 26], [368, FL + 26]], OAK[0]); }); for (const [x, y] of [[326, FL + 16], [344, FL + 40]] as const) px.part(INK, (p) => { p.slab(x - 5, y - 24, 11, 4, 1.8, R.red[1]); p.line(x - 3, y - 20, x - 5, y, 0x5c6b78, 1.4); p.line(x + 3, y - 20, x + 5, y, 0x5c6b78, 1.4); });
   }
   air(px, w, lv, art, 330);
   if (lv === 10) for (const x of [70, 104, 138, 172]) K.pendant(px, x, 30); else if (lv >= 8) K.track(px, [60, 96, 132], 13, 22);
@@ -98,7 +98,7 @@ export const canTin: Interior = (px, w, lv, art) => {
     mealTable(art, a + 12, y + 2, b - a - 24, lv, i); const kind = lv < 5 ? 'nhua' : lv < 7 ? 'nhua' : 'go', c: Ramp = lv === 1 ? R.blue : lv < 5 ? ([R.red, R.blue, R.green][i] as Ramp) : lv < 7 ? R.metal : lv < 8 ? R.woodPale : OAK;
     sideChair(art, a, y + 1, 1, kind, c); sideChair(art, b, y + 1, -1, kind, c);
   }
-  greens(px, w, lv, 8);
+  if (lv >= 9) F.plant(px, 14, FL + 40, 0.9, lv === 10 ? R.gold : R.white, 6); else greens(px, w, lv, 8);
 };
 
 /** Nhà ăn bán trú, nội trú: rộng 256, dùng cho nhà ăn riêng của khu Ký túc xá. */
@@ -170,14 +170,14 @@ export const yTe: Interior = (px, w, lv, art) => {
   const sheet: Hex = lv === 1 ? 0xe9dfc4 : 0xfffdf8;
   if (lv >= 4) prop(art, 26, 84, 76, 46, 124, (p) => bed(p, 34, 128, 60, lv, sheet));
   prop(art, 14, 112, 92, 54, 158, (p) => { bed(p, 22, 162, 72, lv, sheet); if (lv >= 7) { p.part(INK_SOFT, (q) => { q.slab(94, 116, 1.8, 44, 0.8, 0xc9d3da); q.slab(90, 115, 10, 1.8, 0.8, 0xc9d3da); q.slab(89, 158, 12, 2, 1, 0x8d97a0); }); p.slab(96.5, 118, 6, 9, 2, 0xd9f0f6, INK_SOFT, 0.6); p.curve([[99, 127], [100, 138], [88, 141]], 0xa9d6ee, 0.6); } });
-  if (lv >= 7) { px.part(INK, (p) => { p.curve([[112, 158], [112, 120], [104, 112]], 0xb9c4cb, 1.4); p.ellipse(103, 113, 5, 3, 0xfffaf0); }); px.tintPoly([[99, 115], [106, 116], [96, 142], [78, 138]], 0xfff6d0, 0.28); }
+  if (lv >= 7) { px.part(INK, (p) => { p.curve([[112, 158], [112, 120], [104, 112]], 0xb9c4cb, 1.4); p.slab(107, 156.5, 11, 3, 1.3, 0x8d97a0); p.ellipse(103, 113, 5, 3, 0xfffaf0); }); px.tintPoly([[99, 115], [106, 116], [96, 142], [78, 138]], 0xfff6d0, 0.28); }
   // Bàn cán bộ y tế, người ngồi ở (171, 151).
   desk(art, 122, 156, 36, lv < 4 ? R.woodPale : lv >= 10 ? OAK : R.white, (p, t) => {
     if (lv < 3) { K.jars(p, 125, t - 2, [0xd9564a, 0xfffaf0, 0xc98a4a], 6, 8); p.part(INK_SOFT, (q) => q.ellipse(150, t - 4, 5, 3.4, 0xffffff)); } else { K.openBook(p, 124, t - 1); if (lv < 6) K.jars(p, 141, t - 2, [0xd9564a, 0x8fc97a], 6, 8); }
     if (lv >= 6) K.lcd(p, 138, t - 1, lv >= 10 ? 20 : 17, 12, lv >= 9); if (lv === 10) p.rect(123, t + 2, 34, 1, BRASS);
   }, { h: 21, tall: 26 });
   sideChair(art, 171, 153, -1, lv >= 9 ? 'luoi' : lv >= 5 ? 'xoay' : 'go', lv >= 5 ? R.leafCool : R.wood);
-  if (lv >= 3) prop(art, 98, 150, 26, 42, 184, (p) => { F.shadow(p, 110, 187, 9, 2.4); p.part(INK, (q) => { q.slab(102, 183, 16, 4.6, 1.8, 0x5c6b78); q.slab(108.6, 164, 2.6, 20, 1, 0xc9d3da); q.ellipse(110, 160, 6, 6, 0xfffdf8); }); p.line(110, 160, 112.6, 157, 0xd43b34, 0.8); });
+  if (lv >= 3) prop(art, lv >= 7 ? 126 : 98, 150, 26, 42, 184, (p) => p.at(lv >= 7 ? 28 : 0, 0, () => { F.shadow(p, 110, 187, 9, 2.4); p.part(INK, (q) => { q.slab(102, 183, 16, 4.6, 1.8, 0x5c6b78); q.slab(108.6, 164, 2.6, 20, 1, 0xc9d3da); q.ellipse(110, 160, 6, 6, 0xfffdf8); }); p.line(110, 160, 112.6, 157, 0xd43b34, 0.8); }));
   if (lv >= 6) { K.fridge(px, 214, FL + 30, 24, 34, R.white, false); K.bin(px, 200, FL + 24, 0xf6c93b, 12); } else if (lv >= 2) K.bin(px, 204, FL + 22, 0xf6c93b, 12);
   if (lv === 5) px.part(INK, (p) => { p.line(116, FOOT + 4, 121, 78, 0xc9d3da, 1.6); p.line(122, FOOT + 4, 127, 78, 0xc9d3da, 1.6); p.poly([[118, FOOT - 2], [123, FOOT - 2], [127, 82], [122, 82]], 0xf08a64); });
   // Góc tư vấn nhỏ và bình ô-xi.

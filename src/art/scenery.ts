@@ -88,7 +88,7 @@ export function paintLaurel(): Px {
 
 export function paintPlantBox(): Px {
   const px = finePx(60, 48);
-  bush(px, 4, 24, 50, 20, 4, true);
+  bush(px, 9, 24, 41, 20, 4, true);
   px.part(INK, (p) => { for (const x of [9, 45]) p.slab(x, 40, 5, 5, 1.8, R.steelBlue[2]); p.slab(4, 22, 50, 20, 4, (_, y) => (y < 25 ? pale(R.steelBlue[0], 0.3) : y > 38 ? R.steelBlue[1] : R.steelBlue[0]), undefined, 1, true); }); F.heart(px, 29, 33, 3.4, 0xffffff);
   return crisp(px);
 }

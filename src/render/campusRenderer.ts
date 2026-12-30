@@ -32,7 +32,7 @@ import { baselineIn, drawSignTexts, plate, wallText, type SignText } from './sig
 import { Easel, type Study } from './easel';
 import { mix, type RGB } from './skyLighting';
 import { paintSky } from './skyPaint';
-import { paintNight, type LitRoom } from './nightLight';
+import { nightGlass, paintNight, type LitRoom } from './nightLight';
 import { snores } from './motion/body';
 import { bodyLeft, busGeneration, busSigns, drawBusBody, drawBusLights, drawBusTrim, stopStage, type BusSkin, type LitBus } from './motion/busView';
 import type { Beat } from './motion/clock';
@@ -144,6 +144,7 @@ export class CampusRenderer {
       const art = campusArt(face), name = `ktx/${campusFaceKey(face)}`;
       const hop = stage.bounceOf(cell.key); if (hop) { ctx.save(); ctx.translate(0, hop); }
       stamp(ctx, asset(name, () => art.base), rect.x, rect.y);
+      nightGlass(ctx, name, art.glass, rect, stage.daylight.now.night);
       const layers = [...art.props.flatMap((p, i) => (p.when && (p.when === 'dem') !== abed ? [] : [{ base: rect.y + p.baseline, draw: () => stamp(ctx, asset(`${name}/${i}`, () => p.sprite), rect.x + p.x, rect.y + p.y) }])), ...inside.map(({ d, s }) => ({ base: s.base + 0.5, draw: () => draw(d, s) }))];
       layers.sort((a, b) => a.base - b.base).forEach((l) => l.draw());
       drawFixtures(ctx, art.fixtures, rect, cell.key, time, inside.length > 0 && weather.temp >= 24, (f) => { if (f.kind === 'steam' && !f.fixed && (minute < 460 || (minute > 640 && minute < 760) || minute > 1000) && Math.random() < beat.dt * (weather.temp < 22 ? 7 : 2)) stage.particles.emit('hoi_nuoc', rect.x + f.x + (Math.random() - 0.5) * 12, rect.y + f.y, (Math.random() - 0.5) * 6, -10, 1.6); }, weather.temp);
@@ -375,7 +376,7 @@ export function drawCampusPreview(canvas: HTMLCanvasElement, face: CampusFace, n
   if (!ctx) return;
   const art = campusArt(face), name = `ktx/${campusFaceKey(face)}`;
   ctx.imageSmoothingEnabled = false; ctx.setTransform(2, 0, 0, 2, 0, 0); ctx.clearRect(0, 0, 256, 196);
-  stamp(ctx, asset(name, () => art.base), 0, 0); art.props.forEach((p, i) => { if (!p.when || (p.when === 'dem') === night) stamp(ctx, asset(`${name}/${i}`, () => p.sprite), p.x, p.y); });
+  stamp(ctx, asset(name, () => art.base), 0, 0); if (night) nightGlass(ctx, name, art.glass, { x: 0, y: 0 }, 1); art.props.forEach((p, i) => { if (!p.when || (p.when === 'dem') === night) stamp(ctx, asset(`${name}/${i}`, () => p.sprite), p.x, p.y); });
   drawFixtures(ctx, art.fixtures, { x: 0, y: 0 }, name, 0, false);
   if (night) { ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = 'rgba(24,30,78,.58)'; ctx.fillRect(0, 0, 256, 196); ctx.globalCompositeOperation = 'source-over'; roomLamps(ctx, [{ art, x: 0, y: 0 }], 1); }
   drawSignTexts(ctx, (art.texts ?? []).map((t) => wallText(t, 0, 0)), 2, 0, 0);

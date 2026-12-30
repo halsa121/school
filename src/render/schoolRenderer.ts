@@ -61,7 +61,7 @@ import { banner, baselineIn, drawSignTexts, fitText, plate, sizeIn, wallText, ty
 import { roomLooks } from './roomLooks';
 import { Camera } from './camera';
 import { mix, type RGB, type SkyState } from './skyLighting';
-import { paintNight, type Glow } from './nightLight';
+import { nightGlass, paintNight, type Glow } from './nightLight';
 import { paintSky } from './skyPaint';
 import { snores } from './motion/body';
 import { busGeneration, busSigns, drawBoarding, drawBusBody, drawBusLights, drawBusTrim, stopStage, type BusSkin, type LitBus } from './motion/busView';
@@ -322,6 +322,7 @@ export class SchoolRenderer {
 
   /** Chữ trên biển của khung hình này, vẽ sau cùng cho nét. */
   private signs: SignText[] = [];
+  private hung: (() => void)[] = [];
   private site: Site = siteOf(1);
   private facade = '';
   private decor: readonly Placed[] = [];
@@ -332,8 +333,9 @@ export class SchoolRenderer {
     const { x, y, viewWidth, viewHeight } = this.camera;
     ctx.save(); ctx.beginPath(); ctx.rect(x - 60, y - 60, viewWidth + 120, viewHeight + 120); traceShape(ctx, Art.HALL_ROOF); ctx.clip('evenodd'); draw(); ctx.restore();
   }
+  /** Biển tên treo trước diềm mái nên chờ vẽ sau lan can và diềm, kẻo mép trên bị ngói hoặc dây lá che mất. */
   private plate(ctx: CanvasRenderingContext2D, text: string, cx: number, y: number, brass = false): void {
-    this.signs.push(plate(ctx, text, cx, y, brass));
+    this.hung.push(() => this.signs.push(plate(ctx, text, cx, y, brass)));
   }
 
   /** Khung nhà: hành lang từng tầng, phòng, dầm sàn và mái, chỉ vẽ phần đang nhìn thấy. */
@@ -396,7 +398,7 @@ export class SchoolRenderer {
     const { level } = this.site, g = state.grounds, { rect } = getSlot(LOBBY_SLOT);
     if (level >= 5) [WORLD.corridorX, ...stairBays(g)].forEach((left, i) => { for (let f = 1; f <= g.floors; f++) { const x = left - 12, y = WORLD.baseY - ROOM_H - (f - 1) * FLOOR_STRIDE + 5; if (!seen({ x, y, w: 54, h: 26 })) continue; stamp(ctx, asset('do_co_san/bien_day', paintWingSign), x, y); this.signs.push({ text: `DÃY ${'ABCDEFGH'[i] ?? 'A'}`, cx: x + 27, base: baselineIn(y + 8, 15, 15), size: 15, color: '#4a2f25' }); } });
     const plaque = (id: Art.PlaqueId, x: number, y: number) => { if (seen({ x, y, w: 30, h: 40 })) stamp(ctx, asset(`canh/bien_${id}`, () => Art.paintPlaque(id)), x, y); };
-    if (level >= 10) plaque(level >= 17 ? 'da_khac' : level >= 12 ? 'huy_hieu' : 'dat_chuan', rect.x - 5, rect.y + 52);
+    if (level >= 10) plaque(level >= 17 ? 'da_khac' : level >= 12 ? 'huy_hieu' : 'dat_chuan', rect.x - 5, rect.y + 77);
     if (level >= 19) plaque('vinh_danh', rect.x + rect.w - 26, rect.y + 52);
   }
   private ledBoard(ctx: CanvasRenderingContext2D, state: SchoolState, time: number, seen: (r: Rect) => boolean): void {
@@ -694,6 +696,7 @@ export class SchoolRenderer {
       const inside = zones.get(`room:${room.id}`) ?? [], games = scene.games.filter((g) => g.zone === `room:${room.id}`);
       const empty = inside.length === 0 && games.length === 0 && !(isShed(room.type) && scene.parked.size > 0) && room.type !== 'can_tin' && !bags.has(room.classId ?? '');
       stamp(pen, empty ? this.flatRoom(room) : asset(artName(room), () => paintRoomOnce(room).base), rect.x, rect.y);
+      nightGlass(pen, artName(room), paintRoomOnce(room).glass, rect, sky.night);
       pen.save();
       pen.beginPath();
       pen.rect(rect.x, rect.y, rect.w, rect.h);
@@ -772,6 +775,8 @@ export class SchoolRenderer {
     drawFootprints(ctx, air, [WORLD.corridorX, ...stairBays(state.grounds)], state.grounds.floors);
     layered([], inZone((z) => z.startsWith('hall:') || z === 'roof'), [...this.shared(ctx, scene.items, 'hall:1', visible), ...(store ? [] : this.toolRack(ctx, state, scene, visible)), ...dress('sanh'), ...sights('sanh'), ...sights('mai'), ...decor((d) => d.def.at === 'mai' || (d.floor === 1 && low(d)))]);
     this.drawFrontRails(ctx, state, seen);
+    for (const hang of this.hung) hang();
+    this.hung = [];
     this.trimGlows = [];
     if (fest) { hangTrims(ctx, fest.items, this.frameSlots, seen, (x) => wind.local(x), this.trimGlows); railTrims(ctx, fest.items, state, seen, time); }
     this.freeBalloons(ctx, state, minute, beat.raw, wind.at(500));

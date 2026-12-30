@@ -183,12 +183,12 @@ export const UNDER: ReadonlySet<ToolId> = new Set(['ghe_nhua', 'bai_cham', 'sap_
 /** Bảng tin có mái ngói cạnh cột cờ. */
 export const paintNoticeBoard = (): Px => object(76, 92, (p) => {
   shadow(p, 38, 88, 32, 3);
-  for (const x of [10, 62]) p.box(x, 14, 4, 74, down(R.wood, 14, 74), INK);
-  p.box(5, 16, 66, 40, down([0x5f9f7c, 0x4f8a6f, 0x457c63, 0x3a6a55], 16, 40), INK);
+  for (const x of [10, 62]) p.box(x, 8, 4, 80, down(R.wood, 8, 80), INK);
+  p.box(5, 15, 66, 44, down([0x5f9f7c, 0x4f8a6f, 0x457c63, 0x3a6a55], 15, 44), INK);
   p.part(INK, (q) => q.poly([[1, 12], [11, 3], [65, 3], [75, 12]], (x, y) => (y > 10 ? 0x9c4636 : (Math.floor(x / 4) + Math.floor(y / 3)) % 2 ? 0xd06a50 : 0xc0573f)));
-  p.rect(11, 16, 54, 11, 0xfff3cf); caption(p, 'BẢNG TIN', 12, 16, 52, 11, 0xb8342b);
-  for (const [x, y, w, h, c, pin] of [[9, 28, 15, 19, 0xfdfbf4, 0xe0483a], [27, 29, 21, 13, 0xfdf0b8, 0x3f76ac], [51, 28, 16, 17, 0xd6ebf5, 0xe0483a], [28, 44, 12, 9, 0xf9d5de, 0x5f9f4a], [43, 45, 9, 8, 0xfdfbf4, 0xe0a030], [10, 49, 12, 5, 0xd9efc9, 0xe0483a]] as const) {
-    p.box(x, y, w, h, c as Hex, 0xa89c88);
+  p.box(11, 17, 54, 13, 0xfff3cf, 0x8a6a48); caption(p, 'BẢNG TIN', 12, 16.5, 52, 12, 0xb8342b);
+  for (const [x, v, w, h, c, pin] of [[9, 28, 15, 19, 0xfdfbf4, 0xe0483a], [27, 29, 21, 13, 0xfdf0b8, 0x3f76ac], [51, 28, 16, 17, 0xd6ebf5, 0xe0483a], [28, 44, 12, 9, 0xf9d5de, 0x5f9f4a], [43, 45, 9, 8, 0xfdfbf4, 0xe0a030], [10, 49, 12, 5, 0xd9efc9, 0xe0483a]] as const) {
+    const y = v + 3.5; p.box(x, y, w, h, c as Hex, 0xa89c88);
     for (let j = 3; j < h - 1; j += 2) p.rect(x + 2, y + j, w - 4 - (j % 4), 0.5, 0x7f93a0);
     p.ellipse(x + w / 2, y + 0.8, 0.9, 0.9, pin as Hex);
   }
@@ -199,7 +199,7 @@ export const paintWashTrough = (): Px => object(74, 34, (p) => {
   p.part(INK, (q) => q.rect(4, 12, 66, 19, (x, y) => (x % 6 < 0.6 || y % 6 < 0.6 ? 0xbfd6e1 : (Math.floor(x / 6) + Math.floor(y / 6)) % 5 === 0 ? 0x9fcbe0 : 0xeaf4f8)));
   p.box(2, 8, 70, 5, 0xc6d0d8, INK); p.rect(5, 9, 64, 2, 0x8fd0ea); p.rect(10, 9, 14, 0.5, 0xffffff); p.rect(44, 10, 12, 0.5, 0xffffff);
   p.ellipse(37, 7, 3, 1.6, 0xf2a9bd, 0xb8657c);
-  for (const x of [20, 54]) { p.line(x, 9, x, 2, 0x8e959e, 2); p.line(x, 2, x + 4, 2, 0x8e959e, 2); p.rect(x - 1.5, 0, 3, 1, 0xd9483e); }
+  for (const x of [20, 54]) p.part(INK_SOFT, (q) => { q.rect(x - 1, 3, 2.5, 6, 0xb4bdc6); q.rect(x - 1, 3, 6.5, 2, 0xcfd6dc); q.rect(x + 4, 4, 1.5, 2.5, 0xb4bdc6); q.rect(x - 2, 1.5, 4.5, 1.5, 0xd9483e); });
 });
 /** Cột bóng rổ di động, rổ quay sang phải. */
 export const paintHoop = (): Px => object(46, 92, (p) => {

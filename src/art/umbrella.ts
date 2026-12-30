@@ -16,7 +16,7 @@ const W = 56, H = 50, RIB = 0x4c4650, WOOD = 0x8a5a3c;
 export const UMBRELLAS: readonly (readonly [Hex, Hex])[] = [[0xd9594c, 0xf6e6d8], [0x4477ad, 0xdfe9f2], [0x5b9356, 0xeef0d2], [0xe3b04b, 0xfff2cf], [0x9a7bb8, 0xeee3f4], [0xe58fa8, 0xfff0f3], [0x3b4258, 0x8f9ab4]];
 const RX = 19, DOME = 14;
 /** Tâm vành ô so với tay cầm, và độ nghiêng của cán. */
-const LEAN: Record<UmbrellaState, { dx: number; dy: number; tilt: number }> = { thang: { dx: -5, dy: -17, tilt: -0.05 }, nghieng: { dx: -5, dy: -17, tilt: 0.2 }, lat: { dx: -3, dy: -20, tilt: 0.06 } };
+const LEAN: Record<UmbrellaState, { dx: number; dy: number; tilt: number }> = { thang: { dx: -5, dy: -17, tilt: -0.14 }, nghieng: { dx: -3, dy: -17, tilt: 0.16 }, lat: { dx: -3, dy: -20, tilt: -0.08 } };
 
 /** Đổi điểm trên ô (gốc ở tâm vành) sang điểm trên hình, có nghiêng theo cán. */
 const placer = (state: UmbrellaState) => {
@@ -40,8 +40,10 @@ export function paintUmbrellaFront(kind: number, state: UmbrellaState): Px {
   const px = finePx(W, H), [color, trim] = UMBRELLAS[kind] ?? [0xd9594c, 0xffffff], at = placer(state), { x: gx, y: gy } = UMBRELLA_GRIP;
   const [topX, topY] = at(0, state === 'lat' ? 8 : -4);
   // Cán thép, tay cầm gỗ uốn cong.
+  // Tay cầm chạy tiếp đúng hướng thân ô rồi mới uốn móc, nên cả cán là một đường liền.
+  const slope = (gx - topX) / (gy - topY), hook: Pt[] = [[gx - slope * 4, gy - 4], [gx + slope * 5, gy + 5], [gx + slope * 5 + 1, gy + 6.8], [gx + slope * 5 + 3, gy + 6.8], [gx + slope * 5 + 4, gy + 5]];
   px.line(topX, topY, gx, gy - 2, INK, 2); px.line(topX + 0.5, topY, gx + 0.5, gy - 2, 0xc9ced6);
-  px.path([[gx, gy - 4], [gx, gy + 5], [gx + 1, gy + 7], [gx + 3, gy + 7], [gx + 4, gy + 5]], INK, 3); px.path([[gx, gy - 4], [gx, gy + 5], [gx + 1, gy + 6.6], [gx + 3, gy + 6.6], [gx + 4, gy + 5]], WOOD, 1.6);
+  px.path(hook, INK, 3); px.path(hook, WOOD, 1.6);
   const shade = (x: number, y: number): Hex => {
     const light = (gx + 8 - x) / 40 + (gy - 24 - y) / 30;
     return light > 0.35 ? mixHex(color, 0xffffff, 0.26) : light > -0.05 ? color : mixHex(color, 0x3b2350, 0.2);

@@ -72,7 +72,7 @@ export const hieuTruong: Interior = (px, w, lv, art) => {
   if (lv >= 6 && lv < 9) K.vitrine(px, 226, FOOT, 48, 70, R.woodDark, 3, K.cups(0.8), false);
   if (lv >= 9) K.vitrine(px, 222, FOOT, 54, 48, lv === 10 ? OAK : R.woodDark, 2, K.cups(0.8), true);
   if (lv === 4 || lv === 5) { K.frame(px, 226, 42, 22, 16, 'khen', R.gold); K.frame(px, 252, 42, 22, 16, 'khen', R.gold); K.frame(px, 238, 62, 22, 16, 'khen', R.gold); }
-  if (lv >= 7) { K.frame(px, 280, 36, 34, 26, 'truong', lv === 10 ? R.gold : R.wood); if (lv < 9) K.frame(px, 284, 66, 26, 18, 'khen', R.gold); else K.frame(px, 256, 38, 22, 17, 'khen', R.gold); }
+  if (lv >= 7) { K.frame(px, 280, 36, 34, 26, 'truong', lv === 10 ? R.gold : R.wood); if (lv >= 9) K.frame(px, 256, 38, 22, 17, 'khen', R.gold); }
   if (lv >= 6) K.rack(px, 284, FOOT, 32, 46, lv >= 8 ? OAK : R.woodDark, 3, K.reading(5));
   if (lv >= 6) { F.block(px, 322, FOOT + 3, 26, 22, 6, lv >= 8 ? OAK : R.wood, 0); K.printer(px, 326, FOOT - 21); }
   if (lv === 2 || lv === 3) { F.table(px, 158, FOOT + 5, 30, 20, 6, R.wood); K.thermos(px, 166, FOOT - 17); K.tea(px, 180, FOOT - 17, 0xf6f1e4, 1); }
@@ -98,7 +98,7 @@ export const hieuTruong: Interior = (px, w, lv, art) => {
     desk(art, 268, 187, 44, lv >= 7 ? R.glass : wood, (p, top) => { if (lv >= 7) { p.poly([[269, top], [270, top - 8], [310, top - 8], [311, top]], 0xdaf0f4); p.tintPoly([[276, top], [284, top - 8], [289, top - 8], [281, top]], 0xffffff, 0.6); } K.tea(p, 282, top - 2, lv >= 5 ? 0x9cc9c0 : 0xf6f1e4, 2); K.vase(p, 300, top - 3, lv >= 10 ? 0xf6cf6b : 0xf2759a); }, { h: 16, d: 9, tall: 26 });
     sideChair(art, 245, 181, 1, big ? 'dem' : 'go', big ? SOFA : wood); sideChair(art, 335, 181, -1, big ? 'dem' : 'go', big ? SOFA : wood);
     if (lv === 10) prop(art, 262, 112, 62, 46, 150, (p) => F.sofa(p, 268, 154, 46, SOFA));
-  } else { sideChair(art, 245, 181, 1, 'go', wood); sideChair(art, 335, 181, -1, 'go', wood); }
+  } else { desk(art, 274, 187, 32, wood, (p, top) => { K.tea(p, 284, top - 1, 0xf6f1e4, lv); }, { h: 16, d: 9, tall: 22 }); sideChair(art, 245, 181, 1, 'go', wood); sideChair(art, 335, 181, -1, 'go', wood); }
   if (lv >= 5) { const pot = lv === 10 ? R.gold : lv >= 9 ? R.white : R.brick, s = lv >= 9 ? 1.15 : 0.9; F.plant(px, 24, 166, s, pot, 5); if (lv >= 9) F.plant(px, 366, 170, s, pot, 8); }
 };
 
@@ -113,8 +113,8 @@ export const giaoVu: Interior = (px, w, lv, art) => {
   else { px.part(INK, (p) => p.slab(30, 30, 80, FOOT - 30, 2, OAK[1] as number)); for (let i = 0; i < 4; i++) { px.slab(32 + i * 19.4, 32, 18, FOOT - 36, 1, OAK[0] as number, OAK[2] as number, 0.5); px.rect(46.5 + i * 19.4, 70, 1.2, 14, 0xe9c66a); } }
   // Tường giữa: lịch thi, phân công coi thi, lịch học vụ.
   if (lv === 1) F.poster(px, 86, 44, 24, 30, 'calendar'); else if (lv >= 9) K.tv(px, 114, 36, 50, 30, 'lich'); else if (lv >= 3) timetable(px, 116, 38, 34, 32, 0xd96b6b); else F.poster(px, 122, 42, 24, 30, 'calendar');
-  if (lv >= 5) timetable(px, 154, lv >= 9 ? 72 : 38, lv >= 9 ? 22 : 28, lv >= 9 ? 16 : 32, 0x5f9a6a); K.clock(px, lv >= 9 ? 176 : 196, 44, 6.5);
-  if (lv >= 7) K.sign(px, art, 136, lv >= 9 ? 70 : 74, 70, 12, 'TIẾP NHẬN HỒ SƠ', 0xfffaf0, 0xb3261f, lv === 10 ? R.gold[1] : R.wood[1]);
+  if (lv >= 5) timetable(px, lv >= 9 ? 171 : 154, lv >= 9 ? 58 : 38, lv >= 9 ? 26 : 28, lv >= 9 ? 26 : 32, 0x5f9a6a); K.clock(px, lv >= 9 ? 184 : 196, 44, 6.5);
+  if (lv >= 7) K.sign(px, art, lv >= 9 ? 140 : 136, lv >= 9 ? 70 : 74, lv >= 9 ? 54 : 70, 12, 'TIẾP NHẬN HỒ SƠ', 0xfffaf0, 0xb3261f, lv === 10 ? R.gold[1] : R.wood[1]);
   if (lv >= 9) K.serverRack(px, art, 206, FOOT, 52, 22); else if (lv >= 5) K.printer(px, 192, FOOT + 3, true); else if (lv === 4) { F.table(px, 194, FOOT + 4, 30, 20, 6, wood); K.printer(px, 200, FOOT - 18); }
   if (lv === 8) K.chip(px, 194, FOOT - 48, 28, 3, 0x7fe08e, 1);
   if (lv >= 7 && lv < 9) { px.part(INK, (p) => p.slab(176, FOOT - 17, 13, 19, 2, 0x5c6b78)); px.rect(178, FOOT - 14, 9, 1.4, 0x2f3a44); for (let i = 0; i < 4; i++) px.rect(178.6 + i * 2.2, FOOT - 10, 1, 8, 0xeef2f4); }

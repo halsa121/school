@@ -43,9 +43,12 @@ const ART: Readonly<Record<SightId, SightArt>> = {
     const arc: Pt[] = Array.from({ length: 21 }, (_, i) => { const a = Math.PI + (i / 20) * Math.PI; return [58 + Math.cos(a) * 45, 40 + Math.sin(a) * 27]; });
     p.path(arc, R.steelBlue[2] as Hex, 2.4);
     const blobs = arc.map(([x, y], i) => [x, y - 1 + (i % 2) * 2, 9 + (i % 3) * 1.5, 7 + (i % 2)] as const);
-    clump(p, [...blobs, [14, 48, 9, 10], [104, 50, 9, 12], [13, 66, 6, 8], [105, 72, 6, 9]], R.leaf, 7, { accent: [0xffcad8, 0xf9a3bf, 0xec7fa4], accentRate: 0.62 });
+    clump(p, [...blobs, [14, 47, 9, 9], [104, 47, 9, 9], [14, 57, 8, 8], [104, 58, 8, 8], [15, 67, 7, 7], [104, 69, 7, 7], [14, 76, 5, 6], [104, 78, 5, 6]], R.leaf, 7, { accent: [0xffcad8, 0xf9a3bf, 0xec7fa4], accentRate: 0.62 });
     for (let i = 0; i < 46; i++) { const [x, y] = arc[i % arc.length] as Pt; flower(p, x + (hash2(i, 1) - 0.5) * 18, y + (hash2(i, 2) - 0.5) * 14, 2.2, ([0xf07ab0, 0xe04c8c, 0xf9b4d2, 0xd63a7c] as Hex[])[i % 4] as Hex, 0xfff3c0); }
-    for (let i = 0; i < 9; i++) { const x = 10 + hash2(i, 5) * 96; p.speck(x, 98 + hash2(i, 6) * 5, 0xe8629c); p.speck(x + 1, 98 + hash2(i, 6) * 5, 0xf9b4d2); }
+    // Hoa bò dọc hai cột cho liền với vòm; cánh rụng nằm sát chân cột.
+    for (let i = 0; i < 22; i++) flower(p, (i % 2 ? 104 : 14) + (hash2(i, 3) - 0.5) * 13, 46 + Math.floor(i / 2) * 3.2, 2.2, ([0xf07ab0, 0xe04c8c, 0xf9b4d2, 0xd63a7c] as Hex[])[i % 4] as Hex, 0xfff3c0);
+    p.part(INK, (q) => { for (const x of [9, 97]) q.slab(x, 99.5, 14, 3, 1.2, R.steelBlue[1] as Hex); });
+    for (const [x, y] of [[5, 101], [25, 102], [93, 102], [112, 101]] as const) p.rect(x, y, 2, 1, 0xf28ab4);
   }),
   cau_canh: one(384, 52, (p) => { for (const x of [28, 356]) { shadow(p, x, 49, 13, 2.5); cycad(p, x, 49); } }),
   bang_led: one(76, 58, (p) => {

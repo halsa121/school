@@ -40,6 +40,8 @@ export interface RoomArt {
   texts?: WallText[];
   /** Các ô thoáng trên tường sau, để mưa chảy trên kính và nắng rọi vào đúng chỗ. */
   panes?: readonly Pane[];
+  /** Mặt kính của các ô thoáng khi ngoài trời đã tối, đặt trùng góc với `base`. */
+  glass?: Px;
 }
 export interface WallText { text: string; cx: number; y: number; w: number; h: number; color: string }
 
@@ -100,7 +102,7 @@ const phongNgheThuat: Painter = (px, w, lv, art, level) => {
   prop(art, 122, 118, 26, 24, 134, (p) => F.stool(p, 134, 138, R.wood));
   F.micStand(px, 65, 149, 46);
   if (lv >= 2) { prop(art, 14, 112, 46, 44, 148, (p) => { p.part(INK, (q) => { q.slab(19.5, 128, 1.5, 25, 0.7, R.metal[1]); q.slab(51.5, 124, 1.5, 29, 0.7, R.metal[1]); q.ellipse(20, 128, 7, 2, R.gold[1]); q.ellipse(52, 124, 6, 2, R.gold[1]); }); p.part(INK, (q) => q.ellipse(36, 139, 13, 12, R.red[0])); p.ellipse(36, 139, 10, 9, 0xfffaf0); F.star(p, 36, 139, 5.5, 0xf9c846); }); }
-  if (lv === 3) for (let i = 0; i < 6; i++) px.box(130 + i * 7, 30 + (i % 2) * 7, 6, 12, R.purple[2 + (i % 2)] as Hex, R.purple[4]);
+  if (lv === 3) px.part(INK_SOFT, (p) => { for (let i = 0; i < 8; i++) { const x = 127 + (i % 4) * 9, y = 38 + Math.floor(i / 4) * 9; p.slab(x, y, 9, 9, 0, R.purple[(i + Math.floor(i / 4)) % 2 ? 2 : 1] as Hex, R.purple[4], 0.5); } });
 };
 
 const phongNgoaiNgu: Painter = (px, w, lv, art, level) => {
@@ -207,7 +209,7 @@ export function paintRoom(kind: RoomTypeId, level: RoomLevel, club?: SocietyId, 
 export function finishRoom(art: RoomArt, w: number, level: number): RoomArt {
   art.props.sort((a, b) => a.baseline - b.baseline);
   if (art.base instanceof RoomPx) art.base.settle();
-  art.panes = fitWindows(art.base, w, level, art.props);
+  const { panes, glass } = fitWindows(art.base, w, level, art.props); art.panes = panes; if (panes.length > 0) art.glass = glass;
   crisp(art.base, { corner: false, calm: 0.1 });
   sunShaft(art.base, w);
   for (const prop of art.props) { if (!prop.when) flatShadow(art.base, prop); crisp(prop.sprite); }

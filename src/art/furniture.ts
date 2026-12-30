@@ -295,17 +295,17 @@ export function chandelier(px: Px, x: number): void {
 /** Bóng đèn tròn treo dây của phòng cũ. */
 export function bareBulb(px: Px, x: number, len = 15): void {
   px.tintEllipse(x + 0.5, len + 6, 18, 13, 0xffe58a, 0.12); px.tintEllipse(x + 0.5, len + 6, 11, 8, 0xffe58a, 0.16);
-  px.rect(x, 0, 1, len, 0x7a625a); px.part(INK_SOFT, (p) => { p.slab(x - 1, len - 1, 3, 4, 1, R.plastic[0]); p.ellipse(x + 0.5, len + 6, 3, 3.6, 0xffe79a); }); px.speck(x - 0.5, len + 5, 0xffffff);
+  px.rect(x, -24, 1, len + 24, 0x7a625a); px.part(INK_SOFT, (p) => { p.slab(x - 1, len - 1, 3, 4, 1, R.plastic[0]); p.ellipse(x + 0.5, len + 6, 3, 3.6, 0xffe79a); }); px.speck(x - 0.5, len + 5, 0xffffff);
 }
 export function lamp(px: Px, x: number, len: number, ramp: Ramp = R.board): void {
   px.tintPoly(roundCorners([[x - 6, len + 10], [x + 7, len + 10], [x + 17, len + 34], [x - 16, len + 34]], 6), 0xfff2b8, 0.13);
-  px.rect(x, 0, 1, len, 0x7a625a);
+  px.rect(x, -24, 1, len + 24, 0x7a625a);
   px.ellipse(x + 0.5, len + 9.5, 4, 2, 0xfff0b8);
   px.part(INK, (p) => p.polyFine(Array.from({ length: 13 }, (_, i) => { const a = Math.PI + (i / 12) * Math.PI; return [x + 0.5 + Math.cos(a) * 8, len + 9 + Math.sin(a) * 8.5] as Pt; }), (i) => (i < x - 2.5 ? lift(ramp[0] as Hex, 0.3) : i > x + 4.5 ? (ramp[2] as Hex) : (ramp[1] as Hex))));
 }
 export function tubeLight(px: Px, x: number, y = 7, w = 34): void {
   px.tintPoly(roundCorners([[x + 1, y + 5], [x + w - 1, y + 5], [x + w + 12, y + 28], [x - 12, y + 28]], 8), 0xfff6cc, 0.12); px.tintPoly(roundCorners([[x + 3, y + 5], [x + w - 3, y + 5], [x + w + 4, y + 17], [x - 4, y + 17]], 6), 0xfff6cc, 0.13);
-  for (const dx of [6, w - 7]) px.rect(x + dx, 0, 0.5, y, 0x8a93a0);
+  for (const dx of [6, w - 7]) px.rect(x + dx, -24, 0.5, y + 24, 0x8a93a0);
   px.part(INK_SOFT, (p) => { p.slab(x + 1, y + 0.5, w - 2, 4, 2, (_, j) => (j < y + 1.6 ? 0xffffff : R.steelBlue[0]), undefined, 1, true); });
   px.slab(x + 2.5, y + 3.5, w - 5, 2, 1, 0xfffbe2);
 }
@@ -445,6 +445,7 @@ export function staves(px: Px, x: number, y: number, w: number, notes: number, c
   draw(px);
 }
 export function guitar(px: Px, x: number, y: number, ramp: Ramp): void {
+  px.part(INK, (p) => { p.slab(x - 4, y + 4, 9.5, 2.4, 1, R.metal[1]); p.slab(x - 0.5, y - 4, 2.5, 9, 1, R.metal[2]); });
   px.part(INK, (p) => { p.slab(x - 0.5, y + 4, 2.5, 26, 1, R.wood[3]); p.slab(x - 1.5, y - 1, 4.5, 7, 1.8, R.wood[2]); p.ellipse(x + 0.5, y + 27, 5, 4.6, ramp[1] as Hex); p.ellipse(x + 0.5, y + 35, 7.4, 6.6, ramp[1] as Hex); });
   px.ellipse(x - 1.5, y + 34, 3.4, 4, mixHex(ramp[0] as Hex, ramp[1] as Hex, 0.3)); px.ellipse(x + 0.5, y + 31, 2.2, 2.2, 0x5a3a34); px.slab(x - 1.5, y + 37.5, 4.5, 1.2, 0.6, R.wood[3]); px.rect(x + 0.5, y + 5, 0.5, 33, 0xfff3dc);
 }

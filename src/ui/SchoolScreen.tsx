@@ -243,7 +243,7 @@ function Toolbar({ school }: { school: SchoolState }) {
         </button>
       ))}
       <button type="button" className="tool" aria-expanded={open} aria-pressed={open || MORE.some((item) => item.id === panel)} onClick={() => setOpen(!open)}>
-        <span className="tool-dots" aria-hidden><i /><i /><i /></span>
+        <Icon name="them" />
         <span>Thêm</span>
         {MORE.some((item) => badges.has(item.id)) && !open && <Badge />}
       </button>
