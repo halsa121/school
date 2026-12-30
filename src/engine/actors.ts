@@ -24,6 +24,7 @@ import type { MomentTime } from '../data/moments';
 import { CREW_JOBS } from '../data/crewLines';
 import { bandOn, festivalOn, showAt, speechAt } from './festive';
 import { ceremonyIndoors } from './flagCeremony';
+import { FLAG_CLASSES, pupilsFrom, staffSeat } from './yardSeats';
 import { tripCrew, tripNow, type TripStage } from './dayOff';
 import { isAbsent } from './learning';
 import { nightLessons, nightStage, nightsToday } from './night';
@@ -205,8 +206,6 @@ const basketDay = (date: string): boolean => hashId(date, 113) < 0.5;
 const SEAT_SPOTS = classroomSeats(CLASS_SEATS);
 /** Quãng đường đi trong khoảng này giây ở tốc độ thường; xa hơn thì bước nhanh lên. */
 const LONGEST_WALK = 15;
-/** Sân trường xếp được chừng này lớp khi chào cờ, các lớp còn lại dự lễ tại phòng học. */
-const FLAG_CLASSES = 16;
 /** Khoảng sân cho lớp học thể dục ngoài trời: lớp đứng tập tại chỗ dùng sân tập nằm dọc, các lớp khác dàn ngang giữa sân, chừa lối từ cổng vào. */
 const SPORT_COURT = { x: 62, y: 500, columns: 5, gap: 20, lean: -8, depth: 104 } as const;
 const SPORT_FIELDS = [{ x: 340, y: 500 }, { x: 604, y: 504 }, { x: 356, y: 578 }, { x: 612, y: 582 }] as const;
@@ -1162,15 +1161,16 @@ export class ActorSystem {
       const left = few ? 310 : onYard.length <= 5 ? 216 : 66, width = (few ? 300 : onYard.length <= 5 ? 460 : 740) / Math.max(1, onYard.length);
       // Chừa đúng một lối giữa hai lớp ngay trước bục, để cả trường nhìn thấy người đang nói.
       const wide = width * onYard.length + 40, lane = wide / Math.max(1, onYard.length), slip = onYard.length < 3 ? 0 : 432 - (left - 16) - Math.round((432 - (left - 16)) / lane) * lane;
+      const front = pupilsFrom(few, state.teachers.length - Math.max(0, list.length - FLAG_CLASSES));
       // Đứng nghiêm lúc kéo cờ, xong thì ngồi xuống ghế nhựa nghe tổng kết.
-      for (const { sign, ...at } of lineUp(state, onYard, few ? { x: left - 30, y: 506, w: 360, gapX: 24, gapY: 23, depth: 4 } : { x: left - 16 + slip, y: 506, w: wide, gapX: 23, ...(onYard.length <= 5 ? { gapY: 28, depth: 4 } : { gapY: 23, depth: 6 }) })) plan.set(at.id, { ...at, zone: 'yard', pose: this.seated ? 'sit_back' : 'back', facing: 1, stool: true, ...(sign ? { sign } : {}) });
+      for (const { sign, ...at } of lineUp(state, onYard, few ? { x: left - 30, y: front, w: 360, gapX: 24, gapY: 23, depth: 4 } : { x: left - 16 + slip, y: front, w: wide, gapX: 23, ...(onYard.length <= 5 ? { gapY: 28, depth: 4 } : { gapY: 23, depth: 6 }) })) plan.set(at.id, { ...at, zone: 'yard', pose: this.seated ? 'sit_back' : 'back', facing: 1, stool: true, ...(sign ? { sign } : {}) });
       for (const [, mates] of list.slice(onYard.length)) for (const s of mates) { const seat = seatOf(s); if (seat) plan.set(s.id, this.talkIn ? seat : { ...seat, pose: 'back' }); }
       const inside = new Set(list.slice(onYard.length).map(([id]) => id));
       let row = 0;
       for (const t of state.teachers) {
         const room = t.homeroomClass && inside.has(t.homeroomClass) ? roomOf.get(t.homeroomClass) : undefined;
         if (room) plan.set(t.id, { ...inRoom(room, TEACHING_SPOTS[0] as Spot), pose: 'idle' });
-        else if (!indoors) { plan.set(t.id, { x: few ? 264 - (row % 6) * 20 : 514 + (row % 9) * 20, y: (few ? 486 : 476) + Math.floor(row / (few ? 6 : 9)) * 9, zone: 'yard', pose: this.seated ? 'sit_side' : 'idle', facing: few ? 1 : -1, chair: true }); row++; }
+        else if (!indoors) { plan.set(t.id, { ...staffSeat(few, row), zone: 'yard', pose: this.seated ? 'sit_side' : 'idle', facing: few ? 1 : -1, chair: true }); row++; }
       }
       if (indoors) placeStaff(state.teachers.filter((t) => !plan.has(t.id)));
       // Trống khai trường: một bạn lớp cuối hàng đứng đánh, lúc nghe phát biểu thì dừng dùi.
