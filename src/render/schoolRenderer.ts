@@ -61,7 +61,7 @@ import { banner, baselineIn, drawSignTexts, fitText, plate, sizeIn, wallText, ty
 import { roomLooks } from './roomLooks';
 import { Camera } from './camera';
 import { mix, type RGB, type SkyState } from './skyLighting';
-import { paintNight, type Glow } from './nightLight';
+import { nightGlass, paintNight, type Glow } from './nightLight';
 import { paintSky } from './skyPaint';
 import { snores } from './motion/body';
 import { busGeneration, busSigns, drawBoarding, drawBusBody, drawBusLights, drawBusTrim, stopStage, type BusSkin, type LitBus } from './motion/busView';
@@ -696,6 +696,7 @@ export class SchoolRenderer {
       const inside = zones.get(`room:${room.id}`) ?? [], games = scene.games.filter((g) => g.zone === `room:${room.id}`);
       const empty = inside.length === 0 && games.length === 0 && !(isShed(room.type) && scene.parked.size > 0) && room.type !== 'can_tin' && !bags.has(room.classId ?? '');
       stamp(pen, empty ? this.flatRoom(room) : asset(artName(room), () => paintRoomOnce(room).base), rect.x, rect.y);
+      nightGlass(pen, artName(room), paintRoomOnce(room).glass, rect, sky.night);
       pen.save();
       pen.beginPath();
       pen.rect(rect.x, rect.y, rect.w, rect.h);

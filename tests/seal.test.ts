@@ -3,6 +3,7 @@ import { Px } from '../src/art/px';
 import { sealGaps } from '../src/art/seal';
 import { siteOf } from '../src/art/site';
 import { paintGate } from '../src/art/gate';
+import { paintRoom } from '../src/art/rooms';
 
 const ring = (size: number): Px => {
   const px = new Px(size + 2, size + 2);
@@ -22,6 +23,21 @@ describe('Nét vẽ liền mạch', () => {
       // Bốn tờ tin cùng nền với tấm kính: giữa tờ đầu và tờ cuối phải là màu giấy, không phải màu hoa lá.
       expect(at(432, 112), `cấp ${level}`).toBe(at(434, 112));
       expect(at(463.5, 112), `cấp ${level}`).toBe(at(465, 112));
+    }
+  });
+  it('trời tối thì mặt kính ô thoáng tối theo, không lấn ra khung hay tường', () => {
+    for (const level of [1, 5, 10] as const) {
+      const { panes = [], glass } = paintRoom('phong_giao_vien', level);
+      if (!glass) throw new Error('thiếu lớp kính đêm');
+      expect(panes.length).toBeGreaterThan(0);
+      let n = 0;
+      glass.data.forEach((c, at) => {
+        if (!(c >>> 24)) return;
+        const x = (at % glass.pw) / glass.k, y = Math.floor(at / glass.pw) / glass.k; n++;
+        expect(panes.some((p) => x > p.x && x < p.x + p.w && y > p.y && y < p.y + p.h)).toBe(true);
+        expect((c & 255) + ((c >> 8) & 255) + ((c >> 16) & 255)).toBeLessThan(380);
+      });
+      expect(n).toBeGreaterThan(panes.length * 200);
     }
   });
 });

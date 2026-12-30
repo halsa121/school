@@ -40,6 +40,8 @@ export interface RoomArt {
   texts?: WallText[];
   /** Các ô thoáng trên tường sau, để mưa chảy trên kính và nắng rọi vào đúng chỗ. */
   panes?: readonly Pane[];
+  /** Mặt kính của các ô thoáng khi ngoài trời đã tối, đặt trùng góc với `base`. */
+  glass?: Px;
 }
 export interface WallText { text: string; cx: number; y: number; w: number; h: number; color: string }
 
@@ -207,7 +209,7 @@ export function paintRoom(kind: RoomTypeId, level: RoomLevel, club?: SocietyId, 
 export function finishRoom(art: RoomArt, w: number, level: number): RoomArt {
   art.props.sort((a, b) => a.baseline - b.baseline);
   if (art.base instanceof RoomPx) art.base.settle();
-  art.panes = fitWindows(art.base, w, level, art.props);
+  const { panes, glass } = fitWindows(art.base, w, level, art.props); art.panes = panes; if (panes.length > 0) art.glass = glass;
   crisp(art.base, { corner: false, calm: 0.1 });
   sunShaft(art.base, w);
   for (const prop of art.props) { if (!prop.when) flatShadow(art.base, prop); crisp(prop.sprite); }
