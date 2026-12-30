@@ -124,7 +124,7 @@ input[aria-invalid='true'] { border-image: var(--fr-input-bad); }
 @keyframes stamp { from { transform: rotate(-9deg) scale(1.7); opacity: 0; } }
 
 /* --- Màn hình mở đầu --- */
-.title-screen { position: relative; height: 100vh; height: 100dvh; min-height: 560px; overflow: hidden; }
+.title-screen { position: relative; height: 100vh; height: 100dvh; min-height: 560px; overflow: clip; }
 .title-screen .scene { position: absolute; inset: 0; }
 .title-card {
   position: absolute; top: clamp(16px, 7vh, 72px); left: 50%; width: min(660px, calc(100% - 32px)); transform: translateX(-50%); display: grid; gap: 12px; padding: 24px 28px 28px;
@@ -286,6 +286,8 @@ blockquote::after { content: '”'; }
 .scene-canvas:focus-visible { outline-offset: -3px; box-shadow: none; }
 .scene-tip { position: absolute; z-index: 2; transform: translate(-50%, -100%); padding: 2px 10px 4px; border-image: var(--fr-hud); color: #fbf6e8; font: 400 18px/1.15 var(--pixel); white-space: nowrap; pointer-events: none; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* Ô chọn thật nằm ẩn ngay trong nhãn của nó; để trôi ra ngoài hộp cuộn thì bấm vào là trình duyệt cuộn cả trang theo. */
+label:has(> .visually-hidden) { position: relative; }
 .icon { flex: none; }
 
 .hud-box { display: flex; align-items: center; gap: 6px; padding: 2px 8px 3px 6px; border-image: var(--fr-hud); color: #fbf6e8; }
@@ -336,11 +338,12 @@ td.is-bad { color: var(--red) !important; }
 .zoom-tools .hud-btn { width: 38px; font-size: 22px; line-height: 1; }
 .moment { position: absolute; right: 8px; bottom: 8px; white-space: nowrap; }
 
-.toolbar { position: absolute; left: 50%; bottom: 8px; z-index: 5; transform: translateX(-50%); display: flex; gap: 2px; }
-.tool { position: relative; display: grid; justify-items: center; align-content: end; width: 74px; min-height: 48px; padding: 0 2px 4px; border-image: var(--fr-hud); color: #fbf6e8; font: 400 15px/1 var(--pixel); white-space: nowrap; }
-.tool .icon { margin: -5px 0 -2px; }
-.tool:hover { border-image: var(--fr-hud-hover); }
-.tool[aria-pressed='true'] { border-image: var(--fr-hud-on); color: var(--ink); }
+.toolbar { position: absolute; left: 50%; bottom: 8px; z-index: 5; transform: translateX(-50%); display: flex; gap: 3px; }
+.tool { position: relative; display: grid; justify-items: center; align-content: end; width: 78px; min-height: 52px; padding: 0 2px 6px; border-image: var(--fr-tool); color: #fbf6e8; font: 400 15px/1 var(--pixel); white-space: nowrap; }
+.tool .icon { margin: -7px 0 -1px; transition: translate .12s var(--ease-out); }
+.tool:hover { border-image: var(--fr-tool-hover); }
+.tool:hover .icon { translate: 0 -2px; }
+.tool[aria-pressed='true'] { border-image: var(--fr-tool-on); color: var(--ink); }
 /* --- Nút (i): mọi hướng dẫn, chú thích nằm trong này --- */
 .btn.info-btn, .hud-btn.info-btn { flex: none; width: 38px; min-width: 0; padding: 0 0 3px; font-size: 27px; line-height: 1; }
 .guide-modal { width: min(640px, calc(100vw - 24px)); }
@@ -371,10 +374,8 @@ td.is-bad { color: var(--red) !important; }
 .title-row { display: flex; flex-wrap: wrap; gap: 10px; }
 .title-row input { flex: 1 1 220px; }
 
-.tool-dots { display: flex; gap: 4px; padding-bottom: 9px; }
-.tool-dots i { width: 6px; height: 6px; background: currentcolor; }
-.badge { position: absolute; top: -6px; right: -2px; min-width: 20px; padding: 0 4px 2px; border-image: var(--fr-danger); color: #fff; font-size: 15px; line-height: 1; text-align: center; }
-.more-menu { position: absolute; right: 0; bottom: 54px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 2px; width: 372px; padding: 6px; border-image: var(--fr-hud); }
+.badge { position: absolute; top: -6px; right: -2px; min-width: 20px; padding: 0 4px 2px; border-image: var(--fr-badge); color: #fff; font-size: 15px; line-height: 1; text-align: center; }
+.more-menu { position: absolute; right: 0; bottom: 58px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 2px; width: 372px; padding: 8px; border-image: var(--fr-tool); }
 .more-menu button { position: relative; display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 2px 8px; border: 0; background: none; color: #fbf6e8; font: 400 17px/1.1 var(--pixel); text-align: left; }
 .more-menu button:hover { background: rgb(251 246 232 / .14); }
 .more-menu button[aria-pressed='true'] { background: rgb(251 246 232 / .26); }

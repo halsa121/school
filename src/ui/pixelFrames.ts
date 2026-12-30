@@ -13,6 +13,8 @@ interface FrameSpec {
   inset?: string;
   /** Bóng cứng lệch bao nhiêu pixel. */
   shadow?: number;
+  /** Góc bo tròn, mặt nút ngả sáng dần lên trên; không có thì góc vát 1 pixel. */
+  soft?: 'lon' | 'nho';
 }
 
 /** Mỗi pixel vẽ bằng hai pixel màn hình. */
@@ -35,9 +37,13 @@ const FRAMES: Record<string, FrameSpec> = {
   input: { line: LINE, fill: '#ffffff', light: '#efe3d0', shade: '#ffffff' },
   'input-bad': { line: '#c2453f', fill: '#fff6f3', light: '#f5d9d2', shade: '#fff6f3' },
   bar: { line: '#35615a', fill: '#457a6e', light: '#83b3a3', shade: '#39685f' },
-  hud: { line: '#2c4358', fill: '#3a5771', light: '#7899b2', shade: '#304a62', shadow: 1 },
-  'hud-hover': { line: '#2c4358', fill: '#476883', light: '#8fb0c7', shade: '#3a5872', shadow: 1 },
-  'hud-on': { line: '#a8742c', fill: '#ffe09a', light: '#fff6d6', shade: '#f0bd58', shadow: 1 },
+  hud: { line: '#2f4d66', fill: '#456c8c', light: '#a3c8df', shade: '#365a78', shadow: 1, soft: 'nho' },
+  'hud-hover': { line: '#2f4d66', fill: '#4c7697', light: '#bcdcee', shade: '#3d6484', shadow: 1, soft: 'nho' },
+  'hud-on': { line: '#b07a34', fill: '#ffe3a3', light: '#fffdf0', shade: '#f3c263', shadow: 1, soft: 'nho' },
+  badge: { line: '#93393f', fill: '#d9544f', light: '#ffb3a6', shade: '#b8434a', soft: 'nho' },
+  tool: { line: '#2f4d66', fill: '#456c8c', light: '#a3c8df', shade: '#365a78', shadow: 1, soft: 'lon' },
+  'tool-hover': { line: '#2f4d66', fill: '#4c7697', light: '#bcdcee', shade: '#3d6484', shadow: 1, soft: 'lon' },
+  'tool-on': { line: '#b07a34', fill: '#ffe3a3', light: '#fffdf0', shade: '#f3c263', shadow: 1, soft: 'lon' },
   tip: { line: '#3a2b33', fill: '#594450', light: '#8a7180', shade: '#4a3843', shadow: 1 },
   notice: { line: '#c9983f', fill: '#fff1c9', light: '#fffbe9', shade: '#f5dc9d' },
   warn: { line: '#c96a5b', fill: '#fde0d6', light: '#fff2ec', shade: '#f4c3b3' },
@@ -48,12 +54,32 @@ const FRAMES: Record<string, FrameSpec> = {
   track: { line: '#a98670', fill: '#f6ead2', light: '#d8c4a2', shade: '#fffaf0' },
 };
 
-function rgba(hex: string): [number, number, number] {
+type RGB = [number, number, number];
+function rgba(hex: string): RGB {
   return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
+}
+
+/** Góc bo: mỗi hàng tính từ mép thụt vào bao nhiêu pixel. */
+const ROUND = { lon: [4, 2, 1, 1], nho: [2, 1] };
+/** Khung mềm: viền chạy theo góc bo, mép trên sáng, mép dưới sẫm, mặt nút ngả màu từng nấc. */
+function softPixels(spec: FrameSpec): ReturnType<typeof framePixels> {
+  const big = spec.soft === 'lon', round = ROUND[spec.soft ?? 'nho'], pad = spec.shadow ?? 0, slice = pad + (big ? 7 : 4), size = slice * 2 + 2, body = size - pad * 2;
+  const data = new Uint8ClampedArray(size * size * 4), line = rgba(spec.line), fill = rgba(spec.fill), light = rgba(spec.light), shade = rgba(spec.shade);
+  const mix = (to: RGB, t: number): RGB => fill.map((v, i) => Math.round(v + ((to[i] as number) - v) * t)) as RGB;
+  const inside = (x: number, y: number): boolean => { const dx = Math.min(x, body - 1 - x), dy = Math.min(y, body - 1 - y); return dx >= 0 && dy >= 0 && dx >= (round[dy] ?? 0); };
+  const edge = (x: number, y: number): boolean => inside(x, y) && !(inside(x - 1, y) && inside(x + 1, y) && inside(x, y - 1) && inside(x, y + 1));
+  const put = (x: number, y: number, c: RGB, alpha = 255) => data.set([...c, alpha], (y * size + x) * 4);
+  for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
+    const x = i - pad, y = j - pad, low = body - 1 - y;
+    if (inside(x, y)) put(i, j, edge(x, y) ? line : edge(x, y - 1) ? light : edge(x, y + 1) ? shade : y < (big ? 4 : 3) ? mix(light, 0.2) : y < (big ? 6 : 4) ? mix(light, 0.1) : low < 3 ? mix(shade, big ? 0.7 : 0.45) : low < 5 && big ? mix(shade, 0.35) : fill);
+    else if (inside(x, y - pad)) put(i, j, [52, 48, 66], 84);
+  }
+  return { size, slice, pad, data };
 }
 
 /** Màu của từng pixel trong khung. */
 export function framePixels(spec: FrameSpec): { size: number; slice: number; pad: number; data: Uint8ClampedArray<ArrayBuffer> } {
+  if (spec.soft) return softPixels(spec);
   const pad = spec.shadow ?? 0, slice = pad + (spec.inset ? 4 : 2), size = slice * 2 + 2, body = size - pad * 2;
   const data = new Uint8ClampedArray(size * size * 4);
   const inside = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < body && y < body && !((x === 0 || x === body - 1) && (y === 0 || y === body - 1));
