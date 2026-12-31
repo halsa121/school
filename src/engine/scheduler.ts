@@ -8,7 +8,8 @@ import { groupByClass } from './classLife';
 import { formatDate } from '../utils/date';
 import { Rng } from './rng';
 import { coachSlots } from './teamCore';
-import { FLAG_SLOT, PERIODS_PER_DAY, TUTOR_PERIODS, classHourSlot, mondayOf, slotOf } from './timetable';
+import { FLAG_SLOT, PERIODS_PER_DAY, TUTOR_PERIODS, slotOf } from './slots';
+import { classHourSlot, mondayOf } from './timetable';
 
 export const CELLS = 6 * PERIODS_PER_DAY;
 export const WEEKDAY_NAMES = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'] as const;

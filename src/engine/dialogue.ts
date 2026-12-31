@@ -23,6 +23,7 @@ import { affinityBetween, romanceOf } from './relations';
 import { calendarOf, finalExamNear, isExamDay, lessonsAt, papersOn, weekdayIndex, type Lesson } from './timetable';
 import { phenomenaAt } from './phenomena';
 import { isCold, isHot, isRaining, weatherToday } from './weather';
+import { inSummer } from './review';
 
 /** Một câu trong đoạn thoại; `whisper` là lời nói thầm, chỉ bạn cùng bàn nghe. */
 export interface Line { speakerId: string; text: string; whisper?: true }
@@ -122,7 +123,7 @@ function chatTimes(state: SchoolState, a: Student): ChatTime[] {
   const bells = bellsOf(state), now = state.minuteOfDay, day = weekdayIndex(state.date), month = Number(state.date.slice(5, 7)), out: ChatTime[] = [];
   const first = bells.morning[0]?.[1] ?? 0;
   out.push(now < first ? 'sang_som' : now >= bells.night - 40 ? 'buoi_toi' : now >= bells.noon && now < (bells.afternoon[0]?.[0] ?? bells.leave) ? 'nghi_trua' : now >= bells.leave - 20 ? 'cuoi_chieu' : 'ra_choi');
-  if (day === 0 && now > first && !ceremonyIndoors(state)) out.push('thu_hai');
+  if (day === 0 && now > first && !inSummer(state.date) && !ceremonyIndoors(state)) out.push('thu_hai');
   if (day === 4) out.push('thu_sau');
   if (day === 5) out.push('thu_bay');
   if (month === 9) out.push('dau_nam');
@@ -131,7 +132,7 @@ function chatTimes(state: SchoolState, a: Student): ChatTime[] {
   const grade = a.classId?.slice(0, 2);
   if (grade === '10' && (month >= 9 && month <= 11)) out.push('lop_10');
   if (grade === '11') out.push('lop_11');
-  if (grade === '12' && (month <= 5 || month >= 11)) out.push('lop_12');
+  if (grade === '12' && (month <= 6 || month >= 11)) out.push('lop_12');
   return out;
 }
 /** Tiết vừa học xong và tiết sắp tới của lớp trong ngày. */

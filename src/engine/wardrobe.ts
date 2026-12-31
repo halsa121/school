@@ -9,6 +9,7 @@ import { isFormalDay } from './festive';
 import { hashId } from './hash';
 import { dayKindFor, hasSportOn } from './timetable';
 import { isCold, weatherToday } from './weather';
+import { inSummer } from './review';
 
 /** Thứ trong tuần, 1 là Thứ 2, 0 là Chủ nhật. */
 const weekday = (date: string): number => new Date(`${date}T00:00:00Z`).getUTCDay();
@@ -30,6 +31,8 @@ export function dressCode(date: string): DressCode {
 /** Quy định của trường áp lên lịch mặc chung: ngày cuối tuần học mặc tự do, hoặc đồng phục cả tuần. */
 export function dressToday(state: WearState): DressCode | 'tu_do' {
   const code = dressCode(state.date);
+  // Giữa hè khối 12 tới ôn thi thì Thứ 2 không chào cờ, mặc như ngày thường.
+  if (code === 'chao_co' && inSummer(state.date)) return 'chinh_khoa';
   if (code !== 'ao_lop') return code === 'ao_doan' || code === 'chao_co' || !isFreeDay(state) ? code : 'tu_do';
   return state.policies.tu_do === 'tat' ? 'chinh_khoa' : lastSchoolDay(state) ? 'tu_do' : 'ao_lop';
 }

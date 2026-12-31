@@ -98,12 +98,13 @@ export function TimetablePanel({ school }: { school: SchoolState }) {
   );
 }
 
-function Cell({ school, classId, cell, locked, clash, picked, swapping, week, onPick }: { school: SchoolState; classId: ClassId; cell: WeekCell; locked: boolean; clash: boolean; picked: number | null; swapping: boolean; week: string | undefined; onPick: (slot: number) => void }) {
+function Cell({ school, classId, cell, past, locked, clash, picked, swapping, week, onPick }: { school: SchoolState; classId: ClassId; cell: WeekCell; past: boolean; locked: boolean; clash: boolean; picked: number | null; swapping: boolean; week: string | undefined; onPick: (slot: number) => void }) {
   const { slot, kind, teacher } = cell, subject = cell.subject && getSubject(cell.subject), tutor = isTutorSlot(slot);
   if (kind === 'chao_co') return <td className="cell-flag"><b>Chào cờ</b></td>;
   if (kind === 'noi_chuyen') return <td className="cell-flag"><b>Nói chuyện 22/12</b><small>Cựu chiến binh</small></td>;
   if (kind === 'sinh_hoat') return <td className="cell-flag"><b>Sinh hoạt lớp</b>{teacher && <small>{teacherShort(teacher.fullName)}</small>}</td>;
   if (kind === 'thi' || kind === 'kiem_tra') return <td className="cell-test"><b>{subject && subject.short}</b><small>{kind === 'thi' ? 'Thi học kỳ' : 'Kiểm tra 45’'}</small></td>;
+  if (kind === 'on_thi') return <td><div className={`cell ${past ? 'is-past' : 'is-ahead'} ${subject ? `cell-${subject.field}` : 'cell-rest'}`} title={subject ? `Ôn thi ${subject.name}` : 'Ôn thi'}><b>{subject?.short}</b><small>{teacher ? teacherShort(teacher.fullName) : 'Tự ôn'}</small></div></td>;
   const open = kind !== 'nghi' || (tutor && school.afternoonMode !== 'tu_do');
   if (!open) return <td className="cell-off" aria-label="Nghỉ" />;
   if (locked) return <td><div className={`cell is-past ${subject ? `cell-${subject.field}` : 'cell-rest'}`}><b>{subject ? subject.short : tutor ? 'Nghỉ' : 'Tự học'}</b><small>{teacher ? teacherShort(teacher.fullName) : ''}</small></div></td>;
@@ -127,7 +128,7 @@ function StudyTable({ school }: { school: SchoolState }) {
   const active = Array.from({ length: CELLS }, (_, i) => i).filter((s) => slotActive(s, view.afternoonMode, view.saturdayMorningClasses));
   const clashes = allClashes(view), bad = new Set(clashes.filter((c) => c.classes.includes(classId)).map((c) => c.slot));
   const idle = active.filter((s) => cells[s]?.subject && !cells[s]?.teacherId).length;
-  const rows = Array.from({ length: PERIODS_PER_DAY - 1 }, (_, p) => p).filter((p) => p < 5 || view.afternoonMode !== 'tu_do');
+  const rows = Array.from({ length: PERIODS_PER_DAY - 1 }, (_, p) => p).filter((p) => p < 5 || view.afternoonMode !== 'tu_do' || days.some((d) => d.cells[p]?.kind === 'on_thi'));
   const close = () => { setSlot(null); setSwapping(false); };
   const go = (n: number) => { close(); setShift(Math.max(0, Math.min(WEEKS_AHEAD, n))); };
   const pick = (target: number) => {
@@ -172,7 +173,7 @@ function StudyTable({ school }: { school: SchoolState }) {
               <tr key={p} className={p === 5 ? 'is-afternoon' : ''}>
                 <th scope="row">{p < 5 ? '' : 'Chiều '}{PERIOD_LABEL[p]}</th>
                 {days.map((d, n) => (whole(d) ? (i === 0 && days[n - 1]?.off !== d.off ? <td key={d.date} rowSpan={rows.length} colSpan={run(n)} className="cell-off day-off"><b>{d.off}</b></td> : null)
-                  : <Cell key={d.date} school={view} locked={dayLocked(school, d.date) || (school.rhythm !== undefined && monday >= school.rhythm.from && p >= 5)} classId={classId} cell={d.cells[p] as WeekCell} clash={bad.has(d.cells[p]?.slot ?? -1)} picked={slot} swapping={swapping} week={week} onPick={pick} />))}
+                  : <Cell key={d.date} school={view} past={dayLocked(school, d.date)} locked={dayLocked(school, d.date) || (school.rhythm !== undefined && monday >= school.rhythm.from && p >= 5)} classId={classId} cell={d.cells[p] as WeekCell} clash={bad.has(d.cells[p]?.slot ?? -1)} picked={slot} swapping={swapping} week={week} onPick={pick} />))}
               </tr>
             ))}
           </tbody>

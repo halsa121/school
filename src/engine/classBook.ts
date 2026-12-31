@@ -11,6 +11,7 @@ import { hashId } from './hash';
 import { calendarOf, mondayOf, weekdayIndex } from './timetable';
 import { rippleOf } from './ripples';
 import { isCold, isHot, isRaining, weatherToday } from './weather';
+import { inSummer } from './review';
 
 const B = GAME_CONFIG.classBook;
 export { mondayOf };
@@ -45,7 +46,7 @@ function eventsNow(state: SchoolState, f: LessonFacts): Set<NoteEvent> {
   if (isHot(weather)) out.add('nong');
   if (isCold(weather)) out.add('ret');
   if (weather.heavy && isRaining(weather, state.minuteOfDay)) out.add('mua');
-  if (day === 0) out.add('thu_hai');
+  if (day === 0 && !inSummer(state.date)) out.add('thu_hai');
   if (day === 5) out.add('thu_bay');
   if (f.teacher && !f.teacher.assignedClasses.includes(f.classId)) out.add('hoc_thay');
   const soon = calendarOf(addDays(state.date, 7)).filter((e) => e.start > state.date && e.start <= addDays(state.date, 7));

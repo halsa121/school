@@ -7,6 +7,7 @@ import { cellsOf, dwellersOf } from '../src/engine/campusScene';
 import { buildRoom } from '../src/engine/building';
 import { parseSave, serialize } from '../src/engine/storage';
 import type { DormRank, HallId, SchoolState } from '../src/types';
+import { dayKindFor } from '../src/engine/timetable';
 import { bigSchool, playUntil } from './helpers';
 
 const start = (level = 16): SchoolState => {
@@ -117,6 +118,12 @@ describe('phí, xe buýt, ban đêm', () => {
 });
 
 describe('khung cảnh và bản lưu', () => {
+  it('đầu tháng 6 chỉ còn khối 12 ở lại ôn thi, khối 10 và 11 đã về nghỉ hè', () => {
+    const { state, id } = campus(start(), 'gan', ['pho_thong', 'pho_thong', 'pho_thong', 'pho_thong'], { nha_an: 2 }), full = ok(K.admitAll(state));
+    const who = (date: string) => new Set([385, 620, 900, 1140].flatMap((m) => dwellersOf({ ...full, date }, id, m, dayKindFor(full, date)).flatMap((d) => (d.student ? [d.student.classId!.slice(0, 2)] : []))));
+    expect(who('2029-05-29').size).toBeGreaterThan(1); expect([...who('2029-06-04')]).toEqual(['12']);
+    expect(who('2029-06-20').size).toBe(0);
+  });
   it('mọi người trong khu đứng đúng một chỗ, nam nữ dùng đúng nửa phòng tắm', () => {
     const { state, id } = campus(start(), 'gan', ['pho_thong', 'pho_thong', 'kha', 'kha'], { nha_an: 3, tu_hoc: 2, sinh_hoat: 2 }), full = ok(K.admitAll(state));
     expect(new Set(cellsOf(siteById(full, id)!).map((c) => c.key)).size).toBe(cellsOf(siteById(full, id)!).length);

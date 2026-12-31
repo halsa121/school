@@ -4,6 +4,10 @@ import { NATIONAL_DAY } from '../data/contests';
 import type { CalendarEntry, ClassId, ISODate, LessonId, SchoolState, ScoredSubjectId, Teacher, TimetableCell } from '../types';
 import { addDays, diffDays, parseISO } from '../utils/date';
 import type { Bells, Span } from './bells';
+import { inSummer, isSeniorClass, reviewDay, reviewPlan, summerReview } from './review';
+import { FLAG_SLOT, PERIODS_PER_DAY, TUTOR_PERIODS, slotOf } from './slots';
+
+export { FLAG_SLOT, PERIODS_PER_DAY, TUTOR_PERIODS, slotOf };
 
 export type DayKind = 'school' | 'half' | 'ceremony' | 'off' | 'summer';
 
@@ -54,23 +58,22 @@ export function nationalExamOn(state: Partial<Pick<SchoolState, 'teams'>>, date:
   const year = academicStartYear(date);
   return state.teams?.squads.some((q) => q.kind === 'quoc_gia' && q.round === 2 && q.year === year && q.entries.some((e) => e.status === 'dau')) === true;
 }
-export type DayState = Pick<SchoolState, 'saturdayMorningClasses'> & Partial<Pick<SchoolState, 'teams'>>;
-/** Loại ngày của trường này; ngày thi Quốc gia thì cả trường nghỉ. */
+export type DayState = Pick<SchoolState, 'saturdayMorningClasses'> & Partial<Pick<SchoolState, 'teams' | 'timetables'>>;
+/** Loại ngày của trường này; ngày thi Quốc gia thì cả trường nghỉ, đầu tháng 6 khối 12 còn tới trường ôn thi. */
 export function dayKindFor(state: DayState, date: ISODate): DayKind {
   const kind = dayKindOf(date, state.saturdayMorningClasses);
+  if (kind === 'summer') return !summerReview(state, date) ? kind : weekdayIndex(date) === 5 ? 'half' : 'school';
   return (kind === 'school' || kind === 'half') && nationalExamOn(state, date) ? 'off' : kind;
 }
+/** Ngày của riêng một lớp: giữa hè mà khối 12 còn ôn thi thì khối 10, 11 vẫn là nghỉ hè. */
+export const classDayKind = (state: DayState, classId: ClassId, date: ISODate): DayKind => (inSummer(date) && !isSeniorClass(classId) ? 'summer' : dayKindFor(state, date));
 export const isExamDay = (date: ISODate): boolean => entriesOn(date).some((e) => e.kind === 'thi' && e.schoolOpen && parseISO(date).getUTCDay() !== 0);
 
 /** Tuần học tính từ ngày khai giảng, dùng cho HUD. */
 export const schoolWeek = (date: ISODate): number => Math.max(1, Math.floor(diffDays(`${academicStartYear(date)}-08-31`, date) / 7) + 1);
 
-export const PERIODS_PER_DAY = 8;
 /** 0 = Thứ 2 … 5 = Thứ 7; −1 = Chủ nhật. */
 export const weekdayIndex = (date: ISODate): number => parseISO(date).getUTCDay() - 1;
-export const slotOf = (weekday: number, period: number): number => weekday * PERIODS_PER_DAY + period;
-/** Tiết 1 Thứ 2 của mọi lớp dành cho chào cờ, không xếp môn nào vào được. */
-export const FLAG_SLOT = 0;
 /** Buổi nói chuyện dịp 22/12 rơi vào ngày học gần nhất, thay cho tiết 3 và tiết 4. */
 export const TALK_PERIODS = [2, 3] as const;
 const talkDays = new Map<string, ISODate>();
@@ -81,11 +84,11 @@ export function talkDay(year: string): ISODate {
 }
 export const isTalkDay = (date: ISODate): boolean => date.slice(5, 7) === '12' && talkDay(date.slice(0, 4)) === date;
 export const isTalkPeriod = (date: ISODate, period: number): boolean => (period === TALK_PERIODS[0] || period === TALK_PERIODS[1]) && isTalkDay(date);
-export const isFlagPeriod = (date: ISODate, period: number): boolean => period === 0 && weekdayIndex(date) === 0 && !papersOn(date);
+export const isFlagPeriod = (date: ISODate, period: number): boolean => period === 0 && weekdayIndex(date) === 0 && !papersOn(date) && !inSummer(date);
 
 /** Sinh hoạt lớp ở tiết cuối sáng Thứ 7; trường cho nghỉ Thứ 7 thì dời về tiết cuối sáng Thứ 6. */
 export const classHourSlot = (state: Pick<SchoolState, 'saturdayMorningClasses'>): number => slotOf(state.saturdayMorningClasses ? 5 : 4, 4);
-export const isClassHour = (state: Pick<SchoolState, 'saturdayMorningClasses'>, date: ISODate, period: number): boolean => { const day = weekdayIndex(date); return day >= 0 && slotOf(day, period) === classHourSlot(state); };
+export const isClassHour = (state: Pick<SchoolState, 'saturdayMorningClasses'>, date: ISODate, period: number): boolean => { const day = weekdayIndex(date); return day >= 0 && slotOf(day, period) === classHourSlot(state) && !inSummer(date); };
 /** Tiết Sinh hoạt lớp: chủ nhiệm tổng kết tuần, không cho điểm. */
 const CLASS_HOUR: LessonSubject = { id: 'sinh_hoat', name: 'Sinh hoạt lớp', short: 'Sinh hoạt', group: 'van', field: 'xa_hoi', weekly: [0, 0] };
 
@@ -100,6 +103,8 @@ export interface Lesson {
   substitute: boolean;
   /** Giờ này cả trường làm bài 45 phút, thầy cô chỉ coi thi. */
   test?: true;
+  /** Tiết trong lịch ôn thi đại học của khối 12. */
+  review?: true;
 }
 
 /** Ngày Thứ 2 của tuần chứa `date`. */
@@ -107,17 +112,17 @@ export const mondayOf = (date: ISODate): ISODate => addDays(date, -((weekdayInde
 type Cells = Pick<SchoolState, 'timetables'> & Partial<Pick<SchoolState, 'weekCells'>>;
 /** Ô thời khóa biểu của một lớp trong tuần chứa `date`: tuần nào có đổi riêng thì theo tuần ấy. */
 export const cellOn = (state: Cells, classId: ClassId, date: ISODate, slot: number): TimetableCell | undefined => state.weekCells?.[classId]?.[mondayOf(date)]?.[slot] ?? state.timetables[classId]?.[slot];
-/** Buổi phụ đạo mỗi chiều có hai tiết. */
-export const TUTOR_PERIODS = [5, 6] as const;
 /** Lớp này chiều hôm đó có phụ đạo không. */
 export const hasTutoring = (state: Cells & Pick<SchoolState, 'afternoonMode'>, classId: ClassId, date: ISODate): boolean => {
   const day = weekdayIndex(date);
-  return state.afternoonMode !== 'tu_do' && day >= 0 && day < 5 && TUTOR_PERIODS.some((p) => cellOn(state, classId, date, slotOf(day, p))?.subject);
+  if (isSeniorClass(classId) && day >= 0 && day < 5 && reviewDay(state, date)) return true;
+  return !inSummer(date) && state.afternoonMode !== 'tu_do' && day >= 0 && day < 5 && TUTOR_PERIODS.some((p) => cellOn(state, classId, date, slotOf(day, p))?.subject);
 };
 type AfternoonState = Partial<Pick<SchoolState, 'timetables' | 'weekCells' | 'afternoonMode' | 'dayFree'>>;
 /** Chiều hôm đó không lớp nào có phụ đạo, cả trường nghỉ sau tiết 5. Hôm nay thì theo lịch đã chốt lúc mở cổng. */
 export function afternoonFree(state: AfternoonState, date: ISODate): boolean {
   if (state.dayFree?.date === date) return state.dayFree.free;
+  if (weekdayIndex(date) < 5 && reviewDay(state, date)) return false;
   if (state.afternoonMode === 'tu_do') return true;
   const { timetables, afternoonMode } = state;
   if (!timetables || !afternoonMode) return false;
@@ -149,13 +154,17 @@ export function testsAt(state: DayState, date: ISODate, period: number): ScoredS
 }
 
 /** Tiết học của mọi lớp ở một ngày và một tiết (0–4 sáng, 5–7 chiều), theo đúng thời khóa biểu. Lớp tự học thì không có trong danh sách. */
-export function lessonsAt(state: Pick<SchoolState, 'timetables' | 'teachers' | 'afternoonMode' | 'saturdayMorningClasses'> & Partial<Pick<SchoolState, 'weekCells' | 'teams'>>, date: ISODate, period: number): Lesson[] {
+export function lessonsAt(state: Pick<SchoolState, 'timetables' | 'teachers' | 'afternoonMode' | 'saturdayMorningClasses'> & Partial<Pick<SchoolState, 'weekCells' | 'teams' | 'students' | 'combos'>>, date: ISODate, period: number): Lesson[] {
   const weekday = weekdayIndex(date);
-  if (weekday < 0 || isFlagPeriod(date, period) || isTalkPeriod(date, period) || papersOn(date) || (period >= 5 && (state.afternoonMode === 'tu_do' || period > 6 || weekday > 4))) return [];
+  if (weekday < 0 || isFlagPeriod(date, period) || isTalkPeriod(date, period) || papersOn(date) || (period >= 5 && (period > 6 || weekday > 4))) return [];
   if (isClassHour(state, date, period)) return (Object.keys(state.timetables) as ClassId[]).map((classId) => ({ classId, subject: CLASS_HOUR, teacher: state.teachers.find((t) => t.homeroomClass === classId) ?? null, substitute: false }));
   const teachers = teacherIndex(state.teachers);
   const out: Lesson[] = [], slot = slotOf(weekday, period), [test] = testsAt(state, date, period), changed = state.weekCells && Object.keys(state.weekCells).length > 0;
+  const review = reviewPlan(state, date), rest = inSummer(date) || (period >= 5 && state.afternoonMode === 'tu_do');
   for (const [classId, cells] of Object.entries(state.timetables) as [ClassId, TimetableCell[]][]) {
+    const own = review.get(classId)?.get(period);
+    if (own) { const subject = getSubject(own.subject); out.push({ classId, subject, teacher: own.teacher, substitute: false, review: true }); continue; }
+    if (rest) continue;
     const cell = changed ? cellOn(state, classId, date, slot) : cells[slot];
     if (test) { out.push({ classId, subject: getSubject(test), teacher: (cell?.teacherId && teachers.get(cell.teacherId)) || null, substitute: false, test: true }); continue; }
     if (!cell?.subject) continue;
@@ -173,7 +182,7 @@ function teacherIndex(teachers: readonly Teacher[]): Map<string, Teacher> {
 /** Lớp có tiết Giáo dục Thể chất trong ngày: cả lớp mặc đồng phục thể dục. */
 export function hasSportOn(state: Cells, classId: ClassId | null, date: ISODate): boolean {
   const weekday = weekdayIndex(date), cells = classId ? state.timetables[classId] : undefined;
-  if (weekday < 0 || !cells || papersOn(date)) return false;
+  if (weekday < 0 || !cells || papersOn(date) || (isSeniorClass(classId) && reviewDay(state, date))) return false;
   for (let p = 0; p < PERIODS_PER_DAY; p++) if (!isTalkPeriod(date, p) && cellOn(state, classId as ClassId, date, slotOf(weekday, p))?.subject === 'the_chat') return true;
   return false;
 }

@@ -12,6 +12,7 @@ import { stayersOf } from './teamTable';
 import { schoolWeek, type DayKind } from './timetable';
 import { FLOOR_STRIDE, ROOM_H, WORLD } from './worldLayout';
 import { isRaining, weatherToday } from './weather';
+import { onBreak } from './review';
 
 /** Bản vẽ mặt bằng khu Ký túc xá: sân bên trái, cầu thang, rồi sáu ô phòng mỗi tầng. */
 export const PLAN = { gateX: 60, dryX: 214, courtX: 446, stairX: 800, roomsX: 999, step: 264, roomW: 256, slots: 6 } as const;
@@ -114,7 +115,7 @@ export function dwellersOf(state: SchoolState, siteId: string, minute: number, k
   const put = (s: Student, key: string, box: { x: number; y: number }, spot: Spot, home: boolean) => out.push({ id: s.id, student: s, role: 'hoc_sinh', x: box.x + spot.x, y: box.y + spot.y, base: box.y + (spot.base ?? spot.y), pose: spot.pose, facing: spot.facing, where: key, walking: false, home });
   if (!away) for (const s of residentsOf(state, siteId)) {
     const berth = berthOf(state, s);
-    if (!berth) continue;
+    if (!berth || onBreak(state, s)) continue;
     // Em ôn đội tuyển về chuyến sau.
     const h = training.has(s.id) ? { ...usual, back: Math.max(usual.back, bells.team.chieu[1] + 18) } : stay && !stay.has(s.id) ? { ...usual, back: bells.noon + 18 } : usual;
     let place = placeOf(state, site, s, minute, h, wet, late);

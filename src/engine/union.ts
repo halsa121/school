@@ -19,6 +19,7 @@ import { compareClass } from './scheduler';
 import { calendarOf, dayKindFor, nationalExamOn, papersOn, weekdayIndex } from './timetable';
 import { rippleOf } from './ripples';
 import { service } from './workers';
+import { inSummer } from './review';
 
 const U = GAME_CONFIG.union;
 type Out = { state: SchoolState; feed: FeedItem[] };
@@ -120,8 +121,8 @@ export const labourSaving = (state: Pick<SchoolState, 'labour' | 'posts' | 'teac
 export const cleaningDay = (state: SchoolState): boolean => unionPlan(state).cleaning || [state.accreditation, state.inspection].some((visit) => visit.status === 'hen' && visit.on === addDays(state.date, 1));
 
 /** Việc của Đoàn trong một ngày, xếp theo giờ. */
-export function unionPlan(state: Pick<SchoolState, 'date' | 'saturdayMorningClasses'> & Partial<Pick<SchoolState, 'teams'>>): { branch: boolean; labour: boolean; cleaning: boolean; youth: 'bao_tuong' | 'dan_gian' | null; admit: boolean } {
-  const { date } = state, kind = dayKindFor(state, date), weekday = weekdayIndex(date), day = Number(date.slice(8)), md = date.slice(5), school = kind === 'school';
+export function unionPlan(state: Pick<SchoolState, 'date' | 'saturdayMorningClasses'> & Partial<Pick<SchoolState, 'teams' | 'timetables'>>): { branch: boolean; labour: boolean; cleaning: boolean; youth: 'bao_tuong' | 'dan_gian' | null; admit: boolean } {
+  const { date } = state, kind = dayKindFor(state, date), weekday = weekdayIndex(date), day = Number(date.slice(8)), md = date.slice(5), school = kind === 'school' && !inSummer(date);
   const nextLeaves = (id: string, before: number) => calendarOf(date).some((e) => e.id === id && e.start === addDays(date, before));
   return {
     branch: school && weekday === 4 && day <= 7,

@@ -652,6 +652,7 @@ tbody tr:hover { background: var(--paper-2); }
 .cell-test b { font: 400 18px/1.1 var(--pixel); }
 .cell-rest { background: none; border-style: dashed; color: var(--ink-soft); }
 .timetable div.cell { cursor: default; opacity: .62; }
+.timetable div.cell.is-ahead { opacity: 1; }
 .timetable th.is-past { opacity: .62; }
 .cell.is-own { box-shadow: inset 4px 0 0 #2f6fae; }
 .cell .team-tag { color: #8a4b12; white-space: normal; }

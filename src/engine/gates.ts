@@ -15,6 +15,7 @@ import { weekdayIndex } from './timetable';
 import { isRaining, weatherToday } from './weather';
 import { rippleOf } from './ripples';
 import { STREET_GATE_X, roomRect, type Rect } from './worldLayout';
+import { headcount } from './review';
 
 const G = GAME_CONFIG.gates;
 type GateState = Pick<SchoolState, 'level' | 'rooms' | 'workers' | 'gateModes'>;
@@ -71,7 +72,7 @@ export function gateLoad(state: SchoolState): GateLoad {
   const gates = gatesOf(state), capacity = gates.reduce((sum, g) => sum + g.capacity, 0), causes: string[] = [];
   const w = weatherToday(state), b = bellsOf(state), wet = isRaining(w, b.review - 25) || isRaining(w, b.review), storm = wet && w.heavy;
   const factor = (yes: boolean, by: number, why: string) => { if (yes) causes.push(why); return yes ? by : 1; };
-  const wide = Math.max(0, state.grounds.columns / gates.length - G.wideFrom) * G.wide, crowd = (state.students.length - branchStudents(state).length) / capacity;
+  const wide = Math.max(0, state.grounds.columns / gates.length - G.wideFrom) * G.wide, crowd = (headcount(state) - branchStudents(state).length) / capacity;
   if (crowd > 1) causes.push('quá đông cho số cổng');
   if (wide > 0) causes.push('dãy nhà quá dài');
   const slow = factor(storm, G.storm, 'mưa lớn') * factor(wet && !storm, G.rain, 'trời mưa') * factor(state.policies.cong_truong === 'bat_buoc', G.walkBikes, 'dắt xe qua cổng')

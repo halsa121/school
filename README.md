@@ -182,6 +182,7 @@ Lịch thi lại: 27/05 hỏi về em mấp mé điểm, bế giảng xét ba ng
 | Tổ hợp môn, thi thử, ba nguyện vọng lớp 12, Bảng Vàng | `wishes.ts`, `fame.ts` |
 | Đoàn trường, lao động, Sổ đầu bài, nội quy, kỷ luật | `union.ts`, `classBook.ts`, `policies.ts` |
 | Thời khóa biểu theo từng tuần: ngày nghỉ, thi học kỳ, 45 phút, sự kiện; đổi tiết riêng một tuần | `weekPlan.ts`, `timetable.ts`, `ui/TimetablePanel.tsx` |
+| Khối 12 ôn thi đại học: từ sau thi Học kỳ II tới hết 10/06, khối 10 và 11 nghỉ hè từ 01/06 | `review.ts`, `data/review.ts`, `weekPlan.ts` |
 | Lịch riêng của đội tuyển, chọn phòng, lập đội, Phòng Đội tuyển | `teams.ts`, `teamTable.ts`, `ui/TeamsPanel.tsx` |
 | Nhận xét Sổ đầu bài theo môn, khối và chuyện trong ngày; lời giảng, lời thoại theo khối | `data/lessonNotes.ts`, `data/lecturesThird.ts`, `data/gradeTalk.ts` |
 | Mốc giải, số suất và thí sinh trường khác của từng kỳ thi | `data/contests.ts`, `contests.ts` |

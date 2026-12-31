@@ -76,6 +76,7 @@ import { TUTOR_PERIODS, calendarOf, changeover, dayKindFor, entriesOn, isExamDay
 import { dailyMoment } from './dailyLife';
 import { rippleOf, settleRipples } from './ripples';
 import { isHot, weatherToday } from './weather';
+import { headcount, onBreak, reviewSeason, reviewStaff, summerReview } from './review';
 
 const D = GAME_CONFIG.daily;
 const E = GAME_CONFIG.roomEffects;
@@ -178,11 +179,11 @@ function settleTeachers(state: SchoolState, kind: DayKind): Teacher[] {
   const staff = bestRoom(state, 'phong_giao_vien');
   const recover = T.staminaRecover + scaled(E.staffRecover, staff) * heatShare(state, 'phong_giao_vien');
   const calm = Math.min(0.7, (scaled(E.staffCalm, staff) + scaled(E.shadeCalm, bestRoom(state, 'lan_xe_gv'))) / 100);
-  const working = kind === 'school' || kind === 'half';
+  const open = kind === 'school' || kind === 'half', called = summerReview(state, state.date) ? reviewStaff(state) : null;
   const load = weeklyPeriods(state);
   return state.teachers.map((t) => {
     if (t.suspended) return t;
-    const st = { ...t.stats }, cap = staminaCap(t, state.date), mine = load.get(t.id), periods = (mine?.own ?? 0) + (mine?.substitute ?? 0);
+    const working = open && (called === null || called.has(t.id)), st = { ...t.stats }, cap = staminaCap(t, state.date), mine = load.get(t.id), periods = (mine?.own ?? 0) + (mine?.substitute ?? 0);
     // Ăn uống, vệ sinh, nghỉ ngơi ở trường chỉ tính những ngày đi làm.
     const comfort = working ? teacherComfort(state, t, periods) : { recover: 1, mood: 0 };
     st.doBen = clamp(st.doBen + (working ? recover * comfort.recover * (1 - st.doBen / 125) * 1.4 : recover * 0.8), 0, cap);
@@ -209,6 +210,9 @@ export function reputationTarget(state: SchoolState): number {
     + scaled(E.dormFame, Math.max(bestRoom(state, 'ky_tuc_xa'), campusLevel(state))) + scaled(E.heritage, bestRoom(state, 'phong_truyen_thong')) + ruleTotal(state, 'reputation') + policyTotal(state, 'reputation') + workersFame(state) + seniorFame(state) + societyFame(state), 0, R.max);
 }
 
+/** Khối 12 ôn thi giữa hè thì sổ sách, thu chi và nếp sinh hoạt của cả trường vẫn tính theo kỳ nghỉ hè. */
+const schoolYearKind = (state: SchoolState, kind: DayKind): DayKind => (summerReview(state, state.date) ? 'summer' : kind);
+
 export const snapshot = (state: SchoolState): SchoolState['dayStart'] => ({
   happiness: state.happiness,
   knowledge: schoolMastery(state.students),
@@ -217,10 +221,10 @@ export const snapshot = (state: SchoolState): SchoolState['dayStart'] => ({
   wordOfMouth: state.wordOfMouth,
 });
 
-function closeDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed: FeedItem[] } {
-  const feed: FeedItem[] = [];
+function closeDay(state: SchoolState, dayKind: DayKind): { state: SchoolState; feed: FeedItem[] } {
+  const feed: FeedItem[] = [], kind = schoolYearKind(state, dayKind);
   const students = settleStudents(state, kind);
-  let next: SchoolState = { ...state, students, teachers: settleTeachers(state, kind) };
+  let next: SchoolState = { ...state, students, teachers: settleTeachers(state, dayKind) };
   if (isLearningDay(kind) && students.length > 0) {
     next = { ...next, counters: { ...next.counters, schoolDays: next.counters.schoolDays + 1 }, romances: settleRomances(next, newRng(state, 10)), happiness: clamp(settleMood(next), 0, 100) };
     const goal = reputationTarget(next), fair = kind === 'ceremony' ? 0.1 * (1 + scaled(E.hall, bestRoom(state, 'hoi_truong')) / 100) : 0;
@@ -258,8 +262,8 @@ function closeDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed
 // Đầu ngày: tiền định kỳ, năm học mới, sự kiện đến hạn
 // ---------------------------------------------------------------------------
 
-function openDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed: FeedItem[] } {
-  const feed: FeedItem[] = [];
+function openDay(state: SchoolState, dayKind: DayKind): { state: SchoolState; feed: FeedItem[] } {
+  const feed: FeedItem[] = [], kind = schoolYearKind(state, dayKind);
   const rng = newRng(state, 1);
   let next: SchoolState = { ...pruneWeeks(settleRhythm(state, mondayOf(state.date))), dayOpened: true };
   const [, month = '', day = ''] = next.date.split('-');
@@ -374,7 +378,7 @@ function openDay(state: SchoolState, kind: DayKind): { state: SchoolState; feed:
     feed.push({ icon: 'lop', text: `Đổi giờ mùa ${winter ? 'đông' : 'hè'}: truy bài ${formatMinute(b.review)}, tiết 1 lúc ${formatMinute(b.morning[0]?.[0] ?? 0)}, chiều vào học ${formatMinute(b.afternoon[0]?.[0] ?? 0)}.`, tone: 'trung_tinh' });
     next = postNotice(next, winter ? 'doi_gio_dong' : 'doi_gio_he', newRng(next, 16));
   }
-  for (const entry of calendarOf(next.date).filter((e) => e.start === next.date && e.id !== 'hoc_ky_1' && e.id !== 'han_xay_phong')) feed.push({ icon: entry.kind === 'thi' ? 'thi' : 'le', text: entry.name, tone: entry.kind === 'thi' ? 'trung_tinh' : 'tot' });
+  for (const entry of calendarOf(next.date).filter((e) => e.start === next.date && e.id !== 'hoc_ky_1' && e.id !== 'han_xay_phong' && (e.id !== 'on_thi_dh' || reviewSeason(next, next.date)))) feed.push({ icon: entry.kind === 'thi' ? 'thi' : 'le', text: entry.name, tone: entry.kind === 'thi' ? 'trung_tinh' : 'tot' });
   const fest = festivalOn(next.date);
   if (fest && next.students.length > 0) {
     if (fest.from === next.date && fest.day !== next.date) feed.push({ icon: 'le', text: fest.def.pitch, tone: 'trung_tinh' });
@@ -451,7 +455,7 @@ function daySteps(state: SchoolState, kind: DayKind): Step[] {
   const at = (minute: number, run: Step['run']) => steps.push({ minute, run });
   /** Tiếng trống trường: báo chung cho cả trường, không kể riêng từng lớp. */
   const bell = (minute: number, text: string) => at(minute, (s) => ({ state: s, feed: [{ icon: 'lop', text, tone: 'trung_tinh' }] }));
-  const lessonDay = kind === 'school' || kind === 'half', papers = papersOn(state.date);
+  const lessonDay = kind === 'school' || kind === 'half', papers = papersOn(state.date), review = summerReview(state, state.date);
   const home = kind === 'half' || bells.afternoon.length === 0;
   if (lessonDay) {
     bells.morning.forEach(([from, to], i) => {
@@ -477,18 +481,17 @@ function daySteps(state: SchoolState, kind: DayKind): Step[] {
       const pause = changeover(to, kind, bells);
       if (pause) bell(to, `Hết tiết ${i + 1}, giải lao ${pause.to - to} phút rồi vào tiết ${i + 2}`);
     });
-    bell(bells.review, papers ? 'Gọi tên vào phòng thi' : 'Truy bài đầu giờ');
-    at(bells.review + 9, morningPatrol);
-    at(bells.review + 10, gateRush);
-    at(bells.review + 11, campusRush);
+    bell(bells.review, papers ? 'Gọi tên vào phòng thi' : review ? 'Khối 12 vào lớp ôn thi' : 'Truy bài đầu giờ');
+    // Giữa hè chỉ có khối 12 nên không chấm thi đua, không dồn ứ cổng.
+    if (!review) { at(bells.review + 9, morningPatrol); at(bells.review + 10, gateRush); at(bells.review + 11, campusRush); }
     if (!papers || papers.length > 1) bell(bells.recess[0], papers ? 'Nghỉ giữa hai môn thi' : 'Ra chơi');
-    bell(bells.noon, papers ? 'Thi xong, chiều cả trường nghỉ' : home ? 'Tan học' : 'Nghỉ trưa, lớp không có phụ đạo ra về');
+    bell(bells.noon, papers ? 'Thi xong, chiều cả trường nghỉ' : home ? 'Tan học' : review ? 'Nghỉ trưa' : 'Nghỉ trưa, lớp không có phụ đạo ra về');
     // Kho chuyện đời thường: trước lúc chấm sổ ở cổng, hết tiết 1, ra chơi, đầu giờ trưa, lúc tan ca chiều.
     const moments: readonly [number, DayMoment][] = [[bells.review + 7, 'cong'], [(bells.morning[0]?.[1] ?? bells.recess[0]) + 2, 'sang'], [bells.recess[0] + 13, 'choi'], [bells.noon + 16, 'trua'], ...(home || papers ? [] : [[bells.leave + 3, 'chieu'] as [number, DayMoment]])];
-    for (const [minute, moment] of moments) at(minute, (s) => dailyMoment(s, moment));
+    if (!review) for (const [minute, moment] of moments) at(minute, (s) => dailyMoment(s, moment));
     if (Object.keys(state.teams.makeup).length > 0 && !papers) at(bells.noon + 8, makeUpDay);
     // Chuyện hay xảy ra vào giờ ra chơi, đầu giờ trưa và giữa ca chiều.
-    [bells.recess[0] + 8, bells.noon + 10, (bells.afternoon[1]?.[0] ?? bells.noon) + 10].forEach((minute, i) => {
+    if (!review) [bells.recess[0] + 8, bells.noon + 10, (bells.afternoon[1]?.[0] ?? bells.noon) + 10].forEach((minute, i) => {
       if (kind === 'half' && minute > bells.noon && !(papers && i < 2)) return;
       at(minute, (s) => { const rng = newRng(s, 20 + i); return { state: rng.chance((GAME_CONFIG.events.dailyChance * (isExamDay(s.date) ? 1.5 : 1)) / GAME_CONFIG.events.checks) ? rollRandomEvent(s, rng) : s }; });
     });
@@ -512,7 +515,7 @@ function daySteps(state: SchoolState, kind: DayKind): Step[] {
   }
   // Lớp mũi nhọn không cần việc riêng mỗi ngày; đề tài KHKT và lớp ôn chứng chỉ làm sau tiết chiều.
   if (state.date.endsWith('-01') && !SUMMER_MONTHS.has(state.date.slice(5, 7))) at(390, (s) => ({ state: courseMonth(s) }));
-  if (kind === 'school') at(bells.leave + 20, (s) => ({ state: courseDay(researchDay(s)) }));
+  if (kind === 'school' && !review) at(bells.leave + 20, (s) => ({ state: courseDay(researchDay(s)) }));
   at(600, fairToday);
   if (state.date.slice(5) === GAME_CONFIG.summit.fair.day) at(960, worldFairToday);
   if (state.summit.olympic.seats.length > 0) at(990, olympicToday);
@@ -527,18 +530,18 @@ function daySteps(state: SchoolState, kind: DayKind): Step[] {
       // Đủ người, tay nghề tốt thì bán được nhiều hơn; quầy không ai trông thì bán chẳng được bao nhiêu.
       const canteen = scaled(GAME_CONFIG.canteenIncomePerStudent, bestRoom(s, 'can_tin')) * (0.45 + 0.85 * service(s, 'can_tin')) * (1 + (policyTotal(s, 'canteen') + rippleOf(s, 'quay')) / 100);
       const parking = scaled(GAME_CONFIG.parkingIncomePerStudent, bestRoom(s, 'lan_xe'));
-      const served = (type: 'can_tin' | 'lan_xe') => Math.min(s.students.length, ROOM_DEFS[type].levels[bestRoom(s, type) - 1]?.capacity ?? 0);
+      const served = (type: 'can_tin' | 'lan_xe') => Math.min(headcount(s), ROOM_DEFS[type].levels[bestRoom(s, type) - 1]?.capacity ?? 0);
       const income = Math.round((canteen * served('can_tin') + parking * served('lan_xe')) / 1000) * 1000;
-      const buyer = s.students.length ? newRng(s, 5).pick(s.students) : null;
+      const pupils = review ? s.students.filter((x) => !onBreak(s, x)) : s.students, buyer = pupils.length ? newRng(s, 5).pick(pupils) : null;
       const feed: FeedItem[] = canteen > 0 && buyer ? [{ icon: 'tien', text: `Em ${buyer.fullName.split(' ').slice(-1)[0]} mua ${newRng(s, 6).pick(['bánh mì', 'trà tắc', 'mì trộn', 'xôi gà', 'nước mía'])} ở Căn tin`, tone: 'trung_tinh' }] : [];
       const paid = income > 0 ? spend(s, 'can_tin', canteen > 0 ? 'Căn tin và gửi xe' : 'Tiền gửi xe', -income) : s;
-      return { state: postConfession(paid, newRng(s, 7)), feed };
+      return { state: review ? paid : postConfession(paid, newRng(s, 7)), feed };
     });
-    at(bells.noon + 80, (s) => { const rng = newRng(s, 8); return { state: rng.chance(GAME_CONFIG.secondConfession) ? postConfession(s, rng) : s }; });
+    if (!review) at(bells.noon + 80, (s) => { const rng = newRng(s, 8); return { state: rng.chance(GAME_CONFIG.secondConfession) ? postConfession(s, rng) : s }; });
   }
   if (kind === 'school') {
     bells.afternoon.slice(0, TUTOR_PERIODS.length).forEach(([from, to], i) => {
-      bell(from, `Phụ đạo chiều, tiết ${i + 1}`);
+      bell(from, `${review ? 'Ôn thi' : 'Phụ đạo'} chiều, tiết ${i + 1}`);
       at(to, (s) => runPeriod(s, 5 + i, GAME_CONFIG.tutoring));
     });
     if (!home) bell(bells.leave, 'Tan học');
@@ -554,7 +557,7 @@ function daySteps(state: SchoolState, kind: DayKind): Step[] {
     if (entry.id === 'be_giang') at(talk, (s) => { const closed = closeAcademicYear(s, newRng(s, 12)); return { ...closed, state: openMeeting(closed.state, 2, newRng(s, 15)) }; });
     if (entry.id === 'tot_nghiep') at(1015, (s) => graduateSeniors(s, newRng(s, 13)));
   }
-  if (lessonDay) {
+  if (lessonDay && !review) {
     at(bells.morning[0]?.[0] ?? bells.review, (s) => ({ state: snackRound(s, 's') }));
     if (kind === 'school' && !home) at(bells.noon + 40, (s) => ({ state: snackRound(s, 'r') }));
     at((kind === 'half' ? bells.noon : bells.leave) + 45, (s) => ({ state: snackRound(s, 'c') }));
@@ -588,7 +591,7 @@ export function blockReason(state: SchoolState): 'event' | 'meeting' | 'exam_roo
   return null;
 }
 
-export const todayKind = (state: Pick<SchoolState, 'date' | 'saturdayMorningClasses'> & Partial<Pick<SchoolState, 'teams'>>): DayKind => dayKindFor(state, state.date);
+export const todayKind = (state: Pick<SchoolState, 'date' | 'saturdayMorningClasses'> & Partial<Pick<SchoolState, 'teams' | 'timetables'>>): DayKind => dayKindFor(state, state.date);
 
 export interface AdvanceResult {
   state: SchoolState;

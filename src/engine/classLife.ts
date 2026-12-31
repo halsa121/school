@@ -15,6 +15,7 @@ import { lodgerSlip } from './lodging';
 import { hashId } from './hash';
 import { rippleOf } from './ripples';
 import { CLASS_SEATS } from './worldLayout';
+import { inSummer } from './review';
 
 /** 12 bàn đôi, ba hàng bốn bàn; hàng đầu là ghế 0–7. */
 export const SEATS_PER_CLASS = CLASS_SEATS;
@@ -221,7 +222,7 @@ export function toggleClub(state: SchoolState, club: ClubId): ActionResult {
 /** Các em trong nhóm; nhóm Đôi bạn cùng tiến trả về từng cặp: em khá trước, em yếu sau. */
 /** Giờ sinh hoạt nhóm: 45 phút sau giờ tan học những ngày học cả ngày. */
 /** 45 phút sau tan học, ai có việc thì còn nán lại trường. */
-export const stayTime = (state: Pick<SchoolState, 'seed' | 'place' | 'date' | 'saturdayMorningClasses'>, minute: number): boolean => minute >= bellsOf(state).leave && minute < bellsOf(state).leave + 45 && dayKindFor(state, state.date) === 'school';
+export const stayTime = (state: Pick<SchoolState, 'seed' | 'place' | 'date' | 'saturdayMorningClasses'>, minute: number): boolean => minute >= bellsOf(state).leave && minute < bellsOf(state).leave + 45 && !inSummer(state.date) && dayKindFor(state, state.date) === 'school';
 export const clubTime = (state: Pick<SchoolState, 'seed' | 'place' | 'date' | 'saturdayMorningClasses' | 'clubs'>, minute: number): boolean => state.clubs.length > 0 && stayTime(state, minute);
 const CLUB_KEEN: Readonly<Record<Exclude<ClubId, 'doi_ban'>, { traits: readonly string[]; salt: number; lean?: Student['potential']['lean'] }>> = {
   van_nghe: { traits: ['da_tai_nghe_thuat', 'dau_tau_phong_trao'], salt: 61 }, the_thao: { traits: ['the_thao'], salt: 62 },
