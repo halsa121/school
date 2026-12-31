@@ -147,7 +147,7 @@ export interface Actor {
   /** Vừa bước ra từ sau vách cầu thang: 0 còn khuất, 1 hiện rõ. */
   shown: number;
   /** Câu nói với người bán, còn hiện mấy giây thật. */
-  order: { text: string; left: number } | null;
+  order: { text: string; left: number; at: { x: number; y: number } } | null;
 }
 
 /** Pixel mỗi giây ở x1, tương đương bước chân nhanh. */
@@ -941,7 +941,7 @@ export class ActorSystem {
     if (at.act === 'mo_cua') { this.doors.set(at.claim ?? '', DOOR_OPEN); return false; }
     if (at.act === 'buong') { actor.hidden = true; return wait(2.2, 3.8); }
     if (at.act === 'rua') { actor.doing = 'rua'; return wait(1.1, 1.9); }
-    if (at.act === 'goi_mon') { actor.doing = 'goi_mon'; if (!this.actors.some((a) => a.order) && this.rng.chance(0.5)) actor.order = { text: accent(this.rng.pick(MEAL_ORDERS), this.north), left: 2.6 }; return wait(1.2, 2); }
+    if (at.act === 'goi_mon') { actor.doing = 'goi_mon'; wait(1.2, 2); this.ask(actor, MEAL_ORDERS, 2.6, 0.5); return true; }
     if (at.act === 'lay_do' || at.act === 'cat_do') return actor.kind !== 'nhan_vien' && wait(0.3, 0.7);
     if (at.act !== 'an') return false;
     actor.dining = true; actor.task = 'ngoi_quan'; actor.facing = at.vendor === 'trai' ? -1 : 1; actor.pose = 'eat';
@@ -1058,8 +1058,15 @@ export class ActorSystem {
     if (!stall) return false;
     Object.assign(actor, { buying: vendorId, delay: this.rng.range(2.4, 4), facing: stall.x < actor.x ? -1 : 1 });
     // Mỗi lúc chỉ một khách nói, để lời thoại không chồng lên nhau.
-    if (!this.actors.some((a) => a.order) && this.rng.chance(0.7)) actor.order = { text: accent(this.rng.pick(stall.vendor.orders), this.north), left: 3.4 };
+    this.ask(actor, stall.vendor.orders, 3.4, 0.7);
     return true;
+  }
+  /** Khách mở lời mua, chọn câu không đụng tới dãy ngẫu nhiên của việc đi lại. Tốc độ cao thì khách đứng chưa tới một giây, không ai kịp đọc nên thôi không nói. */
+  private ask(actor: Actor, lines: readonly string[], left: number, odds: number): void {
+    const key = `${actor.personId}${this.date}${Math.floor(this.minute)}`;
+    if (actor.delay * this.talkRate < 0.8 || this.actors.some((a) => a.order) || hashId(key, 791) >= odds) return;
+    const text = lines[Math.floor(hashId(key, 792) * lines.length)];
+    if (text) actor.order = { text: accent(text, this.north), left, at: { x: actor.x, y: actor.y } };
   }
   private handOver(actor: Actor): void {
     actor.snack = this.goods(actor.buying ?? undefined);
@@ -1091,6 +1098,8 @@ export class ActorSystem {
     }
     for (const a of this.actors) {
       if (!a.order) continue;
+      // Mua xong bước đi là hết chuyện, không mang câu gọi món vào lớp.
+      if (Math.hypot(a.x - a.order.at.x, a.y - a.order.at.y) > 24) { a.order = null; continue; }
       this.street.set(a.personId, { text: a.order.text, whisper: false });
       if ((a.order.left -= dt) <= 0) a.order = null;
     }

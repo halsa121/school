@@ -4,11 +4,13 @@ import { AFTER_EXAMS, AFTER_PAPER, BETWEEN_PAPERS, PAPER_CHATS, PROCTOR_CHATS } 
 import { bellsOf } from './bells';
 import { ENCOURAGE_CHATS, LESSON_INTRO, OFFICE_CHATS, STAFF_CHATS, STUDENT_ASIDE, STUDENT_CHATS, TEACHER_CALL, TEACHER_CORRECT, TEACHER_OPEN, TEACHER_PASS, TEACHER_PRAISE, TEACHER_WAKE, type ChatWhen } from '../data/dialogues';
 import { SUBJECT_ASIDE, SUBJECT_CALL, SUBJECT_OPEN } from '../data/lessonTalk';
+import { SUBJECT_QUESTIONS, TEACHER_PAUSE } from '../data/lessonTalkMore';
+import { REVIEW_ASIDE, REVIEW_END, REVIEW_INTRO, REVIEW_LECTURES, REVIEW_OPEN, REVIEW_SUMMER } from '../data/lecturesReview';
 import { BEST_CHATS, ORAL_CHATS, PLACE_CHATS, SUBJECT_CHATS, TIME_CHATS, type ChatPlace, type ChatTime } from '../data/placeChats';
 import { GRADE_ASIDE, GRADE_CHATS, GRADE_END, GRADE_OPEN } from '../data/gradeTalk';
 import { LECTURES, type Lecture } from '../data/lectures';
 import { SCORED_SUBJECTS, getSubject } from '../data/subjects';
-import type { ConcernId, ClassId, Grade, SchoolState, Student, Teacher } from '../types';
+import type { ConcernId, ClassId, Grade, SchoolState, ScoredSubjectId, Student, Teacher } from '../types';
 import { diffDays } from '../utils/date';
 import { ceremonyIndoors } from './flagCeremony';
 import { fillText, givenName as given, politeName } from '../utils/names';
@@ -39,43 +41,45 @@ const byTrait = (table: Readonly<Record<string, readonly string[]>>, traits: rea
 const gradeOf = (classId: string | null): Grade => { const n = Number(classId?.slice(0, 2)); return n === 11 || n === 12 ? n : 10; };
 /** Bài giảng của tiết này: cùng lớp, cùng ngày, cùng tiết thì luôn là một bài; các tiết gần nhau trong tuần thì lần lượt qua hết các bài của khối. */
 export function lectureOf(state: Pick<SchoolState, 'date'>, lesson: Lesson, period: number): Lecture {
-  const all = LECTURES[lesson.subject.id], grade = gradeOf(lesson.classId), day = diffDays('2026-01-05', state.date);
+  const id = lesson.subject.id, all = (lesson.review && REVIEW_LECTURES[id as ScoredSubjectId]) || LECTURES[id], grade = gradeOf(lesson.classId), day = diffDays('2026-01-05', state.date);
   const own = all.filter((l) => l.grade === grade), pool = own.length > 0 ? own : all;
   return pool[(Math.floor(hashId(lesson.classId + lesson.subject.id, 41) * pool.length) + day + period) % pool.length] as Lecture;
 }
 
-/** Toàn bộ đoạn giảng bài: vào lớp, giảng, gọi hai em trả lời, khép bài, chen vài câu nói thầm. */
-export function lessonScript(state: SchoolState, lesson: Lesson, period: number, mates: readonly Student[]): { lecture: Lecture; lines: Line[] } {
-  const lecture = lectureOf(state, lesson, period), { teacher } = lesson;
+/**
+ * Đoạn giảng bài: vào lớp, giảng, trò hỏi lại, gọi hai em trả lời, khép bài, chen vài câu nói thầm.
+ * `live` là lời nói trên cảnh: một tiết chỉ kéo dài 45 giây nên mỗi tiết chọn một khúc của bài, có tiết nghe lúc mở bài, có tiết nghe lúc hỏi đáp.
+ */
+export function lessonScript(state: SchoolState, lesson: Lesson, period: number, mates: readonly Student[], live = false): { lecture: Lecture; lines: Line[] } {
+  const lecture = lectureOf(state, lesson, period), { teacher, review = false } = lesson, subject = lesson.subject.id;
   const grade = gradeOf(lesson.classId), awake = mates.filter((s) => slipOf(state, s) !== 'ngu_gat');
   if (!teacher || awake.length === 0) return { lecture, lines: [] };
-  const key = `${state.date}${lesson.classId}${period}`, index = SCORED_SUBJECTS.findIndex((s) => s === lesson.subject.id);
+  const key = `${state.date}${lesson.classId}${period}`, index = SCORED_SUBJECTS.findIndex((s) => s === subject);
   const skill = (s: Student) => (index < 0 ? standingOf(s).average : s.mastery[index] ?? 5);
   const order = [...awake].sort((a, b) => hashId(a.id + key, 1) - hashId(b.id + key, 1));
   const half = [...order].sort((a, b) => skill(b) - skill(a));
   // Gọi một em đang yếu trước, rồi một em khá; lớp toàn em khá thì ai cũng trả lời đúng.
   const weak = order.find((s) => half.indexOf(s) >= half.length / 2 && skill(s) < 8), strong = order.find((s) => s !== weak && half.indexOf(s) < Math.ceil(half.length / 2)) ?? (order[0] as Student);
-  const aside = order.find((s) => s !== weak && s !== strong), gv = politeName(teacher), self = teacher.gender === 'nam' ? 'thầy' : 'cô';
+  const rest = order.filter((s) => s !== weak && s !== strong), aside = rest[0], curious = rest[1] ?? strong, gv = politeName(teacher), self = teacher.gender === 'nam' ? 'thầy' : 'cô';
   const fill = (text: string, em?: Student) => fillText(text, { gv, lop: lesson.classId, thay: self, bai: `“${lecture.title}”`, em: em ? given(em.fullName) : 'em' }), say = (text: string, em?: Student): Line => ({ speakerId: teacher.id, text: fill(text, em) });
-  const sleeper = mates.find((s) => slipOf(state, s) === 'ngu_gat');
-  const [first = '', ...rest] = lecture.explain;
-  return {
-    lecture,
-    lines: [
-      say(hashId(key, 148) < 0.5 ? pick(SUBJECT_OPEN[lesson.subject.id], key, 2) : hashId(key, 151) < 0.55 ? pick(GRADE_OPEN[grade], key, 2) : byTrait(TEACHER_OPEN, teacher.traits, key, 2)),
-      say(pick(LESSON_INTRO, key, 6)),
-      say(first),
-      ...(aside ? [{ speakerId: aside.id, text: fillText(hashId(key, 149) < 0.45 ? pick(SUBJECT_ASIDE[lesson.subject.id], key, 3) : hashId(key, 152) < 0.6 ? pick(GRADE_ASIDE[grade], key, 3) : byTrait(STUDENT_ASIDE, aside.traits, key, 3), { gv }), whisper: true as const }] : []),
-      ...rest.map((text) => say(text)),
-      ...(sleeper ? [say(pick(TEACHER_WAKE, key, 7), sleeper)] : []),
-      say(`${lecture.ask} ${pick(hashId(key, 150) < 0.65 ? SUBJECT_CALL[lesson.subject.id] ?? TEACHER_CALL : TEACHER_CALL, key, 8)}`, weak ?? strong),
-      ...(weak ? [{ speakerId: weak.id, text: fill(lecture.wrong) }, say(byTrait(TEACHER_CORRECT, teacher.traits, key, 4)), say(pick(TEACHER_PASS, key, 9), strong)] : []),
-      { speakerId: strong.id, text: fill(lecture.right) },
-      say(byTrait(TEACHER_PRAISE, teacher.traits, key, 5)),
-      say(lecture.close),
-      say(pick(GRADE_END[grade], key, 10)),
-    ],
-  };
+  const sleeper = mates.find((s) => slipOf(state, s) === 'ngu_gat'), chance = (salt: number) => hashId(key, salt);
+  const summer = review && inSummer(state.date), gradeOpen = review ? [...REVIEW_OPEN, ...(summer ? REVIEW_SUMMER.open : [])] : GRADE_OPEN[grade], gradeAside = review ? [...REVIEW_ASIDE, ...(summer ? REVIEW_SUMMER.aside : [])] : GRADE_ASIDE[grade];
+
+  const open = say(chance(148) < 0.5 ? pick(SUBJECT_OPEN[subject], key, 2) : review || chance(151) < 0.55 ? pick(gradeOpen, key, 2) : byTrait(TEACHER_OPEN, teacher.traits, key, 2));
+  const intro = say(pick(review ? REVIEW_INTRO : LESSON_INTRO, key, 6)), [first = intro, ...more] = lecture.explain.map((text) => say(text));
+  const murmur: Line[] = aside ? [{ speakerId: aside.id, text: fillText(chance(149) < 0.45 ? pick(SUBJECT_ASIDE[subject], key, 3) : review || chance(152) < 0.6 ? pick(gradeAside, key, 3) : byTrait(STUDENT_ASIDE, aside.traits, key, 3), { gv }), whisper: true }] : [];
+  const [hoi, dap] = pick(SUBJECT_QUESTIONS[subject], key, 11), question: Line[] = [{ speakerId: curious.id, text: fill(hoi) }, say(dap)];
+  const wake = sleeper ? [say(pick(TEACHER_WAKE, key, 7), sleeper)] : [], pause = say(pick(TEACHER_PAUSE, key, 12));
+  const call = say(`${lecture.ask} ${pick(chance(150) < 0.65 ? SUBJECT_CALL[subject] ?? TEACHER_CALL : TEACHER_CALL, key, 8)}`, weak ?? strong);
+  const wrong = weak ? [{ speakerId: weak.id, text: fill(lecture.wrong) }, say(byTrait(TEACHER_CORRECT, teacher.traits, key, 4)), say(pick(TEACHER_PASS, key, 9), strong)] : [];
+  const right: Line = { speakerId: strong.id, text: fill(lecture.right) }, praise = say(byTrait(TEACHER_PRAISE, teacher.traits, key, 5)), close = say(lecture.close), end = say(pick(review ? REVIEW_END : GRADE_END[grade], key, 10));
+  if (!live) return { lecture, lines: [open, intro, first, ...murmur, ...more.slice(0, 1), ...(chance(153) < 0.5 ? [pause] : []), ...more.slice(1), ...wake, ...question, call, ...wrong, right, praise, close, end] };
+  const part = chance(154);
+  const lines = part < 0.3 ? [open, intro, first, ...murmur, ...more, ...question]
+    : part < 0.6 ? [intro, first, call, ...wrong, right, close]
+    : part < 0.85 ? [first, ...more.slice(-1), ...wake, call, ...wrong, right, praise, close]
+    : [...question, ...more.slice(-1), pause, ...murmur, call, right, close, end];
+  return { lecture, lines };
 }
 
 const FESTIVE = ['nha_giao', 'hoi_trai', 'phu_nu', 'tet_nguyen_dan'];
