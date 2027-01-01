@@ -33,7 +33,7 @@ export function LegacyReport({ school }: { school: SchoolState }) {
   const sum = legacyOf(school), medals = medalTable(school), record = worldRecord(school), { names, identity, jubilees } = school.summit, old = names.filter((n) => n.name !== school.name);
   const facts: readonly (readonly [string, string])[] = [
     ['Năm học đã dẫn dắt', String(sum.years)], ['Bản sắc nhà trường', identity ? identityName(identity.id) : 'Chưa chọn'], ['Đại lễ đã tổ chức', String(jubilees.length)], ['Khóa đã ra trường', String(sum.cohorts)], ['Cựu học sinh tốt nghiệp', String(sum.graduates)],
-    ['Tuyển thẳng', `${sum.direct} em`], ['Bảng Vàng Du học', `${sum.abroad} em`], ['Đăng cai sự kiện lớn', `${sum.hosted} lần`], ['Tuyển tập Tài liệu Chuyên', `${sum.books} bộ`], ['Nhà giáo Ưu tú của Trường', `${sum.honoured} người`],
+    ['Tuyển thẳng', `${sum.direct} em`], ['Bảng Vàng Du học', `${sum.abroad} em`], ...(school.summit.academy ? [['Học viện Tinh Hoa đi du học', `${school.summit.academy.grads.length} em`] as const] : []), ['Đăng cai sự kiện lớn', `${sum.hosted} lần`], ['Tuyển tập Tài liệu Chuyên', `${sum.books} bộ`], ['Nhà giáo Ưu tú của Trường', `${sum.honoured} người`],
     ['Cựu học sinh về giúp trường', `${sum.returned} người`], ['Cựu học sinh đã đóng góp', formatVND(sum.given)], ['Quỹ Học bổng đang có', formatVND(sum.fund)],
   ];
   return (

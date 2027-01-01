@@ -130,7 +130,11 @@ Mọi việc của giai đoạn này gọi từ `engine/summit.ts` vào đầu n
 | Truyền nghề, Tuyển tập Tài liệu, Nhà giáo Ưu tú, săn chất xám | `mentoring.ts`, `mentorCore.ts` |
 | Khủng hoảng dư luận, Đại lễ 5 năm | `storm.ts`, `jubilee.ts` |
 | Kiểm định cấp Quốc gia, Tổng kết Di sản | `nationalInspection.ts`, `legacy.ts` |
+| Học viện Tinh Hoa (Cấp 20): học phí, hồ sơ, người dạy, thư du học, chuyện riêng | `academy.ts`, `data/eventsAcademy.ts` |
+| Cảnh Học viện: mặt bằng lâu đài, xe đưa đón, ai ở đâu lúc nào | `academyPlan.ts`, `academyScene.ts` |
 | Nâng cấp bản lưu cũ | `summitState.ts` |
+
+Học viện là một khu riêng (`ACADEMY_AREA`), học sinh ở đây không nằm trong `state.students`. Hình vẽ ở `src/art/academy`: `manor.ts` (lâu đài, vườn), `salons.ts` (phòng, năm bậc), `cars.ts` (xe), `wear.ts` (ba kiểu may, bốn màu vải). Thêm loại xe: khai báo ở `src/data/familyCars.ts` rồi vẽ trong `cars.ts`.
 
 Thẻ **Cấp 16–20** trong bảng Thử nghiệm dựng nhanh các tình huống trên một bản tạm (`trial.ts`); trong lúc thử, trường thật không bị ghi đè.
 
