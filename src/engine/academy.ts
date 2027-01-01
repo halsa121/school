@@ -13,7 +13,7 @@ import { studentAppearance } from './appearance';
 import { eventsThisWeek, enqueueEvent, postNotice } from './eventsEngine';
 import { withReputation } from './fame';
 import { hashId } from './hash';
-import { createName } from './naming';
+import { createHeirName } from './naming';
 import { Rng, newRng } from './rng';
 
 /** Học viện Tinh Hoa: từng em có hồ sơ riêng, tính lại vào sáng Thứ 2, đầu tháng và vài ngày cố định trong năm. */
@@ -50,7 +50,7 @@ export function academyProblem(state: SchoolState): string | null {
 function makeHeir(state: SchoolState, rng: Rng, id: string, grade: Heir['grade'], used: Set<string>, hair: Map<HairStyle, number>, lift: number): Omit<Heir, 'room'> {
   const sex = rng.chance(0.5) ? 'nam' as const : 'nu' as const, kinds = (Object.keys(FAMILIES_ELITE) as FamilyKind[]).map((kind) => ({ kind, weight: FAMILIES_ELITE[kind].weight })), family = rng.weighted(kinds).kind, home = FAMILIES_ELITE[family], years = grade - 10;
   return {
-    id, name: createName(rng, sex, used, state.place).fullName, sex, family, grade, look: studentAppearance(rng, sex, [], 'navy', hair),
+    id, name: createHeirName(rng, sex, used, state.place), sex, family, grade, look: studentAppearance(rng, sex, [], 'navy', hair),
     english: tenth(clamp(rng.range(...A.english.enter) + home.mark * 0.05 + lift * 0.5 + years * 0.5, 3.5, 8)), academic: Math.round(clamp(rng.range(...A.academic.enter) + home.mark + lift * 6 + years * 3, 30, 92)),
     portfolio: Math.round(rng.range(...A.portfolio.enter) + lift * 5 + years * 9), conduct: Math.round(clamp(rng.range(48, 82) + home.calm, 30, 95)), mood: Math.round(rng.range(55, 75)), dream: rng.pick(DREAM_LANDS), car: rng.int(0, 999),
   };

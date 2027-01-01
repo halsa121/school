@@ -9,6 +9,7 @@ import { FAMILIES_ELITE } from '../src/data/academyHouses';
 import { MANOR, SALON_SPOTS, manorFloors, manorRight, salonCells } from '../src/engine/academyPlan';
 import { fillEventText } from '../src/engine/eventsEngine';
 import { newRng } from '../src/engine/rng';
+import { PROVINCES_34 } from '../src/data/provinces34';
 import { upgradeSummit } from '../src/engine/summitState';
 import { TRIALS } from '../src/engine/trial';
 import type { SchoolState } from '../src/types';
@@ -146,6 +147,26 @@ describe('Cảnh Học viện', () => {
       expect(p.sex === 'nu' ? /^(Con gái|Cháu gái)/ : /^(Con trai|Cháu đích tôn)/).toSatisfy((r: RegExp) => r.test(h.title));
     }
     expect(firms.size).toBeGreaterThan(30);
+  });
+
+  it('nhà các em đủ kiểu: 30 loại nhà, hơn 150 ngành, họ ít trùng, nơi chốn có thật, tên không lỗi', () => {
+    const kinds = Object.keys(FAMILIES_ELITE) as (keyof typeof FAMILIES_ELITE)[], places = new Set<string>(PROVINCES_34.map((p) => p.name));
+    expect(kinds).toHaveLength(30);
+    expect(kinds.flatMap((k) => FAMILIES_ELITE[k].lines).length).toBeGreaterThan(150);
+    for (const k of kinds) for (const line of FAMILIES_ELITE[k].lines) {
+      expect(line.text).toContain('{n}'); expect(line.text).toContain('{noi}'); expect(line.n[0]).toBeLessThan(line.n[1]);
+      if (k !== 'kieu_bao') for (const seat of line.seats) expect(places.has(seat), `${line.firm}: ${seat}`).toBe(true);
+    }
+    const pupils = academyOf(opened())!.pupils, clans = new Map<string, number>();
+    for (const p of pupils) { const c = p.name.split(' ')[0]!; clans.set(c, (clans.get(c) ?? 0) + 1); }
+    expect(Math.max(...clans.values())).toBeLessThan(pupils.length * 0.25);
+    const firms = new Set<string>();
+    for (let i = 0; i < 3000; i++) {
+      const p = pupils[i % pupils.length]!, h = houseOf({ id: `thu-${i}`, name: p.name, sex: p.sex, family: kinds[i % 30]! });
+      firms.add(h.firm);
+      expect(`${h.firm}|${h.trade}|${h.origin}|${h.estate}|${h.father}|${h.mother}`).not.toMatch(/undefined|[{}]/);
+    }
+    expect(firms.size).toBeGreaterThan(2600);
   });
 
   it('bản lưu cũ có con lãnh đạo, con nhà ngoại giao thì đổi sang nhà làm ăn, không mất em nào', () => {

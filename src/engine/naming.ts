@@ -1,4 +1,5 @@
 import { KINH, MINORITIES, type Ethnicity } from '../data/ethnicities';
+import { HOUSE_CLANS } from '../data/academyNames';
 import { FEMALE_GIVEN_NAMES, FEMALE_MIDDLE_NAMES, KINH_SURNAMES, MALE_GIVEN_NAMES, MALE_MIDDLE_NAMES } from '../data/namesVN';
 import { PROVINCES_34 } from '../data/provinces34';
 import type { Gender, Place } from '../types';
@@ -102,6 +103,20 @@ export function createName(rng: Rng, gender: Gender, used: Set<string>, place: P
   }
   used.add(words.slice(-2).join(' '));
   return { fullName: words.join(' '), ethnicity: ethnicity.id, hometown: createHometown(rng, place, afar) };
+}
+
+/** Tên học sinh Học viện: họ chia đều hơn trường thường, họ nào đã có nhiều em thì ít gặp lại. */
+export function createHeirName(rng: Rng, gender: Gender, used: Set<string>, place: Place): string {
+  const { fullName, ethnicity } = createName(rng, gender, used, place), words = fullName.split(' ');
+  let name = fullName;
+  if (ethnicity === KINH.id && !fullName.startsWith('Tôn Thất ')) {
+    const taken = new Map<string, number>();
+    for (const other of used) { const all = other.split(' '); if (all.length > 2) taken.set(all[0]!, (taken.get(all[0]!) ?? 0) + 1); }
+    const clans = HOUSE_CLANS.map((value, i) => ({ value, weight: (i < 4 ? 6 : i < 30 ? 2 : 1) / (1 + (taken.get(value) ?? 0)) ** 1.5 })).filter((c) => soundsRight([c.value, ...words.slice(1)]));
+    name = [rng.weighted(clans).value, ...words.slice(1)].join(' ');
+  }
+  used.add(name);
+  return name;
 }
 
 /** Tỉ lệ người từ xã xa trong tỉnh và từ tỉnh khác, theo bốn nhóm quy mô. Miền núi ít trường nên nhiều em phải đi học xa. */

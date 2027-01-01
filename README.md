@@ -131,7 +131,7 @@ Mọi việc của giai đoạn này gọi từ `engine/summit.ts` vào đầu n
 | Khủng hoảng dư luận, Đại lễ 5 năm | `storm.ts`, `jubilee.ts` |
 | Kiểm định cấp Quốc gia, Tổng kết Di sản | `nationalInspection.ts`, `legacy.ts` |
 | Học viện Tinh Hoa (Cấp 20): học phí, hồ sơ, người dạy, thư du học, chuyện riêng | `academy.ts`, `data/eventsAcademy.ts` |
-| Gia đình học sinh Học viện: họ, công ty, cơ nghiệp, bố mẹ (tên đặt ra, suy từ mã của em) | `data/academyHouses.ts`, `academyHouse.ts` |
+| Gia đình học sinh Học viện: họ, công ty, cơ nghiệp, bố mẹ (tên đặt ra, suy từ mã của em) | `data/academyHouses.ts`, `data/academyNames.ts`, `academyHouse.ts` |
 | Cảnh Học viện: mặt bằng lâu đài, xe đưa đón, ai ở đâu lúc nào | `academyPlan.ts`, `academyScene.ts` |
 | Nâng cấp bản lưu cũ | `summitState.ts` |
 

@@ -39,8 +39,10 @@ export function HeirCard({ heir, school }: { heir: Heir; school: SchoolState }) 
       </dl>
       <StatBar label="Học thuật" value={heir.academic} /><StatBar label="Hồ sơ du học" value={heir.portfolio} /><StatBar label="Nếp sống" value={heir.conduct} /><StatBar label="Tinh thần" value={heir.mood} />
       <h3>Gia đình{house.clan ? ` họ ${house.clan}` : ''}</h3>
+      <p><b>{house.firm}</b><br />{house.trade}.</p>
       <dl className="facts facts-one">
-        <div><dt>{house.firm}</dt><dd>{house.trade}</dd></div>
+        <div><dt>Gốc gác</dt><dd>{house.origin}</dd></div>
+        <div><dt>Gia sản</dt><dd>{house.estate}</dd></div>
         <div><dt>Bố</dt><dd>{house.father}</dd></div>
         <div><dt>Mẹ</dt><dd>{house.mother}</dd></div>
       </dl>

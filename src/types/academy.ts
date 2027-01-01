@@ -6,7 +6,8 @@ export type AcademyTrack = 'anh' | 'my' | 'quoc_te';
 /** Bốn việc chia nhau mười phần thời lượng trong tuần. */
 export type AcademyFocus = 'ngoai_ngu' | 'hoc_thuat' | 'ho_so' | 'nep_song';
 /** Nhà các em làm ăn nghề gì. */
-export type FamilyKind = 'tap_doan' | 'ngan_hang' | 'dia_oc' | 'khach_san' | 'kim_hoan' | 'van_tai' | 'duoc_pham' | 'thuc_pham' | 'det_may' | 'nha_vuon' | 'nghe_si' | 'dong_ho';
+export type FamilyKind = 'tap_doan' | 'ngan_hang' | 'dia_oc' | 'khach_san' | 'kim_hoan' | 'van_tai' | 'duoc_pham' | 'thuc_pham' | 'det_may' | 'nha_vuon' | 'nghe_si' | 'dong_ho'
+  | 'cong_nghe' | 'hang_khong' | 'nang_luong' | 'thuy_san' | 'ban_le' | 'o_to' | 'khoang_san' | 'the_thao' | 'my_pham' | 'do_uong' | 'noi_that' | 'in_an' | 'xay_dung' | 'tu_van' | 'suu_tam' | 'kieu_bao' | 'chan_nuoi' | 'nong_san';
 export type AcademyCut = 'hoang_gia' | 'hoc_gia' | 'hai_quan';
 export type AcademyDye = 'do_ruou' | 'xanh_rung' | 'xanh_dem' | 'tim_than';
 /** Đồng phục riêng của Học viện: kiểu may và màu chủ đạo. */
