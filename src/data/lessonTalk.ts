@@ -1,7 +1,11 @@
 import type { LessonId } from '../types';
+import { MORE_ASIDE, MORE_OPEN } from './lessonTalkMore';
+
+type PerSubject = Readonly<Record<LessonId, readonly string[]>>;
+const join = (a: PerSubject, b: PerSubject): PerSubject => Object.fromEntries((Object.keys(a) as LessonId[]).map((id) => [id, [...a[id], ...b[id]]])) as unknown as PerSubject;
 
 /** Câu mở đầu riêng của từng môn, dùng xen với câu mở đầu theo tính nết của thầy cô. */
-export const SUBJECT_OPEN: Readonly<Record<LessonId, readonly string[]>> = {
+const FIRST_OPEN: PerSubject = {
   toan: ['Bỏ máy tính sang một bên đã, câu đầu mình nhẩm tay.', 'Cả lớp lấy thước với com-pa ra, hôm nay có vẽ hình.', 'Bài về nhà hôm trước câu mấy khó nhất? {thay} chữa câu đó trước.'],
   van: ['Trước khi học, ai đọc giúp {thay} đoạn đầu cho diễn cảm nào.', 'Gấp sách lại. Kể cho {thay} nghe hôm trước mình học tới đâu, bằng lời của em thôi.', '{thay} chấm bài viết rồi. Có một bài {thay} đọc mà phải đứng dậy đi rót nước.'],
   anh: ['Good morning, class! Ngồi xuống đi nào. Hôm nay ai nói tiếng Anh sai cũng được khen.', 'Kiểm tra từ mới đã nhé, {thay} đọc tiếng Việt, cả lớp nói tiếng Anh.', 'Quay sang bạn bên cạnh, hỏi bạn tối qua làm gì, bằng tiếng Anh. Một phút thôi.'],
@@ -19,8 +23,10 @@ export const SUBJECT_OPEN: Readonly<Record<LessonId, readonly string[]>> = {
   sinh_hoat: ['Cả lớp cất sách đi, giờ này mình nói chuyện của lớp mình.', 'Tuần qua thế nào? Ai có chuyện vui thì kể trước, chuyện phê bình để sau.', 'Lớp trưởng với các tổ trưởng chuẩn bị báo cáo nhé.'],
 };
 
+export const SUBJECT_OPEN = join(FIRST_OPEN, MORE_OPEN);
+
 /** Câu nói thầm hợp với môn đang học. */
-export const SUBJECT_ASIDE: Readonly<Record<LessonId, readonly string[]>> = {
+const FIRST_ASIDE: PerSubject = {
   toan: ['Dòng ba sao tự nhiên lại ra số âm thế?', 'Cậu bấm máy ra bao nhiêu? Tớ ra số lẻ, sợ quá.', 'Cho tớ mượn com-pa, của tớ gãy ngòi rồi.'],
   van: ['Tớ viết được đúng một câu mở bài, đọc lại thấy cũng hay.', '{gv} đọc đoạn này hay thật, tớ quên cả chép.', 'Dẫn chứng này cậu nhớ nguyên văn à? Tớ chỉ nhớ ý thôi.'],
   anh: ['Từ này đọc sao ấy nhỉ, đừng để {gv} gọi trúng tớ.', 'Tớ nghe ra mỗi chữ "and".', 'Cậu làm vai A đi, vai A ít thoại hơn.'],
@@ -37,6 +43,8 @@ export const SUBJECT_ASIDE: Readonly<Record<LessonId, readonly string[]>> = {
   trai_nghiem: ['Cậu viết điều tốt của tớ hộ tớ đi, tớ ngại.', 'Nhóm mình ai thuyết trình? Đừng nhìn tớ.', 'Sau này tớ làm nghề gì cũng được, miễn không phải dậy sớm.'],
   sinh_hoat: ['Tuần này tổ mình bị trừ mấy điểm ấy nhỉ?', 'Cầu trời đừng nhắc tới cái ghế gãy.', 'Đứa nào kể chuyện hôm qua với {gv} rồi thế?'],
 };
+export const SUBJECT_ASIDE = join(FIRST_ASIDE, MORE_ASIDE);
+
 /** Lời gọi lên bảng, lên làm mẫu theo môn; môn không ghi ở đây thì dùng câu chung. */
 export const SUBJECT_CALL: Readonly<Partial<Record<LessonId, readonly string[]>>> = {
   toan: ['{em} lên bảng làm cho cả lớp xem.', '{em} nhẩm nhanh giúp {thay} nào.'], van: ['{em} nói theo cảm nhận của em thôi.', '{em} đứng lên đọc to rồi trả lời giúp {thay}.'], anh: ['{em}, try it! Nói to lên nhé.', '{em} nói cả câu, đừng nói mỗi một từ.'],

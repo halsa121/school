@@ -61,6 +61,7 @@ import { MotionLab, toggleLab } from './MotionLab';
 import { SceneCanvas } from './SceneCanvas';
 import { TimetablePanel } from './TimetablePanel';
 import { Tour, useTourBeacon } from './Tour';
+import { summerReview } from '../engine/review';
 
 // ---------------------------------------------------------------------------
 // HUD
@@ -87,7 +88,7 @@ function Clock({ school }: { school: SchoolState }) {
   const doing = auto && (auto.speed === 1 || auto.key !== own) ? auto.label : trip ? trip.trip.name : null;
   const kind = todayKind(school), weather = weatherToday(school), sky = skyNow(weather, phenomenaAt(school, minute), minute);
   return (
-    <div className="hud-box hud-clock" title={`${school.name}, ${kind === 'summer' ? 'nghỉ hè' : `tuần ${schoolWeek(school.date)}`}`}>
+    <div className="hud-box hud-clock" title={`${school.name}, ${summerReview(school, school.date) ? 'khối 12 ôn thi đại học' : kind === 'summer' ? 'nghỉ hè' : `tuần ${schoolWeek(school.date)}`}`}>
       <Logo id={school.logo} />
       <span>
         <b>{weekdayName(school.date)}, <span className="num">{formatMinute(minute)}</span></b>
@@ -167,7 +168,7 @@ function Hud({ school }: { school: SchoolState }) {
         <SpeedButtons />
         <div className="hud-skips" role="group" aria-label="Tua nhanh">
           {!summer && <button type="button" className="hud-btn" disabled={held} aria-label="Qua ngày mới" title="Qua ngày mới" onClick={game.skipToTomorrow}>Ngày mới</button>}
-          {summer && <button type="button" className="hud-btn" disabled={held} aria-label="Qua nhanh mùa hè đến 01/09" title="Qua nhanh mùa hè đến 01/09" onClick={game.skipSummer}>Qua hè</button>}
+          {(summer || summerReview(school, school.date)) && <button type="button" className="hud-btn" disabled={held} aria-label="Qua nhanh mùa hè đến 01/09" title="Qua nhanh mùa hè đến 01/09" onClick={game.skipSummer}>Qua hè</button>}
           {holiday && <button type="button" className="hud-btn" disabled={held} aria-label={`Qua ${holiday.name}, tới ngày ${formatDate(holiday.back)}`} title={`Tới ngày đi học lại, ${formatDate(holiday.back)}`} onClick={game.skipHoliday}>Qua nghỉ lễ</button>}
           <InfoButton page="chung" className="hud-btn" />
         </div>

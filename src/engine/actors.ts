@@ -53,6 +53,7 @@ import { GAMES, pose as posePlayer, yardGames, type GameKind, type PlayGame } fr
 import { charter, curbSpot, dispatch, hashId, ownVehicleOf, stepFleet, transportOf, type OwnVehicle, type Vehicle } from './traffic';
 import { SCHOOL_DRUM, PODIUM_SPOT, chairCount, drummerAt, newChair, newSet, settled, stowed, yardEventAt, type YardEvent, type YardItem, type YardKind } from './yardSet';
 import { BALCONY_SPOTS, BOARD_READERS, BOARD_SPOTS, CLASS_SEATS, CORRIDOR_SPOTS, DUTY_SPOTS, SHED_DOOR, LOBBY_SLOT, LOBBY_SEATS, LOBBY_SPOTS, shedDoorX, moved, GATE_WATCH, REMIND_SPOTS, ROOM_SPOTS, SOCIETY_SPOTS, STREET_GATE_X, TEACHING_SPOTS, WASHERS, WORLD, YARD_SPOTS, FLOOR_STRIDE, ROOM_H, classroomSeats, floorBaseline, getSlot, hallLine, HALL_SPREAD, parkingSpot, roomRect, STAIR_BAY, stairBays, worldWidth, type Spot } from './worldLayout';
+import { headcount, reviewStaff, summerReview } from './review';
 
 /** Vùng vẽ của nhân vật: quyết định lớp trước / sau so với tường nhà. */
 export type Zone = 'yard' | 'walk' | 'roof' | 'away' | `room:${string}` | `hall:${number}` | `stair:${number}`;
@@ -146,7 +147,7 @@ export interface Actor {
   /** Vừa bước ra từ sau vách cầu thang: 0 còn khuất, 1 hiện rõ. */
   shown: number;
   /** Câu nói với người bán, còn hiện mấy giây thật. */
-  order: { text: string; left: number } | null;
+  order: { text: string; left: number; at: { x: number; y: number } } | null;
 }
 
 /** Pixel mỗi giây ở x1, tương đương bước chân nhanh. */
@@ -241,9 +242,10 @@ type Placement = Waypoint & {
  * NPC của trường: mỗi người có thật trong danh sách học sinh / giáo viên,
  * di chuyển theo thời khóa biểu, qua cầu thang, hành lang, sân và cổng.
  */
-/** Thầy cô đang bị đình chỉ thì không có mặt ở trường. */
+/** Thầy cô đang bị đình chỉ thì không có mặt ở trường; giữa hè thì chỉ người dạy ôn thi mới tới. */
 function onDuty(state: SchoolState): SchoolState {
-  return state.teachers.some((t) => t.suspended) ? { ...state, teachers: state.teachers.filter((t) => !t.suspended) } : state;
+  const called = summerReview(state, state.date) ? reviewStaff(state) : null;
+  return called || state.teachers.some((t) => t.suspended) ? { ...state, teachers: state.teachers.filter((t) => !t.suspended && (called === null || called.has(t.id))) } : state;
 }
 
 /** Khoảng sân mà một trò chơi chiếm. */
@@ -451,7 +453,7 @@ export class ActorSystem {
     const { jam } = gateLoad(state), homeX = new Map(state.rooms.flatMap((r) => (r.classId ? [[r.classId, roomRect(r).x + 150] as const] : [])));
     const gateOf = (s: Student): number => this.gateNear({ x: (s.classId && homeX.get(s.classId)) || 0, y: 0, zone: 'hall:1' }, null);
     // Trường đông: gần hết giờ nghỉ thì cả trường bắt đầu lên lớp, vào tiết là ngồi đủ.
-    const load = state.students.length / this.stairways.length, crowded = !night && load > CROWD && (kind === 'school' || kind === 'half');
+    const pupils = headcount(state), load = pupils / this.stairways.length, crowded = !night && load > CROWD && (kind === 'school' || kind === 'half');
     this.brisk = crowded ? Math.min(1.5, 1.1 + (load - CROWD) / 700) : 1;
     const soon = minute + (phase === 'break' ? Math.min(12, 5.5 + load / 40) : Math.min(19, 7 + load / 32)), next = phaseAt(soon, kind, bells);
     const early = crowded && (phase === 'break' || phase === 'lunch') && (next === 'lesson' || next === 'afternoon');
@@ -487,7 +489,7 @@ export class ActorSystem {
 
     this.floorOfRoom = new Map(state.rooms.map((r) => [r.id, getSlot(r.slot).floor]));
     this.opening = phase === 'arrive' && this.schoolDay ? Math.max(0, bells.review - RUSH_HOUR - minute) : 0;
-    this.spread = night || trip || alone ? 10 : Math.max(6, Math.min(12 + state.students.length / 20, phase === 'arrive' ? bells.review - LATE_BEFORE - (crowded ? 24 : 9) - Math.max(0, state.grounds.floors - 4) * 0.8 - minute - this.opening : 26));
+    this.spread = night || trip || alone ? 10 : Math.max(6, Math.min(12 + pupils / 20, phase === 'arrive' ? bells.review - LATE_BEFORE - (crowded ? 24 : 9) - Math.max(0, state.grounds.floors - 4) * 0.8 - minute - this.opening : 26));
     const known = new Map(this.actors.map((a) => [a.personId, a]));
     const people: (Student | Teacher)[] = [...state.students, ...state.teachers];
     this.actors = people.map((p) => known.get(p.id) ?? {
@@ -939,7 +941,7 @@ export class ActorSystem {
     if (at.act === 'mo_cua') { this.doors.set(at.claim ?? '', DOOR_OPEN); return false; }
     if (at.act === 'buong') { actor.hidden = true; return wait(2.2, 3.8); }
     if (at.act === 'rua') { actor.doing = 'rua'; return wait(1.1, 1.9); }
-    if (at.act === 'goi_mon') { actor.doing = 'goi_mon'; if (!this.actors.some((a) => a.order) && this.rng.chance(0.5)) actor.order = { text: accent(this.rng.pick(MEAL_ORDERS), this.north), left: 2.6 }; return wait(1.2, 2); }
+    if (at.act === 'goi_mon') { actor.doing = 'goi_mon'; wait(1.2, 2); this.ask(actor, MEAL_ORDERS, 2.6, 0.5); return true; }
     if (at.act === 'lay_do' || at.act === 'cat_do') return actor.kind !== 'nhan_vien' && wait(0.3, 0.7);
     if (at.act !== 'an') return false;
     actor.dining = true; actor.task = 'ngoi_quan'; actor.facing = at.vendor === 'trai' ? -1 : 1; actor.pose = 'eat';
@@ -1056,8 +1058,15 @@ export class ActorSystem {
     if (!stall) return false;
     Object.assign(actor, { buying: vendorId, delay: this.rng.range(2.4, 4), facing: stall.x < actor.x ? -1 : 1 });
     // Mỗi lúc chỉ một khách nói, để lời thoại không chồng lên nhau.
-    if (!this.actors.some((a) => a.order) && this.rng.chance(0.7)) actor.order = { text: accent(this.rng.pick(stall.vendor.orders), this.north), left: 3.4 };
+    this.ask(actor, stall.vendor.orders, 3.4, 0.7);
     return true;
+  }
+  /** Khách mở lời mua, chọn câu không đụng tới dãy ngẫu nhiên của việc đi lại. Tốc độ cao thì khách đứng chưa tới một giây, không ai kịp đọc nên thôi không nói. */
+  private ask(actor: Actor, lines: readonly string[], left: number, odds: number): void {
+    const key = `${actor.personId}${this.date}${Math.floor(this.minute)}`;
+    if (actor.delay * this.talkRate < 0.8 || this.actors.some((a) => a.order) || hashId(key, 791) >= odds) return;
+    const text = lines[Math.floor(hashId(key, 792) * lines.length)];
+    if (text) actor.order = { text: accent(text, this.north), left, at: { x: actor.x, y: actor.y } };
   }
   private handOver(actor: Actor): void {
     actor.snack = this.goods(actor.buying ?? undefined);
@@ -1089,6 +1098,8 @@ export class ActorSystem {
     }
     for (const a of this.actors) {
       if (!a.order) continue;
+      // Mua xong bước đi là hết chuyện, không mang câu gọi món vào lớp.
+      if (Math.hypot(a.x - a.order.at.x, a.y - a.order.at.y) > 24) { a.order = null; continue; }
       this.street.set(a.personId, { text: a.order.text, whisper: false });
       if ((a.order.left -= dt) <= 0) a.order = null;
     }

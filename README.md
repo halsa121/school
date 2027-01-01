@@ -12,7 +12,7 @@ Bắt đầu ngày 01/09/2026 với 180 triệu đồng, một dãy nhà ba tầ
 4. **Mùa hè:** phải có đủ phòng học trước 05/08. Kịp thì mở tuyển sinh khối 10; trễ thì lớp không có phòng phải chuyển trường và năm đó không có khối 10. Từ Cấp 6 trường tổ chức thi tuyển.
 5. **Học bạ** ba năm được giữ cả sau khi học sinh ra trường.
 6. **Lớp học:** ba chức cán sự; từ Cấp 2 chốt nội quy đầu mỗi học kỳ; từ Cấp 3 mở hai nhóm sinh hoạt chiều, thêm một nhóm ở Cấp 7 và Cấp 12; sơ đồ quan hệ lớp, hội bạn thân. Họp phụ huynh ngày 28/12 và 30/05, Hiệu trưởng chọn câu trả lời. Từ Cấp 5 có ngày hội tuyển sinh.
-7. **Hội thoại:** thầy cô giảng bài và học sinh trò chuyện bằng bong bóng chữ trên cảnh. Bấm Dự giờ để nghe trọn tiết, Nghe trò chuyện vào giờ nghỉ, hoặc mời một em lên phòng Hiệu trưởng. Lời giảng ở `data/lectures.ts`, `lecturesMore.ts`, `lessonTalk.ts` (theo môn); chuyện trò ở `dialogues.ts`, `placeChats.ts` (theo nơi chốn, giờ giấc, môn vừa học), `examChats.ts`; họp phụ huynh ở `meeting.ts`.
+7. **Hội thoại:** thầy cô giảng bài và học sinh trò chuyện bằng bong bóng chữ trên cảnh. Bấm Dự giờ để nghe trọn tiết, Nghe trò chuyện vào giờ nghỉ, hoặc mời một em lên phòng Hiệu trưởng. Lời giảng ở `data/lectures.ts`, `lecturesMore.ts`, `lecturesThird.ts`, `lecturesFourth.ts`, bài ôn thi khối 12 ở `lecturesReview.ts`; câu mở bài, nói thầm, trò hỏi thầy cô đáp ở `lessonTalk.ts`, `lessonTalkMore.ts` (theo môn); chuyện trò ở `dialogues.ts`, `placeChats.ts` (theo nơi chốn, giờ giấc, môn vừa học), `examChats.ts`; họp phụ huynh ở `meeting.ts`.
 8. **Xây dựng:** lán xe và Cổng phụ chỉ đặt được ở Tầng 1, Vườn sinh học ở tầng trên cùng, các phòng khác đặt tầng nào cũng được. Cứ thêm 5 ô về bên phải thì phải xây một cầu thang rồi mới mở rộng tiếp. Mỗi phòng có 10 bậc, mỗi bậc đổi hình; vết nứt chỉ có ở Bậc 1.
 
 ## Uy tín, thành tích, truyền miệng
@@ -182,6 +182,7 @@ Lịch thi lại: 27/05 hỏi về em mấp mé điểm, bế giảng xét ba ng
 | Tổ hợp môn, thi thử, ba nguyện vọng lớp 12, Bảng Vàng | `wishes.ts`, `fame.ts` |
 | Đoàn trường, lao động, Sổ đầu bài, nội quy, kỷ luật | `union.ts`, `classBook.ts`, `policies.ts` |
 | Thời khóa biểu theo từng tuần: ngày nghỉ, thi học kỳ, 45 phút, sự kiện; đổi tiết riêng một tuần | `weekPlan.ts`, `timetable.ts`, `ui/TimetablePanel.tsx` |
+| Khối 12 ôn thi đại học: từ sau thi Học kỳ II tới hết 10/06, khối 10 và 11 nghỉ hè từ 01/06 | `review.ts`, `data/review.ts`, `weekPlan.ts` |
 | Lịch riêng của đội tuyển, chọn phòng, lập đội, Phòng Đội tuyển | `teams.ts`, `teamTable.ts`, `ui/TeamsPanel.tsx` |
 | Nhận xét Sổ đầu bài theo môn, khối và chuyện trong ngày; lời giảng, lời thoại theo khối | `data/lessonNotes.ts`, `data/lecturesThird.ts`, `data/gradeTalk.ts` |
 | Mốc giải, số suất và thí sinh trường khác của từng kỳ thi | `data/contests.ts`, `contests.ts` |

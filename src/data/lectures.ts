@@ -1,6 +1,7 @@
 import type { LessonId } from '../types';
 import { MORE_LECTURES } from './lecturesMore';
 import { THIRD_LECTURES } from './lecturesThird';
+import { FOURTH_LECTURES } from './lecturesFourth';
 
 /**
  * Một đoạn giảng bài ngắn: thầy cô giảng, đặt câu hỏi, rồi chốt lại. Viết theo lời nói trên lớp, không viết như sách.
@@ -99,5 +100,5 @@ const FIRST_LECTURES: Record<LessonId, readonly Lecture[]> = {
   ],
 };
 
-/** Cả ba đợt bài giảng gộp lại; mỗi môn mỗi khối đều có từ ba bài trở lên. */
-export const LECTURES: Readonly<Record<LessonId, readonly Lecture[]>> = Object.assign({}, FIRST_LECTURES, ...(Object.keys(FIRST_LECTURES) as LessonId[]).map((id) => ({ [id]: [...FIRST_LECTURES[id], ...MORE_LECTURES[id], ...THIRD_LECTURES[id]] })));
+/** Cả bốn đợt bài giảng gộp lại; mỗi môn mỗi khối đều có từ bốn bài trở lên. */
+export const LECTURES: Readonly<Record<LessonId, readonly Lecture[]>> = Object.assign({}, FIRST_LECTURES, ...(Object.keys(FIRST_LECTURES) as LessonId[]).map((id) => ({ [id]: [...FIRST_LECTURES[id], ...MORE_LECTURES[id], ...THIRD_LECTURES[id], ...FOURTH_LECTURES[id]] })));

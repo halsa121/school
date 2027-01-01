@@ -95,7 +95,7 @@ export class TalkDirector {
     this.taught.add(lesson.classId);
     const inside = new Set(actors.filter((a) => a.zone === actor.zone && a.route.length === 0).map((a) => a.personId));
     const mates = (groupByClass(state.students).get(lesson.classId) ?? []).filter((s) => inside.has(s.id));
-    const { lines } = lessonScript(state, lesson, period, mates);
+    const { lines } = lessonScript(state, lesson, period, mates, true);
     if (lines.length > 0) this.lessons.set(lesson.classId, this.open(lines));
   }
 

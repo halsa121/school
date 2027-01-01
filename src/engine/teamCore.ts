@@ -8,6 +8,7 @@ import { addDays } from '../utils/date';
 import { bellZone } from './bells';
 import { placeInfo } from './place';
 import { TUTOR_PERIODS, calendarOf, dayKindFor, entriesOn, papersOn, slotOf, weekdayIndex } from './timetable';
+import { inSummer } from './review';
 
 const O = GAME_CONFIG.summit.olympic;
 export const freshTeams = (): Teams => ({ squads: [], held: {}, makeup: {}, tutor: false, home: null, picks: {} });
@@ -61,7 +62,7 @@ export const membersOf = (squad: Squad): string[] => squad.entries.filter((e) =>
 export const isActive = (squad: Squad): boolean => !squad.done && (squad.kind !== 'quoc_gia' || squad.round === 2);
 export const inSprint = (state: Pick<SchoolState, 'place' | 'date'>, squad: Squad): boolean => { const s = seasonOf(state, squad.kind, squad.year); return squad.kind === 'quoc_gia' && isActive(squad) && state.date >= s.sprint && state.date < s.exam; };
 
-type Dated = Pick<SchoolState, 'place' | 'date' | 'teams' | 'saturdayMorningClasses' | 'summit'>;
+type Dated = Pick<SchoolState, 'place' | 'date' | 'teams' | 'saturdayMorningClasses' | 'summit'> & Partial<Pick<SchoolState, 'timetables'>>;
 /** Ngày thi của từng đội tuyển Olympic trong mùa này. */
 export const olympicDay = (year: number, tier: OlympicTier): string => `${year + 1}-${tier === 'khu_vuc' ? O.regional : O.world}`;
 /** Các em đang nghỉ tập huấn cùng Đội tuyển Quốc gia: từ ngày tập trung tới hết ngày thi. */
@@ -75,7 +76,7 @@ export function slotsOn(state: Dated, squad: Squad): TeamSlot[] {
   if (!isActive(squad)) return [];
   const { train, exam } = seasonOf(state, squad.kind, squad.year), kind = dayKindFor(state, state.date), day = weekdayIndex(state.date), today = entriesOn(state.date);
   if (state.date < train || state.date >= exam || state.date <= squad.on || papersOn(state.date) || kind === 'ceremony' || day < 0) return [];
-  if (today.some((e) => e.kind === 'nghi' || e.id === 'chuan_bi') || (kind === 'summer' && squad.kind !== 'cum') || (kind === 'off' && day !== 5)) return [];
+  if (today.some((e) => e.kind === 'nghi' || e.id === 'chuan_bi') || ((kind === 'summer' || inSummer(state.date)) && squad.kind !== 'cum') || (kind === 'off' && day !== 5)) return [];
   const mine = squad.slots.filter((s) => s.day === day);
   // Đặc cách toàn phần thì ngày nào cũng luyện đề.
   return mine.length === 0 && day < 5 && squad.leave === 3 && inSprint(state, squad) ? [{ day, half: 'chieu', room: null }] : mine;

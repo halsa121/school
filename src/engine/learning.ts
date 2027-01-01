@@ -34,6 +34,7 @@ import { fileLines, testLine, writeLine } from './classBook';
 import { coldSick, policyTotal } from './policies';
 import { rippleOf, rippleStudy, ripplesByStudent } from './ripples';
 import { comboOf } from '../data/combos';
+import { onBreak } from './review';
 
 const RT = GAME_CONFIG.retake;
 const L = GAME_CONFIG.learning;
@@ -52,7 +53,7 @@ const roomEffect = (state: Pick<SchoolState, 'rooms'>, type: RoomTypeId, values:
 /** Em đang đi trao đổi ở Trường Kết nghĩa: vắng có phép, không tính vào số buổi nghỉ. */
 export const onExchange = (state: Pick<SchoolState, 'summit' | 'date'>, id: string): boolean => { const e = state.summit.exchange; return e !== null && e.from <= state.date && state.date < e.until && e.ids.includes(id); };
 export function isAbsent(state: SchoolState, student: Student): boolean {
-  if (onExchange(state, student.id)) return true;
+  if (onExchange(state, student.id) || onBreak(state, student)) return true;
   if ((student.suspendedUntil && student.suspendedUntil > state.date) || (student.restUntil && student.restUntil > state.date)) return true;
   if (student.slump?.kind === 'bo_buoi' && hashId(student.id + state.date, 773) < GAME_CONFIG.retake.slump.skip) return true;
   const roll = hashId(student.id + state.date, 91);

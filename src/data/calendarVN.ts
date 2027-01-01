@@ -89,6 +89,7 @@ export function buildAcademicCalendar(startYear: number): CalendarEntry[] {
 
   // Khối 12 đầu tiên của trường xuất hiện ở năm học thứ ba (2028–2029).
   if (startYear >= 2028) {
+    entries.push({ id: 'on_thi_dh', name: 'Khối 12 ôn thi đại học', kind: 'su_kien', start: addDays(examEnd(`${n}-05-18`), 1), end: `${n}-06-10`, schoolOpen: true, mandatory: false, description: 'Thi xong Học kỳ II, khối 12 chuyển sang lịch ôn thi. Khối 10 và 11 vẫn nghỉ hè từ 01/06.' });
     entries.push({ id: 'tot_nghiep', name: 'Thi Tốt nghiệp THPT (khối 12)', kind: 'thi', start: `${n}-06-11`, end: `${n}-06-12`, schoolOpen: false, mandatory: true, description: 'Kỳ thi cuối cùng của đời học sinh.' });
   }
 

@@ -282,7 +282,7 @@ export function WhisperPanel({ school }: { school: SchoolState }) {
 
 /** Lịch năm học gộp với những ngày hội chưa có trong lịch. */
 function comingDays(school: SchoolState, count: number): { id: string; start: string; kind: string; name: string }[] {
-  const { date } = school, entries = getUpcomingEntries(date, count);
+  const { date } = school, entries = getUpcomingEntries(date, count + 1).filter((e) => e.id !== 'on_thi_dh' || school.students.some((s) => s.classId?.startsWith(academicStartYear(e.start) === academicStartYear(date) ? '12' : '11')));
   const year = academicStartYear(date), contests = contestsFor(school).filter((c) => school.level >= c.level).flatMap((c) => [year, year + 1].map((y) => ({ id: `thi_${c.id}`, start: `${Number(c.date.slice(0, 2)) >= 9 ? y : y + 1}-${c.date}`, kind: 'thi', name: c.name }))).filter((c) => c.start >= date);
   const extra = festivalsAhead(date).filter((f) => !entries.some((e) => e.id === f.def.id && e.start === f.day)).map((f) => ({ id: `hoi_${f.def.id}`, start: f.day, kind: 'su_kien', name: `${f.def.name}: ${f.def.main.toLocaleLowerCase('vi')}` }));
   return [...entries, ...extra, ...contests].sort((a, b) => a.start.localeCompare(b.start)).slice(0, count);

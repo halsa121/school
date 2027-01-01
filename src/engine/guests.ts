@@ -12,6 +12,7 @@ import { isRaining, weatherToday } from './weather';
 import { commonTestOn, dayKindFor, papersOn, type DayKind } from './timetable';
 import { adultLook } from './traffic';
 import { CLASS_SEATS, ROOM_SPOTS, TEACHING_SPOTS, classroomSeats, roomRect } from './worldLayout';
+import { inSummer } from './review';
 
 /**
  * Khách của trường: phụ huynh tới họp, phụ huynh gặp Hiệu trưởng, các bác cựu chiến binh.
@@ -41,7 +42,7 @@ const VISIT_CHANCE = 0.34;
 /** Vài hôm lại có một phụ huynh xin gặp Hiệu trưởng; nhà nào có chuyện khó thì tới trước. */
 export function officeVisit(state: SchoolState): OfficeVisit | null {
   const room = state.rooms.find((r) => r.type === 'phong_hieu_truong'), { date } = state;
-  if (!room || hashId(date + state.seed, 182) > VISIT_CHANCE || dayKindFor(state, date) !== 'school' || papersOn(date) || commonTestOn(state, date) || parentsHour(state) || veteranTalk(state)) return null;
+  if (!room || hashId(date + state.seed, 182) > VISIT_CHANCE || dayKindFor(state, date) !== 'school' || inSummer(date) || papersOn(date) || commonTestOn(state, date) || parentsHour(state) || veteranTalk(state)) return null;
   const near = state.students.filter((s) => s.classId !== null && !s.lodging), grave = near.filter((s) => concernsOf(s).some((c) => c !== 'hoc_tot' && c !== 'tien_bo' && c !== 'ban_ron'));
   const pool = grave.length > 0 && hashId(date, 183) < 0.75 ? grave : near, student = pool[Math.floor(hashId(date + state.seed, 184) * pool.length)];
   const span = bellsOf(state).morning[hashId(date, 185) < 0.5 ? 1 : 3], concern = student && concernsOf(student)[0];

@@ -1,4 +1,5 @@
 import { BONUS_MAX, NATION_FAIR, WORLD_FAIR, PRIZE_POINTS, bandText, certMark } from '../data/elite';
+import { BLOCKS } from '../data/review';
 import { getSubject, scoredIndex } from '../data/subjects';
 import { UNIVERSITIES, getMajor } from '../data/universities';
 import type { AdmissionBonus, LearnField, ScoredSubjectId, SchoolState, Student, Wish } from '../types';
@@ -6,7 +7,7 @@ import { societiesOfStudent } from './societyCore';
 import { prizeOf, prizesOf } from './teamCore';
 import { getSociety } from '../data/societies';
 
-export const BLOCKS: Record<LearnField, readonly ScoredSubjectId[]> = { tu_nhien: ['toan', 'ly', 'hoa'], xa_hoi: ['van', 'su', 'dia'], sang_tao: ['toan', 'anh', 'tin'], toan_dien: ['toan', 'van', 'anh'], the_chat: ['toan', 'van', 'anh'] };
+export { BLOCKS };
 
 // ---------------------------------------------------------------------------
 // Diện Tuyển thẳng: chỉ hai thành tích cấp Quốc gia
