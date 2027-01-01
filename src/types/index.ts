@@ -1270,11 +1270,11 @@ export interface Place {
 }
 
 export type UniformColor = 'xanh_than' | 'den' | 'xam_ghi' | 'xanh_bien' | 'xanh_la' | 'do_do' | 'do_co' | 'vang' | 'tim' | 'trang' | 'xanh_ngoc' | 'cam' | 'nau' | 'hong' | 'xanh_nhat' | 'kem';
-export type MainTop = 'so_mi' | 'vien_co' | 'thuy_thu' | 'polo' | 'gile';
-export type SportTop = 'polo' | 'co_tron' | 'phoi_vai';
-export type WinterTop = 'ao_gio' | 'gile_len' | 'vest_mong' | 'ao_phao' | 'ao_len';
+export type MainTop = 'so_mi' | 'vien_co' | 'thuy_thu' | 'polo' | 'gile' | 'ke_soc' | 'co_tau' | 'phoi_caro' | 'phoi_vai' | 'vet_coc';
+export type SportTop = 'polo' | 'co_tron' | 'phoi_vai' | 'khoa_keo' | 'vat_cheo';
+export type WinterTop = 'ao_gio' | 'gile_len' | 'vest_mong' | 'ao_phao' | 'ao_len' | 'phi_cong' | 'len_khoac' | 'mang_to';
 export type BoyBottom = 'quan_tay' | 'quan_suong' | 'quan_ke' | 'quan_lung';
-export type GirlBottom = 'vay_xep_ly' | 'vay_caro' | 'vay_dai' | 'quan_tay' | 'quan_suong' | 'quan_ke';
+export type GirlBottom = 'vay_yem' | 'vay_vien' | 'vay_xep_ly' | 'vay_caro' | 'vay_dai' | 'quan_tay' | 'quan_suong' | 'quan_ke';
 export type SportBottom = 'quan_soc' | 'quan_tron' | 'quan_lung';
 /** Mỗi bộ chọn riêng áo, quần nam và quần hoặc váy nữ. */
 export interface UniformConfig {

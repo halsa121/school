@@ -29,11 +29,18 @@ export const MAIN_TOPS: Record<MainTop, { label: string; trim?: string; color: U
   thuy_thu: { label: 'Áo thủy thủ', trim: 'Cổ áo', color: 'trang' },
   polo: { label: 'Áo phông cổ bẻ', trim: 'Cổ áo', color: 'trang' },
   gile: { label: 'Sơ mi, áo gi lê', trim: 'Viền áo', color: 'xanh_than' },
+  ke_soc: { label: 'Sơ mi kẻ sọc', trim: 'Màu sọc', color: 'trang' },
+  co_tau: { label: 'Sơ mi cổ tàu', trim: 'Viền cổ, cúc', color: 'trang' },
+  phoi_caro: { label: 'Sơ mi phối ca rô', trim: 'Màu ca rô', color: 'trang' },
+  phoi_vai: { label: 'Sơ mi phối vai màu', trim: 'Màu vai, viền', color: 'trang' },
+  vet_coc: { label: 'Sơ mi, áo vét cộc tay', trim: 'Viền ve áo', color: 'xanh_than' },
 };
 export const SPORT_TOPS: Record<SportTop, { label: string }> = {
   polo: { label: 'Áo phông cổ bẻ' },
   co_tron: { label: 'Áo cổ tròn, tay màu' },
   phoi_vai: { label: 'Áo cổ tròn, vai trắng' },
+  khoa_keo: { label: 'Áo cổ đứng, khóa kéo' },
+  vat_cheo: { label: 'Áo cổ tròn, vạt chéo' },
 };
 export const WINTER_TOPS: Record<WinterTop, { label: string }> = {
   ao_gio: { label: 'Áo khoác gió' },
@@ -41,9 +48,12 @@ export const WINTER_TOPS: Record<WinterTop, { label: string }> = {
   vest_mong: { label: 'Áo vét mỏng' },
   ao_phao: { label: 'Áo phao chần bông' },
   ao_len: { label: 'Áo len cổ cao' },
+  phi_cong: { label: 'Áo khoác phi công' },
+  len_khoac: { label: 'Áo len khoác cài cúc' },
+  mang_to: { label: 'Áo măng tô' },
 };
 export const BOY_BOTTOMS: Record<BoyBottom, { label: string }> = { quan_tay: { label: 'Quần tây' }, quan_suong: { label: 'Quần ống suông' }, quan_ke: { label: 'Quần kẻ ô' }, quan_lung: { label: 'Quần lửng' } };
-export const GIRL_BOTTOMS: Record<GirlBottom, { label: string }> = { vay_xep_ly: { label: 'Váy xếp ly' }, vay_caro: { label: 'Váy kẻ ô' }, vay_dai: { label: 'Váy dài' }, quan_tay: { label: 'Quần tây' }, quan_suong: { label: 'Quần ống suông' }, quan_ke: { label: 'Quần kẻ ô' } };
+export const GIRL_BOTTOMS: Record<GirlBottom, { label: string }> = { vay_xep_ly: { label: 'Váy xếp ly' }, vay_caro: { label: 'Váy kẻ ô' }, vay_vien: { label: 'Váy xếp ly viền gấu' }, vay_yem: { label: 'Váy yếm' }, vay_dai: { label: 'Váy dài' }, quan_tay: { label: 'Quần tây' }, quan_suong: { label: 'Quần ống suông' }, quan_ke: { label: 'Quần kẻ ô' } };
 /** Mùa đông không ai mặc quần lửng. */
 export const WINTER_BOY_BOTTOMS: Record<Exclude<BoyBottom, 'quan_lung'>, { label: string }> = { quan_tay: BOY_BOTTOMS.quan_tay, quan_suong: BOY_BOTTOMS.quan_suong, quan_ke: BOY_BOTTOMS.quan_ke };
 export const SPORT_BOTTOMS: Record<SportBottom, { label: string }> = { quan_soc: { label: 'Quần dài kẻ sọc' }, quan_tron: { label: 'Quần dài trơn' }, quan_lung: { label: 'Quần lửng' } };
