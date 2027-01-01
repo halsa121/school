@@ -1,8 +1,10 @@
 import { GAME_CONFIG } from '../config/gameConfig';
-import { ACADEMY_FOCUS, ACADEMY_NAME, ACADEMY_TRACKS, ACADEMY_WINGS, DREAM_LANDS, FAMILIES_ELITE, MENTOR_FIELDS, MENTOR_LANDS, MENTOR_NAMES } from '../data/academy';
+import { ACADEMY_FOCUS, ACADEMY_NAME, ACADEMY_TRACKS, ACADEMY_WINGS, DREAM_LANDS, MENTOR_FIELDS, MENTOR_LANDS, MENTOR_NAMES } from '../data/academy';
+import { FAMILIES_ELITE } from '../data/academyHouses';
 import { ACADEMY_EVENTS } from '../data/eventsAcademy';
 import { ABROAD_SCHOOLS } from '../data/partners';
 import type { HairStyle } from '../data/looks';
+import { houseOf } from './academyHouse';
 import type { AbroadEntry, Academy, AcademyFocus, AcademyShift, AcademyWing, ActiveEvent, FamilyKind, FeedItem, ForeignMentor, Heir, HeirFile, MentorField, SchoolState } from '../types';
 import { diffDays } from '../utils/date';
 import { clamp, formatVND } from '../utils/format';
@@ -44,7 +46,7 @@ export function academyProblem(state: SchoolState): string | null {
   if (state.summit.partners.length < A.partners) return 'Cần ít nhất một Trường Kết nghĩa Quốc tế.';
   return state.fund < A.cost ? 'Quỹ trường không đủ.' : null;
 }
-/** Một em con nhà giàu, con lãnh đạo; `ahead` là số năm đã học theo hướng du học. */
+/** Một em con nhà giàu; `ahead` là số năm đã học theo hướng du học. */
 function makeHeir(state: SchoolState, rng: Rng, id: string, grade: Heir['grade'], used: Set<string>, hair: Map<HairStyle, number>, lift: number): Omit<Heir, 'room'> {
   const sex = rng.chance(0.5) ? 'nam' as const : 'nu' as const, kinds = (Object.keys(FAMILIES_ELITE) as FamilyKind[]).map((kind) => ({ kind, weight: FAMILIES_ELITE[kind].weight })), family = rng.weighted(kinds).kind, home = FAMILIES_ELITE[family], years = grade - 10;
   return {
@@ -212,7 +214,7 @@ function quitters(state: SchoolState): Out {
   const rate = Math.max(0, A.quit.below - a.favour) * A.quit.rate, gone = a.pupils.filter((p) => p.mood < A.quit.sad || hashId(p.id + state.date, 826) < rate);
   if (gone.length === 0) return nothing(state);
   const ids = new Set(gone.map((p) => p.id));
-  return { state: edit(state, { pupils: a.pupils.filter((p) => !ids.has(p.id)) }), feed: [{ icon: 'nguoi', text: gone.length === 1 ? `Gia đình ${gone[0]!.name} rút hồ sơ khỏi ${ACADEMY_NAME}.` : `${gone.length} gia đình rút hồ sơ khỏi ${ACADEMY_NAME}.`, tone: 'xau' }] };
+  return { state: edit(state, { pupils: a.pupils.filter((p) => !ids.has(p.id)) }), feed: [{ icon: 'nguoi', text: gone.length === 1 ? `Nhà ${gone[0]!.name}, chủ ${houseOf(gone[0]!).firm}, rút hồ sơ khỏi ${ACADEMY_NAME}.` : `${gone.length} gia đình rút hồ sơ khỏi ${ACADEMY_NAME}.`, tone: 'xau' }] };
 }
 /** Những mức mà Kỷ cương, Phụ huynh và So bì dần hướng tới. */
 export function academyTargets(a: Academy): { order: number; favour: number; envy: number; mood: number } {
@@ -257,7 +259,7 @@ export function tellStory(state: SchoolState, eventId: string, rng: Rng): School
   const by = (key: 'conduct' | 'academic' | 'mood' | 'portfolio', high = false): Heir[] => [...a.pupils].sort((x, y) => (high ? y[key] - x[key] : x[key] - y[key])).slice(0, 6), senior = a.pupils.filter((p) => p.grade === 12);
   const cast: Record<string, readonly Heir[]> = { hv_doi_nang_diem: by('academic'), hv_bat_nat: by('conduct'), hv_tu_lai_xe: by('conduct'), hv_ap_luc: by('mood'), hv_da_tiec: by('portfolio', true), hv_so_bi: by('conduct', true), hv_thue_viet_luan: senior.length > 0 ? senior : a.pupils };
   const em = rng.pick(cast[eventId] ?? a.pupils), mentor = a.staff.length > 0 ? rng.pick(a.staff) : null;
-  const active: ActiveEvent = { eventId, studentIds: [], teacherIds: [], vars: { em: em.name, em_id: em.id, lop_hv: roomName(em.grade, em.room), nuoc: em.dream, ...(mentor ? { co_van: mentorTitle(mentor), co_van_id: mentor.id } : {}) } };
+  const active: ActiveEvent = { eventId, studentIds: [], teacherIds: [], vars: { em: em.name, em_id: em.id, lop_hv: roomName(em.grade, em.room), nuoc: em.dream, nha: houseOf(em).firm, ...(mentor ? { co_van: mentorTitle(mentor), co_van_id: mentor.id } : {}) } };
   return edit(enqueueEvent(state, active), { storyOn: state.date });
 }
 /** Hệ quả của một lựa chọn lên Học viện và lên em trong cuộc. */

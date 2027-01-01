@@ -36,6 +36,12 @@ describe('đồ họa đồng phục và huy hiệu', () => {
     expect(new Set(keys(BOY_BOTTOMS).map((b) => draw(boy, { main: { ...u.main, boy: b } }, 'dp_chinh_khoa'))).size).toBe(keys(BOY_BOTTOMS).length);
     for (const top of keys(MAIN_TOPS)) expect(cleanUniforms({ ...u, main: { ...u.main, top } }).main.top).toBe(top);
   });
+  it('đồ cài đầu nào cũng thấy rõ; bờm, băng đô, nơ, tai nghe nhìn từ sau lưng vẫn còn', () => {
+    const wear = (accessories: typeof girl.appearance.accessories, pose: 'idle' | 'back') => paintCharacter({ ...girl.appearance, hairStyle: 'nu_dai_thang', fringe: 'mai_bang', accessories }, 'so_mi_quan_tay', 'vui', pose, 0).data;
+    const changed = (id: typeof girl.appearance.accessories[number], pose: 'idle' | 'back'): number => { const bare = wear([], pose); return wear([id], pose).reduce((n, c, i) => n + (c === bare[i] ? 0 : 1), 0); };
+    for (const id of ['kep_toc', 'kep_tam', 'bo_mong', 'no_toc', 'bang_do', 'tai_nghe'] as const) expect(changed(id, 'idle'), id).toBeGreaterThan(14);
+    for (const id of ['bo_mong', 'no_toc', 'bang_do', 'tai_nghe'] as const) expect(changed(id, 'back'), id).toBeGreaterThan(14);
+  });
   it('24 huy hiệu, mẫu nào cũng khác nhau và nằm gọn trong khung', () => {
     expect(LOGO_IDS).toHaveLength(24); expect(new Set(LOGO_IDS.map((id) => paintLogo(id).data.join())).size).toBe(24);
     for (const id of LOGO_IDS) { const px = paintLogo(id); expect(px.alphaAt(0, 0), id).toBe(0); expect(px.alphaAt(31, 31), id).toBe(0); expect(px.alphaAt(16, 16), id).not.toBe(0); }

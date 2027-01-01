@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { ACADEMY_CUTS, ACADEMY_DYES } from '../../art/academy/wear';
 import { GAME_CONFIG } from '../../config/gameConfig';
-import { ACADEMY_FEES, ACADEMY_FOCUS, ACADEMY_NAME, ACADEMY_TRACKS, ACADEMY_WINGS, MENTOR_FIELDS, familyName } from '../../data/academy';
+import { ACADEMY_FEES, ACADEMY_FOCUS, ACADEMY_NAME, ACADEMY_TRACKS, ACADEMY_WINGS, MENTOR_FIELDS } from '../../data/academy';
 import { DREAM_TEXT, academyBudget, academyOf, academyProblem, addStream, dismissMentor, dreamLevel, dreamScore, fileScore, gradeSeats, hireMentor, meanOf, mentorFor, mentorTitle, moveFocus, openAcademy, pickFile, pickedFiles, roomName, setAcademyFee, setAcademyUniform, setShare, setTrack, streamProblem, upgradeWing, wingCost, wingProblem } from '../../engine/academy';
+import { houseOf } from '../../engine/academyHouse';
 import { ACADEMY_AREA } from '../../engine/academyScene';
 import { game, useGame, type AcademyView } from '../../state/store';
 import type { Academy, AcademyCut, AcademyDye, AcademyFocus, AcademyWear, ForeignMentor, SchoolState } from '../../types';
@@ -78,7 +79,7 @@ function Pupils({ a }: Props) {
           return (
             <li key={p.id}>
               <button type="button" className="face" aria-label={`Mở thẻ ${p.name}`} onClick={() => game.openPerson(p.id)}><HeirFace heir={p} uniform={a.uniform} /></button>
-              <div><b>{p.name}</b><small className="muted">{roomName(p.grade, p.room)}, {familyName(p.family, p.sex).toLowerCase()}</small><span>{p.dream}, ngoại ngữ {band(p.english)}</span><span className={level === 'chua' ? 'bad-text' : ''}>{DREAM_TEXT[level]}</span></div>
+              <div><b>{p.name}</b><small className="muted">{roomName(p.grade, p.room)}, {houseOf(p).title.replace('C', 'c')}</small><span>{p.dream}, ngoại ngữ {band(p.english)}</span><span className={level === 'chua' ? 'bad-text' : ''}>{DREAM_TEXT[level]}</span></div>
             </li>
           );
         })}</ul>
@@ -97,7 +98,8 @@ function Files({ a }: Props) {
         <li key={f.id} className={f.pick === 'tu_choi' ? 'is-off' : ''}>
           <span className="face-still"><HeirFace heir={f} uniform={a.uniform} /></span>
           <div>
-            <b>{f.name}</b><small className="muted">{familyName(f.family, f.sex)}</small>
+            <b>{f.name}</b><small className="muted">{houseOf(f).title}</small>
+            <span>{houseOf(f).trade}</span>
             <span>Đầu vào {fileScore(f)}, ngoại ngữ {band(f.english)}, nếp sống {f.conduct}</span>
             {f.gift > 0 && <span>Gia đình tài trợ {formatMillions(f.gift)}</span>}
             <span className="file-buttons">
@@ -169,7 +171,7 @@ const VIEWS: readonly { id: AcademyView; label: string; Body: (p: Props) => Reac
   { id: 'tong_quan', label: 'Tổng quan', Body: Overview }, { id: 'hoc_sinh', label: 'Học sinh', Body: Pupils }, { id: 'ho_so', label: 'Hồ sơ', Body: Files }, { id: 'nguoi_day', label: 'Người dạy', Body: Mentors },
   { id: 'phong_oc', label: 'Phòng ốc', Body: Wings }, { id: 'dong_phuc', label: 'Đồng phục', Body: Uniform }, { id: 'du_hoc', label: 'Du học', Body: Abroad },
 ];
-/** Học viện Tinh Hoa: cơ sở riêng cho con nhà giàu, con lãnh đạo, dạy hướng du học. */
+/** Học viện Tinh Hoa: cơ sở riêng cho con nhà giàu, dạy hướng du học. */
 export function AcademyTab({ school }: { school: SchoolState }) {
   const a = academyOf(school), view = useGame((s) => s.academyView), current = VIEWS.find((v) => v.id === view) ?? VIEWS[0]!;
   if (!a) return <Opening school={school} />;

@@ -3,6 +3,7 @@ import { isAdultHair } from '../data/looksAdult';
 import { ADULT_CUTS } from './hairAdult';
 import type { Appearance } from '../types';
 import { HAIR, cloth, tone, type Skin } from './materials';
+import { accent, hairBow, hairClaw, hairTie, sweptClips } from './headpieces';
 import { hash2, mixHex, smoothNoise, type Hex, type Pt, type Px, type Ramp } from './px';
 
 /**
@@ -148,14 +149,14 @@ const CUTS: Record<HairStyle, Cut> = {
 
 /** Chân mái theo x tính từ giữa mặt (−4…6), trả về y so với tâm đầu. Trán ở −7, mắt ở −1. */
 const HAIRLINE: Record<Fringe, (d: number) => number> = {
-  mai_thua: (d) => ([-5.8, -2.6, -5.4, -3, -5.8, -2.4, -5.4, -2.8, -5.6, -2.8, -4][d + 4] ?? -4),
-  mai_bang: (d) => (d % 4 === 0 ? -3.2 : -2.6),
+  mai_thua: (d) => ([-2.6, -4, -5.4, -3.6, -5.8, -3.8, -5.4, -3.6, -5.6, -4, -2.8][d + 4] ?? -4),
+  mai_bang: (d) => (d <= -4 || d >= 6 ? -2 : -4),
   mai_bay: (d) => -8.6 + Math.abs(d - 1) * 1.55,
   mai_cheo: (d) => -7.4 + Math.max(0, 6 - d) * 0.62,
   ngoi_giua: (d) => -8 + Math.abs(d - 1) * 0.62,
   ngoi_lech: (d) => (d > 4 ? -7.4 + (d - 4) * 1.5 : -7.6 + (4 - d) * 0.34),
-  mai_kep: () => -6.6,
-  mai_nam_bang: (d) => -3.9 + ((d + 12) % 4 < 2 ? 0.9 : 0),
+  mai_kep: (d) => -7.4 + Math.max(0, Math.abs(d - 1) - 2) * 0.9,
+  mai_nam_bang: (d) => ([-3, -4, -4, -5, -4, -4, -4, -5, -4, -4, -3][d + 4] ?? -4),
   mai_nam_tia: (d) => ([-3, -5, -2.4, -3.6, -6, -3, -2.2, -5, -3.4, -5.6, -4.4][d + 4] ?? -4),
   mai_nam_cheo: (d) => -7.4 + Math.max(0, 6 - d) * 0.46,
   mai_nam_hai_ben: (d) => -8 + Math.abs(d - 1) * 1.15,
@@ -163,9 +164,6 @@ const HAIRLINE: Record<Fringe, (d: number) => number> = {
   mai_nam_vuot: (d) => -6.6 + (Math.abs(d - 1) > 4 ? 0.8 : 0),
   mai_nam_khong: (d) => -5.8 - (Math.abs(d - 1) < 4 ? 0.6 : 0),
 };
-
-const RIBBONS: readonly Hex[] = [0xe0685c, 0x5f8fd0, 0xf0a3b4, 0x8a6fc0, 0x4f9f86, 0xe9b44c];
-export const accent = (seed: number): Hex => RIBBONS[seed % RIBBONS.length] as Hex;
 
 /** Sợi tóc: nhiễu kéo dài theo chiều rủ, sáng ở đỉnh bên phải, tối dần về gáy và ngọn. */
 function strands(hair: Ramp, cx: number, cy: number, seed: number, dim = 0, texture: Texture = 'thang', slick = false): (x: number, y: number) => Hex {
@@ -220,15 +218,7 @@ function sheet(p: Px, { length, hem, width = 10 }: NonNullable<Cut['sheet']>, cx
   }
 }
 
-function tieAt(px: Px, a: Appearance, x: number, y: number, seed: number, wide: boolean): void {
-  const has = (id: Appearance['accessories'][number]) => a.accessories.includes(id);
-  if (has('no_toc')) bow(px, x, y, accent(seed));
-  else if (has('day_chun_vai')) {
-    const c = cloth(accent(seed));
-    px.part(c[1] as Hex, (p) => p.rect(x - 1, y - 1, wide ? 4 : 3, 2, (u, v) => tone(c, (u + v) % 2 ? 5 : 4)));
-  } else if (has('thun_den')) px.rect(x - 1, y - 1, wide ? 3 : 2, 2, 0x1b181f);
-  else px.rect(x - 1, y, wide ? 3 : 2, 1, 0x6e4a58);
-}
+const tieAt = (px: Px, a: Appearance, x: number, y: number, seed: number): void => hairTie(px, a.accessories, x, y, seed);
 
 export function bow(px: Px, x: number, y: number, color: Hex): void {
   const c = cloth(color);
@@ -238,14 +228,7 @@ export function bow(px: Px, x: number, y: number, color: Hex): void {
   });
 }
 
-/** Kẹp càng cua: hai hàm kẹp cong, răng cài vào tóc. Nhìn chếch thì kẹp nằm sau gáy và dựng đứng, nhìn từ sau thì nằm ngang. */
-function claw(px: Px, a: Appearance, x: number, y: number, seed: number, rear: boolean): void {
-  const c: Hex = a.accessories.includes('kep_cang_cua') ? accent(seed + 2) : 0x9a6a4e, dark = mixHex(c, 0x6b4650, 0.45), line = mixHex(c, 0x4a2f3c, 0.72);
-  px.part(line, (p) => {
-    if (rear) { p.rect(x - 3, y - 1, 7, 1, mixHex(c, 0xfffaf0, 0.5)); p.rect(x - 4, y, 9, 2, c); for (let i = 0; i < 9; i += 2) p.dot(x - 4 + i, y + 2, dark); }
-    else { p.rect(x - 1, y - 3, 2, 6, c); p.rect(x - 1, y - 3, 1, 4, mixHex(c, 0xfffaf0, 0.5)); for (const d of [-3, -1, 1, 3]) p.dot(x + 1, y + d, dark); }
-  });
-}
+const claw = (px: Px, a: Appearance, x: number, y: number, seed: number, rear: boolean): void => hairClaw(px, x, y, a.accessories.includes('kep_cang_cua') ? accent(seed + 2) : 0x9a6a4e, rear);
 
 /** Đuôi tóc, bím thường, xương cá hoặc bong bóng, treo từ chỗ buộc. */
 function tail(px: Px, a: Appearance, hair: Ramp, spec: Tail, x0: number, y0: number, sway: number, seed: number, rear: boolean): void {
@@ -280,9 +263,9 @@ function tail(px: Px, a: Appearance, hair: Ramp, spec: Tail, x0: number, y0: num
       p.poly([[axis(1) - 1.4, y0 + length + 1], [axis(1) + 1.4, y0 + length + 1], [axis(1) + 0.6, y0 + length + 4], [axis(1) - 1, y0 + length + 3.4]], hair[3] as Hex);
     });
     if (kind === 'bong') for (let i = 1; i < count; i++) px.rect(axis(i / count) - 1, y0 + i * step - 0.5, 3, 1, a.accessories.includes('day_chun_vai') ? accent(seed) : 0x1b181f);
-    tieAt(px, a, Math.round(axis(1)), Math.round(y0 + length), seed, false);
+    tieAt(px, a, Math.round(axis(1)), Math.round(y0 + length), seed);
   }
-  if (kind === 'duoi' || kind === 'bong') tieAt(px, a, x0, y0, seed, rear || width > 4);
+  if (kind === 'duoi' || kind === 'bong') tieAt(px, a, x0, y0, seed);
 }
 
 function bun(px: Px, a: Appearance, hair: Ramp, spec: NonNullable<Cut['bun']>, at: Pt, cx: number, cy: number, seed: number): void {
@@ -294,7 +277,7 @@ function bun(px: Px, a: Appearance, hair: Ramp, spec: NonNullable<Cut['bun']>, a
     });
     if (spec.messy) for (const [dx, dy] of [[-r - 1, -1], [-r + 1, -r], [r, -r + 1], [r + 1, 1], [0, -r - 1]] as const) p.dot(x + dx, y + dy, hair[3] as Hex);
   });
-  if ((isAdultHair(a.hairStyle) || TIED_HAIR.includes(a.hairStyle))) tieAt(px, a, Math.round(x + (at[0] < -5 ? 3 : 0)), Math.round(y + (at[0] < -5 ? 0 : r - 0.4)), seed, true);
+  if ((isAdultHair(a.hairStyle) || TIED_HAIR.includes(a.hairStyle))) tieAt(px, a, Math.round(x + (at[0] < -5 ? 3 : 0)), Math.round(y + (at[0] < -5 ? 0 : r - 0.4)), seed);
 }
 
 /** Lớp nằm sau lưng khi nhìn chếch: phần tóc rủ, búi, đuôi. */
@@ -330,6 +313,15 @@ function bare(kind: NonNullable<Cut['bald']>, d: number, v: number): boolean {
   return v < -6.4 && Math.abs(d) < 5.4;
 }
 
+const BLUNT: ReadonlySet<Fringe> = new Set<Fringe>(['mai_bang', 'mai_nam_bang']);
+/** Mái bằng: từng lọn hai, ba điểm rủ thẳng, một vệt bóng vắt ngang, chân mái sẫm đều một hàng. */
+function blunt(hair: Ramp, d: number, hem: boolean, v: number, seed: number): Hex {
+  const lock = [3.1, 4, 3.6, 2.6, 3.8, 4.4, 2.9, 3.7, 4.2, 2.7, 3.3][(d + 4 + (seed % 2)) % 11] ?? 3.4;
+  if (hem) return tone(hair, lock > 3 ? 1.9 : 1.2);
+  const shine = Math.abs(v + 7 + Math.abs(d - 1) * 0.16 * -1) < 1 ? 1.9 : 0;
+  return tone(hair, lock + shine + (v > -5.6 ? -0.5 : 0));
+}
+
 /** Tóc phía trước khi nhìn chếch: chỏm, mái, tóc mai, lọn trước vai. */
 export function hairFront(px: Px, a: Appearance, hair: Ramp, skin: Skin, cx: number, cy: number, sway: number, seed: number): void {
   const cut = cutOf(a.hairStyle), line = (cut.bald === 'troc' ? skin.line : hair[0]) as Hex;
@@ -340,7 +332,7 @@ export function hairFront(px: Px, a: Appearance, hair: Ramp, skin: Skin, cx: num
   const girl = a.gender === 'nu';
   const edge = (x: number): number => {
     const d = Math.round(x - cx);
-    if (cut.sides === 'noi') return cy + (d <= -5 || d >= 7 ? -0.6 : -2.8);
+    if (cut.sides === 'noi') return cy + (d <= -5 || d >= 7 ? -1 : -4);
     if (d <= -5) return cy + left - (d < -7 && !girl ? 1 : 0);
     if (d >= 7) return cy + right;
     return cy + hairline(d);
@@ -355,6 +347,7 @@ export function hairFront(px: Px, a: Appearance, hair: Ramp, skin: Skin, cx: num
     if (hair === HAIR.diem_bac && (d <= -4 || d >= 6) && v > -6) return mixHex(base, 0xc9ccd2, 0.3 + hash2(Math.round(x), Math.round(y), 4) * 0.45);
     if (cut.texture === 'cua') return mixHex(base, skin.shade, 0.3 + Math.max(0, (v + 6) * 0.07));
     const flank = d <= -5 || d >= 7;
+    if (!flank && v > -9 && BLUNT.has(a.fringe)) return blunt(hair, Math.round(d), y > limit - 1, v, seed);
     if (flank && shaved && v > -4) return v < -3 ? (hair[1] as Hex) : mixHex(hair[2] as Hex, skin.shade, 0.42);
     if (flank && fade !== undefined && v > fade) return mixHex(hair[2] as Hex, skin.shade, Math.min(0.72, 0.2 + (v - fade) * 0.13));
     if (cut.line !== undefined && Math.round(d) === cut.line && v < -4 && v > -9.4) return mixHex(hair[1] as Hex, skin.shade, 0.3);
@@ -365,7 +358,7 @@ export function hairFront(px: Px, a: Appearance, hair: Ramp, skin: Skin, cx: num
   // Viền chỉ vẽ phía ngoài: lớp tạm được viền rồi mới khoét khuôn mặt.
   px.part(line, (p) => {
     p.ellipse(cx - 0.8, cy - 1.4, rx, ry, (x, y) => (y < cy - 2 && y <= edge(x) ? cap(x, y) : null));
-    crown(p, cut, cx, cy, (x, y) => (y <= edge(x) + (cut.sides === 'noi' ? 1 : 0) ? shade(x, y) : null));
+    crown(p, cut, cx, cy, (x, y) => (y <= edge(x) + (cut.sides === 'noi' && (x < cx - 5 || x > cx + 6) ? 1 : 0) ? shade(x, y) : null));
   });
   px.ellipse(cx - 0.8, cy - 1.4, rx, ry, cap);
   if (cut.texture === 'xoan') for (const [x, y, r] of cut.bumps ?? []) { px.dot(cx + x + 0.6, cy + y - r * 0.4, tone(hair, 6)); px.dot(cx + x - 1, cy + y + r * 0.5, hair[1] as Hex); }
@@ -399,12 +392,17 @@ export function hairFront(px: Px, a: Appearance, hair: Ramp, skin: Skin, cx: num
   if (cut.half) {
     if (cut.half === 'tet') px.part(hair[1] as Hex, (p) => { for (let i = 0; i < 6; i++) p.ellipse(cx - 7 + i * 1.1, cy - 2 - i * 1.4, 1.2, 1.1, tone(hair, i % 2 ? 5.4 : 3.4)); });
     else px.path([[cx - 8, cy - 4], [cx - 5, cy - 7], [cx - 2, cy - 9]], hair[1] as Hex);
-    if (cut.half === 'no') bow(px, cx - 6, cy - 8, accent(seed));
-    if (cut.half === 'buoc') { px.part(line, (p) => p.ellipse(cx - 8, cy - 8, 2.8, 2.4, strands(hair, cx - 8, cy - 4, seed))); tieAt(px, a, cx - 6, cy - 7, seed, false); }
+    if (cut.half === 'no') hairBow(px, cx - 6, cy - 8, accent(seed));
+    if (cut.half === 'buoc') { px.part(line, (p) => p.ellipse(cx - 8, cy - 8, 2.8, 2.4, strands(hair, cx - 8, cy - 4, seed))); tieAt(px, a, cx - 6, cy - 7, seed); }
     if (cut.half === 'cang_cua') claw(px, a, cx - 7, cy - 4, seed, false);
   } else if (cut.claw) claw(px, a, cx - 8, cy, seed, false);
-  if (a.fringe === 'mai_kep') { px.line(cx - 4, cy - 8, cx - 1, cy - 9, 0xf1d9a0); px.line(cx + 3, cy - 9, cx + 6, cy - 8, 0xf1d9a0); }
-  for (const t of cut.tails ?? []) if (t.front) tail(px, a, hair, t, cx + t.at[0], cy + t.at[1], sway * 0.5, seed, false);
+  if (a.fringe === 'mai_kep') sweptClips(px, cx, cy, seed);
+  for (const t of cut.tails ?? []) {
+    if (t.front) tail(px, a, hair, t, cx + t.at[0], cy + t.at[1], sway * 0.5, seed, false);
+    // Đuôi tóc nằm sau đầu nhưng chỗ buộc thì phải thấy trọn.
+    else if (t.kind === 'duoi' || t.kind === 'bong') tieAt(px, a, cx + t.at[0], cy + t.at[1], seed);
+  }
+  if (cut.bun && cut.bun.at[1] < -8) tieAt(px, a, cx + cut.bun.at[0], cy + cut.bun.at[1] + Math.round(cut.bun.r), seed);
 }
 
 /** Nhìn từ sau lưng. */
@@ -436,8 +434,8 @@ export function hairBack(px: Px, a: Appearance, hair: Ramp, skin: Skin, cx: numb
   if (cut.half) {
     if (cut.half === 'tet') px.part(hair[1] as Hex, (p) => { for (let i = -6; i <= 6; i += 2) p.ellipse(cx + i, cy - 2 - Math.abs(i) * 0.4 + 2, 1.4, 1.2, tone(hair, i % 4 ? 5.4 : 3.4)); });
     else px.path([[cx - 8, cy - 4], [cx - 3, cy - 2], [cx + 3, cy - 2], [cx + 8, cy - 4]], hair[1] as Hex);
-    if (cut.half === 'no') bow(px, cx, cy - 2, accent(seed));
-    if (cut.half === 'buoc' || cut.half === 'tet') { px.part(line, (p) => p.poly([[cx - 1.5, cy - 1], [cx + 2, cy - 1], [cx + 2.4, cy + 6], [cx, cy + 9], [cx - 2, cy + 6]], strands(hair, cx, cy + 2, seed + 3, -1))); tieAt(px, a, cx, cy - 1, seed, true); }
+    if (cut.half === 'no') hairBow(px, cx, cy - 2, accent(seed), true);
+    if (cut.half === 'buoc' || cut.half === 'tet') { px.part(line, (p) => p.poly([[cx - 1.5, cy - 1], [cx + 2, cy - 1], [cx + 2.4, cy + 6], [cx, cy + 9], [cx - 2, cy + 6]], strands(hair, cx, cy + 2, seed + 3, -1))); tieAt(px, a, cx, cy - 1, seed); }
   }
   if (cut.bun) bun(px, a, hair, cut.bun, cut.bun.rear, cx, cy, seed);
   if (cut.claw) claw(px, a, cx, cy - 2, seed, true);

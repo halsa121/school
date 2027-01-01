@@ -3,7 +3,8 @@ import { staffGear } from './staffGear';
 import { BAG_SPECS, bagOf, wornBag, type BagId } from './bags';
 import { OUTDOOR_ACCESSORIES, TIED_HAIR } from '../data/looks';
 import type { Appearance, FaceExpression } from '../types';
-import { accent, bow, hairBack, hairBehind, hairFront } from './hair';
+import { hairBack, hairBehind, hairFront } from './hair';
+import { accent, headpieces } from './headpieces';
 import { EYE, GLINT, WHITE, cloth, shades, tone, tube, weave, type Skin } from './materials';
 import { arm, chestItems, isRaincoat, garmentDetails, hoodieOf, leg, lookOf, RAINCOATS, scarf, shoe, skirtFill, standingSkirt, sunHoodie, woolHat, type Costume, type Torso } from './outfits';
 import { Px, mixHex, type Hex, type Pt } from './px';
@@ -447,16 +448,10 @@ export function paintCharacter(a: Appearance, costume: Costume, ex: Mood, pose: 
   if (!back) {
     faceMark(px, headX, headY, ex);
     if (has('kinh')) glasses(px, headX, headY, seed % 2 ? 'tron' : 'vuong', seed % 3 ? 0x8a6f72 : 0xa87048);
-    if (has('kep_toc')) { px.rect(headX - 7, headY - 5, 4, 2, accent(seed + 2)); px.rect(headX - 6, headY - 5, 2, 1, mixHex(accent(seed + 2), 0xfaf7f0, 0.6)); }
-    if (has('kep_tam')) { px.line(headX - 7, headY - 3, headX - 4, headY - 5, 0x0f0d13); px.line(headX - 7, headY - 5, headX - 4, headY - 7, 0x0f0d13); px.dot(headX - 5, headY - 6, 0xb9bfcb); px.dot(headX - 5, headY - 4, 0xb9bfcb); }
-    if (has('bo_mong')) px.path([[headX - 9, headY - 3], [headX - 7, headY - 8], [headX - 3, headY - 10], [headX + 2, headY - 10], [headX + 6, headY - 8], [headX + 7, headY - 5]], accent(seed + 1));
-    if (has('no_toc') && !(TIED_HAIR as readonly string[]).includes(a.hairStyle)) bow(px, headX - 7, headY - 6, accent(seed));
-    if (has('tai_nghe')) {
-      px.path([[headX - 9, headY - 2], [headX - 8, headY - 7], [headX - 4, headY - 11], [headX + 2, headY - 12], [headX + 6, headY - 9]], 0x4a4a55, 1);
-      px.part(0x6d2a26, (p) => p.rect(headX - 9, headY - 1, 3, 5, (x, y) => (x < headX - 8 || y > headY + 2 ? 0xb8463c : 0xe0685c)));
-    }
-    if (has('bang_do')) px.path([[headX - 8, headY - 4], [headX - 4, headY - 6], [headX + 3, headY - 6], [headX + 7, headY - 4]], 0xd9584a, 2);
   }
+  // Đội mũ, trùm áo mưa hay nằm ngủ thì không cài gì lên tóc.
+  const covered = pose === 'lie' || pose === 'ride' || isRaincoat(costume) || has('mu_len') || has('non_la') || (a.gear ?? []).some((g) => g.startsWith('mu_') || g === 'luoi_trum_toc' || g === 'non_la' || g === 'khan_dong');
+  if (!covered) headpieces(px, a.accessories, headX, headY, seed, back, (TIED_HAIR as readonly string[]).includes(a.hairStyle));
   if (has('mu_len') && pose !== 'ride') woolHat(px, headX, headY, seed);
   if (has('non_la') && !riding) {
     const palm = cloth(0xecd9a6), tip = headY - 17;

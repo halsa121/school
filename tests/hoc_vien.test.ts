@@ -4,6 +4,8 @@ import { ACADEMY_EVENTS } from '../src/data/eventsAcademy';
 import { ACADEMY_FOCUS, ACADEMY_WINGS } from '../src/data/academy';
 import { academyBudget, academyMorning, academyOf, academyProblem, addStream, dreamScore, fileScore, gradeSeats, hireMentor, moveFocus, openAcademy, pickFile, pickedFiles, setTrack, tellStory, upgradeWing } from '../src/engine/academy';
 import { ACADEMY_AREA, ACADEMY_HOURS, guestName, guestsAt, ridesAt } from '../src/engine/academyScene';
+import { houseOf } from '../src/engine/academyHouse';
+import { FAMILIES_ELITE } from '../src/data/academyHouses';
 import { MANOR, SALON_SPOTS, manorFloors, manorRight, salonCells } from '../src/engine/academyPlan';
 import { fillEventText } from '../src/engine/eventsEngine';
 import { newRng } from '../src/engine/rng';
@@ -131,5 +133,25 @@ describe('Cảnh Học viện', () => {
       for (const c of cells) { expect(c.x + c.w).toBeLessThanOrEqual(manorRight); for (const p of SALON_SPOTS[c.salon]) { expect(p.x).toBeLessThan(c.w); expect(p.y - (p.sunk ?? 0)).toBeLessThan(c.h); } }
     }
     expect(ACADEMY_AREA).toBe('hoc_vien');
+  });
+
+  it('em nào cũng có gia đình cụ thể: họ, công ty, cơ nghiệp, bố mẹ; mở lại vẫn y như cũ', () => {
+    const pupils = academyOf(opened())!.pupils, firms = new Set<string>();
+    for (const p of pupils) {
+      const h = houseOf(p); firms.add(h.firm);
+      expect(houseOf({ ...p })).toEqual(h);
+      expect(`${h.title} ${h.trade} ${h.father} ${h.mother}`).not.toMatch(/undefined|[{}]/);
+      if (h.clan) { expect(p.name.startsWith(h.clan)).toBe(true); expect(h.father).toContain(`Ông ${h.clan} `); }
+      expect(h.title).toContain(h.firm);
+      expect(p.sex === 'nu' ? /^(Con gái|Cháu gái)/ : /^(Con trai|Cháu đích tôn)/).toSatisfy((r: RegExp) => r.test(h.title));
+    }
+    expect(firms.size).toBeGreaterThan(30);
+  });
+
+  it('bản lưu cũ có con lãnh đạo, con nhà ngoại giao thì đổi sang nhà làm ăn, không mất em nào', () => {
+    const s = opened(), a = academyOf(s)!, raw = { ...s, summit: { ...s.summit, academy: { ...a, pupils: a.pupils.map((p, i) => ({ ...p, family: i % 2 ? 'lanh_dao' : 'ngoai_giao' })) } } };
+    const back = upgradeSummit(JSON.parse(JSON.stringify(raw)) as SchoolState).academy!;
+    expect(back.pupils).toHaveLength(a.pupils.length);
+    for (const p of back.pupils) expect(Object.keys(FAMILIES_ELITE)).toContain(p.family);
   });
 });

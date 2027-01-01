@@ -1,3 +1,4 @@
+import { houseOf } from './academyHouse';
 import { rivalOn } from './localSchools';
 import { noticeTalent } from './insight';
 import { GAME_CONFIG } from '../config/gameConfig';
@@ -185,6 +186,7 @@ export function fillEventText(state: SchoolState, active: ActiveEvent, text: str
   const student = (i: number) => state.students.find((s) => s.id === active.studentIds[i]);
   const classId = active.classId ?? student(0)?.classId ?? state.students[0]?.classId ?? GAME_CONFIG.firstClassId;
   const homeroom = state.teachers.find((t) => t.homeroomClass === classId) ?? state.teachers[0];
+  const heir = state.summit.academy?.pupils.find((p) => p.id === active.vars?.em_id);
   const values: Record<string, string> = {
     hs1: student(0)?.fullName ?? 'một học sinh',
     hs2: student(1)?.fullName ?? 'bạn cùng lớp',
@@ -198,6 +200,7 @@ export function fillEventText(state: SchoolState, active: ActiveEvent, text: str
     ket_qua: matchStory(state, active.eventId),
     ky_thi: placeInfo(state.place).contest,
     doi_thu: rivalOn(state.place, state.date),
+    ...(heir ? { nha: houseOf(heir).firm } : {}),
     ...active.vars,
   };
   return fillText(text, values);

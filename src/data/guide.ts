@@ -223,7 +223,7 @@ const pages = {
     ['Thầy cô', 'Người chuyển hẳn sang chỉ dạy ở Phân hiệu. Môn nào chưa có ai chuyển thì thầy cô trường chính đi lại dạy.'],
     ['Xe trung chuyển', `Chỉ cần khi Phân hiệu ở đất xa: chở thầy cô dạy hai nơi và học sinh ở Ký túc xá khu khác. Mỗi xe ${C.summit.branch.shuttle.seats} chỗ, chạy ${C.summit.branch.shuttle.runs} chuyến mỗi sáng. Thiếu chỗ thì vào lớp trễ, học hụt.`],
     ['Cân bằng', `So phòng ốc, tay nghề thầy cô và phong trào câu lạc bộ với trường chính. Dưới ${C.summit.branch.fair} điểm thì học sinh so bì, kém vui, điểm chuẩn riêng của Phân hiệu tụt.`]),
-  summit_tinh_hoa: page('Học viện Tinh Hoa', ['Mở cơ sở', `Từ Cấp ${C.summit.academy.level}, khi đã có ít nhất một Trường Kết nghĩa Quốc tế. Chỉ nhận con nhà giàu, con lãnh đạo, dạy theo hướng du học. Có ngân sách, thầy cô, đồng phục riêng, không tính vào sĩ số và thi đua của trường chính.`],
+  summit_tinh_hoa: page('Học viện Tinh Hoa', ['Mở cơ sở', `Từ Cấp ${C.summit.academy.level}, khi đã có ít nhất một Trường Kết nghĩa Quốc tế. Chỉ nhận con nhà giàu, dạy theo hướng du học. Mở thẻ từng em để xem họ, công ty và bố mẹ của em. Có ngân sách, thầy cô, đồng phục riêng, không tính vào sĩ số và thi đua của trường chính.`],
     ['Đón học sinh', 'Hồ sơ vào Khối 10 tới ngày 20/06, xem tới 31/08. Hồ sơ chưa xem thì 01/09 lấy theo điểm đầu vào. Nhận em yếu kèm khoản tài trợ thì có tiền ngay nhưng Kỷ cương giảm, So bì tăng.'],
     ['Thời lượng trong tuần', 'Mười phần chia cho Ngoại ngữ, Học thuật, Hồ sơ du học, Nếp sống. Dồn quá nhiều cho hai môn đầu thì các em mệt, kém vui. Ít Nếp sống thì Kỷ cương tụt.'],
     ['Người đứng đầu ba ban', 'Mời thầy cô nước ngoài, mỗi tháng có đợt hồ sơ mới. Ban nào để trống thì các em gần như không tiến bộ ở mảng đó.'],

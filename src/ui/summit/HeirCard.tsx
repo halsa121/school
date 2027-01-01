@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { CAR_BASE, CAR_H, CAR_W, paintCar } from '../../art/academy/cars';
-import { familyName } from '../../data/academy';
 import { DREAM_TEXT, academyOf, dreamLevel, dreamScore, roomName } from '../../engine/academy';
+import { houseOf } from '../../engine/academyHouse';
 import { familyCar, heirLook } from '../../engine/academyScene';
 import { asset, stamp } from '../../render/assets';
 import type { AcademyUniform, AcademyWear, Heir, SchoolState } from '../../types';
@@ -25,12 +25,12 @@ export const band = (n: number): string => n.toFixed(1).replace('.', ',');
 export function HeirCard({ heir, school }: { heir: Heir; school: SchoolState }) {
   const a = academyOf(school);
   if (!a) return null;
-  const level = dreamLevel(dreamScore(a, heir), heir.english);
+  const house = houseOf(heir), level = dreamLevel(dreamScore(a, heir), heir.english);
   return (
     <>
       <header className="profile-head">
         <Portrait look={heirLook(heir.look, a.uniform)} scale={3} anim="idle" costume="hv_chinh" expression={heir.mood < 35 ? 'buon' : 'vui'} />
-        <div><h2>{heir.name}</h2><p>Lớp {roomName(heir.grade, heir.room)}, Học viện Tinh Hoa</p><p>{familyName(heir.family, heir.sex)}</p></div>
+        <div><h2>{heir.name}</h2><p>Lớp {roomName(heir.grade, heir.room)}, Học viện Tinh Hoa</p><p>{house.title}</p></div>
       </header>
       <dl className="facts facts-one">
         <div><dt>Muốn tới học ở</dt><dd>{heir.dream}</dd></div>
@@ -38,6 +38,12 @@ export function HeirCard({ heir, school }: { heir: Heir; school: SchoolState }) 
         <div><dt>Ngoại ngữ</dt><dd className="num">{band(heir.english)}/9</dd></div>
       </dl>
       <StatBar label="Học thuật" value={heir.academic} /><StatBar label="Hồ sơ du học" value={heir.portfolio} /><StatBar label="Nếp sống" value={heir.conduct} /><StatBar label="Tinh thần" value={heir.mood} />
+      <h3>Gia đình{house.clan ? ` họ ${house.clan}` : ''}</h3>
+      <dl className="facts facts-one">
+        <div><dt>{house.firm}</dt><dd>{house.trade}</dd></div>
+        <div><dt>Bố</dt><dd>{house.father}</dd></div>
+        <div><dt>Mẹ</dt><dd>{house.mother}</dd></div>
+      </dl>
       <figure className="family-car"><CarPicture car={heir.car} /><figcaption>{familyCar(heir).name}</figcaption></figure>
     </>
   );

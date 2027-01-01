@@ -7,14 +7,14 @@ const pay = (million: number): EventEffect => ({ kind: 'fund', amount: -million 
 const pick = (id: string, label: string, outcome: string, ...effects: EventEffect[]): EventChoice => ({ id, label, outcome, effects });
 const story = (id: string, title: string, description: string, choices: EventChoice[], start?: EventEffect[]): GameEvent => ({ id: `hv_${id}`, title, description, involves: { students: 0, teachers: 0 }, trigger: calm, choices, ...(start ? { start } : {}) });
 
-/** Chuyện của Học viện Tinh Hoa. {em} là em trong cuộc, {lop_hv} là lớp, {nuoc} là nước em muốn tới. */
+/** Chuyện của Học viện Tinh Hoa. {em} là em trong cuộc, {lop_hv} là lớp, {nuoc} là nước em muốn tới, {nha} là công ty nhà em. */
 export const ACADEMY_EVENTS: readonly GameEvent[] = [
-  story('doi_nang_diem', 'Phụ huynh muốn sửa bảng điểm', 'Gia đình {em}, lớp {lop_hv}, gửi trợ lý tới với một phong bì và một câu nói nhẹ nhàng: bảng điểm học kỳ này nên đẹp hơn một chút, trường bên {nuoc} đang xem hồ sơ. Người đó ngồi đợi, không uống trà.', [
+  story('doi_nang_diem', 'Phụ huynh muốn sửa bảng điểm', 'Trợ lý của {nha}, cũng là nhà {em}, lớp {lop_hv}, tới gặp bạn với một phong bì và một câu nói nhẹ nhàng: bảng điểm học kỳ này nên đẹp hơn một chút, trường bên {nuoc} đang xem hồ sơ. Người đó ngồi đợi, không uống trà.', [
     pick('giu', 'Trả phong bì, mời {em} học kèm', 'Người trợ lý gọi điện ngay ngoài hành lang. Hai tuần sau, {em} tự cầm vở tới phòng kèm, không có ai đi cùng.', shift({ order: 6, favour: -6, em: { academic: 5, mood: -4 } })),
     pick('kiem_tra_lai', 'Cho {em} làm lại một bài, ai cũng được làm lại', 'Nửa lớp đăng ký làm lại. {em} hơn lần trước một điểm rưỡi, lần này là điểm thật.', shift({ order: 2, favour: 1, em: { academic: 3 } })),
     pick('sua', 'Sửa vài con số cho êm chuyện', 'Bảng điểm đẹp hẳn. Giáo viên bộ môn nhìn bản in rất lâu rồi ký.', shift({ order: -11, favour: 7, envy: 5, em: { conduct: -6, portfolio: 4 } }), { kind: 'fund', amount: 300 * TR }),
   ]),
-  story('bat_nat', '{em} và chiếc khăn lau giày', '{em} bắt bạn cùng lớp lau giày cho mình giữa Đại sảnh. Khi người phục vụ lên tiếng, {em} chỉ nói: cậu biết ba mẹ tôi là ai không. Bạn kia đứng im, tay vẫn cầm chiếc khăn.', [
+  story('bat_nat', '{em} và chiếc khăn lau giày', '{em} bắt bạn cùng lớp lau giày cho mình giữa Đại sảnh. Khi người phục vụ lên tiếng, {em} chỉ nói: cậu có biết {nha} là của nhà ai không. Bạn kia đứng im, tay vẫn cầm chiếc khăn.', [
     pick('xin_loi', 'Mời cả hai nhà tới, {em} xin lỗi trước lớp', 'Phòng tiệc hôm đó không có nhạc. {em} đọc hết tờ giấy, đến dòng cuối thì bỏ giấy xuống nói bằng lời của mình.', shift({ order: 8, favour: -3, em: { conduct: 12, mood: -6 } })),
     pick('phuc_vu', 'Cho {em} phụ người phục vụ một tuần', 'Ngày đầu {em} làm vỡ hai cái tách. Ngày cuối, {em} nhớ tên từng người trong bếp.', shift({ order: 6, favour: -6, em: { conduct: 16, mood: -3 } })),
     pick('lo', 'Nhắc riêng, đừng để lộ ra ngoài', 'Không ai nói gì nữa. Bạn kia xin đổi chỗ ngồi sang dãy bên kia.', shift({ order: -10, favour: 3, mood: -5, em: { conduct: -8 } })),
@@ -29,7 +29,7 @@ export const ACADEMY_EVENTS: readonly GameEvent[] = [
     pick('phat', 'Xe nào đỗ quá ba phút thì phạt, kể cả nhà {em}', 'Nhà {em} đóng phạt đầu tiên. Hôm sau xe tới đúng giờ tới mức bác bảo vệ chỉnh đồng hồ theo.', shift({ order: 6, favour: -4, em: { conduct: 4 } })),
     pick('xin_loi_dan', 'Đi xin lỗi từng nhà quanh trường', 'Bạn mang theo mấy hộp bánh. Có nhà không nhận bánh nhưng mời vào uống nước.', shift({ envy: -7, favour: -1 }), { kind: 'word', value: 1 }),
   ]),
-  story('tang_nha', 'Nhà {em} muốn tặng một tòa nhà', 'Gia đình {em} đề nghị tặng hẳn một cánh nhà mới, chỉ xin khắc tên dòng họ lên cửa và một suất học sinh tiêu biểu cho {em} cuối năm.', [
+  story('tang_nha', 'Nhà {em} muốn tặng một tòa nhà', 'Gia đình {em} đề nghị tặng hẳn một cánh nhà mới, chỉ xin khắc chữ {nha} lên cửa và một suất học sinh tiêu biểu cho {em} cuối năm.', [
     pick('nhan_co_dk', 'Nhận tiền, khắc tên, không có suất tiêu biểu', 'Hai bên mất bốn buổi để sửa một câu trong biên bản. Cuối cùng, tên khắc nhỏ hơn bản vẽ một nửa.', { kind: 'fund', amount: 1_200 * TR }, shift({ order: 2, favour: 2, envy: 2 })),
     pick('hoc_bong', 'Xin chuyển thành học bổng cho trường chính', 'Đầu dây bên kia im một lúc rồi hỏi: bao nhiêu em thì đủ. Danh sách có thêm hai mươi cái tên.', { kind: 'happiness', value: 1.5 }, shift({ envy: -12, favour: 1 })),
     pick('nhan_het', 'Nhận cả hai điều kiện', 'Cánh nhà khởi công ngay tuần sau. Ngày trao giải, tiếng vỗ tay thưa hơn mọi năm.', { kind: 'fund', amount: 2_400 * TR }, shift({ order: -10, envy: 9, em: { portfolio: 8 } })),
@@ -54,7 +54,7 @@ export const ACADEMY_EVENTS: readonly GameEvent[] = [
     pick('tu_van', 'Mời chuyên gia tâm lý theo {em} suốt học kỳ', '{em} bắt đầu vẽ lại. Bức đầu tiên là cái chòi vọng cảnh, có hai người ngồi.', pay(80), shift({ em: { mood: 15, portfolio: 6 } })),
     pick('dong_vien', 'Khuyên {em} cố lên, sắp tới nơi rồi', '{em} gật đầu rất ngoan. Đèn phòng em sáng tới ba giờ.', shift({ favour: 2, em: { mood: -12, english: 0.1 } })),
   ]),
-  story('ve_si', 'Bốn vệ sĩ trong một lớp học', 'Nhà {em} nhận được tin nhắn lạ nên gửi bốn vệ sĩ theo em vào tận lớp. Họ đứng ở bốn góc, đeo kính đen. Bạn bàn bên không dám mượn cục tẩy.', [
+  story('ve_si', 'Bốn vệ sĩ trong một lớp học', 'Nhà {em}, chủ {nha}, nhận được tin nhắn lạ nên gửi bốn vệ sĩ theo em vào tận lớp. Họ đứng ở bốn góc, đeo kính đen. Bạn bàn bên không dám mượn cục tẩy.', [
     pick('ngoai_cong', 'Vệ sĩ đứng ngoài, trường thêm người trực', 'Bốn người đứng thẳng hàng ngoài cổng, người dân tưởng đang quay phim.', pay(110), shift({ order: 4, favour: 3, mood: 3 })),
     pick('mac_dong_phuc', 'Cho một người ở lại, mặc như người phục vụ', 'Anh vệ sĩ bưng khay rất khéo. Tới tuần thứ hai, các em rủ anh đánh cờ.', shift({ favour: 5, mood: 2, order: -1 })),
     pick('cam', 'Không ai được mang vệ sĩ vào trường', 'Nhà {em} giận một tuần, {em} thì thở phào.', shift({ order: 6, favour: -7, em: { mood: 8 } })),
