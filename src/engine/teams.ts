@@ -345,7 +345,7 @@ export function setCoach(state: SchoolState, id: string, teacherId: string): Act
   const free = squad.slots.map((x) => slotProblem(state, { ...squad, coachId: teacherId }, x.day, x.half)).find((p) => p !== null);
   if (free) return no(state, `${free} Đổi buổi học của đội trước đã.`);
   const out = patch(state, id, { coachId: teacherId }, `${t.fullName} bồi dưỡng đội tuyển ${squadTitle(squad)}.`);
-  return { ...out, state: repairTimetables(out.state) };
+  return out.ok ? { ...out, state: repairTimetables(out.state) } : out;
 }
 const DAYS = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
 export const slotName = (day: number, half: TeamHalf): string => `${HALF_LABEL[half].toLowerCase()} ${DAYS[day] ?? ''}`;

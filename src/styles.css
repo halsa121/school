@@ -805,10 +805,15 @@ body:has(.countdown) .toasts { top: 102px; }
   .applicants, .posts { grid-template-columns: minmax(0, 1fr); }
   .placing-bar, .alert-bar { width: calc(100% - 8px); top: 78px; white-space: normal; justify-content: space-between; }
 }
-@media (max-width: 370px) {
+/* Máy hẹp: biểu tượng nhỏ lại để bốn chỉ số đủ ba chữ số vẫn không chạm nút tốc độ. */
+@media (max-width: 400px) {
   .hud-stats > button { gap: 2px; padding-inline: 0 2px; }
   .hud-stats .hud-stat .icon { width: 17px !important; height: 15px !important; }
-  .speeds .hud-btn { width: 23px; }
+}
+@media (max-width: 370px) { .speeds .hud-btn { width: 23px; } }
+@media (max-width: 340px) {
+  .hud-stat { gap: 0; }
+  .hud-stats .hud-stat .icon { width: 14px !important; height: 12px !important; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::backdrop { animation: none !important; transition: none !important; }
