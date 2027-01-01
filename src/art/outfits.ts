@@ -2,6 +2,7 @@ import type { Appearance, BoyBottom, GirlBottom, Outfit, SportBottom } from '../
 import type { ActivityOutfit, DailyOutfit, SchoolOutfit, WinterOutfit } from '../data/looks';
 import { tailoredOf, type TailoredId } from '../data/tailored';
 import { DEFAULT_UNIFORMS, uniformHex } from '../data/uniforms';
+import { academyDetails, academyLook, academyWearOf, type AcademyCostume } from './academy/wear';
 import { bow } from './hair';
 import { gloveOf } from './staffGear';
 import { tailoredDetails, tailoredLook } from './tailoredArt';
@@ -9,7 +10,7 @@ import { CHARCOAL, DENIM, HAIR, LEATHER, SCHOOL, SHOES_DARK, SHOES_WHITE, SKIN, 
 import { mixHex, type Fill, type Hex, type Px, type Ramp } from './px';
 
 /** Trang phục có thể mặc lên người: đồng phục, đồ theo hoạt động và đồ của nhân viên. */
-export type Costume = Outfit | ActivityOutfit | WinterOutfit | SchoolOutfit | TailoredId | 'bao_ve' | 'co_can_tin' | 'ngu_ktx';
+export type Costume = Outfit | ActivityOutfit | WinterOutfit | SchoolOutfit | TailoredId | AcademyCostume | 'bao_ve' | 'co_can_tin' | 'ngu_ktx';
 /** Áo mưa trùm cả người, vẽ thành một tấm cánh dơi. */
 export const isRaincoat = (costume: Costume): boolean => costume === 'bh_ao_mua' || costume === 'bv_ao_mua';
 
@@ -105,7 +106,9 @@ function dress(a: Appearance, costume: Costume, seed: number): Look {
   const wear = a.uniform ?? DEFAULT_UNIFORMS;
   const tailored = tailoredOf(costume);
   if (tailored) return tailoredLook({ ...base, ...bottomLook(girl ? wear.main.girl : wear.main.boy, uniformHex(wear.main.bottom)) }, tailored);
-  switch (costume as Exclude<Costume, TailoredId>) {
+  const elite = academyWearOf(costume);
+  if (elite) return academyLook(base, a, elite);
+  switch (costume as Exclude<Costume, TailoredId | AcademyCostume>) {
     case 'dp_chinh_khoa': {
       const m = wear.main, top = dye(uniformHex(m.color)), worn = { ...base, ...bottomLook(girl ? m.girl : m.boy, uniformHex(m.bottom)) };
       if (m.top === 'gile' || m.top === 'vet_coc') return { ...worn, top, outer: true };
@@ -285,6 +288,8 @@ function vNeck(px: Px, t: Torso, depth: number, trim?: Hex): void {
 export function garmentDetails(px: Px, t: Torso): void {
   const tailored = tailoredOf(t.costume);
   if (tailored) { tailoredDetails(px, tailored, t); return; }
+  const elite = academyWearOf(t.costume);
+  if (elite) { academyDetails(px, elite, t); return; }
   const { a, costume, look, hx, neckY, hipY, x0, x1, back, seed } = t;
   const c = look.top, dark = tone(c, 1.6), wide = x1 - x0 + 1;
   const wear = a.uniform ?? DEFAULT_UNIFORMS, winter = costume === 'dp_mua_dong' ? wear.winter.top : null, school = costume === 'dp_chinh_khoa' ? wear.main.top : null;

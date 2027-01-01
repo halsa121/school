@@ -1,0 +1,52 @@
+import type { Appearance, Gender, ISODate } from './index';
+
+/** Tám khu của Học viện Tinh Hoa nâng cấp được, mỗi khu năm bậc. */
+export type AcademyWing = 'lop' | 'ngon_ngu' | 'thu_vien' | 'tu_van' | 'hoa_nhac' | 'phong_tiec' | 'ho_boi' | 'san_vuon';
+export type AcademyTrack = 'anh' | 'my' | 'quoc_te';
+/** Bốn việc chia nhau mười phần thời lượng trong tuần. */
+export type AcademyFocus = 'ngoai_ngu' | 'hoc_thuat' | 'ho_so' | 'nep_song';
+export type FamilyKind = 'tap_doan' | 'lanh_dao' | 'ngan_hang' | 'dia_oc' | 'nghe_si' | 'ngoai_giao' | 'dong_ho' | 'nha_vuon';
+export type AcademyCut = 'hoang_gia' | 'hoc_gia' | 'hai_quan';
+export type AcademyDye = 'do_ruou' | 'xanh_rung' | 'xanh_dem' | 'tim_than';
+/** Đồng phục riêng của Học viện: kiểu may và màu chủ đạo. */
+export interface AcademyUniform { cut: AcademyCut; dye: AcademyDye }
+export type AcademyWear = 'chinh' | 'he' | 'dong' | 'the_thao';
+
+export interface Heir {
+  id: string; name: string; sex: Gender; family: FamilyKind; grade: 10 | 11 | 12; room: number; look: Appearance;
+  /** Chứng chỉ ngoại ngữ thang 9; ba chỉ số còn lại thang 100. */
+  english: number; academic: number; portfolio: number; conduct: number; mood: number;
+  /** Nước em muốn tới học. */
+  dream: string;
+  /** Kiểu xe và màu xe nhà em. */
+  car: number;
+}
+/** Hồ sơ xin vào Khối 10, đợi Hiệu trưởng xem. */
+export interface HeirFile extends Omit<Heir, 'room'> { gift: number }
+export type MentorField = 'ngon_ngu' | 'hoc_thuat' | 'ho_so';
+export interface ForeignMentor { id: string; name: string; sex: Gender; country: string; field: MentorField; skill: number; salary: number; since: ISODate | '' }
+export interface AcademyReport { year: number; total: number; top: number; good: number; home: number }
+export interface Academy {
+  openedOn: ISODate;
+  track: AcademyTrack;
+  wings: Record<AcademyWing, number>;
+  /** Số lớp mỗi khối, mỗi lớp 12 em. */
+  streams: 1 | 2 | 3;
+  pupils: Heir[];
+  files: HeirFile[];
+  staff: ForeignMentor[];
+  market: { month: string; list: ForeignMentor[] };
+  fee: 'vua' | 'cao' | 'rat_cao';
+  focus: Record<AcademyFocus, number>;
+  /** Phần trăm học phí góp vào Quỹ Học bổng của trường chính. */
+  share: 0 | 5 | 10;
+  uniform: AcademyUniform;
+  /** Kỷ cương, phụ huynh hài lòng và mức so bì của trường chính, thang 100. */
+  order: number; favour: number; envy: number;
+  book: { month: string; fees: number; cost: number };
+  reports: AcademyReport[];
+  /** Em đang là nhân vật của chuyện chờ xử lý, và ngày gần nhất có chuyện. */
+  about: string | null; storyOn: ISODate | null;
+}
+/** Những gì một lựa chọn làm thật ở Học viện; `em` là riêng em trong cuộc. */
+export interface AcademyShift { order?: number; favour?: number; envy?: number; mood?: number; em?: { conduct?: number; mood?: number; academic?: number; portfolio?: number; english?: number; leave?: true } }

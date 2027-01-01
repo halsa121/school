@@ -112,6 +112,8 @@ export interface Appearance {
   accessories: Accessory[];
   /** Bộ đồng phục trường đang khoác lên người. Chỉ gắn vào lúc vẽ, không nằm trong bản lưu. */
   uniform?: UniformConfig;
+  /** Đồng phục riêng của Học viện Tinh Hoa. Chỉ gắn vào lúc vẽ. */
+  academy?: import('./academy').AcademyUniform;
   /** Cặp sách cố định của em học sinh và đang đeo hay đã cất. Chỉ gắn vào lúc vẽ. */
   bag?: { code: number; worn: boolean };
   /** Mũ nón, thẻ, khẩu trang của nhân viên. Chỉ gắn vào lúc vẽ. */
@@ -1442,3 +1444,4 @@ export interface SaveData {
 }
 
 export * from './summit';
+export * from './academy';

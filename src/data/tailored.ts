@@ -19,7 +19,7 @@ const cN = make('co_hang_ngay', 'nu'), cD = make('co_thu_dong', 'nu'), cB = make
 const tN = make('thay_hang_ngay', 'nam'), tL = make('thay_le_nghi', 'nam'), tD = make('thay_thu_dong', 'nam'), tB = make('thay_bo_mon', 'nam');
 const ao = make('ao_khoac_hoc_sinh', 'ca_hai');
 const ky = make('ky_yeu', 'ca_hai');
-const vB = make('nv_bao_ve', 'ca_hai'), vC = make('nv_can_tin', 'ca_hai'), vL = make('nv_lao_cong', 'ca_hai'), vY = make('nv_y_te', 'ca_hai');
+const hV = make('hoc_vien', 'ca_hai'), vB = make('nv_bao_ve', 'ca_hai'), vC = make('nv_can_tin', 'ca_hai'), vL = make('nv_lao_cong', 'ca_hai'), vY = make('nv_y_te', 'ca_hai');
 const DEN = 0x444c5e, THAN = 0x334163, TRANG = 0xfcfcfb, KEM = 0xf0e4cc, NAU = 0x7a5a40, OLIU = 0x657249, DOAN = 0x2e6da8;
 const dai = { dress: true as const };
 
@@ -134,6 +134,11 @@ export const TAILORED = {
   bh_ban_bong: make('ban_hang', 'nam')('Chú bán bóng bay', 0xc9a25a, 'so_mi', 0x6a5a48, { short: true, outer: true, loose: 0.8, print: 'caro', ink: 0x8a5a3a }),
   bh_ao_mua: make('ban_hang', 'ca_hai')('Người bán hàng khoác áo mưa', 0xf2cf4a, 'mu', 0x4a4e58, { outer: true, loose: 2.4 }),
   // --- Bảo vệ, trông xe ---------------------------------------------------------------------
+  // --- Người làm ở Học viện Tinh Hoa -------------------------------------------
+  hv_tai_xe: hV('Bộ vét đen của bác tài', 0x2d3040, 'vest', 0x2d3040, { outer: true, trims: ['khuy_go'], accent: 0x2d3040, shoes: 'den' }),
+  hv_quan_gia: hV('Áo đuôi tôm của quản gia', 0x26272f, 'vest', 0x4a4d5c, { outer: true, coat: 6, accent: 0xe9c46a, shoes: 'den' }),
+  hv_phuc_vu: hV('Gi lê nhung, nơ đen của người phục vụ', 0x7a2b3a, 'no', 0x2a2b35, { outer: true, sleeve: TRANG, accent: 0x26272f, shoes: 'den' }),
+  hv_lam_vuon: hV('Áo lanh, tạp dề của người làm vườn', 0xe9dcc0, 'so_mi', 0x6a5a48, { trims: ['tap_de'], accent: 0x5f8a5a, shoes: 'nau' }),
   bv_xanh_nhat: vB('Áo xanh đậm, quần xanh than', 0x35527a, 'so_mi', 0x2f3f66, { short: true, trims: ['cau_vai', 'that_lung', 'huy_hieu'], ink: 0x27262c, shoes: 'den' }),
   bv_trang_ca_vat: vB('Áo trắng đeo cà vạt, quần xanh than', TRANG, 'ca_vat', 0x2f3f66, { trims: ['cau_vai', 'that_lung'], ink: 0x27262c, accent: 0x2f3f66, shoes: 'den' }),
   bv_khoac_dong: vB('Áo khoác xanh than mùa đông', 0x2c4468, 'khoa', 0x2a3350, { outer: true, loose: 1, trims: ['cau_vai', 'huy_hieu', 'tui_duoi'], shoes: 'den' }),
