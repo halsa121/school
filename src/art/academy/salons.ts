@@ -138,7 +138,7 @@ const lampGreen = (p: Px, x: number, b: number): void => { p.rect(x - 2, b - 1, 
 type Salon = (s: Shell) => void;
 const SALONS: Readonly<Record<SalonId, Salon>> = {
   dai_sanh: (s) => {
-    const { px, w, lv, art } = s, cx = w / 2;
+    const { px, w, lv } = s, cx = w / 2;
     for (const x of [58, w - 58]) arch(s, x, 34, 30, 56);
     // Cầu thang lớn: bậc đá trải thảm đỏ lên chiếu nghỉ, hai vế tỏa ra hai bên.
     px.part(0x7d7466, (p) => { p.poly([[cx - 44, FL - 46], [cx + 44, FL - 46], [cx + 44, FL - 40], [cx - 44, FL - 40]], 0xfbf8f0); });
@@ -149,7 +149,7 @@ const SALONS: Readonly<Record<SalonId, Salon>> = {
     rug(px, cx, FL + 20, H - 6, 52, 0xa6323d);
     for (const x of lv >= 2 ? [34, w - 34] : [34]) bust(px, x, FL + 18); if (lv >= 3) for (const x of [96, w - 96]) { const big = x < cx ? -1 : 1; palm(px, x + big * 4, FL + 10); }
     if (lv >= 4) for (const x of [98, w - 98]) painting(px, x - 11, 38, 22, 28, 'nguoi');
-    chandelier(s, cx, 1.5); art.texts = [{ text: 'HỌC VIỆN TINH HOA', cx, y: 4, w: 110, h: 11, color: '#8a6226' }];
+    chandelier(s, cx, 1.5);
   },
   phong_tiec: (s) => {
     const { px, w, lv, art } = s, c = 0x8c2f3a;

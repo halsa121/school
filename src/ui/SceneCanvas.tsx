@@ -8,6 +8,8 @@ import { WORLD } from '../engine/worldLayout';
 import { clearTextCache } from '../render/assets';
 import { ZOOM_LEVELS } from '../render/camera';
 import { crewName } from '../engine/crew';
+import { ACADEMY_AREA } from '../engine/academyScene';
+import { AcademyRenderer } from '../render/academyRenderer';
 import { CampusRenderer } from '../render/campusRenderer';
 import { PLAN, planWidth } from '../engine/campusScene';
 import { gaitRate } from '../render/motion/clock';
@@ -61,7 +63,7 @@ function drawCurtain(canvas: HTMLCanvasElement, t: number): void {
 export function SceneCanvas({ actors, read, speed, onTick, interactive = false, selected = null, placing = null, onPick, onLook, beacon = null, campus = null, zone = '', label }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null), skyRef = useRef<HTMLCanvasElement>(null), worldRef = useRef<HTMLCanvasElement>(null);
-  const rendererRef = useRef<SchoolRenderer | CampusRenderer | null>(null);
+  const rendererRef = useRef<SchoolRenderer | CampusRenderer | AcademyRenderer | null>(null);
   const calls = useRef({ read, speed, onTick, onLook, beacon });
   calls.current = { read, speed, onTick, onLook, beacon };
   const beaconRef = useRef<HTMLDivElement>(null);
@@ -75,14 +77,15 @@ export function SceneCanvas({ actors, read, speed, onTick, interactive = false, 
     const canvas = canvasRef.current;
     const wrap = wrapRef.current, sky = skyRef.current, world = worldRef.current;
     if (!canvas || !wrap || !sky || !world) return;
-    const renderer = campus ? new CampusRenderer({ sky, world, top: canvas }, campus) : new SchoolRenderer({ sky, world, top: canvas });
+    const renderer = zone === ACADEMY_AREA ? new AcademyRenderer({ sky, world, top: canvas }) : campus ? new CampusRenderer({ sky, world, top: canvas }, campus) : new SchoolRenderer({ sky, world, top: canvas });
     setStep(renderer.camera.step);
     rendererRef.current = renderer;
     const fit = () => renderer.resize(wrap.clientWidth, wrap.clientHeight, devicePixelRatio || 1);
     fit();
-    if (campus) { renderer.camera.fitWorld(0, planWidth); renderer.camera.x = renderer.camera.viewWidth >= 1150 ? 400 : PLAN.stairX; }
+    if (renderer instanceof AcademyRenderer) renderer.greet();
+    else if (campus) { renderer.camera.fitWorld(0, planWidth); renderer.camera.x = renderer.camera.viewWidth >= 1150 ? 400 : PLAN.stairX; }
     else renderer.camera.x = renderer.camera.viewWidth >= 1150 ? 0 : interactive ? WORLD.corridorX : 90;
-    renderer.camera.y = WORLD.height;
+    if (!(renderer instanceof AcademyRenderer)) renderer.camera.y = WORLD.height;
     renderer.camera.clampToWorld();
     // Khung vẽ không tự gọi phông chữ như trang web nên phải tải trước rồi vẽ lại các biển tên.
     void Promise.all(['400 16px VT323', '400 14px "Space Mono"'].map((font) => document.fonts.load(font, 'Trường học ế 1'))).catch(() => []).then(() => { clearTextCache(); renderer.fontsReady = true; });
@@ -176,6 +179,7 @@ export function SceneCanvas({ actors, read, speed, onTick, interactive = false, 
   };
 
   const describe = (target: HitTarget, state: SchoolState): string => {
+    if (rendererRef.current instanceof AcademyRenderer) return rendererRef.current.describe(target);
     if (target.type === 'person') return [...state.students, ...state.teachers].find((p) => p.id === target.id)?.fullName ?? (actors.guestLooks.get(target.id)?.name || crewName(state, target.id));
     if (target.type === 'stall') return visitStall(state, target.id).name;
     if (target.type === 'sight') return getSight(target.id).name;

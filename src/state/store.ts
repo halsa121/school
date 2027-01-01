@@ -27,7 +27,8 @@ export type PanelId =
   | 'xay_dung' | 'nhan_su' | 'tuyen_sinh' | 'hoc_ba' | 'lop_hoc' | 'thoi_khoa_bieu' | 'nang_cap' | 'tai_chinh'
   | 'lich' | 'goc_tam_su' | 'cuu_hs' | 'tu_cup' | 'ngay_nghi' | 'quan_ly' | 'cai_dat' | 'ky_tuc' | 'dinh_cao';
 /** Các thẻ của bảng Trường Chuyên & Hội nhập, mở dần từ Cấp 16. */
-export type SummitTab = 'chuyen' | 'phan_hieu' | 'ban_sac' | 'lien_cap' | 'hop_tac' | 'di_san';
+export type SummitTab = 'chuyen' | 'phan_hieu' | 'ban_sac' | 'lien_cap' | 'hop_tac' | 'di_san' | 'tinh_hoa';
+export type AcademyView = 'tong_quan' | 'hoc_sinh' | 'ho_so' | 'nguoi_day' | 'phong_oc' | 'dong_phuc' | 'du_hoc';
 
 export type AlumniView = 'album' | 'ho_so' | 'bang_vang' | 'du_hoc' | 'quy';
 export type StaffTab = 'gv' | 'chuc_vu' | 'ho_so' | 'nv';
@@ -66,6 +67,7 @@ export interface GameStore {
   ownPace: string | null;
   panel: PanelId | null;
   summitTab: SummitTab;
+  academyView: AcademyView;
   /** Trường thật, cất lại trong lúc bảng thử nghiệm chạy bản tạm; bản tạm không bao giờ được ghi. */
   trialBase: SchoolState | null;
   /** Ô đang chọn khi mở bảng Xây dựng từ một ô trống. */
@@ -149,6 +151,7 @@ function initialStore(): GameStore {
     ownPace: null,
     panel: null,
     summitTab: 'chuyen',
+    academyView: 'tong_quan',
     trialBase: null,
     buildSlot: null,
     placing: null,
@@ -296,6 +299,7 @@ export const game = {
   openAlumni: (alumniView: AlumniView) => set({ openSightId: null, alumniView, panel: 'cuu_hs', placing: null, buildSlot: null, openPersonId: null }),
   openStaffTab: (staffTab: StaffTab) => set({ openSightId: null, staffTab, panel: 'nhan_su', placing: null, buildSlot: null }),
   openRoom: (openRoomId: string | null) => set({ openSightId: null, openRoomId, openPersonId: null, openBookId: null, panel: null }),
+  openAcademy: (academyView: AcademyView) => set({ openSightId: null, panel: 'dinh_cao', summitTab: 'tinh_hoa', academyView, placing: null, buildSlot: null, openRoomId: null, openPersonId: null }),
   openSummit: (summitTab: SummitTab) => set({ openSightId: null, panel: 'dinh_cao', summitTab, placing: null, buildSlot: null, openRoomId: null, openPersonId: null }),
   openPanel: (panel: PanelId | null) => set({ openSightId: null, panel, placing: null, buildSlot: null, buildTab: 'xay' }),
 

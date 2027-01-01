@@ -4,6 +4,7 @@ import { SUMMIT_LEVEL } from '../engine/summit';
 import { game, useGame, type SummitTab } from '../state/store';
 import type { SchoolState } from '../types';
 import { GAME_CONFIG } from '../config/gameConfig';
+import { AcademyTab, academyAlert } from './summit/AcademyTab';
 import { BranchTab, branchAlert } from './summit/BranchTab';
 import { IdentityTab } from './summit/IdentityTab';
 import { JuniorTab, juniorAlert } from './summit/JuniorTab';
@@ -19,6 +20,7 @@ const TABS: readonly TabDef[] = [
   { id: 'lien_cap', label: 'Liên cấp', level: GAME_CONFIG.summit.juniors.level.thcs, Body: JuniorTab, alert: juniorAlert },
   { id: 'hop_tac', label: 'Hợp tác', level: GAME_CONFIG.summit.partner.level, Body: WorldTab, alert: (s) => s.summit.partners.length === 0 },
   { id: 'di_san', label: 'Di sản', level: SUMMIT_LEVEL, Body: LegacyTab, alert: legacyAlert },
+  { id: 'tinh_hoa', label: 'Tinh Hoa', level: GAME_CONFIG.summit.academy.level, Body: AcademyTab, alert: academyAlert },
 ];
 const openTabs = (school: SchoolState): TabDef[] => TABS.filter((t) => school.level >= t.level);
 /** Có việc chờ Hiệu trưởng trong bảng này. */

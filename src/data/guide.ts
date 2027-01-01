@@ -223,6 +223,13 @@ const pages = {
     ['Thầy cô', 'Người chuyển hẳn sang chỉ dạy ở Phân hiệu. Môn nào chưa có ai chuyển thì thầy cô trường chính đi lại dạy.'],
     ['Xe trung chuyển', `Chỉ cần khi Phân hiệu ở đất xa: chở thầy cô dạy hai nơi và học sinh ở Ký túc xá khu khác. Mỗi xe ${C.summit.branch.shuttle.seats} chỗ, chạy ${C.summit.branch.shuttle.runs} chuyến mỗi sáng. Thiếu chỗ thì vào lớp trễ, học hụt.`],
     ['Cân bằng', `So phòng ốc, tay nghề thầy cô và phong trào câu lạc bộ với trường chính. Dưới ${C.summit.branch.fair} điểm thì học sinh so bì, kém vui, điểm chuẩn riêng của Phân hiệu tụt.`]),
+  summit_tinh_hoa: page('Học viện Tinh Hoa', ['Mở cơ sở', `Từ Cấp ${C.summit.academy.level}, khi đã có ít nhất một Trường Kết nghĩa Quốc tế. Chỉ nhận con nhà giàu, con lãnh đạo, dạy theo hướng du học. Có ngân sách, thầy cô, đồng phục riêng, không tính vào sĩ số và thi đua của trường chính.`],
+    ['Đón học sinh', 'Hồ sơ vào Khối 10 tới ngày 20/06, xem tới 31/08. Hồ sơ chưa xem thì 01/09 lấy theo điểm đầu vào. Nhận em yếu kèm khoản tài trợ thì có tiền ngay nhưng Kỷ cương giảm, So bì tăng.'],
+    ['Thời lượng trong tuần', 'Mười phần chia cho Ngoại ngữ, Học thuật, Hồ sơ du học, Nếp sống. Dồn quá nhiều cho hai môn đầu thì các em mệt, kém vui. Ít Nếp sống thì Kỷ cương tụt.'],
+    ['Người đứng đầu ba ban', 'Mời thầy cô nước ngoài, mỗi tháng có đợt hồ sơ mới. Ban nào để trống thì các em gần như không tiến bộ ở mảng đó.'],
+    ['Phụ huynh hài lòng', `Theo phòng ốc, trình độ ngoại ngữ và học phí. Dưới ${C.summit.academy.quit.below} điểm thì mỗi tháng có gia đình rút hồ sơ, mùa hè ít người nộp vào.`],
+    ['So bì', 'Học sinh trường chính nhìn sang. Học phí càng cao, học viện càng đông thì càng so bì; góp học phí vào Quỹ Học bổng thì dịu xuống. So bì cao làm trường chính kém vui.'],
+    ['Kết quả du học', `Thư trả lời tới ngày 15/04. Cần ngoại ngữ từ ${String(C.summit.academy.english.need).replace('.', ',')}. Chương trình hợp với nước em muốn tới thì dễ được nhận hơn. Chương trình chỉ đổi trong hè, riêng hai tháng đầu mở cửa thì đổi lúc nào cũng được.`]),
   summit_olympic: page('Olympic và KHKT Quốc tế', ['Vòng 2', `Ngày 28/03, từ Cấp ${C.summit.olympic.level}. Chỉ em có Giải Nhất, Giải Nhì Học sinh Giỏi Quốc gia năm đó được triệu tập, kể cả lớp 11 thi vượt cấp.`],
     ['Suất cả nước', 'Khu vực Châu Á: Lý 8, Tin 7. Quốc tế: Toán 6, Lý 5, Hóa, Sinh, Tin, Địa mỗi môn 4. Xếp hạng bằng điểm hai bài thi thật, so với thí sinh các trường Chuyên hàng đầu.'],
     ['Tập huấn', 'Từ 05/04 tới ngày thi, trừ Chủ nhật. Các em nghỉ học đặc cách, không tính vắng. Trùng thi Tốt nghiệp thì được đặc cách, ghi trong Học bạ.'],
@@ -263,4 +270,4 @@ const pages = {
 export type GuideId = keyof typeof pages;
 export const GUIDE: Readonly<Record<GuideId, GuidePage>> = pages;
 /** Mục lục trong trang hướng dẫn chung trên màn hình chơi. */
-export const GUIDE_INDEX: readonly GuideId[] = ['xay_dung', 'ky_tuc', 'summit_chuyen', 'summit_phan_hieu', 'summit_olympic', 'summit_ban_sac', 'summit_lien_cap', 'summit_hop_tac', 'summit_di_san', 'quan_ly', 'nhan_su', 'chuc_vu', 'nhan_vien', 'tuyen_sinh', 'nang_cap', 'cong_truong', 'thoi_khoa_bieu', 'thi_cuoi_ky', 'hoc_ba', 'tai_chinh', 'tu_cup', 'ngay_nghi', 'lich', 'hien_tuong', 'sinh_hoat', 'lop_cho_ngoi', 'lop_can_su', 'lop_quan_he', 'lop_so_dau_bai', 'lop_cau_lac_bo', 'lop_thi_dua', 'lop_doan', 'lop_phu_huynh', 'lop_noi_quy', 'lop_nhom'];
+export const GUIDE_INDEX: readonly GuideId[] = ['xay_dung', 'ky_tuc', 'summit_chuyen', 'summit_phan_hieu', 'summit_olympic', 'summit_ban_sac', 'summit_lien_cap', 'summit_hop_tac', 'summit_di_san', 'summit_tinh_hoa', 'quan_ly', 'nhan_su', 'chuc_vu', 'nhan_vien', 'tuyen_sinh', 'nang_cap', 'cong_truong', 'thoi_khoa_bieu', 'thi_cuoi_ky', 'hoc_ba', 'tai_chinh', 'tu_cup', 'ngay_nghi', 'lich', 'hien_tuong', 'sinh_hoat', 'lop_cho_ngoi', 'lop_can_su', 'lop_quan_he', 'lop_so_dau_bai', 'lop_cau_lac_bo', 'lop_thi_dua', 'lop_doan', 'lop_phu_huynh', 'lop_noi_quy', 'lop_nhom'];

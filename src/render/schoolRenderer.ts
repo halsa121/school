@@ -77,7 +77,7 @@ import { getSubject } from '../data/subjects';
 import { Easel, type Study } from './easel';
 import { drawBreath, drawPuddles, drawSkyPhenomena, drawSplash, drawWeather, inShape, leafWhirl, traceShape } from './weatherEffects';
 import { drawFootprints, drawFrontAir, drawGroundAir, drawLongShadow, drawRoomAir, drawTermites, drawUmbrellaDrops, hallLamps, GLASS, type Air } from './airEffects';
-import { UMBRELLAS, UMBRELLA_GRIP, UMBRELLA_HAND, paintUmbrellaBack, paintUmbrellaFist, paintUmbrellaFront, type UmbrellaState } from '../art/umbrella';
+import { holdUmbrella } from './umbrellas';
 import type { Phenomena } from '../engine/phenomena';
 import { drawEmotes, feelingOf, type Scene as Feel } from './feelings';
 import { castLook, handDrop, headTop, moodOf, principalCostume, visitorsAt } from './cast';
@@ -589,7 +589,7 @@ export class SchoolRenderer {
       pen.fillStyle = SHADE;
       if (!a.vehicle && (a.pose === 'sit_floor' || (!a.pose.includes('sit') && !a.pose.includes('sleep') && a.pose !== 'lie'))) { pixelDisc(pen, x + 1, y, 14 - stance.rise, 4); }
       if (focus(this.hovered) || focus(this.selected) || stage.showFrames > 0) drawCorners(pen, a.pose === 'lie' ? { x: x - 46, y: y - BED - 16, w: 68, h: 24 } : { x: x - 15, y: y - 5, w: 31, h: 10 }, time, '#fbe997', 6);
-      const hold = covered && person ? this.umbrella(pen, a, person, x, y, stance.pose === 'umbrella_walk' ? (stance.frame & 63) % count : -1, now, time) : null;
+      const hold = covered && person ? holdUmbrella(pen, { id: a.personId, skin: this.wardrobe.look(person).skin, facing: a.facing, grown: person.kind === 'teacher', step: stance.pose === 'umbrella_walk' ? (stance.frame & 63) % count : -1 }, x, y, time, { storm: now.has('gio_bao'), thunder: now.has('sam_set') }) : null;
       hold?.back();
       if (stance.pose === 'lie') { const flat = lyingOf(sprite); stamp(pen, flat, x - FOOT_Y, y - BED - heightOf(flat) + MID_X); }
       else {
@@ -925,18 +925,6 @@ export class SchoolRenderer {
     stamp(ctx, asset(`mon_qua/${snack}/${hue}`, () => paintSnack(snack, hue)), x + 10 * a.facing - gx, y - (a.pose !== 'snack' ? 19 : bite ? 28 : 23) - gy);
   }
 
-  /** Ô: mặt trong tán nằm sau đầu, cán và mặt ngoài nằm trước, mấy ngón tay ôm lấy cán. */
-  private umbrella(ctx: CanvasRenderingContext2D, a: Actor, person: Person, x: number, y: number, step: number, now: Phenomena, time: number): { back: () => void; front: () => void } {
-    const kind = Math.floor(hashId(a.personId, 61) * UMBRELLAS.length), storm = now.has('gio_bao'), { skin } = this.wardrobe.look(person);
-    // Bão thì cứ tám người lại có một người bị lật ô, chốc chốc mới bẻ lại được.
-    const state: UmbrellaState = storm && hashId(a.personId, 62) < 0.14 && Math.sin(time * 0.7 + x * 0.01) > -0.2 ? 'lat' : storm || now.has('sam_set') || stage.wind.at(x) > 0.6 ? 'nghieng' : 'thang';
-    const bob = step >= 0 && Math.abs(Math.cos((step / 8) * Math.PI * 2)) < 0.5 ? 1 : 0, hx = x + UMBRELLA_HAND.x * a.facing, hy = y + UMBRELLA_HAND.y - (person.kind === 'teacher' ? 3 : 0) - bob;
-    const place = (image: HTMLCanvasElement, gx: number, gy: number) => this.flipped(ctx, image, hx, hy, gx, gy, a.facing < 0);
-    return {
-      back: () => { if (state !== 'lat') place(asset(`o/${kind}/${state}/sau`, () => paintUmbrellaBack(kind, state)), UMBRELLA_GRIP.x, UMBRELLA_GRIP.y); },
-      front: () => { place(asset(`o/${kind}/${state}/truoc`, () => paintUmbrellaFront(kind, state)), UMBRELLA_GRIP.x, UMBRELLA_GRIP.y); place(asset(`o/tay_${skin}`, () => paintUmbrellaFist(skin)), 3.5, 3.5); },
-    };
-  }
   private heldProp(ctx: CanvasRenderingContext2D, a: Actor, prop: NonNullable<Actor['prop']>, x: number, y: number, time: number, grown: boolean): void {
     if (a.pose === 'lie') y -= BED;
     const { grip } = GRIP[prop], hand = a.destination?.hold ?? GRIP[prop].hand;

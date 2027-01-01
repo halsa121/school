@@ -16,6 +16,8 @@ export const SUMMIT_POSTS: readonly ConfessionTemplate[] = [
   post('v5h_khkt_quoc_te', '{hs1} đứng giới thiệu đề tài bằng tiếng Anh trước ban giám khảo quốc tế, không vấp chữ nào. {giai} là xứng đáng!', 'Cái máy từng làm cúp điện cả tầng 3 giờ đoạt {giai} rồi. Xin lỗi {hs1} vì hồi đó tụi mình đã càu nhàu.'),
   post('v5t_chuyen_gia', '{chuyen_gia} về dạy đội tuyển. Buổi đầu viết kín ba bảng, tới lúc hết giờ không ai chịu về.', 'Nghe {chuyen_gia} giảng một tiếng, mình mới biết bài toán có thể kể như một câu chuyện.'),
   // Tên trường, Liên cấp
+  post('v5c_hoc_vien', 'Học viện Tinh Hoa khai trương rồi. Mình đếm được mười một chiếc xe dài hơn cả phòng học lớp {lop}.', 'Bên Học viện có đài phun nước ba tầng. Bên mình có cái vòi rửa tay, nhưng nước mát hơn.'),
+  post('v5h_hoc_vien', 'Nghe nói bên Học viện Tinh Hoa có {so} bạn nhận thư mời du học, có bạn sang tận {nuoc}. Nhớ gửi bưu thiếp về nha.', 'Học viện vừa treo cờ các nước lên. {so} lá, lá nào cũng có tên một bạn.'),
   post('v5l_doi_ten', '{ten_cu} giờ là {truong}. Tên mới nghe oai thật, nhưng cái cổng cũ thì mình vẫn thương.', 'Hôm nay thay biển tên. Các anh chị khóa trước nhắn hỏi có giữ lại tấm biển cũ không. Có ạ, treo trong Phòng Truyền thống.'),
   post('v5l_lien_cap', 'Trường mình có các em {bac} rồi! Sáng nay có em nhỏ chào mình bằng chú.', 'Các em {bac} mặc đồng phục mới, ba lô to hơn người. Anh chị khối 12 đứng thành hàng rào cho các em qua sân.'),
   post('v5c_ban_tru', 'Bữa trưa của các em nhỏ hôm nay có canh rong biển. Mình đi ngang mà cũng muốn đăng ký bán trú.', 'Trưa nào cũng nghe các cô ru các em ngủ. Tiết 6 của tụi mình tự nhiên cũng díu mắt.'),

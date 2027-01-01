@@ -1,6 +1,7 @@
 import { GAME_CONFIG } from '../config/gameConfig';
 import { academicStartYear } from '../data/calendarVN';
 import { NATION_FAIR, TOPICS } from '../data/elite';
+import { PARTNERS } from '../data/partners';
 import { STORM_NAME, STORMS_LIST } from '../data/summit';
 import { getSubject, scoredIndex } from '../data/subjects';
 import type { Maternity, RoomLevel, RoomTypeId, SchoolState, Student, StormId, SubjectMarks, Teacher } from '../types';
@@ -13,6 +14,7 @@ import { moveClass, openBranch } from './branch';
 import { chuyenClasses } from './elite';
 import { enqueueEvent } from './eventsEngine';
 import { jubileeMorning, nextJubilee } from './jubilee';
+import { addStream, hireMentor, openAcademy, refreshMentors } from './academy';
 import { addRoute, hireLead, openStage, routeChoices, setLunch, stageOpen } from './juniors';
 import { heirsFor, pairUp, pillars } from './mentoring';
 import { crown } from './nationalInspection';
@@ -118,9 +120,24 @@ export const TRIAL_MATERNITY: readonly Trial[] = [
   { id: 'ts_thoi', name: 'Xin thôi việc', make: ending('thoi_viec', false) }, { id: 'ts_ve', name: 'Cô trở lại trường', make: ending('dung_han', true) },
 ];
 export const TRIAL_LEVELS: readonly Trial[] = [16, 17, 18, 19, 20].map((level) => ({ id: `cap_${level}`, name: `Cấp ${level}`, make: toLevel(level) }));
+/** Học viện đã mở, đủ người đứng đầu ba ban; `full` là bản ba lớp mỗi khối, phòng bậc cao nhất. */
+function withAcademy(full: boolean): (state: SchoolState) => SchoolState {
+  return (state) => {
+    const ready = raised(state, G.academy.level), year = academicStartYear(ready.date), day = ready.date.slice(5) >= '06-01' && ready.date.slice(5) < '09-01' ? `${year + 1}-10-15` : ready.date;
+    const allied = { ...ready, date: day, summit: { ...ready.summit, partners: ready.summit.partners.length > 0 ? ready.summit.partners : [{ id: PARTNERS[0]!.id, since: day }] } };
+    let next = allied.summit.academy ? allied : openAcademy(allied).state;
+    for (const field of ['ngon_ngu', 'hoc_thuat', 'ho_so'] as const) { const best = [...(next.summit.academy?.market.list ?? [])].filter((m) => m.field === field).sort((a, b) => b.skill - a.skill)[0]; if (best) next = hireMentor(next, best.id).state; }
+    if (!full || !next.summit.academy) return next;
+    const { academy } = next.summit, wings = Object.fromEntries(Object.keys(academy.wings).map((w) => [w, 5])) as typeof academy.wings;
+    next = { ...next, fund: Math.max(next.fund, 60 * BILLION), summit: { ...next.summit, academy: { ...academy, wings, favour: 80, order: 75 } } };
+    while ((next.summit.academy?.streams ?? 3) < 3) { const more = addStream(next); if (!more.ok) break; next = more.state; }
+    return refreshMentors(next);
+  };
+}
 export const TRIALS: readonly Trial[] = [
   { id: 'chuyen', name: 'Mở Lớp Chuyên', make: chuyen }, { id: 'phan_hieu', name: 'Có Phân hiệu', make: withBranch }, { id: 'lien_cap', name: 'Có Liên cấp', make: withJuniors },
   { id: 'vong_2', name: 'Thi Vòng 2', make: roundTwo }, { id: 'olympic', name: 'Thi Olympic', make: finals }, { id: 'khkt', name: 'KHKT Quốc tế', make: worldFair },
-  { id: 'truyen_nghe', name: 'Truyền nghề', make: mentor }, { id: 'dai_le', name: 'Đại lễ 5 năm', make: jubilee }, { id: 'kiem_dinh', name: 'Đạt Kiểm định Quốc gia', make: (s) => crown(raised(s, G.national.level)).state },
+  { id: 'truyen_nghe', name: 'Truyền nghề', make: mentor }, { id: 'hoc_vien', name: 'Có Học viện', make: withAcademy(false) }, { id: 'hoc_vien_lon', name: 'Học viện ba tầng lầu', make: withAcademy(true) },
+  { id: 'dai_le', name: 'Đại lễ 5 năm', make: jubilee }, { id: 'kiem_dinh', name: 'Đạt Kiểm định Quốc gia', make: (s) => crown(raised(s, G.national.level)).state },
 ];
 export const TRIAL_STORMS: readonly Trial[] = STORMS_LIST.map((id) => ({ id: `bao_${id}`, name: STORM_NAME[id], make: storm(id) }));

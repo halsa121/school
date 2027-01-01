@@ -1,4 +1,4 @@
-import type { Appearance, Gender, ISODate } from './index';
+import type { AbroadEntry, Appearance, Gender, ISODate } from './index';
 
 /** Tám khu của Học viện Tinh Hoa nâng cấp được, mỗi khu năm bậc. */
 export type AcademyWing = 'lop' | 'ngon_ngu' | 'thu_vien' | 'tu_van' | 'hoa_nhac' | 'phong_tiec' | 'ho_boi' | 'san_vuon';
@@ -22,7 +22,7 @@ export interface Heir {
   car: number;
 }
 /** Hồ sơ xin vào Khối 10, đợi Hiệu trưởng xem. */
-export interface HeirFile extends Omit<Heir, 'room'> { gift: number }
+export interface HeirFile extends Omit<Heir, 'room'> { /** Khoản gia đình hứa tài trợ nếu con được nhận. */ gift: number; pick: 'cho' | 'nhan' | 'tu_choi' }
 export type MentorField = 'ngon_ngu' | 'hoc_thuat' | 'ho_so';
 export interface ForeignMentor { id: string; name: string; sex: Gender; country: string; field: MentorField; skill: number; salary: number; since: ISODate | '' }
 export interface AcademyReport { year: number; total: number; top: number; good: number; home: number }
@@ -45,8 +45,10 @@ export interface Academy {
   order: number; favour: number; envy: number;
   book: { month: string; fees: number; cost: number };
   reports: AcademyReport[];
-  /** Em đang là nhân vật của chuyện chờ xử lý, và ngày gần nhất có chuyện. */
-  about: string | null; storyOn: ISODate | null;
+  /** Các em đã đi du học, mới nhất đứng đầu. */
+  grads: AbroadEntry[];
+  /** Ngày gần nhất có chuyện, và năm gần nhất đã đón khóa mới. */
+  storyOn: ISODate | null; intake: number;
 }
 /** Những gì một lựa chọn làm thật ở Học viện; `em` là riêng em trong cuộc. */
-export interface AcademyShift { order?: number; favour?: number; envy?: number; mood?: number; em?: { conduct?: number; mood?: number; academic?: number; portfolio?: number; english?: number; leave?: true } }
+export interface AcademyShift { order?: number; favour?: number; envy?: number; mood?: number; /** Người đứng đầu một ban xin nghỉ. */ mentorLeaves?: true; em?: { conduct?: number; mood?: number; academic?: number; portfolio?: number; english?: number } }

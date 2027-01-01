@@ -1,3 +1,4 @@
+import type { Academy } from './academy';
 import type { ClassId, ISODate, RoomLevel, ScoredSubjectId, SubjectGroup, Gender } from './index';
 
 // ---------------------------------------------------------------------------
@@ -144,6 +145,8 @@ export interface JubileeEntry { age: number; year: number; venue: 'nha_hat' | 's
 export interface Summit {
   chuyen: ChuyenBoard;
   branch: Branch | null;
+  /** Học viện Tinh Hoa, cơ sở riêng mở ở Cấp 20. */
+  academy: Academy | null;
   olympic: OlympicSeason;
   experts: Expert[];
   /** Quỹ Tài trợ Nghiên cứu Học sinh. */

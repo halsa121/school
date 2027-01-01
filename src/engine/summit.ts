@@ -1,6 +1,7 @@
 import type { ActiveEvent, FeedItem, SchoolState, SummitAct } from '../types';
 import { scaled } from '../data/rooms';
 import { GAME_CONFIG } from '../config/gameConfig';
+import { academyJoy, academyMorning } from './academy';
 import { branchJoy, branchWeek } from './branch';
 import { worldJoy, worldMorning } from './abroad';
 import { hostingMorning } from './hosting';
@@ -40,12 +41,13 @@ export function summitMorning(state: SchoolState): Out {
   run(worldMorning(next));
   run(hostingMorning(next));
   run(nationalMorning(next));
+  run(academyMorning(next, kind === 'school' && !resting(state), weekdayIndex(state.date) === 0));
   if (day === '12-29') run(chuyenReport(next, 1));
   if (day === '05-31') run(chuyenReport(next, 2));
   return { state: next, feed };
 }
 /** Cộng, trừ vào mức Hạnh phúc trường hướng tới. */
-export const summitJoy = (state: SchoolState): number => (state.level < SUMMIT_LEVEL ? 0 : chuyenJoy(state) + branchJoy(state) + juniorJoy(state) + worldJoy(state) + (hasIdentity(state, 'toan_dien') ? GAME_CONFIG.summit.identity.joy : 0) + scaled(GAME_CONFIG.roomEffects.world.stage, bestRoom(state, 'nha_hat')));
+export const summitJoy = (state: SchoolState): number => (state.level < SUMMIT_LEVEL ? 0 : chuyenJoy(state) + branchJoy(state) + juniorJoy(state) + worldJoy(state) + academyJoy(state) + (hasIdentity(state, 'toan_dien') ? GAME_CONFIG.summit.identity.joy : 0) + scaled(GAME_CONFIG.roomEffects.world.stage, bestRoom(state, 'nha_hat')));
 
 /** Những lựa chọn trong hộp thoại Giai đoạn IV. */
 export function summitAct(state: SchoolState, act: SummitAct, active: ActiveEvent): SchoolState {

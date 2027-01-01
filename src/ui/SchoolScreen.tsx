@@ -39,6 +39,7 @@ import { formatSignedVND, formatVND, shortMoney } from '../utils/format';
 import { Icon, Modal, Portrait } from './common';
 import { InfoButton } from './Info';
 import { AdmissionPanel } from './AdmissionPanel';
+import { ACADEMY_AREA, heirLook } from '../engine/academyScene';
 import { BRANCH_AREA, branchView, mainView } from '../engine/branchScene';
 import { AreaSwitch, CampusPanel, campusBadge } from './CampusPanel';
 import { ClassPanel } from './ClassPanel';
@@ -289,7 +290,7 @@ function useLeaving(ref: { readonly current: HTMLElement | null }, open: boolean
   }, [open, ref]);
 }
 
-const SUMMIT_GUIDE: Record<SummitTab, GuideId> = { chuyen: 'summit_chuyen', phan_hieu: 'summit_phan_hieu', ban_sac: 'summit_ban_sac', lien_cap: 'summit_lien_cap', hop_tac: 'summit_hop_tac', di_san: 'summit_di_san' };
+const SUMMIT_GUIDE: Record<SummitTab, GuideId> = { chuyen: 'summit_chuyen', phan_hieu: 'summit_phan_hieu', ban_sac: 'summit_ban_sac', lien_cap: 'summit_lien_cap', hop_tac: 'summit_hop_tac', di_san: 'summit_di_san', tinh_hoa: 'summit_tinh_hoa' };
 function PanelWindow({ school }: { school: SchoolState }) {
   const summitTab = useGame((s) => s.summitTab), panel = useGame((s) => s.panel), classTab = useGame((s) => s.classTab), staffTab = useGame((s) => s.staffTab);
   const ref = useRef<HTMLElement>(null), grouped = inSchool(panel), opened = panel !== null;
@@ -398,10 +399,11 @@ function EventDialog({ school }: { school: SchoolState }) {
   );
   if (!active) return null;
   const event = getEvent(active.eventId);
-  const people = [...school.students.filter((s) => active.studentIds.includes(s.id)), ...school.teachers.filter((t) => active.teacherIds.includes(t.id))];
+  const people = [...school.students.filter((s) => active.studentIds.includes(s.id)), ...school.teachers.filter((t) => active.teacherIds.includes(t.id))], { academy } = school.summit, heir = academy?.pupils.find((p) => p.id === active.vars?.em_id);
   return (
     <Modal key={`${active.eventId}${active.teacherIds.join()}${active.studentIds.join()}`} label={fillEventText(school, active, event.title)} className="event-modal">
       <header className="event-head">
+        {academy && heir && <div className="event-people"><figure><Portrait look={heirLook(heir.look, academy.uniform)} scale={2} anim="idle" costume="hv_chinh" /><figcaption>{heir.name}</figcaption></figure></div>}
         {people.length > 0 && <div className="event-people">{people.map((p) => <figure key={p.id}><Portrait look={p.appearance} scale={2} anim="idle" expression={p.kind === 'student' ? 'buon' : 'binh_thuong'} /><figcaption>{p.fullName}</figcaption></figure>)}</div>}
         <div><h2>{fillEventText(school, active, event.title)}</h2><p className="event-text">{fillEventText(school, active, event.description)}</p></div>
       </header>
@@ -488,12 +490,19 @@ export function SchoolScreen({ school }: { school: SchoolState }) {
   const placing = useGame((s) => s.placing);
   const showReport = useGame((s) => s.showReport), touring = useGame((s) => s.tour !== null), beacon = useTourBeacon(school);
   const areaId = useGame((s) => s.areaId), cellKey = useGame((s) => s.cellKey);
-  const area = areaId !== null && siteById(school, areaId) ? areaId : null, away = areaId === BRANCH_AREA && school.summit.branch !== null;
+  const area = areaId !== null && siteById(school, areaId) ? areaId : null, away = areaId === BRANCH_AREA && school.summit.branch !== null, { academy } = school.summit, manor = areaId === ACADEMY_AREA && academy !== null;
   useShortcuts();
   const blocked = blockReason(school), countdown = deadlineCountdown(school);
   useEffect(() => { if (blocked === 'admission') game.openPanel('tuyen_sinh'); }, [blocked]);
-  const selected: HitTarget | null = personId ? { type: 'person', id: personId } : roomId ? { type: 'room', id: roomId } : slotId ? { type: 'slot', id: slotId } : sightId ? { type: 'sight', id: sightId } : area && cellKey ? { type: 'dorm', id: cellKey } : null;
+  const selected: HitTarget | null = personId ? { type: 'person', id: personId } : roomId ? { type: 'room', id: roomId } : slotId ? { type: 'slot', id: slotId } : sightId ? { type: 'sight', id: sightId } : (area || manor) && cellKey ? { type: 'dorm', id: cellKey } : null;
   const onPick = (target: HitTarget) => {
+    if (manor) {
+      // Ở Học viện: bấm vào em nào thì mở thẻ em đó, thầy cô thì mở danh sách người dạy, phòng thì mở chỗ nâng cấp.
+      if (target.type !== 'person') game.openAcademy('phong_oc');
+      else if (academy.pupils.some((p) => p.id === target.id)) game.openPerson(target.id);
+      else if (academy.staff.some((m) => m.id === target.id)) game.openAcademy('nguoi_day');
+      return;
+    }
     // Bấm vào phụ huynh đang đợi hoặc Hiệu trưởng thì ngồi tiếp chuyện luôn; khách khác thì chỉ xem tên.
     if (target.type === 'person' && actorSystem.guestLooks.has(target.id)) { const visit = officeVisitAt(school, school.minuteOfDay); if (visit && !officeDone(school) && (target.id === PRINCIPAL_ID || target.id === `ph_${visit.student.id}`)) game.run((s) => openOffice(s, visit)); }
     else if (target.type === 'person') game.openPerson(target.id);
@@ -507,9 +516,9 @@ export function SchoolScreen({ school }: { school: SchoolState }) {
   };
   return (
     <main className="school">
-      <SceneCanvas interactive campus={area} zone={away ? BRANCH_AREA : ''} actors={actorSystem} read={readLive} speed={liveSpeed} onTick={game.tick} selected={selected} placing={placing} onPick={onPick} onLook={() => game.passTour('nhin')} beacon={beacon} label={`Khuôn viên ${school.name}, ${school.rooms.map((r) => getRoomTitle(r, school.rooms)).join(', ')}`} />
+      <SceneCanvas interactive campus={area} zone={away ? BRANCH_AREA : manor ? ACADEMY_AREA : ''} actors={actorSystem} read={readLive} speed={liveSpeed} onTick={game.tick} selected={selected} placing={placing} onPick={onPick} onLook={() => game.passTour('nhin')} beacon={beacon} label={`Khuôn viên ${school.name}, ${school.rooms.map((r) => getRoomTitle(r, school.rooms)).join(', ')}`} />
       <Hud school={school} />
-      <AreaSwitch school={school} area={away ? BRANCH_AREA : area} />
+      <AreaSwitch school={school} area={away ? BRANCH_AREA : manor ? ACADEMY_AREA : area} />
       {placing && <div className="hud-box placing-bar"><span>Đặt <b>{ROOM_DEFS[placing].name}</b></span><button type="button" className="hud-btn" onClick={game.cancelPlacing}>Hủy đặt</button></div>}
       {school.fund < 0 && <button type="button" className="alert-bar" onClick={() => game.openPanel('tai_chinh')}>Quỹ âm {Math.max(1, school.counters.consecutiveNegativeDays)}/{GAME_CONFIG.bankruptcyDays} ngày. Trường có thể phải đóng cửa.</button>}
       {blocked === 'admission' && <div className="alert-bar">Ngày cuối hè: hãy chốt danh sách lớp 10 trước khi vào năm học mới.</div>}

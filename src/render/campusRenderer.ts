@@ -41,6 +41,8 @@ import { stage } from './motion/stage';
 import { easeOutCubic } from './motion/easing';
 import { windOf } from './motion/wind';
 import { drawPuddles, drawWeather } from './weatherEffects';
+import { holdUmbrella } from './umbrellas';
+import { Shades, type Shade } from './shades';
 import { dressedFor, previewOf, weatherShown } from './preview';
 
 const arts = new Map<string, RoomArt>();
@@ -63,7 +65,6 @@ const STOP_AT = 440;
 const MOVING: readonly unknown[] = [1];
 const roofed = new Set<Pose>(['lie']);
 
-interface Shade { where: string; x: number; y: number; base: number; pose: Pose; facing: 1 | -1; alpha: number }
 
 /** Cảnh khu Ký túc xá: cùng lối vẽ với trường chính, chạy chung một đồng hồ. */
 export class CampusRenderer {
@@ -76,9 +77,8 @@ export class CampusRenderer {
   private readonly layers: Layers;
   private signs: SignText[] = [];
   private cells: Cell[] = [];
-  private shades = new Map<string, Shade>();
+  private shades = new Shades<Dweller>();
   private drawn: { id: string; x: number; y: number; up: number }[] = [];
-  private seenAt = 0;
 
   constructor(canvases: SceneCanvases, readonly siteId: string) {
     this.layers = new Layers(canvases);
@@ -131,7 +131,7 @@ export class CampusRenderer {
     this.yard(ctx, site.name, state, time, seen, floors, raining);
 
     // Người trong khu, xếp theo phòng để đồ đạc che đúng lớp.
-    const hour = stage.daylight.minute(minute), people = this.settle(dwellersOf(state, this.siteId, minute, kind).map((d) => (hour >= CURFEW ? this.tuckIn(d) : d)), time);
+    const hour = stage.daylight.minute(minute), people = this.shades.settle(dwellersOf(state, this.siteId, minute, kind).map((d) => (hour >= CURFEW ? this.tuckIn(d) : d)), time);
     const draw = (d: Dweller, s: Shade) => this.person(ctx, state, d, s, minute, time, raining);
     const lit: LitRoom[] = [], clock = stage.daylight.minute(minute), curfew = clock >= CURFEW || clock < DAWN, abed = clock >= CURFEW || clock < 360, bright = clock >= 1080 && clock < CURFEW;
     const whose = (what: CellKind): Who => (what.kind === 'room' ? stage.preview.who ?? matesIn(state, this.siteId, what.id)[0]?.gender ?? '' : ''), lamps: { art: RoomArt; x: number; y: number }[] = [];
@@ -270,23 +270,6 @@ export class CampusRenderer {
     }
   }
 
-  /** Đổi chỗ thì mờ dần rồi hiện lại ở chỗ mới; đang đi đường thì vị trí chạy liền. */
-  private settle(list: readonly Dweller[], time: number): { d: Dweller; s: Shade }[] {
-    const dt = Math.min(0.1, Math.max(0, time - this.seenAt)), first = this.seenAt === 0 || time - this.seenAt > 1.5, alive = new Set<string>();
-    this.seenAt = time;
-    const out = list.map((d) => {
-      alive.add(d.id);
-      let s = this.shades.get(d.id);
-      const jump = (alpha: number): Shade => ({ where: d.where, x: d.x, y: d.y, base: d.base, pose: d.pose, facing: d.facing, alpha });
-      if (!s) this.shades.set(d.id, (s = jump(first || d.walking ? 1 : 0)));
-      if (s.where !== d.where) { s.alpha -= dt * 3; if (s.alpha <= 0) Object.assign(s, jump(0)); }
-      else { if (d.walking) Object.assign(s, { x: d.x, y: d.y, base: d.base, pose: d.pose, facing: d.facing }); s.alpha = Math.min(1, s.alpha + dt * 3); }
-      return { d, s };
-    });
-    for (const id of this.shades.keys()) if (!alive.has(id)) this.shades.delete(id);
-    return out;
-  }
-
   private person(ctx: CanvasRenderingContext2D, state: SchoolState, d: Dweller, s: Shade, minute: number, time: number, raining: boolean): void {
     if (s.alpha <= 0.02) return;
     const wardrobe = wardrobeOf(dressedFor(state)), who = d.student ?? state.teachers.find((t) => t.id === d.id) ?? null, worker = who ? null : state.workers.find((m) => m.id === d.id);
@@ -310,7 +293,10 @@ export class CampusRenderer {
     ctx.globalAlpha = s.alpha;
     if (!roofed.has(pose) && !pose.startsWith('sit')) { ctx.fillStyle = 'rgba(37,42,64,.26)'; pixelDisc(ctx, x + 1, y, 14 - stance.rise, 4); }
     if (stage.showFrames > 0 || [this.hovered, this.selected].some((t) => t?.type === 'person' && t.id === d.id)) drawCorners(ctx, pose === 'lie' ? { x: x - 40, y: y - BED - 14, w: 66, h: 24 } : { x: x - 15, y: y - 5, w: 31, h: 10 }, time, '#fbe997', 6);
+    const hold = pose === 'umbrella_walk' ? holdUmbrella(ctx, { id: d.id, skin: look.skin, facing: flip ? -1 : 1, grown: !d.student, step: (stance.frame & 63) % count }, x, y, time) : null;
+    hold?.back();
     paint(sprite, 0);
+    hold?.front();
     if (d.role === 'quan_nhiem' && s.where.startsWith('tuan')) this.torch(ctx, x, y, flip ? -1 : 1);
     if (pose === 'lie') drawSnores(ctx, x - 40, y - BED - 4, snores(time, hashId(d.id, 557)), s.alpha);
     ctx.globalAlpha = 1;

@@ -7,6 +7,7 @@ import { todayKind } from '../engine/dayEngine';
 import { placeInfo } from '../engine/place';
 import { roleStatus } from '../engine/workers';
 import { drawCampusPreview, faceOf } from '../render/campusRenderer';
+import { ACADEMY_AREA } from '../engine/academyScene';
 import { BRANCH_AREA } from '../engine/branchScene';
 import { game, useGame, type CampusTab } from '../state/store';
 import type { SchoolState, Student } from '../types';
@@ -25,12 +26,13 @@ export function campusBadge(school: SchoolState): boolean {
 /** Nút chuyển khu vực trên màn hình chơi; đồng hồ của cả trường vẫn chạy. */
 export function AreaSwitch({ school, area }: { school: SchoolState; area: string | null }) {
   const sites = sitesOf(school);
-  if (sites.length === 0 && !school.summit.branch) return null;
+  if (sites.length === 0 && !school.summit.branch && !school.summit.academy) return null;
   return (
     <div className="area-switch" role="group" aria-label="Chuyển khu vực">
       <button type="button" className="hud-btn" aria-pressed={area === null} onClick={() => game.goArea(null)}>Trường Chính</button>
       {sites.map((s) => <button key={s.land.id} type="button" className="hud-btn" aria-pressed={area === s.land.id} onClick={() => game.goArea(s.land.id)}>{s.name}</button>)}
       {school.summit.branch && <button type="button" className="hud-btn" aria-pressed={area === BRANCH_AREA} onClick={() => game.goArea(BRANCH_AREA)}>Cơ sở 2</button>}
+      {school.summit.academy && <button type="button" className="hud-btn" aria-pressed={area === ACADEMY_AREA} onClick={() => game.goArea(ACADEMY_AREA)}>Tinh Hoa</button>}
     </div>
   );
 }

@@ -1186,7 +1186,7 @@ body:has(.countdown) .toasts { top: 102px; }
 .strain-list { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
 .strain-list li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; }
 /* Hàng thẻ cuộn ngang nên chừa chỗ cho dấu nhắc nhô lên khỏi nút. */
-.window-body > .subtabs { padding-top: 10px; margin-top: -10px; }
+.window-body > .subtabs, .summit-body > .subtabs { padding-top: 10px; margin-top: -10px; }
 .summit-body h3 { margin-top: 16px; }
 .summit-body .subtabs + h3, .summit-body section > h3:first-child { margin-top: 0; }
 .summit-body .facts, .summit-body .plots, .summit-body .button-row { margin-top: 6px; }
@@ -1246,4 +1246,27 @@ body:has(.countdown) .toasts { top: 102px; }
   .tour-card p { font-size: 13.5px; line-height: 1.4; }
   .tour-tip { gap: 8px; }
   .tour-tip p { font-size: 13.5px; }
+}
+
+/* Học viện Tinh Hoa */
+.focus-list li { grid-template-columns: minmax(0, 1fr) auto auto; }
+.focus-list li > div:first-child { grid-column: 1; }
+.focus-pips { display: flex; gap: 3px; }
+.focus-pips i { width: 9px; height: 16px; background: #e3d3b2; }
+.focus-pips i.is-on { background: #b9853c; }
+.focus-buttons, .file-buttons { display: flex; gap: 6px; }
+.file-buttons { margin-top: 5px; }
+.abroad-files li.is-off { opacity: 0.55; }
+.grad-list li { grid-template-columns: minmax(0, 1fr) auto; }
+.grad-list li > div:first-child { grid-column: 1; }
+.academy-wear { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; align-items: start; }
+.wear-stage { display: flex; gap: 6px; padding: 8px 10px; background: #f3e6cb; clip-path: var(--notch); }
+.dye { display: inline-block; width: 14px; height: 14px; margin-right: 7px; vertical-align: -2px; }
+.family-car { margin: 12px 0 0; display: grid; justify-items: center; gap: 2px; font-size: 14px; }
+.car-picture { width: min(294px, 100%); height: auto; image-rendering: pixelated; }
+@media (max-width: 720px) {
+  .academy-wear { grid-template-columns: minmax(0, 1fr); }
+  .wear-stage { justify-content: center; }
+  .focus-list li { gap: 6px; }
+  .focus-pips i { width: 6px; }
 }

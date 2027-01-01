@@ -6,6 +6,7 @@ import { EVENTS, FOLLOW_UP_EVENTS, MAIN_EVENTS } from '../data/events';
 import { DEADLINE_EVENTS, TET_BONUS_EVENT } from '../data/eventsSide';
 import { DISCIPLINE_FOLLOW_UPS } from '../data/discipline';
 import { STAFF_FOLLOW_UPS } from '../data/eventsStaff';
+import { ACADEMY_EVENTS } from '../data/eventsAcademy';
 import { SUMMIT_EVENTS } from '../data/eventsSummit';
 import { DAILY_EVENTS, DAILY_FOLLOW_UPS } from '../data/dailyEvents';
 import { RETAKE_EVENTS } from '../data/retakeEvents';
@@ -14,11 +15,12 @@ import { ACT_TEXT } from '../data/summit';
 import { classOf, describeLife, lifeEffect, settleLuck } from './lifeActs';
 import { classroomLevel } from './branchCore';
 import { summitAct } from './summit';
+import { shiftAcademy } from './academy';
 import { MAX_ROOM_LEVEL, countsAs, scaled, toiletSeats } from '../data/rooms';
 import { fillText, politeName } from '../utils/names';
 import { S as CLB, didDeed, fairIncome, societyOn } from './societyCore';
 import { deedOfEvent } from './v4State';
-import type { ActiveEvent, Confession, ConfessionCondition, ConfessionTemplate, EventChoice, EventEffect, GameEvent, LastingId, MarkEffect, Room, SchoolState, Student, StudentTest, Teacher, TeacherStatKey } from '../types';
+import type { AcademyShift, ActiveEvent, Confession, ConfessionCondition, ConfessionTemplate, EventChoice, EventEffect, GameEvent, LastingId, MarkEffect, Room, SchoolState, Student, StudentTest, Teacher, TeacherStatKey } from '../types';
 import { addDays, diffDays } from '../utils/date';
 import { clamp, formatVND } from '../utils/format';
 import { FIELD_LABEL, SCORED_SUBJECTS, fieldIndexes, getSubject } from '../data/subjects';
@@ -46,7 +48,7 @@ import { keepYearbook } from './wishes';
 import { cheatRisk } from './exams';
 import { calendarOf, isExamDay } from './timetable';
 
-const ALL_EVENTS = new Map([...EVENTS, ...FOLLOW_UP_EVENTS, ...DEADLINE_EVENTS, ...STAFF_FOLLOW_UPS, ...DISCIPLINE_FOLLOW_UPS, ...SUMMIT_EVENTS, ...DAILY_EVENTS, ...DAILY_FOLLOW_UPS, ...RETAKE_EVENTS, ...MATERNITY_EVENTS, TET_BONUS_EVENT].map((e) => [e.id, e]));
+const ALL_EVENTS = new Map([...EVENTS, ...FOLLOW_UP_EVENTS, ...DEADLINE_EVENTS, ...STAFF_FOLLOW_UPS, ...DISCIPLINE_FOLLOW_UPS, ...SUMMIT_EVENTS, ...ACADEMY_EVENTS, ...DAILY_EVENTS, ...DAILY_FOLLOW_UPS, ...RETAKE_EVENTS, ...MATERNITY_EVENTS, TET_BONUS_EVENT].map((e) => [e.id, e]));
 export function getEvent(id: string): GameEvent {
   const event = ALL_EVENTS.get(id);
   if (!event) throw new Error(`Không có sự kiện ${id}`);
@@ -249,6 +251,8 @@ export function applyEffect(state: SchoolState, active: ActiveEvent, effect: Eve
       return active.teacherIds.reduce((s, id) => suspendTeacher(s, id, effect.days), state);
     case 'restTeacher':
       return active.teacherIds.reduce((s, id) => suspendTeacher(s, id, effect.days, true), state);
+    case 'academy':
+      return shiftAcademy(state, effect.shift, active);
     case 'summit':
       return summitAct(state, effect.act, active);
     case 'mark':
@@ -342,6 +346,15 @@ function describeMark(e: MarkEffect): { text: string; good: boolean } {
 }
 const WHO = { all: 'Toàn trường: ', class: 'Cả lớp: ', involved: '' } as const;
 
+/** Hệ quả lên Học viện Tinh Hoa; phần của riêng em trong cuộc ghi sau. */
+function shiftText(s: AcademyShift): { text: string; good: boolean }[] {
+  const line = (name: string, v: number | undefined, up = true): { text: string; good: boolean }[] => (v ? [{ text: `${name} ${signed(v)}`, good: v > 0 === up }] : []), em = s.em ?? {};
+  return [
+    ...line('Kỷ cương Học viện', s.order), ...line('Phụ huynh Học viện', s.favour), ...line('So bì', s.envy, false), ...line('Tinh thần các em', s.mood), ...(s.mentorLeaves ? [{ text: 'Một ban mất người đứng đầu', good: false }] : []),
+    ...line('Em trong cuộc: Hạnh kiểm', em.conduct), ...line('Em trong cuộc: Tinh thần', em.mood), ...line('Em trong cuộc: Học thuật', em.academic), ...line('Em trong cuộc: Hồ sơ', em.portfolio), ...line('Em trong cuộc: Ngoại ngữ', em.english),
+  ];
+}
+
 /** Tóm tắt hệ quả nhìn thấy trước của một lựa chọn. */
 export function describeEffects(effects: readonly EventEffect[]): { text: string; good: boolean }[] {
   return effects.flatMap((e) => {
@@ -376,6 +389,7 @@ export function describeEffects(effects: readonly EventEffect[]): { text: string
       case 'classroomUp': return { text: 'Phòng học của lớp lên một bậc', good: true };
       case 'restTeacher': return { text: `Nghỉ ốm ${e.days} ngày, có người dạy thay`, good: true };
       case 'summit': return [...ACT_TEXT[e.act]];
+      case 'academy': return shiftText(e.shift);
       case 'mark': return describeMark(e);
       case 'hair': return { text: e.color === 'den' ? 'Nhuộm đen trở lại' : 'Đổi màu tóc', good: e.color === 'den' };
       case 'fringe': return { text: 'Cắt gọn tóc mái', good: true };

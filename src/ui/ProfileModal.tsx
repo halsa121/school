@@ -1,3 +1,4 @@
+import { HeirCard } from './summit/HeirCard';
 import { useState, type ReactNode } from 'react';
 import { GAME_CONFIG } from '../config/gameConfig';
 import { ethnicityLabel } from '../data/ethnicities';
@@ -371,6 +372,8 @@ export function ProfileModal() {
   const teacher = (school ? school.teachers : candidates).find((t) => t.id === id);
   if (teacher) return <Modal label={`Hồ sơ ${teacher.fullName}`} onClose={close}><TeacherProfile key={id} teacher={teacher} school={school} /></Modal>;
   if (school && crewName(school, id)) return <WorkerModal key={id} id={id} school={school} onClose={close} />;
+  const heir = school?.summit.academy?.pupils.find((p) => p.id === id);
+  if (school && heir) return <Modal label={`Hồ sơ ${heir.name}`} onClose={close}><HeirCard key={id} heir={heir} school={school} /></Modal>;
   const candidate = school?.teacherMarket.candidates.find((t) => t.id === id);
   return candidate ? <Modal label={`Hồ sơ ${candidate.fullName}`} onClose={close}><CandidateProfile key={id} teacher={candidate} /></Modal> : null;
 }

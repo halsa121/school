@@ -673,6 +673,8 @@ export type EventEffect =
   /** Thầy cô nghỉ ốm, có người dạy thay. */
   | { kind: 'restTeacher'; days: number }
   /** Việc riêng của Giai đoạn IV, xem `summitActs`. */
+  /** Kỷ cương, phụ huynh và chuyện của một em ở Học viện Tinh Hoa. */
+  | { kind: 'academy'; shift: import('./academy').AcademyShift }
   | { kind: 'summit'; act: SummitAct }
   | LifeEffect;
 

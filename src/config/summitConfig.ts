@@ -48,6 +48,16 @@ export const SUMMIT_CONFIG = {
     incident: { order: 6, fame: 0.5, joy: 1.5, quality: 2, refund: 0.4 * TR },
     feeder: { share: 0.55, max: 40, bonus: 1, starBonus: 1.5, insight: [12, 34], boost: 0.1, stay: 0.3 }, proud: 0.35, stars: 3,
   },
+  /** Học viện Tinh Hoa: cơ sở riêng kiểu châu Âu, chỉ dạy hướng du học. */
+  academy: {
+    level: 20, partners: 1, cost: 24_000 * TR, stream: 8_000 * TR, klass: 12, transfer: 8, staff: 1,
+    wing: [0, 900 * TR, 1_500 * TR, 2_400 * TR, 3_800 * TR], keep: 16 * TR, base: 560 * TR, room: 160 * TR, head: 26 * TR, summer: 0.6,
+    fee: { vua: [58 * TR, 1.2], cao: [78 * TR, 1], rat_cao: [102 * TR, 0.72] }, mentor: { offers: 3, skill: [48, 96], pay: [55 * TR, 1.05 * TR], unled: 24 },
+    english: { enter: [4.3, 6.1], top: 9, need: 6.5, base: 0.002, skill: 0.021, wing: 0.0017 }, academic: { enter: [42, 74], skill: 0.42, lop: 0.06, lib: 0.05 }, portfolio: { enter: [16, 42], skill: 0.46, counsel: 0.1, music: 0.05, pool: 0.03 },
+    drift: 0.09, order: { base: 34, focus: 8, conduct: 0.24 }, favour: { base: 26, wing: 7, english: 5 }, envy: { base: 41, head: 0.14, fee: { vua: 0, cao: 5, rat_cao: 12 }, share: 2.6, order: 0.12 },
+    joy: { from: 42, wide: 24, max: 2.4 }, story: { chance: 0.34, gap: 15 }, files: { open: '06-20', enrol: '09-01', base: -6, favour: 3.2, fame: 14, stream: 7 }, quit: { below: 46, rate: 0.004, sad: 18 }, gift: { chance: 0.34, size: [400 * TR, 2_200 * TR], order: 3.5, envy: 3 },
+    result: { day: '04-15', english: 40, academic: 0.3, portfolio: 0.22, conduct: 0.08, track: 5, noise: 7, fame: 1.1, shame: 0.9, thanks: [300 * TR, 1_400 * TR] },
+  },
   /** Trường Kết nghĩa Quốc tế, trao đổi học sinh và Trại hè. */
   partner: {
     level: 19, max: 4, band: 6, joy: 0.5, exchangeJoy: 1.4, yearly: '09-01',

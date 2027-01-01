@@ -5,7 +5,7 @@ import { QUICK_EVENTS } from '../data/dailyQuick';
 import { game, useGame, type SummitTab } from '../state/store';
 
 /** Bảng nên mở sau khi dựng xong một tình huống, để thấy ngay kết quả. */
-const SHOW: Readonly<Record<string, SummitTab>> = { chuyen: 'chuyen', phan_hieu: 'phan_hieu', lien_cap: 'lien_cap', truyen_nghe: 'di_san', dai_le: 'di_san', kiem_dinh: 'di_san' };
+const SHOW: Readonly<Record<string, SummitTab>> = { chuyen: 'chuyen', phan_hieu: 'phan_hieu', lien_cap: 'lien_cap', truyen_nghe: 'di_san', dai_le: 'di_san', kiem_dinh: 'di_san', hoc_vien: 'tinh_hoa', hoc_vien_lon: 'tinh_hoa' };
 const DAILY = Array.from({ length: 66 }, (_, i) => i + 1), QUICK = new Set(QUICK_EVENTS.map((e) => e.no));
 const CUPS = new Set(['vong_2', 'olympic', 'khkt']);
 function start(trial: Trial): void {

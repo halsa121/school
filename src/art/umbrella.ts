@@ -14,6 +14,9 @@ export type UmbrellaState = 'thang' | 'nghieng' | 'lat';
 const W = 56, H = 50, RIB = 0x4c4650, WOOD = 0x8a5a3c;
 /** Màu tán, màu viền dưới. Ô trong suốt để riêng cuối danh sách. */
 export const UMBRELLAS: readonly (readonly [Hex, Hex])[] = [[0xd9594c, 0xf6e6d8], [0x4477ad, 0xdfe9f2], [0x5b9356, 0xeef0d2], [0xe3b04b, 0xfff2cf], [0x9a7bb8, 0xeee3f4], [0xe58fa8, 0xfff0f3], [0x3b4258, 0x8f9ab4]];
+/** Ô xanh đen viền vàng của Học viện, ngoài danh sách chung. */
+export const CLUB_UMBRELLA = 99;
+const dyeOf = (kind: number): readonly [Hex, Hex] => (kind === CLUB_UMBRELLA ? [0x2b3556, 0xe3bd5c] : UMBRELLAS[kind] ?? [0xd9594c, 0xffffff]);
 const RX = 19, DOME = 14;
 /** Tâm vành ô so với tay cầm, và độ nghiêng của cán. */
 const LEAN: Record<UmbrellaState, { dx: number; dy: number; tilt: number }> = { thang: { dx: -5, dy: -17, tilt: -0.14 }, nghieng: { dx: -3, dy: -17, tilt: 0.16 }, lat: { dx: -3, dy: -20, tilt: -0.08 } };
@@ -27,7 +30,7 @@ const curve = (from: number, to: number, at: (a: number) => Pt, n = 18): Pt[] =>
 
 /** Phần nằm sau người: mặt trong tán ô và nan. */
 export function paintUmbrellaBack(kind: number, state: UmbrellaState): Px {
-  const px = finePx(W, H), [color] = UMBRELLAS[kind] ?? [0xd9594c], at = placer(state), inner = mixHex(color, 0x2f2438, 0.5);
+  const px = finePx(W, H), [color] = dyeOf(kind), at = placer(state), inner = mixHex(color, 0x2f2438, 0.5);
   if (state !== 'lat') {
     px.poly(curve(0, Math.PI * 2, (a) => at(Math.cos(a) * RX, Math.sin(a) * 4), 28), (x) => mixHex(inner, 0x1f1828, Math.abs(x - UMBRELLA_GRIP.x) / 60), INK);
     for (const x of [-13, -5, 5, 13]) px.path([at(0, -5), at(x, 2.6)], mixHex(inner, 0xffffff, 0.22));
@@ -37,7 +40,7 @@ export function paintUmbrellaBack(kind: number, state: UmbrellaState): Px {
 
 /** Phần nằm trước người: cán ô rồi tán ô phủ qua đỉnh đầu. */
 export function paintUmbrellaFront(kind: number, state: UmbrellaState): Px {
-  const px = finePx(W, H), [color, trim] = UMBRELLAS[kind] ?? [0xd9594c, 0xffffff], at = placer(state), { x: gx, y: gy } = UMBRELLA_GRIP;
+  const px = finePx(W, H), [color, trim] = dyeOf(kind), at = placer(state), { x: gx, y: gy } = UMBRELLA_GRIP;
   const [topX, topY] = at(0, state === 'lat' ? 8 : -4);
   // Cán thép, tay cầm gỗ uốn cong.
   // Tay cầm chạy tiếp đúng hướng thân ô rồi mới uốn móc, nên cả cán là một đường liền.

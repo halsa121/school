@@ -11,7 +11,7 @@ const noise = (x: number, y: number): number => { const v = Math.sin(Math.floor(
 
 // --- Nền trời xa, bãi cỏ, tường rào và đường xe -------------------------------
 /** Một lát nền rộng `GROUND_W`, từ rặng cây xa tới hàng rào cắt tỉa trước mặt. */
-export const GROUND_W = 320, GROUND_TOP = 430, GROUND_H = WORLD.height - GROUND_TOP;
+export const GROUND_W = 320, GROUND_TOP = 430, GROUND_H = WORLD.height + MANOR.lawn - GROUND_TOP;
 export function paintGround(index: number): Px {
   const px = finePx(GROUND_W, GROUND_H), X = index * GROUND_W, y = (v: number): number => v - GROUND_TOP, wave = (x: number, a: number, b: number): number => Math.sin((x + X) / a) * b;
   // Rặng đồi, rặng cây thưa và thông nhọn phía xa.
@@ -35,6 +35,10 @@ export function paintGround(index: number): Px {
   const hedge = y(MANOR.hedge); px.rect(0, hedge - 3, GROUND_W, 4, STONE_L); px.rect(0, hedge, GROUND_W, 2, STONE_K);
   px.rect(0, hedge + 2, GROUND_W, 50, (i, j) => { const n = noise((i + X) / 2, j / 2), d = j - hedge; return d < 6 ? (n > 0.5 ? BOX_L : lift(BOX, 0.12)) : n > 0.8 ? BOX_L : n < 0.24 ? BOX_D : BOX; }); px.rect(0, hedge + 2, GROUND_W, 1, lift(BOX_L, 0.4));
   for (let k = 0; k < 16; k++) { const x = (k * 21 + 9) % GROUND_W, v = hedge + 12 + noise(X + k, 9) * 26, c = ROSES[(k + index) % 3 < 0 ? 0 : (((k + index) % 3) + 3) % 3] as Hex; px.ellipse(x, v, 3.4, 3.2, sink(c, 0.2)); px.ellipse(x - 0.5, v - 0.6, 2.6, 2.4, c); px.ellipse(x - 1, v - 1, 1, 1, lift(c, 0.5)); px.ellipse(x + 4, v + 2, 2, 1.2, BOX_L); }
+  // Thảm cỏ trước hàng rào: cỏ cắt sọc, viền sỏi, hoàng dương cắt tròn.
+  const lawn = y(WORLD.height), end = GROUND_H - lawn;
+  px.rect(0, lawn, GROUND_W, end, (i, j) => { const u = i + X + (j - lawn) * 0.9, band = Math.floor(u / 36) % 2; return noise(i * 1.3 + X, j) > 0.965 ? 0xc3e09a : band ? 0x9cca7d : 0x8dbf70; }); px.rect(0, lawn - 2, GROUND_W, 4, 0x5f8a50); px.rect(0, lawn + 2, GROUND_W, 7, (i, j) => (noise(i + X, j) > 0.8 ? 0xf3e6c6 : 0xe3d1a8)); px.rect(0, lawn + 9, GROUND_W, 1, 0x6f9f5c);
+  for (const x of [80, 240]) { px.tintEllipse(x, lawn + 44, 15, 4, 0x2b4a2c, 0.3); px.part(0x2c5a3a, (p) => p.ellipse(x, lawn + 32, 13, 13, (i, j) => { const n = noise((i + X) / 2, j / 2), d = i - x + (j - lawn - 32); return d < -9 ? (n > 0.4 ? lift(BOX_L, 0.15) : BOX_L) : d > 8 ? (n > 0.6 ? BOX : BOX_D) : n > 0.7 ? BOX_L : BOX; })); }
   return crisp(px, { blend: 20, outline: false });
 }
 
@@ -102,6 +106,8 @@ export function paintRoof(): Px {
   // Gian giữa nhô cao: đầu hồi tam giác và vòm đồng hồ lợp đồng.
   px.part(STONE_K, (p) => { p.slab(cx - 84, base - 64, 168, 48, 1, STONE); p.poly([[cx - 96, base - 62], [cx, base - 104], [cx + 96, base - 62]], STONE_L); }); px.poly([[cx - 74, base - 65], [cx, base - 97], [cx + 74, base - 65]], STONE); for (const d of [-76, -46, 40, 70]) { px.rect(cx + d, base - 62, 7, 44, STONE_L); px.rect(cx + d + 6, base - 62, 1, 44, STONE_D); px.rect(cx + d - 1, base - 62, 9, 3, GOLD); }
   px.part(0x3a5b55, (p) => { p.slab(cx - 24, base - 128, 48, 30, 1, STONE_L); p.ellipse(cx, base - 128, 24, 17, (i, j) => (j > base - 127 ? null : Math.floor((i - cx) / 5) % 2 ? 0x6fa79a : 0x84baac)); }); px.rect(cx - 26, base - 129, 52, 3, GOLD); px.ellipse(cx, base - 112, 12, 12, STONE_K); px.ellipse(cx, base - 112, 10.6, 10.6, 0xfffdf4); for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; px.dot(cx + Math.cos(a) * 9, base - 112 + Math.sin(a) * 9, 0x3a2c30); } px.ellipse(cx, base - 112, 1.2, 1.2, GOLD_D);
+  // Bảng đá khắc tên Học viện; chữ do cảnh viết lên.
+  px.part(GOLD_D, (p) => p.slab(cx - 80, base - 57, 160, 30, 1, 0xfff6e2));
   px.rect(cx - 1, base - 150, 2, 8, GOLD); px.ellipse(cx, base - 145, 2.4, 2.4, GOLD, GOLD_D);
   return crisp(px, { blend: 20, outline: false });
 }

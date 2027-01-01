@@ -4,7 +4,7 @@ import { ROOM_H, WORLD } from './worldLayout';
 
 /** Bản vẽ Học viện Tinh Hoa: lâu đài năm gian, đại sảnh ở giữa, đường xe vào ngay trước thềm. */
 export type SalonId = 'dai_sanh' | 'phong_tiec' | 'tu_van' | 'ngon_ngu' | 'ho_boi' | 'thu_vien' | 'hoa_nhac' | 'lop' | 'phong_nghi' | 'trung_bay' | 'thien_van';
-export const MANOR = { x: 620, wall: 14, roomW: 250, hallW: 330, gap: 10, slab: 26, gateX: 96, fountainX: 400, gardenX: 2120, width: 2560, curb: 714, lane: 784, hedge: 820, stairY: 704 } as const;
+export const MANOR = { x: 620, wall: 14, roomW: 250, hallW: 330, gap: 10, slab: 26, gateX: 96, fountainX: 400, gardenX: 2120, width: 2560, curb: 714, lane: 784, hedge: 820, stairY: 704, /** Thảm cỏ vẽ thêm dưới hàng rào. */ lawn: 140 } as const;
 export const MANOR_STRIDE = ROOM_H + MANOR.slab;
 export interface Spot { x: number; y: number; pose: Pose; facing: 1 | -1; /** Ngập dưới nước chừng này điểm ảnh. */ sunk?: number }
 export interface SalonCell { key: string; salon: SalonId; /** Lớp thứ mấy, với phòng lớp học. */ klass?: number; x: number; y: number; w: number; h: number; floor: number }
@@ -43,6 +43,6 @@ export const SALON_SPOTS: Readonly<Record<SalonId, readonly Spot[]>> = {
   thien_van: [at(120, 176, 'hold_up'), at(232, 182, 'read', -1), at(66, 182, 'talk'), at(92, 182, 'talk', -1)],
 };
 /** Ngoài vườn: tọa độ thật trong cảnh. */
-export const GARDEN_SPOTS: readonly Spot[] = [at(MANOR.gardenX - 60, 690, 'talk'), at(MANOR.gardenX - 34, 690, 'talk', -1), at(MANOR.gardenX + 60, 694, 'sit_chat'), at(MANOR.gardenX + 86, 694, 'sit_chat', -1), at(MANOR.gardenX + 190, 692, 'read', -1), at(MANOR.fountainX - 74, 696, 'talk'), at(MANOR.fountainX - 48, 696, 'talk', -1), at(MANOR.fountainX + 78, 694, 'read', -1)];
+export const GARDEN_SPOTS: readonly Spot[] = [at(MANOR.gardenX - 26, 692, 'talk'), at(MANOR.gardenX, 692, 'talk', -1), at(MANOR.gardenX + 60, 694, 'sit_chat'), at(MANOR.gardenX + 86, 694, 'sit_chat', -1), at(MANOR.gardenX + 190, 692, 'read', -1), at(MANOR.fountainX - 74, 696, 'talk'), at(MANOR.fountainX - 48, 696, 'talk', -1), at(MANOR.fountainX + 78, 694, 'read', -1)];
 /** Chỗ thầy cô đứng dạy, tọa độ trong phòng. */
 export const TEACH_SPOTS: Partial<Record<SalonId, Spot>> = { lop: at(54, 140, 'teach'), ngon_ngu: at(72, 150, 'teach'), tu_van: at(118, 152, 'talk', -1), hoa_nhac: at(88, 158, 'teach'), ho_boi: at(50, 150, 'hold_up'), thu_vien: at(226, 176, 'idle', -1) };

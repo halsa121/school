@@ -27,6 +27,8 @@ export class Camera {
   private dpr = 1;
 
   /** Trớn còn lại sau khi thả tay, tính bằng đơn vị cảnh mỗi giây. */
+  /** Cảnh còn vẽ thêm bao nhiêu dưới mép chung, để hàng nút không che mặt đường. */
+  private below = 0;
   private vx = 0;
   private vy = 0;
   private glide: { x0: number; y0: number; x1: number; y1: number; age: number; seconds: number } | null = null;
@@ -48,7 +50,7 @@ export class Camera {
   }
 
   /** Cảnh khác không theo khung nhà của trường: tự cho mép trên và bề ngang. */
-  fitWorld(top: number, width: number): void { this.top = top; this.width = width; }
+  fitWorld(top: number, width: number, below = 0): void { this.top = top; this.width = width; this.below = below; }
 
   get scale(): number {
     const landscape = this.cssWidth > this.cssHeight;
@@ -136,7 +138,7 @@ export class Camera {
 
   clampToWorld(): void {
     const freeX = this.width - this.viewWidth;
-    const lowest = WORLD.height - this.viewHeight;
+    const lowest = WORLD.height + this.below - this.viewHeight;
     this.x = freeX <= 0 ? freeX / 2 : clamp(this.x, 0, freeX);
     this.y = lowest <= this.top ? lowest : clamp(this.y, this.top, lowest);
   }

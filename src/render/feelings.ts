@@ -2,6 +2,7 @@ import type { FrameId, IconId } from '../art/emotes';
 import { ICONS, beatsOf, paintEmote, paintIcon, TAIL_X } from '../art/emotes';
 import { cooled } from '../data/rooms';
 import type { Actor } from '../engine/actors';
+import type { Guest } from '../engine/academyScene';
 import type { Dweller } from '../engine/campusScene';
 import type { CrewJob } from '../data/crewLines';
 import { hashId } from '../engine/hash';
@@ -101,3 +102,13 @@ export function drawEmotes(ctx: CanvasRenderingContext2D, emotes: Emotes, zoom: 
   });
 }
 export const isIcon = (id: string): id is IconId => Object.hasOwn(ICONS, id);
+/** Học sinh Học viện: mỗi phòng một kiểu biểu tượng; em nào đang chán thì hiện ra mặt. */
+export function guestFeeling(g: Pick<Guest, 'id' | 'heir' | 'pose'>, salon: string, s: Scene): Wish | null {
+  if (!g.heir) return null;
+  const every = (salt: number, period: number, show: number, c: Cue): Wish | null => { const key = now(g.id, salt, s.time, period, show); return key ? { key, cue: c } : null; };
+  if (g.heir.mood < 35) { const sad = every(840, 20, 2.2, cue('suy_nghi', upsetAs(g.id), 1)); if (sad) return sad; }
+  if (salon === 'hoa_nhac') return every(841, 11, 2.2, cue('cam_xuc', 'not_nhac', 0));
+  if (salon === 'phong_tiec') return every(842, 16, 2.2, cue('suy_nghi', 'com', 1));
+  if (salon === 'ho_boi') return every(843, 18, 2.2, cue('cam_xuc', 'clb_bong', 0));
+  return g.pose.startsWith('sit') || g.pose === 'read' ? every(844, 18, 2.2, cue('cam_xuc', hashId(g.id, 845) < 0.4 ? 'bong_den' : 'sach', 0)) : null;
+}

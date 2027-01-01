@@ -1,12 +1,13 @@
+import { ACADEMY_FOCUS, ACADEMY_WINGS, FAMILIES_ELITE } from '../data/academy';
 import { STORMS_LIST } from '../data/summit';
 import { SCORED_SUBJECTS } from '../data/subjects';
-import type { Branch, BranchWing, ChuyenReport, Juniors, JuniorBlock, JuniorGrade, JuniorStar, JuniorTeacher, OlympicSeason, RoomLevel, SchoolState, Summit } from '../types';
+import type { Academy, ForeignMentor, Heir, HeirFile, Branch, BranchWing, ChuyenReport, Juniors, JuniorBlock, JuniorGrade, JuniorStar, JuniorTeacher, OlympicSeason, RoomLevel, SchoolState, Summit } from '../types';
 
 export const freshJuniors = (): Juniors => ({ opened: {}, site: 'chinh', blocks: [], teachers: [], market: { month: '', list: [] }, fee: 'vua', uniform: { thcs: 0, tieu_hoc: 0 }, book: { month: '', fees: 0, service: 0, cost: 0 }, incident: null, lunch: { on: false, meal: 'du_chat', checks: 1 }, routes: [], leavers: null });
 export const freshOlympic = (): OlympicSeason => ({ year: 0, held: false, missed: [], seats: [] });
 /** Mọi phần chỉ có từ Giai đoạn IV, lúc chưa làm gì. */
 export const freshSummit = (name: string, date: string): Summit => ({
-  chuyen: { strain: {}, coached: {}, report: null, granted: { amount: 0, count: 0 } }, branch: null, olympic: freshOlympic(), experts: [], labFund: 0, names: [{ name, from: date }], identity: null,
+  chuyen: { strain: {}, coached: {}, report: null, granted: { amount: 0, count: 0 } }, branch: null, academy: null, olympic: freshOlympic(), experts: [], labFund: 0, names: [{ name, from: date }], identity: null,
   juniors: freshJuniors(), partners: [], exchange: null, camp: 0, abroad: [], counsel: 0, gala: 0, hosts: [], mentoring: [], books: [], honoured: {}, storms: [], jubilees: [], jubileePlan: null, poachedOn: null, gladSince: null, national: { status: 'chua', on: null },
 });
 
@@ -56,12 +57,29 @@ function cleanOlympic(raw: unknown): OlympicSeason {
   const o = obj(raw);
   return { year: num(o.year), held: o.held === true, missed: whole<OlympicSeason['missed'][number]>(o.missed, ['id', 'subject'], ['score', 'rank']).filter(subjectOk), seats: whole<OlympicSeason['seats'][number]>(o.seats, ['id', 'subject', 'tier'], ['score', 'rank', 'prep']).filter((s) => subjectOk(s) && (s.tier === 'khu_vuc' || s.tier === 'quoc_te')) };
 }
+const share = (v: unknown, fallback = 50): number => Math.max(0, Math.min(100, num(v, fallback)));
+const heirOk = (h: { sex: unknown; grade: unknown; look: unknown; family: unknown }): boolean => (h.sex === 'nam' || h.sex === 'nu') && (h.grade === 10 || h.grade === 11 || h.grade === 12) && isObject(h.look) && isText(h.family) && Object.hasOwn(FAMILIES_ELITE, h.family);
+function cleanAcademy(raw: unknown): Academy | null {
+  const a = obj(raw), openedOn = text(a.openedOn);
+  if (!openedOn) return null;
+  const numbers = ['english', 'academic', 'portfolio', 'conduct', 'mood', 'car'] as const, focus = obj(a.focus), market = obj(a.market), book = obj(a.book), uniform = obj(a.uniform), level = (v: unknown): number => Math.max(1, Math.min(5, Math.round(num(v, 1))));
+  const streams = Math.max(1, Math.min(3, Math.round(num(a.streams, 1)))) as Academy['streams'], mix = ACADEMY_FOCUS.map((f) => Math.max(0, Math.min(10, Math.round(num(focus[f.id], f.start))))), right = mix.reduce((n, v) => n + v, 0) === 10, mentors = (v: unknown): ForeignMentor[] => whole<ForeignMentor>(v, ['id', 'name', 'sex', 'country', 'field', 'since'], ['skill', 'salary']).filter((m) => ['ngon_ngu', 'hoc_thuat', 'ho_so'].includes(m.field));
+  return {
+    openedOn, streams, track: oneOf(a.track, ['anh', 'my', 'quoc_te'] as const, 'quoc_te'), wings: Object.fromEntries(ACADEMY_WINGS.map((w) => [w.id, level(obj(a.wings)[w.id])])) as Academy['wings'],
+    pupils: whole<Heir>(a.pupils, ['id', 'name', 'sex', 'family', 'dream'], ['grade', 'room', ...numbers]).filter(heirOk).map((h) => ({ ...h, room: Math.max(0, Math.min(streams - 1, Math.round(h.room))) })),
+    files: whole<HeirFile>(a.files, ['id', 'name', 'sex', 'family', 'dream'], ['grade', 'gift', ...numbers]).filter(heirOk).map((f) => ({ ...f, pick: oneOf(f.pick, ['cho', 'nhan', 'tu_choi'] as const, 'cho') })),
+    staff: mentors(a.staff), market: { month: text(market.month) ?? '', list: mentors(market.list) }, fee: oneOf(a.fee, ['vua', 'cao', 'rat_cao'] as const, 'cao'), focus: Object.fromEntries(ACADEMY_FOCUS.map((f, i) => [f.id, right ? mix[i] : f.start])) as Academy['focus'],
+    share: oneOf(a.share, [0, 5, 10] as const, 0), uniform: { cut: oneOf(uniform.cut, ['hoang_gia', 'hoc_gia', 'hai_quan'] as const, 'hoang_gia'), dye: oneOf(uniform.dye, ['do_ruou', 'xanh_rung', 'xanh_dem', 'tim_than'] as const, 'do_ruou') },
+    order: share(a.order), favour: share(a.favour), envy: share(a.envy), book: { month: text(book.month) ?? '', fees: num(book.fees), cost: num(book.cost) }, reports: whole<Academy['reports'][number]>(a.reports, [], ['year', 'total', 'top', 'good', 'home']),
+    grads: whole<Academy['grads'][number]>(a.grads, ['id', 'name', 'country', 'school'], ['year', 'share']).map((g) => ({ ...g, reasons: strings(g.reasons) })), storyOn: text(a.storyOn), intake: num(a.intake),
+  };
+}
 /** Bổ sung phần Giai đoạn IV cho bản lưu cũ; mục nào hỏng thì bỏ riêng mục đó, phần còn lại của trường giữ nguyên. */
 export function upgradeSummit(school: Pick<SchoolState, 'name' | 'date' | 'campus' | 'counters'> & { summit?: unknown }): Summit {
   const s = obj(school.summit), c = obj(s.chuyen), granted = obj(c.granted), identity = obj(s.identity), exchange = obj(s.exchange), national = obj(s.national), names = whole<Summit['names'][number]>(s.names, ['name', 'from']);
   return {
     chuyen: { strain: values(c.strain, isNum), coached: values(c.coached, isText), report: cleanReport(c.report), granted: { amount: num(granted.amount), count: num(granted.count) } },
-    branch: cleanBranch(s.branch, school), olympic: cleanOlympic(s.olympic), experts: whole<Summit['experts'][number]>(s.experts, ['id', 'name', 'title', 'subject', 'from', 'until'], ['skill', 'fee']).filter(subjectOk), labFund: Math.max(0, num(s.labFund)),
+    branch: cleanBranch(s.branch, school), academy: cleanAcademy(s.academy), olympic: cleanOlympic(s.olympic), experts: whole<Summit['experts'][number]>(s.experts, ['id', 'name', 'title', 'subject', 'from', 'until'], ['skill', 'fee']).filter(subjectOk), labFund: Math.max(0, num(s.labFund)),
     names: names.length > 0 ? names : [{ name: school.name, from: '2026-09-01' }],
     identity: isText(identity.id) ? { id: oneOf(identity.id, ['han_lam', 'hoi_nhap', 'toan_dien'] as const, 'toan_dien'), year: num(identity.year) } : null,
     juniors: cleanJuniors(s.juniors), partners: whole<Summit['partners'][number]>(s.partners, ['id', 'since']), exchange: isText(exchange.partnerId) && isText(exchange.from) && isText(exchange.until) ? { partnerId: exchange.partnerId, from: exchange.from, until: exchange.until, ids: strings(exchange.ids) } : null, camp: num(s.camp),
