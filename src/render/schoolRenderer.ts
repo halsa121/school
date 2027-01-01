@@ -930,7 +930,7 @@ export class SchoolRenderer {
     const kind = Math.floor(hashId(a.personId, 61) * UMBRELLAS.length), storm = now.has('gio_bao'), { skin } = this.wardrobe.look(person);
     // Bão thì cứ tám người lại có một người bị lật ô, chốc chốc mới bẻ lại được.
     const state: UmbrellaState = storm && hashId(a.personId, 62) < 0.14 && Math.sin(time * 0.7 + x * 0.01) > -0.2 ? 'lat' : storm || now.has('sam_set') || stage.wind.at(x) > 0.6 ? 'nghieng' : 'thang';
-    const bob = step >= 0 && Math.abs(Math.cos((step / 8) * Math.PI * 2)) < 0.5 ? 1 : 0, hx = x + UMBRELLA_HAND.x * a.facing, hy = y + UMBRELLA_HAND.y - (person.kind === 'teacher' ? 2 : 0) - bob;
+    const bob = step >= 0 && Math.abs(Math.cos((step / 8) * Math.PI * 2)) < 0.5 ? 1 : 0, hx = x + UMBRELLA_HAND.x * a.facing, hy = y + UMBRELLA_HAND.y - (person.kind === 'teacher' ? 3 : 0) - bob;
     const place = (image: HTMLCanvasElement, gx: number, gy: number) => this.flipped(ctx, image, hx, hy, gx, gy, a.facing < 0);
     return {
       back: () => { if (state !== 'lat') place(asset(`o/${kind}/${state}/sau`, () => paintUmbrellaBack(kind, state)), UMBRELLA_GRIP.x, UMBRELLA_GRIP.y); },

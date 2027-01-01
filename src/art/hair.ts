@@ -167,15 +167,7 @@ const HAIRLINE: Record<Fringe, (d: number) => number> = {
 const RIBBONS: readonly Hex[] = [0xe0685c, 0x5f8fd0, 0xf0a3b4, 0x8a6fc0, 0x4f9f86, 0xe9b44c];
 export const accent = (seed: number): Hex => RIBBONS[seed % RIBBONS.length] as Hex;
 
-/** Dải sáng vắt ngang chỏm, gãy khúc như bậc thang và đứt quãng giữa các lọn; cách đỉnh đầu hai, ba điểm ảnh. */
-function gloss(dx: number, dy: number): boolean {
-  const d = Math.round(dx);
-  if (d < -7 || d > 5 || d === -2 || d === 3) return false;
-  const y = Math.round(dy - (d < -5 ? -5.6 : d < -2 ? -6.6 : d < 1 ? -7.6 : d < 3 ? -6.6 : -5.6));
-  return y === 0 || (y === -1 && (d === -4 || d === -3 || d === 0 || d === 1));
-}
-
-/** Sợi tóc: nhiễu kéo dài theo chiều rủ, gom thành từng lọn hai ba tông; nắng trên trái để lại một vệt loáng ngang đứt đoạn. */
+/** Sợi tóc: nhiễu kéo dài theo chiều rủ, sáng ở đỉnh bên phải, tối dần về gáy và ngọn. */
 function strands(hair: Ramp, cx: number, cy: number, seed: number, dim = 0, texture: Texture = 'thang', slick = false): (x: number, y: number) => Hex {
   return (x, y) => {
     const dx = x - cx, dy = y - cy;
@@ -184,14 +176,12 @@ function strands(hair: Ramp, cx: number, cy: number, seed: number, dim = 0, text
     // Trên chỏm, sợi tóc tỏa ra từ đường ngôi; xuống dưới thì rủ thẳng, hơi gợn.
     const along = slick && dy < 0 ? dy * 1.6 + dx * 0.35 : dy < -3 ? dx * 1.1 - (dy + 11) * (dx < 1 ? -0.5 : 0.5) + (texture === 'gon' ? wave : 0) : dx + wave;
     const across = slick && dy < 0 ? dx : dy;
-    const lock = smoothNoise(along / 2.3 + 40, across / 13 + 40, seed);
+    const lock = smoothNoise(along / 1.5 + 40, across / 7 + 40, seed);
     const glint = smoothNoise(along / 1.1 + 9, across / 3.2 + 9, seed + 4);
     const curl = texture === 'xoan' ? (smoothNoise(dx / 1.4 + 20, dy / 1.4 + 20, seed + 2) - 0.5) * 3.2 : 0;
     const aged = hair === HAIR.muoi_tieu ? (hash2(Math.round(along * 1.4) + 60, Math.round(across / 2.4) + 40, seed + 6) - 0.45) * 5.4 : 0;
-    // Ba mảng màu phẳng theo lọn; nắng trên trái nên lọn bên phải và phần dưới sẫm hơn một bậc.
-    const band = lock > 0.58 ? 3.9 : lock < 0.36 ? 2 : 3, side = dx > 4.5 ? 0.8 : dx < -3 && dy < -2 ? -0.5 : 0;
-    if (texture !== 'xoan' && gloss(dx, dy)) return tone(hair, 6 - dim);
-    return tone(hair, Math.max(1, band + (glint > 0.74 && lock > 0.4 ? 0.8 : 0) + curl + aged - side - (dy > 8 ? 0.4 : 0) - dim));
+    const crown = Math.max(0, 1 - Math.hypot((dx - 2) / 9, (dy + 7) / 5.5));
+    return tone(hair, Math.max(1, 2.3 + (lock - 0.5) * 3.6 + (glint - 0.5) * 2 + curl + aged + crown * 2.6 + dx * 0.05 - Math.max(0, dy - 2) * 0.05 - dim));
   };
 }
 
@@ -230,8 +220,6 @@ function sheet(p: Px, { length, hem, width = 10 }: NonNullable<Cut['sheet']>, cx
   }
 }
 
-/** Màu dây buộc và kẹp tóc: hồng phấn, kem, xanh bơ, xanh da trời nhạt. */
-const PASTEL: readonly Hex[] = [0xf2b3bf, 0xf4e6c4, 0xbfd9a4, 0xb4d3ea];
 function tieAt(px: Px, a: Appearance, x: number, y: number, seed: number, wide: boolean): void {
   const has = (id: Appearance['accessories'][number]) => a.accessories.includes(id);
   if (has('no_toc')) bow(px, x, y, accent(seed));
@@ -239,7 +227,7 @@ function tieAt(px: Px, a: Appearance, x: number, y: number, seed: number, wide: 
     const c = cloth(accent(seed));
     px.part(c[1] as Hex, (p) => p.rect(x - 1, y - 1, wide ? 4 : 3, 2, (u, v) => tone(c, (u + v) % 2 ? 5 : 4)));
   } else if (has('thun_den')) px.rect(x - 1, y - 1, wide ? 3 : 2, 2, 0x1b181f);
-  else { const c = PASTEL[seed % PASTEL.length] as Hex; px.rect(x - 1, y - 1, wide ? 3 : 2, 2, c); px.dot(x + (wide ? 1 : 0), y, mixHex(c, 0x6e4a58, 0.35)); }
+  else px.rect(x - 1, y, wide ? 3 : 2, 1, 0x6e4a58);
 }
 
 export function bow(px: Px, x: number, y: number, color: Hex): void {
@@ -252,7 +240,7 @@ export function bow(px: Px, x: number, y: number, color: Hex): void {
 
 /** Kẹp càng cua: hai hàm kẹp cong, răng cài vào tóc. Nhìn chếch thì kẹp nằm sau gáy và dựng đứng, nhìn từ sau thì nằm ngang. */
 function claw(px: Px, a: Appearance, x: number, y: number, seed: number, rear: boolean): void {
-  const c: Hex = a.accessories.includes('kep_cang_cua') ? accent(seed + 2) : (PASTEL[(seed + 1) % PASTEL.length] as Hex), dark = mixHex(c, 0x6b4650, 0.45), line = mixHex(c, 0x4a2f3c, 0.72);
+  const c: Hex = a.accessories.includes('kep_cang_cua') ? accent(seed + 2) : 0x9a6a4e, dark = mixHex(c, 0x6b4650, 0.45), line = mixHex(c, 0x4a2f3c, 0.72);
   px.part(line, (p) => {
     if (rear) { p.rect(x - 3, y - 1, 7, 1, mixHex(c, 0xfffaf0, 0.5)); p.rect(x - 4, y, 9, 2, c); for (let i = 0; i < 9; i += 2) p.dot(x - 4 + i, y + 2, dark); }
     else { p.rect(x - 1, y - 3, 2, 6, c); p.rect(x - 1, y - 3, 1, 4, mixHex(c, 0xfffaf0, 0.5)); for (const d of [-3, -1, 1, 3]) p.dot(x + 1, y + d, dark); }
@@ -314,7 +302,7 @@ export function hairBehind(px: Px, a: Appearance, hair: Ramp, cx: number, cy: nu
   const cut = cutOf(a.hairStyle), line = hair[0] as Hex;
   if (cut.sheet) {
     const spec = cut.sheet;
-    px.part(line, (p) => sheet(p, spec, cx - 0.4, cy, sway, seed, strands(hair, cx, cy, seed, 1, cut.texture)));
+    px.part(line, (p) => sheet(p, spec, cx - 0.4, cy, sway, seed, strands(hair, cx, cy, seed, 0.7, cut.texture)));
     if (spec.length > 8 && spec.hem !== 'cup') {
       // Vài sợi bay ra ngoài cho mái tóc bớt cứng.
       const w = spec.length > 12 ? 6 : 1;

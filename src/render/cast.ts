@@ -1,4 +1,4 @@
-import { ADULT_RISE, SHRUNK, withStature, type Costume, type Mood, type Pose } from '../art/character';
+import { withStature, type Costume, type Mood, type Pose } from '../art/character';
 import type { Actor } from '../engine/actors';
 import type { Dweller } from '../engine/campusScene';
 import { crewLook } from '../engine/crew';
@@ -71,10 +71,10 @@ export function dwellerWear(d: Pick<Dweller, 'id' | 'role' | 'home' | 'where'>, 
 }
 
 const STANDING: ReadonlySet<Pose> = new Set<Pose>(['idle', 'walk', 'run', 'cheer', 'read', 'teach', 'racket', 'back', 'walk_back', 'kick', 'jump', 'turn', 'wave', 'talk', 'throw', 'write', 'sweep', 'push', 'stretch', 'hands_back', 'hold_up', 'umbrella', 'umbrella_walk', 'snack', 'drum', 'cymbal', 'punch', 'tiptoe', 'arm_over', 'sack', 'clap', 'don_coat']);
-/** Món đồ cầm tay canh theo người cao kiểu cũ: người đứng nay thấp hơn nên bàn tay hạ xuống chừng này. */
-export const handDrop = (pose: Pose, up: number, grown: boolean): number => (up > -12 ? 0 : STANDING.has(pose) ? SHRUNK - (grown ? ADULT_RISE - 1 : 0) : 1);
+/** Món đồ cầm tay canh theo bàn tay học sinh; thầy cô đứng cao hơn nên món đồ nhích lên chừng này. */
+export const handDrop = (pose: Pose, up: number, grown: boolean): number => (grown && up <= -12 && STANDING.has(pose) ? -2 : 0);
 /** Đỉnh đầu cách chân bao xa, để đặt bong bóng và lời nói sát trên tóc. */
-export const headTop = (pose: Pose): number => (pose === 'lie' ? 34 : pose === 'sit_floor' || pose === 'squat' ? 41 : pose === 'sit_back' || pose === 'sleep_back' || pose === 'ride' ? 48 : pose === 'sit_chat' || pose === 'guitar' ? 50 : pose === 'bike' || pose === 'bike_eat' ? 58 : pose.startsWith('sit') || pose === 'eat' || pose === 'mark' ? 53 : 47);
+export const headTop = (pose: Pose): number => (pose === 'lie' ? 34 : pose === 'sit_floor' || pose === 'squat' ? 42 : pose === 'sit_back' || pose === 'sleep_back' || pose === 'ride' ? 49 : pose === 'sit_chat' || pose === 'guitar' ? 51 : pose === 'bike' || pose === 'bike_eat' ? 59 : 53);
 
 export interface Visitor { look: Appearance; costume: Costume; pose: Pose; x: number; y: number; flip?: boolean; prop: 'giao_an' | 'bo_hoa' }
 const guestLook = (id: string, gender: Gender, hairStyle: Appearance['hairStyle'], gear: readonly StaffGear[]): Appearance => ({ ...adultLook(id, gender), hairStyle, ...(gear.length > 0 ? { gear } : {}) });
